@@ -96,8 +96,9 @@ theorem faults_of_tables :
     let cid (rest : Nat → List UInt8) (at_ : Nat) := [n 0, n 0, n 0, 12, 30] ++ glyphs at_ ++ rest at_
     refusedTable 1 [glyphs] = none ∧
     fault (Table.read (window [2, 0, 4, 1])) = some (.version "CFF") ∧
-    refusedTable 2 [glyphs] = some (.broken "a CFF table without one font") ∧
-    refusedTable 1 [glyphs, glyphs] = some (.broken "a CFF table without one font") ∧
+    refusedTable 2 [glyphs, glyphs] = some (.broken "a CFF table without one font") ∧
+    refusedTable 2 [glyphs] = some (.broken "fonts without a name and a Top DICT for each") ∧
+    refusedTable 1 [glyphs, glyphs] = some (.broken "fonts without a name and a Top DICT for each") ∧
     refusedTable 1 [fun _ => []] = some (.broken "no CharStrings INDEX") ∧
     refusedTable 1 [cid fun _ => []] = some (.broken "a CIDFont without an FDArray") ∧
     refusedTable 1 [cid fonts] = some (.broken "a CIDFont without an FDSelect") ∧

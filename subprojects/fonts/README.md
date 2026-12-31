@@ -155,7 +155,31 @@ def font : ByteArray := Woff.fontOf 0x00010000 [{ tag := .of "post", data := .mk
 
 `Fonts.Incremental` has W3C's Incremental Font Transfer: which patches a font asks for when a page needs more characters, and the font with these patches applied (`Incremental.extended`).
 
-**Not there yet:** which glyph a character has, shaping, hinting, colors, and the pixels that a browser draws, which has its own way to compute them.
+**Ask whether a font is made as the standard asks.** `Fonts.Rules` has what the pages of OpenType and Adobe's notes ask of whoever makes a font, 229 rules, each by the address of its sentence. `Rules.broken` has those that a font breaks:
+
+```lean
+import Fonts.Glyph
+import Fonts.Rules.All
+
+open Fonts
+
+#eval do
+  let .ok font := Font.ofFile (← IO.FS.readBinFile "NotoSans.ttf") | throw (IO.userError "no font")
+  return (Rules.broken font, Rules.broken font .should)
+-- (["recom#name-strings:5"],
+--  ["fvar#instancerecord:9", "fvar#instancerecord:10", "os2#uswindescent:2", "recom#loca-table:1"])
+
+/-- How far a line reaches above and below its baseline, and the space to the next one, at a weight. -/
+def lineAt (data : ByteArray) (weight : Int) : Read (List Rat) := do
+  let font ← Font.ofFile data
+  let line ← font.lineMetrics (← font.instance [(.of "wght", weight * 0x10000)])
+  return [line.ascender, line.descender, line.gap]
+
+#eval return lineAt (← IO.FS.readBinFile "NotoSans.ttf") 650
+-- Except.ok [1069, -293, 0]
+```
+
+**Not there yet:** shaping, hinting, colors, and the pixels that a browser draws, which has its own way to compute them.
 
 ## What is in this folder
 
@@ -173,9 +197,12 @@ def font : ByteArray := Woff.fontOf 0x00010000 [{ tag := .of "post", data := .mk
 | TrueType outlines: `glyf` and `loca`, and the glyph that they mean at an instance | `Fonts.TrueType.*` |
 | CFF outlines: `CFF ` and `CFF2` with their operators, charsets and encodings, the interpreter of charstrings, and the glyph that they mean | `Fonts.Cff.*` |
 | The outline of a glyph, for both kinds, and its path at a size; what the points of an outline mean, and that a contour is the same wherever it begins | `Fonts.Glyph`, `Fonts.Path`, `Fonts.Contour` |
-| Layout, its beginning: which glyphs a table is about, and their classes | `Fonts.Layout.Glyphs` |
+| Layout, its beginning: which glyphs a table is about, and their classes; the registered scripts, languages, features, baselines and axes | `Fonts.Layout.Glyphs`, `Fonts.Layout.Registry`, `Fonts.Gen.Registry` |
+| Which glyph a character has, by all formats of `cmap`, and the names of glyphs | `Fonts.Characters`, `Fonts.Names` |
+| What a font says of its lines, its strokes, its classes and where it can be used | `Fonts.Metrics` |
+| What the pages ask of whoever makes a font, by their sentences | `Fonts.Rules.*` |
 
-What the tables of layout, color, bitmaps, mathematics and characters mean is still to come, step by step in [the plan](specs/064-fonts/plan.md): so far they are read, and nothing is done with them.
+What the tables of layout, color, bitmaps and mathematics mean is still to come, step by step in [the plan](specs/064-fonts/plan.md): so far they are read, and nothing is done with them.
 
 An outline is what the standard says, on rational numbers, and no engine's roundings are in it. What an engine makes of the same font will be a second answer in a namespace of its own, compared bit for bit with the engine; neither falls back on the other.
 
@@ -211,7 +238,7 @@ What breaks a rule of the format and still has one meaning is read, and what has
 
 - `broken`, with why: the font breaks its format. A read beyond the end of a table is one, and never a zero.
 - `version`, with the structure's name: a table has a major version that is not known, so nothing of it is read. One that a font can do without counts as missing then, as OpenType says, and the font is read without it.
-- `unsupported`, with where it is described: the font uses something that is not written yet. So far these are CFF glyphs that are stroked, and what is newer than OpenType 1.9.1 and known from the proposals of HarfBuzz's authors: glyphs in `GLYF` and in `VARC`, and version 2 of `avar`.
+- `unsupported`, with where it is described: the font uses something that is not written yet. So far these are the path of a CFF glyph that is stroked, whose outline and whose line `Font.outline` and `Outlines.painting` give, and what is newer than OpenType 1.9.1 and known from the proposals of HarfBuzz's authors: glyphs in `GLYF` and in `VARC`, and version 2 of `avar`.
 - `limit`, with its name: the font asks for more than a limit allows. Those that are no rule of the standard are fields of `OutlineOptions`: how many operators a charstring runs, how much work a TrueType glyph is, how many glyphs are inside of each other, and how many bits a number has. A font of a hundred bytes can ask for years of work, or for numbers that fit into no memory. The fonts that people use are far from every limit.
 
 ## What the texts leave open

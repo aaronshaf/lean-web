@@ -41,6 +41,21 @@ def Font.variationSpace? (f : Font) : Read (Option VariationSpace) := do
   let arrays ← header.axesArrayOffset.get
   return some { axes := ← arrays.axes.toArray, instances := arrays.instances }
 
+/-- A named instance: the numbers of its names in `name`, the second one for PostScript, and its place in the units of the axes. -/
+structure NamedInstance where
+  name : Nat
+  postScriptName? : Option Nat
+  values : List Int
+deriving Repr, DecidableEq, Inhabited
+
+/-- All named instances of a font: those that have a record, in their order, and before them the default one if none of them is it (`fvar#instancerecord:8,11`). That one has the names of the font
+itself, 2 for its style and 6 for PostScript (`fvar#instancerecord:9,10`). -/
+def VariationSpace.namedInstances (s : VariationSpace) : Read (List NamedInstance) := do
+  let own ← (← s.instances.toArray).toList.mapM fun r => do
+    return { name := r.subfamilyNameID, postScriptName? := r.postScriptNameID.filter (· ≠ 0xFFFF), values := (← r.coordinates.coordinates.toArray).toList }
+  let default := s.axes.toList.map (·.defaultValue)
+  return if own.any (·.values = default) then own else { name := 2, postScriptName? := some 6, values := default } :: own
+
 /-- The table `avar`, if the font has one. -/
 def Font.avar? (f : Font) : Read (Option Avar) := do
   let read (b : Bytes) : Read Avar := do
@@ -54,6 +69,10 @@ def Font.avar? (f : Font) : Read (Option Avar) := do
 
 Normalization goes in 16.16 (`otvaroverview#coordinate-scales-and-normalization`): the values here count in 1/65536. How a quotient is
 rounded to 16.16 the standard does not say. It is rounded to the nearest here, halves away from zero, as FreeType does. -/
+
+/-- A number of an application in 16.16 (`otvaroverview#coordinate-scales-and-normalization:3,7`), as it is exactly: the part behind the point
+times 65536, rounded with halves up, and the whole number before it. A fraction that is rounded to 65536 is one more. -/
+def ofDouble (x : Rat) : Int := x.floor * 0x10000 + ((x - x.floor) * 0x10000 + 1 / 2).floor
 
 /-- A quotient of integers rounded to the nearest one, halves away from zero. -/
 def roundedQuotient (a b : Int) : Int :=

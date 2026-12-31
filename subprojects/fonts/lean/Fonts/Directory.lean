@@ -66,6 +66,11 @@ inductive DirectoryRule where
   | signature
 deriving DecidableEq, Repr
 
+/-- The name of a rule, for whoever reads it. -/
+def DirectoryRule.name : DirectoryRule → String
+  | .searchFields => "searchFields" | .sorted => "sorted" | .once => "once" | .tags => "tags" | .aligned => "aligned" | .padded => "padded"
+  | .apart => "apart" | .checksums => "checksums" | .wholeChecksum => "wholeChecksum" | .signature => "signature"
+
 /-- Where the tables of a font are, in the order of its records. -/
 def Font.places (f : Font) : List Range := f.tables.toList.map fun r => (r.offset, r.length)
 

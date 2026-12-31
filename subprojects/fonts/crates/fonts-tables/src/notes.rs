@@ -83,7 +83,7 @@ pub fn module(cff: &Tables, type_2: &Tables) -> Result<String> {
     let strings = strings(of("Appendix A Standard Strings")?)?;
     let mut out = HEAD.to_string();
     write_operators(
-        "The operators of a Top DICT, a Font DICT and the DICT of a synthetic font in `CFF ` (#5176, Tables 9 and 10).",
+        "The operators of a Top DICT, a Font DICT and the DICT of a synthetic font in `CFF ` (#5176, Tables 9 and 10, and Appendix H).",
         "TopDict in \"#5176\" \"Tables 9 and 10\"",
         &top,
         &mut out,
@@ -94,6 +94,18 @@ pub fn module(cff: &Tables, type_2: &Tables) -> Result<String> {
         &private,
         &mut out,
     );
+    write_defaults(
+        "What the operators of a Top DICT mean that are not there (#5176, 4 and Tables 9 and 10), but for those without a default. A boolean\nis 0 or 1.",
+        "topDefaults",
+        &["Table 9 Top DICT Operator Entries", "Table 10 CIDFont Operator Extensions"].map(of),
+        &mut out,
+    )?;
+    write_defaults(
+        "What the operators of a Private DICT mean that are not there (#5176, 4 and Table 23).",
+        "privateDefaults",
+        &[of("Table 23 Private DICT Operators")],
+        &mut out,
+    )?;
     write_operators(
         "The operators of a charstring in `CFF ` (#5177, Appendix A, and `dotsection` of Appendix C).",
         "CharString in \"#5177\" \"Appendix A\"",
@@ -252,6 +264,47 @@ fn write_operators(says: &str, head: &str, codes: &[Code<'_>], out: &mut String)
             two => writeln!(out, "  {name} := 0x{two:04X}"),
         };
     }
+}
+
+/// The defaults of a DICT: for each operator whose row has one, the numbers. `false` is 0.
+fn write_defaults(
+    says: &str,
+    name: &str,
+    tables: &[Result<&Vec<Vec<String>>>],
+    out: &mut String,
+) -> Result<()> {
+    let number = |text: &str| -> Result<String> {
+        let text = text.replace('–', "-");
+        let (whole, rest) = text.split_once('.').unwrap_or((&text, ""));
+        let digits =
+            format!("{whole}{rest}").parse::<i64>().with_context(|| format!("`{text}` is no number"))?;
+        Ok(match rest.len() {
+            0 => digits.to_string(),
+            places => format!("mkRat {digits} {}", 10_i64.pow(places as u32)),
+        })
+    };
+    let is_top = name.starts_with("top");
+    let _ = writeln!(out, "\n/-- {says} -/\ndef {name} : List (Nat × Array Rat) := [");
+    let mut rows = Vec::new();
+    for table in tables {
+        let table = table.as_ref().map_err(|why| anyhow::anyhow!("{why:#}"))?;
+        for row in *table {
+            let [_, operator, operands, default] = &row[..] else { bail!("`{}`", row.join(" | ")) };
+            let default = default.split_once(", ").map_or(default.as_str(), |(default, _)| default);
+            if default == "–" {
+                continue;
+            }
+            let own = match (operands.as_str(), default) {
+                ("boolean", "0 (false)" | "false") => vec!["0".to_string()],
+                ("array", all) => all.split(' ').map(number).collect::<Result<_>>()?,
+                (_, one) => vec![number(one)?],
+            };
+            let of = if is_top { "TopDict" } else { "PrivateDict" };
+            rows.push(format!("  ({of}.{operator}, #[{}])", own.join(", ")));
+        }
+    }
+    let _ = writeln!(out, "{}]", rows.join(",\n"));
+    Ok(())
 }
 
 /// What the library calls the limits of the interpreter.

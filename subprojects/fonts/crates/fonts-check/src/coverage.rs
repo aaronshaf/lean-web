@@ -6,24 +6,28 @@
 //! - a section, when a comment of the library cites its address, `gvar#processing`, and every sentence in it that says what
 //!   must be is quoted there or in `docs/open-points.md`.
 //!
-//! What no word says that it asks for something counts apart, until the library cites it.
+//! What no word says that it asks for something counts apart, until the library cites it. A section or a sentence that no comment cites can
+//! have a mark instead (`marks.rs`), and then it is done when somebody else has read that.
 //!
 //! A comment by hand says no more than that the Lean beside it does what a sentence asks for: a second agent reads the two, and `spec-data/opentype/<version>/readings.txt` keeps that (`units::beside`).
-//! `show opentype [<unit> …]` has the words beside the Lean, all that waits for that agent without a unit, and `sign opentype <lane> [<unit> …]` the file with these. What a generated module cites is read with
-//! its generator, and what a suite compares with the suite.
+//! `show opentype [<unit> …]` has the words beside the Lean, all that waits for that agent without a unit, and `sign opentype <lane> [<unit> …]` the file with these. The marks of a unit are read together, as
+//! `<unit>:marks`. What a generated module cites is read with its generator, and what a suite compares with the suite.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use anyhow::{Context as _, Result, ensure};
+use anyhow::{Context as _, Result, bail, ensure};
 use conformance::{Expectations, Mode, Status};
 use units::beside::{Accounted, Beside};
 use units::lean;
-use units::marks::{Readings, SECOND};
+use units::marked::HEAD_OF_READINGS;
+use units::marks::{Readings, SECOND, SECOND_OF_NOTHING, Signed, Waiting};
 use units::sentences::{Form, Passage};
 use units::{Kind, Unit};
+use versions::{DEFAULT_SET, Versions};
 
 use crate::examples;
+use crate::marks::{self, Marks};
 use fonts_pages::{Block, Page, Section, pages, version, words};
 use fonts_pages::{structures, values};
 
@@ -51,9 +55,8 @@ pub fn print(arguments: &[String]) -> Result<()> {
         let known = Known::read(Path::new("."), &version(&directory)?)?;
         let pages = pages(&directory)?;
         if is_asked {
-            let all = known.accounted(&pages)?;
             let asked = [&[asked[0]], &asked[2..]].concat();
-            write!(out, "{}", known.beside.answer(known.readings.clone(), &all, &asked)?)?;
+            write!(out, "{}", known.answer(&pages, &asked)?)?;
             continue;
         }
         let found = units(&pages, &known)?;
@@ -74,6 +77,57 @@ pub fn print(arguments: &[String]) -> Result<()> {
             }
         }
     }
+    Ok(())
+}
+
+/// The pinned pages, and what the repository has of them.
+fn pinned() -> Result<(String, Vec<Page>)> {
+    let versions = Versions::load(Path::new("."))?;
+    let directory = versions.set(DEFAULT_SET)?.directory(TEXT)?;
+    Ok((version(&directory)?, pages(&directory)?))
+}
+
+/// Whether a unit is one of some, or of one of the pages.
+fn is_asked(unit: &str, names: &[String]) -> bool {
+    names.is_empty()
+        || names.iter().any(|name| unit == name || unit.split(['#', '/']).next() == Some(name.as_str()))
+}
+
+/// `units [<page or unit> …]`: what units say, each with the numbers of its sentences that ask for something, what it waits for, and what ties
+/// it to the library.
+pub fn show(names: &[String]) -> Result<()> {
+    let (version, pages) = pinned()?;
+    let known = Known::read(Path::new("."), &version)?;
+    for (unit, own) in units(&pages, &known)?.iter().filter(|(unit, _)| is_asked(&unit.unit, names)) {
+        let state = unit.excluded.as_ref().map_or_else(|| unit.waits.join("; "), |why| format!("({why})"));
+        println!("== {}: {state}", unit.unit);
+        let mut words = own.words.clone();
+        for (place, sentence) in &own.all {
+            let number = place.rsplit_once(':').map_or("", |(_, number)| number);
+            words = words.replacen(sentence.as_str(), &format!("[{number}] {sentence}"), 1);
+        }
+        println!("{}", words.trim_end());
+        if !own.marked.is_empty() {
+            let says = known.marks.tie(&unit.unit, &own.words, &own.marked).says;
+            println!("  → {}", says.trim_end().replace('\n', "\n    "));
+        }
+    }
+    Ok(())
+}
+
+/// `mark <file>`: put marks into `marks.txt`, from lines `<address> <mark>`.
+pub fn mark(file: &str) -> Result<()> {
+    let (version, pages) = pinned()?;
+    let root = Path::new(".");
+    // The marks that are there may be wrong by now.
+    let known = Known { version: version.clone(), ..Known::default() };
+    let mut says: Vec<(String, String)> = Vec::new();
+    for (unit, own) in units(&pages, &known)? {
+        says.push((unit.unit, own.words));
+        says.extend(own.all);
+    }
+    let new = text(Path::new(file))?;
+    println!("{} marks", marks::mark(root, &version, &says, &new)?);
     Ok(())
 }
 
@@ -101,6 +155,8 @@ struct Known {
     readings: Readings,
     /// What each suite is expected to say of the version of the pages.
     suites: BTreeMap<&'static str, Expectations>,
+    /// What is said of sections and sentences in no comment.
+    marks: Marks,
     version: String,
 }
 
@@ -111,17 +167,25 @@ struct Cited {
     sentences: BTreeSet<String>,
 }
 
-/// The sentences of a unit that say what has to be, each as it is cited, and those that nobody cites, with their words.
+/// What a unit says: its words, and its sentences that say what has to be, each as it is cited.
 #[derive(Debug, Default)]
 struct Sentences {
+    words: String,
     there: BTreeSet<String>,
+    /// Those that nobody cites and that have no mark, with their words.
     open: Vec<String>,
+    /// All of them with their words, by their addresses.
+    all: Vec<(String, String)>,
+    /// The addresses that have a mark, the unit's own among them.
+    marked: BTreeSet<String>,
+    /// The sentences that a comment cites or an open point.
+    is_cited: bool,
     /// Those that comments cite, each with its words.
     cited: Vec<(String, String)>,
 }
 
 impl Known {
-    /// Read the library, the open points and the expectations below the root of the repository.
+    /// Read the library, the open points, the marks and the expectations below the root of the repository.
     fn read(root: &Path, version: &str) -> Result<Known> {
         let own = root.join("subprojects/fonts");
         let mut known = Known {
@@ -138,6 +202,7 @@ impl Known {
         );
         known.modules(root, &own.join("lean"))?;
         known.open_points(&text(&root.join("docs/open-points.md"))?);
+        known.marks = Marks::read(root, version, None, points(root)?)?;
         known.departures(&text(&root.join("docs/disagreements.md"))?);
         for suite in ["structures", "values", "examples"] {
             let path = own.join("tests/expectations").join(suite).join("latest.txt");
@@ -258,12 +323,12 @@ impl Known {
         self.suites.get(table.suite()).is_some_and(passes)
     }
 
-    /// The sentences of a unit that say what has to be and are cited nowhere, each with its number there, and what the unit waits for with
-    /// them.
-    fn open(&self, unit: &str, passage: &Passage) -> (Sentences, BTreeSet<&'static str>) {
+    /// The sentences of a unit that say what has to be, each with its number there, and what the unit waits for with those that are cited
+    /// nowhere and have no mark.
+    fn open(&self, unit: &str, passage: &Passage) -> Result<(Sentences, BTreeSet<&'static str>)> {
         let mut sentences: Vec<&str> = Vec::new();
         let mut waits = BTreeSet::new();
-        let mut found = Sentences::default();
+        let mut found = Sentences { words: passage.text().to_string(), ..Sentences::default() };
         for (binding, sentence) in passage.sentences() {
             // One sentence can have two words that bind.
             let number = sentences.iter().position(|one| *one == sentence).unwrap_or_else(|| {
@@ -271,20 +336,106 @@ impl Known {
                 sentences.len() - 1
             }) + 1;
             let place = format!("{unit}:{number}");
-            if !self.sentences.contains(&place) {
-                waits.insert(binding.waits());
-                found.open.push(format!("{place} {sentence}"));
-            } else {
+            if self.sentences.contains(&place) {
+                found.is_cited = true;
                 if !self.is_read(&place, sentence) {
                     waits.insert(SECOND);
                 }
                 found.cited.push((place.clone(), sentence.to_string()));
+            } else if self.marks.has(&place, sentence)? {
+                found.marked.insert(place.clone());
+            } else {
+                waits.insert(binding.waits());
+                found.open.push(format!("{place} {sentence}"));
             }
-            found.there.insert(place);
+            if found.there.insert(place.clone()) {
+                found.all.push((place, sentence.to_string()));
+            }
         }
         found.open.dedup();
         found.cited.dedup();
-        (found, waits)
+        Ok((found, waits))
+    }
+
+    /// A unit that waits only for whoever reads its marks, or for nothing, as they say.
+    fn by_marks(&self, mut unit: Unit, sentences: &Sentences) -> Unit {
+        if !unit.waits.is_empty() || sentences.marked.is_empty() {
+            return unit;
+        }
+        if !self.marks.tie(&unit.unit, &sentences.words, &sentences.marked).is_read {
+            let is_out = !sentences.is_cited && self.marks.left_out(&sentences.marked).is_some();
+            unit.waits = vec![if is_out { SECOND_OF_NOTHING } else { SECOND }.to_string()];
+        } else if !sentences.is_cited {
+            unit.excluded = self.marks.left_out(&sentences.marked);
+        }
+        unit
+    }
+
+    /// What is asked of all that a second agent reads: `show [<unit> …]` and `sign <lane> [<unit> …] [--but <unit> …]`, as `units::beside` has them for comments, and with the marks of each unit beside these.
+    fn answer(&self, pages: &[Page], asked: &[&str]) -> Result<String> {
+        fn is_named(own: &str, name: &str) -> bool {
+            own.strip_prefix(name).is_some_and(|rest| rest.is_empty() || rest.starts_with(['/', '.', ':']))
+        }
+        let all = self.accounted(pages)?;
+        let mut marked = Vec::new();
+        for (unit, own) in units(pages, self)? {
+            if !own.marked.is_empty() {
+                let tied = self.marks.tie(&unit.unit, &own.words, &own.marked);
+                marked.push((marks::reading(&unit.unit), own.words, tied));
+            }
+        }
+        match asked {
+            ["show", names @ ..] => {
+                let mut out = self.beside.answer(self.readings.clone(), &all, asked)?;
+                for (name, words, tied) in &marked {
+                    if if names.is_empty() {
+                        !tied.is_read
+                    } else {
+                        names.iter().any(|asked| is_named(name, asked))
+                    } {
+                        out += &format!(
+                            "{name} ({})\n",
+                            if tied.is_read { "read" } else { "waits for a second reader" }
+                        );
+                        words.lines().for_each(|line| out += &format!("  {line}\n"));
+                        tied.says.lines().for_each(|line| out += &format!("      | {line}\n"));
+                    }
+                }
+                Ok(out)
+            }
+            ["sign", lane, names @ ..] => {
+                let signed = Signed::of(names)?;
+                let of_comments = self.beside.unread(&self.readings, &all)?.into_iter();
+                let mut waits: Vec<Waiting> =
+                    of_comments.map(|(own, number)| (own.name.clone(), (own.name.clone(), number))).collect();
+                waits.extend(
+                    marked
+                        .iter()
+                        .filter(|(_, _, tied)| !tied.is_read)
+                        .map(|(name, _, tied)| (name.clone(), (name.clone(), tied.number))),
+                );
+                waits.retain(|(own, _)| {
+                    signed.names.is_empty() || signed.names.iter().any(|name| is_named(own, name))
+                });
+                for name in &signed.names {
+                    ensure!(
+                        waits.iter().any(|(own, _)| is_named(own, name)),
+                        "nothing of `{name}` waits for a second reader"
+                    );
+                }
+                let (read, _) = signed.of_waiting(&waits, is_named)?;
+                let mut readings = self.readings.clone();
+                readings.sign(read, lane);
+                readings.keep(
+                    &all.into_iter()
+                        .map(|own| own.name)
+                        .chain(marked.into_iter().map(|(name, ..)| name))
+                        .collect(),
+                );
+                Ok(readings.show(HEAD_OF_READINGS))
+            }
+            _ => bail!("`show <text> [<unit> …]` and `sign <text> <lane> [<unit> …] [--but <unit> …]`"),
+        }
     }
 }
 
@@ -311,6 +462,12 @@ fn places(source: &str) -> BTreeSet<String> {
     words.filter(|word| word.contains('#')).map(str::to_string).collect()
 }
 
+/// The section about fonts of the open points.
+pub fn points(root: &Path) -> Result<String> {
+    let page = text(&root.join("docs/open-points.md"))?;
+    Ok(page.split("\n## ").find(|section| section.starts_with("Fonts\n")).unwrap_or_default().to_string())
+}
+
 fn text(path: &Path) -> Result<String> {
     std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))
 }
@@ -321,10 +478,13 @@ fn units(pages: &[Page], known: &Known) -> Result<Vec<(Unit, Sentences)>> {
     let mut found = Vec::new();
     for page in pages {
         let own = tabular(page);
-        found.extend(own.iter().map(|one| table(page, one, known, &names)));
+        for one in &own {
+            found.push(table(page, one, known, &names)?);
+        }
         let is_own: BTreeSet<usize> = own.iter().flat_map(|one| one.tables.iter().copied()).collect();
-        let sections = page.sections.iter();
-        found.extend(sections.filter_map(|one| section(page, one, &is_own, known, &names)));
+        for one in &page.sections {
+            found.extend(section(page, one, &is_own, known, &names)?);
+        }
     }
     // An address that no page has is a slip, or the page has changed.
     let there: BTreeSet<&String> = found.iter().flat_map(|(_, sentences)| &sentences.there).collect();
@@ -343,6 +503,8 @@ fn units(pages: &[Page], known: &Known) -> Result<Vec<(Unit, Sentences)>> {
     let missing: Vec<&String> =
         missing.chain(sentences.filter(is_a_unit).filter(|place| !there.contains(place))).collect();
     ensure!(missing.is_empty(), "comments cite places that no page has: {missing:?}");
+    let own = found.iter().map(|(unit, _)| &unit.unit);
+    known.marks.are_of(&own.chain(there.iter().copied()).collect())?;
     Ok(found)
 }
 
@@ -410,7 +572,7 @@ fn place(page: &Page, section: &Section) -> String {
 }
 
 /// The unit of a table.
-fn table(page: &Page, own: &Tabular, known: &Known, names: &Names) -> (Unit, Sentences) {
+fn table(page: &Page, own: &Tabular, known: &Known, names: &Names) -> Result<(Unit, Sentences)> {
     let mut passage = Passage::default();
     let mut uses = BTreeSet::new();
     for row in own.tables.iter().flat_map(|at| &page.tables[*at].rows) {
@@ -420,11 +582,11 @@ fn table(page: &Page, own: &Tabular, known: &Known, names: &Names) -> (Unit, Sen
         }
     }
     let (open, mut waits) =
-        if own.kind == Kind::Data { Default::default() } else { known.open(&own.unit, &passage) };
+        if own.kind == Kind::Data { Default::default() } else { known.open(&own.unit, &passage)? };
     if !known.compares(page, own) {
         waits.insert(own.waits());
     }
-    (unit(own.unit.clone(), own.kind, waits, uses), open)
+    Ok((known.by_marks(unit(own.unit.clone(), own.kind, waits, uses), &open), open))
 }
 
 /// What a section has besides the tables that are units of their own.
@@ -461,7 +623,7 @@ fn section(
     is_own: &BTreeSet<usize>,
     known: &Known,
     names: &Names,
-) -> Option<(Unit, Sentences)> {
+) -> Result<Option<(Unit, Sentences)>> {
     let mut passage = Passage::default();
     let mut constructs = BTreeSet::new();
     if section.title.starts_with("Tag: ") {
@@ -495,15 +657,19 @@ fn section(
         }
     }
     if passage.is_empty() {
-        return None;
+        return Ok(None);
     }
     let place = place(page, section);
-    let is_cited = known.cited.contains(&place);
-    let (open, mut waits) = known.open(&place, &passage);
+    let (mut open, mut waits) = known.open(&place, &passage)?;
+    let is_marked = known.marks.has(&place, passage.text())?;
+    if is_marked {
+        open.marked.insert(place.clone());
+    }
+    let is_cited = is_marked || known.cited.contains(&place);
     let is_prose = constructs.is_empty() && passage.sentences().is_empty();
     if !is_cited {
         waits.extend(constructs.iter().map(|construct| construct.waits()));
-        if is_prose {
+        if is_prose && !known.marks.is_open(&place) {
             waits.insert(PROSE);
         } else if waits.is_empty() {
             waits.insert(DEFINITION);
@@ -515,7 +681,7 @@ fn section(
     let kind = match () {
         () if has(&[Construct::Instruction, Construct::Steps, Construct::Code]) => Kind::Algorithm,
         () if has(&[Construct::Tags, Construct::Table]) => Kind::Table,
-        () if is_prose && !is_cited => Kind::Prose,
+        () if is_prose && !is_cited && !known.marks.is_open(&place) => Kind::Prose,
         () if is_prose || has(&[Construct::Feature]) => Kind::Definition,
         () => Kind::Requirement,
     };
@@ -523,8 +689,10 @@ fn section(
     let mut unit = unit(place, kind, waits, uses);
     if page.name == CHANGES {
         unit.excluded = Some("what changed on the pages, which have it".to_string());
+    } else {
+        unit = known.by_marks(unit, &open);
     }
-    Some((unit, open))
+    Ok(Some((unit, open)))
 }
 
 /// Which units the names and links of the text mean.
@@ -777,6 +945,41 @@ mod tests {
             let why = units(&[page("aaaa", PAGE)], &known(&[slip], "")).unwrap_err().to_string();
             assert!(why.contains("aaaa"), "{slip}: {why}");
         }
+    }
+
+    /// spec 004 FR25, spec 064 FR23: a section or a sentence with a mark waits for whoever reads that, and one of which nothing has to be here
+    /// is left out once it is read.
+    #[test]
+    fn marks_wait_for_a_second_reader() {
+        let words = |text: &str| marks::number(text);
+        let text = format!(
+            "aaaa# {:08x} reader\naaaa#processing {:08x} Fonts.f\naaaa#processing:1 {:08x} Fonts.f\n",
+            words("It is one."),
+            words("The sets should be in order.\nTake one.\nGive it back."),
+            words("The sets should be in order.")
+        );
+        let mut known = known(&[], "");
+        known.marks = marks::of(&text, "namespace Fonts\ndef f : Nat := 1\nend Fonts\n").unwrap();
+        let of = |known: &Known, start: &str| {
+            shown(known).into_iter().find(|line| line.starts_with(start)).unwrap()
+        };
+        assert!(of(&known, "aaaa# ").contains("waits a second reader "), "{}", of(&known, "aaaa# "));
+        assert!(of(&known, "aaaa#processing ").contains("waits a second reader "));
+        // A sentence without a mark is still open, whatever the section has.
+        let part = text.lines().take(2).collect::<Vec<_>>().join("\n");
+        known.marks = marks::of(&part, "namespace Fonts\ndef f : Nat := 1\nend Fonts\n").unwrap();
+        assert!(of(&known, "aaaa#processing ").contains("waits a sentence that says what should be "));
+        // One that somebody has looked at waits for its Lean.
+        known.marks =
+            marks::of(&text.replace("reader", "open"), "namespace Fonts\ndef f : Nat := 1\nend Fonts\n")
+                .unwrap();
+        assert!(
+            of(&known, "aaaa# ").contains("Definition waits a definition in words "),
+            "{}",
+            of(&known, "aaaa# ")
+        );
+        known.marks = marks::of("aaaa#nothing 00000000 reader\n", "").unwrap();
+        assert!(units(&[page("aaaa", PAGE)], &known).is_err());
     }
 
     /// spec 006 FR15, spec 004 FR25: what a comment by hand cites is read beside its Lean by a second agent, a sentence or all of a section, and again when that is another one. What a generated module cites

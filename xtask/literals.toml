@@ -100,18 +100,24 @@
 "LigCaretList" = "a structure on OpenType's page about `GDEF`"
 "MathKernInfoRecord" = "a structure on OpenType's page about `MATH`"
 "Offset16" = "a type of OpenType, on its page about font files"
+"Optical Size" = "the name of the axis `opsz`, on OpenType's page about it"
+"Optical size" = "the name of the feature `size`, on OpenType's page about it"
 "RangeRecord" = "a structure on OpenType's page about the formats that tables for layout share"
 "Semilight" = "a value of `strokeWeight`, on OpenType's page about `PCLT`"
 "SizeParams" = "our name for the parameters of the feature `size`, on OpenType's page about its features"
 "TupleVariationHeader" = "a structure on OpenType's page about the formats for variations"
 "Version 2.5" = "the caption of a table on OpenType's page about `post`"
+"cap height" = "the name of the tag `cpht`, on OpenType's page about `MVAR`"
+"caretOffset" = "a value of the tags `hcof` and `vcof`, on OpenType's page about `MVAR`"
 "cross-stream" = "a bit of `coverage`, on OpenType's page about `kern`"
 "lookupType" = "a field of a lookup, on OpenType's page about the formats that tables for layout share"
+"nonmarkingreturn" = "the third name of Apple's list of 258 standard Macintosh glyphs, which `post#version-10` refers to; compared with HarfBuzz's and FreeType's copies of the list"
 "offsetSize" = "a field of an INDEX, on OpenType's page about `CFF2` (spec 064 FR23)"
 "one two three four five" = "names of glyphs, as Adobe's Technical Note #5176 lists them in Appendix A"
 "subtables" = "what offsets of a lookup lead to, on OpenType's page about the formats that tables for layout share"
-"nonmarkingreturn" = "the third name of Apple's list of 258 standard Macintosh glyphs, which `post#version-10` refers to; compared with HarfBuzz's and FreeType's copies of the list"
 "unsupported: " = "of a message of `lean-web-fonts`"
+"usWinAscent" = "a value of the tag `hcla`, on OpenType's page about `MVAR`"
+"usWinDescent" = "a value of the tag `hcld`, on OpenType's page about `MVAR`"
 
 # Of video (spec 068).
 "code_num" = "our name for the variable codeNum of ITU-T H.264, 9.1, as a function of the text"
@@ -153,6 +159,7 @@
 
 [bytes]
 "0102040810204080" = "FIPS 204, algorithm 42: how far apart the numbers are that each layer of NTT⁻¹ joins, twice as far as in the one before it"
+"0202020202020202000102030405060708" = "the tags on OpenType's page about `MVAR`: the 2 of eight fields of `OS/2`, and the numbers of `gaspRange` from 0 on"
 "0202020101020101" = "T.81, figure A.3: the sampling factors of its four components"
 "0a030103020303030403050306030703" = "the numbers of the sections of RFC 9260 from §3.3.10.1 on, in the list of the names of its drawings"
 "1f1e1f1e1f1f1e1f1e1f" = "31, 30, 31, 30, 31, 31, 30, 31, 30 and 31, the days of the months from March on, as MonthFromTime has them (ECMA-262 §21.4.1.11)"

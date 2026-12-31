@@ -16,10 +16,10 @@ def outline (data : ByteArray) (values : List (String × Int)) (glyph : Nat) : O
   let f ← Font.ofFile data
   f.outline (← f.instance (values.map fun (tag, value) => (.of tag, value * 0x10000))) glyph
 
-/-- An INDEX (Adobe #5176 §5) of objects that take less than 255 bytes. -/
-def index (objects : List (List UInt8)) : List UInt8 :=
+/-- An INDEX (Adobe #5176 §5) of objects that take less than 255 bytes, whose offsets have one byte or two. -/
+def index (objects : List (List UInt8)) (isWide : Bool := false) : List UInt8 :=
   let ends := objects.foldl (init := [1]) fun ends o => ends ++ [ends.getLast! + o.length]
-  words [objects.length] ++ if objects.isEmpty then [] else 1 :: ends.map UInt8.ofNat ++ objects.flatten
+  words [objects.length] ++ if objects.isEmpty then [] else if isWide then 2 :: words (ends.map Int.ofNat) ++ objects.flatten else 1 :: ends.map UInt8.ofNat ++ objects.flatten
 
 /-- A number of a charstring or a DICT from -107 to 107. -/
 def n (k : Int) : UInt8 := .ofNat (k + 139).toNat
@@ -72,20 +72,20 @@ def cff (charStrings : List (List UInt8)) (top privateDict : List UInt8 := []) (
 
 /-- A font `CFF2` with an axis, and with one region on it that has this peak and end, unless `regions` has others, each with a start, a
 peak and an end for each axis. `length?` is what the store says of its own length, `axisCount` how many axes `fvar` has, `others` are more
-tables, and `fontDict` is what the FontDICT begins with. -/
+tables, and `fontDict` and `topDict` are what the FontDICT and the TopDICT begin with. With `isWide` the offsets of the charstrings have two bytes. -/
 def cff2 (charStrings : List (List UInt8)) (peak : Int := 0x4000) (regions : List (List Int) := [[0, peak, peak]])
     (length? : Option Nat := none) (axisCount : Nat := 1) (others : List (String × List UInt8) := [])
-    (privateDict fontDict : List UInt8 := []) : ByteArray :=
-  let index2 (objects : List (List UInt8)) : List UInt8 := words [0] ++ index objects
+    (privateDict fontDict topDict : List UInt8 := []) (isWide : Bool := false) : ByteArray :=
+  let index2 (objects : List (List UInt8)) (isWide : Bool := false) : List UInt8 := words [0] ++ index objects isWide
   let count : Int := regions.length
   let axesOfRegions : Int := ((regions.headD [0, 0, 0]).length / 3 : Nat)
   let length : Int := (length?.map fun n => (n : Int)).getD (22 + 6 * axesOfRegions * count + 2 * count)
   let store := words [length, 1, 0, 12, 1, 0, 16 + 6 * axesOfRegions * count] ++ words ([axesOfRegions, count] ++ regions.flatten) ++
     words ([0, 0, count] ++ (List.range regions.length).map fun (k : Nat) => (k : Int))
-  let dict (glyphs fonts regions : Nat) := number glyphs ++ [17] ++ number fonts ++ [12, 36] ++ number regions ++ [24]
+  let dict (glyphs fonts regions : Nat) := topDict ++ number glyphs ++ [17] ++ number fonts ++ [12, 36] ++ number regions ++ [24]
   let before (d : List UInt8) := [2, 0, 5] ++ words [d.length] ++ d ++ index2 []
   let start := (before (dict 0 0 0)).length
-  let glyphs := index2 charStrings
+  let glyphs := index2 charStrings isWide
   let fonts (at_ : Nat) := index2 [fontDict ++ number privateDict.length ++ number at_ ++ [18]]
   let regions := start + glyphs.length + (fonts 0).length
   fontFile (Tag.of "OTTO").code ([

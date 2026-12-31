@@ -10,7 +10,7 @@ The operators by their names, and the strings, encodings and charsets that the f
 
 namespace Fonts.Cff
 
-/-- The operators of a Top DICT, a Font DICT and the DICT of a synthetic font in `CFF ` (#5176, Tables 9 and 10). -/
+/-- The operators of a Top DICT, a Font DICT and the DICT of a synthetic font in `CFF ` (#5176, Tables 9 and 10, and Appendix H). -/
 table_of TopDict in "#5176" "Tables 9 and 10" where
   /-- Operands: SID. No default (FontInfo). -/
   version := 0
@@ -119,6 +119,37 @@ table_of PrivateDict in "#5176" "Table 23" where
   defaultWidthX := 20
   /-- Operands: number. Default: 0 (see below). -/
   nominalWidthX := 21
+
+/-- What the operators of a Top DICT mean that are not there (#5176, 4 and Tables 9 and 10), but for those without a default. A boolean
+is 0 or 1. -/
+def topDefaults : List (Nat × Array Rat) := [
+  (TopDict.isFixedPitch, #[0]),
+  (TopDict.ItalicAngle, #[0]),
+  (TopDict.UnderlinePosition, #[-100]),
+  (TopDict.UnderlineThickness, #[50]),
+  (TopDict.PaintType, #[0]),
+  (TopDict.CharstringType, #[2]),
+  (TopDict.FontMatrix, #[mkRat 1 1000, 0, 0, mkRat 1 1000, 0, 0]),
+  (TopDict.FontBBox, #[0, 0, 0, 0]),
+  (TopDict.StrokeWidth, #[0]),
+  (TopDict.charset, #[0]),
+  (TopDict.Encoding, #[0]),
+  (TopDict.CIDFontVersion, #[0]),
+  (TopDict.CIDFontRevision, #[0]),
+  (TopDict.CIDFontType, #[0]),
+  (TopDict.CIDCount, #[8720])]
+
+/-- What the operators of a Private DICT mean that are not there (#5176, 4 and Table 23). -/
+def privateDefaults : List (Nat × Array Rat) := [
+  (PrivateDict.BlueScale, #[mkRat 39625 1000000]),
+  (PrivateDict.BlueShift, #[7]),
+  (PrivateDict.BlueFuzz, #[1]),
+  (PrivateDict.ForceBold, #[0]),
+  (PrivateDict.LanguageGroup, #[0]),
+  (PrivateDict.ExpansionFactor, #[mkRat 6 100]),
+  (PrivateDict.initialRandomSeed, #[0]),
+  (PrivateDict.defaultWidthX, #[0]),
+  (PrivateDict.nominalWidthX, #[0])]
 
 /-- The operators of a charstring in `CFF ` (#5177, Appendix A, and `dotsection` of Appendix C). -/
 table_of CharString in "#5177" "Appendix A" where

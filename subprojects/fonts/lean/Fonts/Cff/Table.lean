@@ -234,6 +234,17 @@ def natural? (d : Dict) (operator : Nat) : Read (Option Nat) := do
 def deltas (d : Dict) (operator : Nat) : Array Rat :=
   ((d.get? operator).getD #[]).foldl (init := (#[], (0 : Rat))) (fun (all, sum) x => (all.push (sum + x), sum + x)) |>.1
 
+/-- The numbers of an operator, or its default in a table of these (§4). -/
+def value (defaults : List (Nat × Array Rat)) (d : Dict) (operator : Nat) : Array Rat :=
+  (d.get? operator <|> defaults.lookup operator).getD #[]
+
+/-- The one number of an operator that takes one, or its default; `none` where it has neither. A boolean is a number that is 0 or 1 (§4, Table 6). -/
+def number? (defaults : List (Nat × Array Rat)) (d : Dict) (operator : Nat) : Read (Option Rat) :=
+  match d.value defaults operator with
+  | #[] => .ok none
+  | #[x] => .ok (some x)
+  | _ => throw "an operator of a DICT without one number"
+
 end Dict
 
 /-! ## Which Private DICT a glyph uses -/
@@ -572,21 +583,50 @@ def readFont (b : Bytes) (cff2 : Bool) (dict : Dict) (scalars : Nat → Read (Ar
     | none => pure .empty
   return { dict, privateDict, subrs, vsindex }
 
-/-- How many bytes the header of the table `CFF ` has (§6). Its first one is the major version. -/
+/-- How many bytes the header of the data has (§6). Its first one is the major version, which has to be known. The minor one says that there is something more, which a reader does
+without, and the last one how many bytes offsets have, which the numbers of a DICT say themselves. -/
 def headerSize (b : Bytes) : Read Nat := do
   if (← b.u8 0) = 1 then b.u8 2 else .error (.version "CFF")
 
-/-- The table `CFF `: a header, a Name INDEX, a Top DICT INDEX, a String INDEX and a Global Subr INDEX, one after the other (§2, Table 1).
-The Top DICT has the offsets of the rest. OpenType has one font in the table (`cff#:1`). -/
-def read (b : Bytes) (mostBits : Nat := Fonts.mostBits) : Read Table := do
-  let (names, offset) ← Index.read false b (← headerSize b)
+end Table
+
+/-- Fonts in one piece of data, with what they share (§2, Table 1): behind the header are their names, their Top DICTs, the strings and the global subroutines, one INDEX after the other. The
+Top DICTs have the offsets of all the rest, from the start of the data on. -/
+structure FontSet where
+  bytes : Bytes
+  names : Index
+  tops : Index
+  strings : Index
+  globalSubrs : Index
+  mostBits : Nat := mostBits
+deriving Inhabited
+
+namespace FontSet
+
+/-- The set in some data. Each font has a name and a Top DICT with the same number (§8), and there is one at least (§7). -/
+def read (b : Bytes) (mostBits : Nat := Fonts.mostBits) : Read FontSet := do
+  let (names, offset) ← Index.read false b (← Table.headerSize b)
   let (tops, offset) ← Index.read false b offset
-  if names.count ≠ 1 ∨ tops.count ≠ 1 then throw "a CFF table without one font"
+  if names.count = 0 ∨ tops.count ≠ names.count then throw "fonts without a name and a Top DICT for each"
   let (strings, offset) ← Index.read false b offset
   let (globalSubrs, _) ← Index.read false b offset
-  let top ← Dict.read false (← tops.get 0) none mostBits
-  -- a synthetic font has its glyphs from another font of the table, which is none itself (§17)
-  if (top.get? TopDict.SyntheticBase).isSome then throw "a synthetic font, whose base would have to be another font of the table"
+  return { bytes := b, names, tops, strings, globalSubrs, mostBits }
+
+/-- The name of a font by its bytes, and `none` for one that was taken out of the set, which a 0 as the first byte says (§7). -/
+def name? (s : FontSet) (k : Nat) : Read (Option (List Nat)) := do
+  let b ← s.names.get k
+  let name ← (List.range b.size).mapM b.u8
+  return if name.head? = some 0 then none else some name
+
+/-- The number of the font with this name. The names are in order (§7), so that a program can halve its way to one, past those that were taken out; here all are asked, which finds the same
+one. -/
+def find? (s : FontSet) (name : String) : Read (Option Nat) := do
+  let wanted := name.toUTF8.data.toList.map (·.toNat)
+  (List.range s.names.count).findM? fun k => return (← s.name? k) = some wanted
+
+/-- What a Top DICT leads to. -/
+def table (s : FontSet) (top : Dict) : Read Table := do
+  let { bytes := b, strings, globalSubrs, mostBits, .. } := s
   let some offset ← top.natural? TopDict.CharStrings | throw "no CharStrings INDEX"
   let (charStrings, _) ← Index.read false b offset
   -- a CIDFont (§18) begins with ROS and has an array of Font DICTs
@@ -597,6 +637,32 @@ def read (b : Bytes) (mostBits : Nat := Fonts.mostBits) : Read Table := do
     let select ← FontSelect.read false b offset charStrings.count
     return { bytes := b, cff2 := false, top, strings, globalSubrs, charStrings, dicts? := dicts, select, mostBits }
   else return { bytes := b, cff2 := false, top, strings, globalSubrs, charStrings, select := .one, mostBits }
+
+/-- What the Top DICT of a synthetic font says for itself (§17). -/
+def ofSynthetic : List Nat := [TopDict.FullName, TopDict.ItalicAngle, TopDict.FontMatrix, TopDict.Encoding]
+
+/-- A font by its number (§8). A synthetic one (§17) is another font of the set, which is itself neither synthetic nor one with CIDs, with a few values of its own in the place of
+those: a matrix that slants or widens it, or another encoding. -/
+def font (s : FontSet) (k : Nat) : Read Table := do
+  let top (k : Nat) : Read Dict := do Dict.read false (← s.tops.get k) none s.mostBits
+  let own ← top k
+  match ← own.natural? TopDict.SyntheticBase with
+  | none => s.table own
+  | some base =>
+    let below ← top base
+    if (below.get? TopDict.SyntheticBase).isSome ∨ (below.get? TopDict.ROS).isSome then
+      throw "a synthetic font whose base is synthetic or has CIDs"
+    s.table (below ++ own.filter fun (operator, _) => ofSynthetic.contains operator)
+
+end FontSet
+
+namespace Table
+
+/-- The table `CFF `, which has one font (`cff#:1`): so none that is synthetic, for its base would have to be another one. -/
+def read (b : Bytes) (mostBits : Nat := Fonts.mostBits) : Read Table := do
+  let set ← FontSet.read b mostBits
+  if set.names.count ≠ 1 then throw "a CFF table without one font"
+  set.font 0
 
 /-- The store of regions at an offset. Its length does not fit into 16 bits when it is 65,535 or more: that number says
 so then, and the store goes as far as its own parts do. OpenType 1.9.1 does not say it; HarfBuzz writes such stores
@@ -740,6 +806,49 @@ def encoding (t : Table) : Read (Array Nat) := do
     let (all, _) ← readEncoding t.bytes sids offset
     return all.foldl (init := none) fun codes (code, glyph) =>
       if code < 256 ∧ glyph < sids.size then codes.set! code glyph else codes
+
+/-- The glyph with a name (§11): the charset has an SID for each. A font with CIDs has no names. -/
+def glyphNamed? (t : Table) (name : String) : Read (Option Nat) := do
+  if t.isCid then return none
+  return (← t.charset).findIdx? fun sid => (t.string sid).toOption = some name
+
+/-- The glyph with a CID, which the charset of a CIDFont has in the place of names (§18). -/
+def glyphOfCid? (t : Table) (cid : Nat) : Read (Option Nat) := do
+  if t.isCid then return (← t.charset).findIdx? (· = cid) else return none
+
+/-- What the CIDs of a font count: the registry, the ordering in it and the supplement, which ROS has together (§9, Table 10). -/
+def collection? (t : Table) : Read (Option (String × String × Nat)) := do
+  match ← t.top.naturals? TopDict.ROS with
+  | none => return none
+  | some [registry, ordering, supplement] => return some (← t.string registry, ← t.string ordering, supplement)
+  | some _ => throw "an ROS without three numbers"
+
+/-- The box around all glyphs of a font, each with its origin at one place: its left, lower, right and upper edge, in the units of charstrings (§9, FontBBox). Four zeros say
+nothing ([PLRM] 5.2.1). -/
+def box? (t : Table) : Read (Option (Rat × Rat × Rat × Rat)) :=
+  match (t.top.value topDefaults TopDict.FontBBox).toList with
+  | [0, 0, 0, 0] => .ok none
+  | [left, bottom, right, top] => .ok (some (left, bottom, right, top))
+  | _ => throw "a FontBBox without four numbers"
+
+/-- How the outline of a glyph becomes something to see. -/
+inductive Painting where
+  /-- What is inside of it. -/
+  | filled
+  /-- A line along it, so wide in the units of the charstring. -/
+  | stroked (width : Rat)
+deriving Repr, DecidableEq, Inhabited
+
+/-- How a glyph is painted: PaintType and StrokeWidth (§9, Table 9). The note has only their defaults, and PostScript's manual what they mean: 0 is filled, 2 is stroked, and other
+numbers are not there ([PLRM] 5.2.1). A Font DICT can say it for its own glyphs. -/
+def painting (t : Table) (glyph : Nat) : Read Painting := do
+  if t.cff2 then return .filled
+  -- the last one counts, so the Font DICT comes behind
+  let own ← if t.isCid then pure (t.top ++ (← t.font glyph).dict) else pure t.top
+  match ← own.number? topDefaults TopDict.PaintType with
+  | some 0 => return .filled
+  | some 2 => return .stroked ((← own.number? topDefaults TopDict.StrokeWidth).getD 0)
+  | _ => throw "a PaintType other than 0 and 2"
 
 end Table
 

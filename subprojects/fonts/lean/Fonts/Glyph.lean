@@ -97,12 +97,19 @@ def Font.outline (f : Font) (instance_ : Coordinates) (glyph : Nat) (options : O
 
 /-! ## The path -/
 
+/-- How a glyph is painted: only `CFF ` can say something else than that its outline is filled. -/
+def Outlines.painting (o : Outlines) (glyph : Nat) : Read Cff.Table.Painting := match o with
+  | .cff t _ => t.painting glyph
+  | _ => .ok .filled
+
 /-- The path of a glyph at a size in pixels per em: in pixels, x to the right and y down, with the glyph's origin at (0, 0). The nonzero
 rule says what is inside of it, for every kind of outline (`docs/open-points.md` says why). Every size is taken: 0 draws all of a glyph in
-one point, and a size below 0 turns it over. -/
+one point, and a size below 0 turns it over. There is none for a glyph whose outline is stroked: `Font.outline` has that, and `Outlines.painting` how wide the line is. -/
 def Font.path (f : Font) (instance_ : Coordinates) (glyph : Nat) (pixelsPerEm : Rat) (options : OutlineOptions := {}) : Read Raster.Path := do
   let options := { options with size? := some (options.size?.getD (pixelsPerEm, pixelsPerEm)) }
-  let path ← (← f.outline instance_ glyph options).path
+  let outlines ← f.outlines instance_ options.mostBits
+  let .filled ← outlines.painting glyph | unsupported "a path to fill for a glyph that is stroked (Adobe #5176, Table 9, PaintType)"
+  let path ← (← outlines.get glyph options).path
   let scale := pixelsPerEm / (← f.head).unitsPerEm
   return path.transform { a := scale, d := scale }
 

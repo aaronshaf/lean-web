@@ -16,11 +16,9 @@ def refused (charString : List UInt8) (top : List UInt8 := []) (options : Outlin
 
 /-- spec 064 FR10: a part of the standard that is not written says its section, and a limit its name. -/
 theorem parts_and_limits :
-    refused triangle [n 1, 12, 5] =
-      some (.unsupported "glyphs that are stroked and not filled (Adobe #5176, Table 9, PaintType)") ∧
-    refused triangle [n 0, 12, 5] = none ∧
-    refused triangle [n 0, 12, 20] =
-      some (.broken "a synthetic font, whose base would have to be another font of the table") ∧
+    refused triangle [n 1, 12, 5] = none ∧
+    fault (do (← Font.ofFile (cff [[14], triangle] [n 1, 12, 5])).path #[] 1 10) = some (.broken "a PaintType other than 0 and 2") ∧
+    refused triangle [n 0, 12, 20] = some (.broken "a synthetic font whose base is synthetic or has CIDs") ∧
     refused triangle [] { mostOperators := 7 } = none ∧
     refused triangle [] { mostOperators := 6 } = some (.limit "operators of a charstring") := by
   decide +kernel

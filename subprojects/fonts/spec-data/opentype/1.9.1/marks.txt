@@ -1,0 +1,1046 @@
+# What makes true what the pages of the OpenType specification say outside of their tables: a section, or a sentence of it by its number, a number
+# for its words, and the mark (docs/notation.md, "Sentences outside the lists"). `fonts-check mark <file>` writes it, from lines
+# `<address> <mark>`, and `fonts-check units <address>` prints the words.
+avar# 9e92df82 reader
+avar#overview 9ecc6271 Fonts.normalize, Fonts.bend
+avar#overview:1 0237c0af Fonts.normalize
+avar#table-formats:1 e3291725 Fonts.sameAxes, Fonts.SegmentMaps
+avar#table-formats:2 43197394 out it asks something of authors, and nothing of who reads what they make
+avar#table-formats:3 8104c14b Fonts.Rules.ofAvar, Fonts.Rules.broken
+avar#table-formats:4 238198af out it asks something of authors, and nothing of who reads what they make
+avar#table-formats:5 d2c70e52 Fonts.Rules.ofAvar, Fonts.Rules.broken
+avar#table-formats:6 4b58661c Fonts.Rules.ofAvar, Fonts.Rules.broken
+avar#processing eaa7caf6 Fonts.normalize, Fonts.bend, Fonts.Font.avar?
+cbdt# 3a839d40 reader
+cbdt#table-structure 3f6e89de reader
+cbdt#table-structure:1 bd688221 out it asks something of authors, and nothing of who reads what they make
+cbdt#compressed-color-bitmaps:2 d7dead68 out it asks something of authors, and nothing of who reads what they make
+cbdt#glyph-metrics 9982b83d Fonts.Bitmap.BigGlyphMetrics, Fonts.Bitmap.SmallGlyphMetrics, Fonts.Bitmap.BitmapSize
+cbdt#glyph-bitmap-data-formats 0b1d3a1a head
+cblc# 5aba43b3 Fonts.Bitmap.CblcHeader, Fonts.Bitmap.BitmapSize, Fonts.Bitmap.IndexSubtableList, Fonts.Bitmap.IndexSubtable
+cff#:2 31123888 Fonts.Name.NamingTable
+cff2#introduction 5500a77c reader
+cff2#organization-of-the-cff2-table af85ab0d Fonts.Cff.Table.read2
+cff2#organization-of-the-cff2-table:1 df68d324 Fonts.Cff.Table.read2
+cff2#organization-of-the-cff2-table:2 3ba4c198 Fonts.Rules.ofCff2
+cff2#encoded-number-formats 80beda18 Fonts.Cff.Dict.read, Fonts.Cff.step
+cff2#binary-coded-decimal 77a8e6af Fonts.Cff.Dict.decimalOf, Fonts.Cff.Dict.readReal
+cff2#binary-coded-decimal:1 b54814aa out it asks something of authors, and nothing of who reads what they make
+cff2#binary-coded-decimal:2 af985824 out it asks something of authors, and nothing of who reads what they make
+cff2#decoding-dict-and-charstring-data-using-a-stack 93d1565f Fonts.Cff.State.pop, Fonts.Cff.State.push
+cff2#decoding-dict-and-charstring-data-using-a-stack:1 c1cacfd2 Fonts.Cff.State.pop
+cff2#stack-based-cff2-decoding 95aa221b Fonts.Cff.Dict.read
+cff2#stack-based-cff2-decoding:1 33957ebe Fonts.Cff.Dict.read
+cff2#stack-notation 9bf81681 reader
+cff2#common-formats-dict-and-index 4684f5b8 head
+cff2#dict-data 66df0f3a Fonts.Cff.Dict.read
+cff2#dict-data:2 ed810eac Fonts.Cff.Dict.read
+cff2#dict-data:3 278caec9 Fonts.Cff.Table.matrix?, Fonts.Cff.Table.readFont
+cff2#index-data b5d198fc Fonts.Cff.Index.read, Fonts.Cff.Index.get
+cff2#index-data:1 63b19ef8 Fonts.Cff.Index.get, Fonts.Cff.Index.read
+cff2#index-data:2 f3a8094a Fonts.Cff.Index.get, Fonts.Cff.Index.read
+cff2#index-data:3 715d6eb0 Fonts.Rules.ofCff2
+cff2#index-data:4 96a0a98d out it asks something of authors, and nothing of who reads what they make
+cff2#header 6b61146f Fonts.Cff.Table.headerSize, Fonts.Cff.Table.read2
+cff2#header:1 aaade3a7 Fonts.Cff.Table.read2, Fonts.Cff.Table.headerSize
+cff2#header:2 52294d42 Fonts.Cff.Table.read2, Fonts.Cff.Table.headerSize
+cff2#topdict f1bff426 Fonts.Cff.Table.read2
+cff2#topdict-operator-summary e3f2338d Fonts.Cff.TopDict2
+cff2#topdict-operator-summary:1 e3f2338d Fonts.Cff.TopDict2
+cff2#topdict-operator-specifications 5d2795dd Fonts.Cff.TopDict2, Fonts.Cff.Table.read2
+cff2#topdict-operator-specifications:1 638fcb58 Fonts.Rules.ofCff2
+cff2#topdict-operator-specifications:2 b0a9a2ed Fonts.Rules.ofCff2
+cff2#topdict-operator-specifications:3 3aa9df93 Fonts.Rules.ofCff2
+cff2#topdict-operator-specifications:5 e4010986 Fonts.Rules.ofCff2
+cff2#overview 684b18c1 Fonts.Cff.Table, Fonts.Cff.FontDict, Fonts.Cff.Table.fontDict, Fonts.Cff.FontSelect.get
+cff2#fontdictindex 224ae6cc Fonts.Cff.Table.fontDict
+cff2#fontdictindex:1 9258cacf Fonts.Cff.Table.read2
+cff2#fontdictindex:2 ebeef71d Fonts.Cff.Table.read2, Fonts.Cff.Table.fontDict
+cff2#fontdictindex:3 8588d0ad Fonts.Cff.Table.read2
+cff2#fontdictselect bf16a7cc Fonts.Cff.FontSelect.read, Fonts.Cff.FontSelect.get
+cff2#fontdictselect:1 04aa690a Fonts.Cff.Table.read2
+cff2#fontdictselect:2 98d12760 out it asks something of authors, and nothing of who reads what they make
+cff2#fontdictselect:3 9df66455 Fonts.Cff.FontSelect.ofRanges
+cff2#fontdictselect:4 7d9bded7 Fonts.Cff.FontSelect.ofRanges
+cff2#fontdictselect:5 bf9aa016 Fonts.Cff.FontSelect.ofRanges
+cff2#privatedict 3775f4f4 Fonts.Cff.Table.readFont
+cff2#privatedict:1 80a5137f Fonts.Cff.Table.readFont
+cff2#privatedict:2 f72a1e89 Fonts.Cff.Table.readFont
+cff2#privatedict-operator-summary d3899c77 head
+cff2#privatedict-subroutine-operator 6810e297 Fonts.Cff.Table.readFont
+cff2#privatedict-subroutine-operator:1 ec45bdec Fonts.Rules.ofCff2
+cff2#privatedict-variation-operators 40211e2c Fonts.Cff.Table.readFont, Fonts.Cff.blend
+cff2#privatedict-hinting-operators:1 d4f09c41 Fonts.Rules.ofCff2
+cff2#privatedict-hinting-operators:2 bd96aec6 Fonts.Cff.zones, Fonts.Rules.everyPrivate
+cff2#privatedict-hinting-operators:3 db29fe2f Fonts.Rules.ofCff2
+cff2#privatedict-hinting-operators:4 a509067d Fonts.Rules.ofCff2
+cff2#privatedict-hinting-operators:5 5e008a53 Fonts.Cff.zones, Fonts.Rules.everyPrivate
+cff2#privatedict-hinting-operators:6 3094087d Fonts.Cff.zones, Fonts.Rules.areApart
+cff2#privatedict-hinting-operators:7 edf36cdb out it asks something of authors, and nothing of who reads what they make
+cff2#privatedict-hinting-operators:9 3a14d70f out it asks something of authors, and nothing of who reads what they make
+cff2#privatedict-hinting-operators:11 93fe41ac out it asks something of authors, and nothing of who reads what they make
+cff2#privatedict-hinting-operators:12 cfed1fca out it asks something of authors, and nothing of who reads what they make
+cff2#privatedict-hinting-operators:13 2cf413b8 Fonts.Rules.ofCff2
+cff2#privatedict-hinting-operators:14 7fd12584 out it asks something of authors, and nothing of who reads what they make
+cff2#privatedict-hinting-operators:15 06996967 Fonts.Rules.ofCff2
+cff2#privatedict-hinting-operators:16 f25bcbcc Fonts.Rules.ofCff2
+cff2#privatedict-hinting-operators:17 ddd38e0c out it asks something of authors, and nothing of who reads what they make
+cff2#privatedict-hinting-operators:18 f8a1ebf0 out it asks something of authors, and nothing of who reads what they make
+cff2#operator-ordering-restrictions 91106e6e Fonts.Cff.Dict.get?
+cff2#operator-ordering-restrictions:1 9b8316c5 out it asks something of authors, and nothing of who reads what they make
+cff2#operator-ordering-restrictions:2 62098fcc out it asks something of authors, and nothing of who reads what they make
+cff2#overview-1 8689f106 Fonts.Cff.Table, Fonts.Cff.run, Fonts.Cff.Index.KeepsTheLimit, Fonts.Cff.Part
+cff2#charstringindex 7ea3a1ec Fonts.Cff.Table.read2
+cff2#charstringindex:1 f395be04 out it asks something of authors, and nothing of who reads what they make
+cff2#charstringindex:2 4254ea75 Fonts.Font.cff?
+cff2#hints 27f0a286 Fonts.Cff.Step, Fonts.Cff.StemHint.of, Fonts.Cff.State.declare
+cff2#hints:1 cd8ae8b5 Fonts.Cff.Part, Fonts.Cff.State.declare
+cff2#hints:2 c867437d out it asks something of authors, and nothing of who reads what they make
+cff2#hints:3 0e38176f Fonts.Rules.ofCff2
+cff2#hints:5 e7fc7f03 out it asks something of authors, and nothing of who reads what they make
+cff2#paths 10771ebf Fonts.Cff.Pen.close, Fonts.Cff.outlineOf
+cff2#paths:1 fecb8d76 Fonts.Cff.Pen.close, Fonts.Cff.outlineOf
+cff2#paths:2 eb7b7c60 reader
+cff2#paths:3 a6f725fe reader
+cff2#paths:5 679a00bb out it asks something of authors, and nothing of who reads what they make
+cff2#paths:6 c61ec7d9 out it asks something of authors, and nothing of who reads what they make
+cff2#paths:7 1722f004 out it asks something of authors, and nothing of who reads what they make
+cff2#subroutines 2a372557 Fonts.Cff.subroutine, Fonts.Cff.bias, Fonts.Cff.run
+cff2#subroutines:1 367d698b Fonts.Cff.run
+cff2#subroutines:2 f2b885e1 Fonts.Cff.Index.read
+cff2#subroutines:3 9155cfcd Fonts.Cff.subroutine, Fonts.Cff.bias
+cff2#subroutines:4 365dbdef Fonts.Cff.run
+cff2#subroutines:5 935df864 Fonts.Cff.run
+cff2#subroutines:6 8dd4312a Fonts.Cff.run
+cff2#subroutines:7 ac9562a1 Fonts.Cff.run
+cff2#charstring-organization 56dbe3fe Fonts.Cff.step, Fonts.Cff.State.declare, Fonts.Cff.readMask
+cff2#charstring-operator-summary e1575930 head
+cff2#charstring-path-operators cbe0ea6b Fonts.Cff.step
+cff2#operators-that-move-the-current-point-and-start-a-new-contour ea28e957 Fonts.Cff.State.move, Fonts.Cff.step
+cff2#path-operators-that-draw-line-segments 712032ad Fonts.Cff.State.lines, Fonts.Cff.step
+cff2#path-operators-that-draw-line-segments:1 1d0d3d49 Fonts.Cff.step
+cff2#path-operators-that-draw-curves 3fcbdeeb Fonts.Cff.State.curves, Fonts.Cff.alongCurves, Fonts.Cff.turningCurves, Fonts.Cff.flex
+cff2#path-operators-that-draw-curves:2 1c0ecbab Fonts.Cff.isShallow, Fonts.Cff.outlineOf
+cff2#charstring-hint-operators acc283a1 Fonts.Cff.stems, Fonts.Cff.beginMask, Fonts.Cff.readMask
+cff2#charstring-hint-operators:1 87595a62 out it asks something of authors, and nothing of who reads what they make
+cff2#charstring-hint-operators:2 e9e0b1c9 out it asks something of authors, and nothing of who reads what they make
+cff2#charstring-hint-operators:3 dee658a3 out it asks something of authors, and nothing of who reads what they make
+cff2#charstring-hint-operators:4 1b342d16 Fonts.Cff.readMask
+cff2#charstring-hint-operators:5 4de028d1 out it asks something of authors, and nothing of who reads what they make
+cff2#charstring-hint-operators:6 13f2eef9 out it asks something of authors, and nothing of who reads what they make
+cff2#charstring-hint-operators:7 4b142f2e out it asks something of authors, and nothing of who reads what they make
+cff2#charstring-hint-operators:8 99cf5f0d reader
+cff2#charstring-hint-operators:9 c5a91f6f Fonts.Rules.ofCff2
+cff2#charstring-hint-operators:10 cfa08c93 Fonts.Cff.State.declare
+cff2#charstring-hint-operators:11 5538b6ee reader
+cff2#charstring-hint-operators:12 2b85d16e reader
+cff2#charstring-subroutine-operators 7d24eb45 Fonts.Cff.subroutine
+cff2#charstring-subroutine-operators:1 d901fc1c Fonts.Cff.subroutine, Fonts.Cff.bias
+cff2#charstring-variation-operators e3b5d474 Fonts.Cff.pickRegions, Fonts.Cff.blend
+cff2#charstring-variation-operators:1 7c99268f Fonts.Cff.pickRegions
+cff2#overview-2 e837b40c Fonts.Cff.blend, Fonts.Cff.pickRegions, Fonts.Cff.scalars, Fonts.Cff2VariationStore
+cff2#variationstore 42af806c Fonts.Cff.Table.readVariations, Fonts.Cff.scalars
+cff2#variationstore:1 553d6400 Fonts.Cff.scalars
+cff2#variationstore:2 7d829d98 out it asks something of authors, and nothing of who reads what they make
+cff2#variation-operators ecde1226 Fonts.Cff.blend, Fonts.Cff.scalars
+cff2#variation-operators:2 a11a7454 Fonts.Cff.blend
+cff2#variation-operators:3 934e2d23 Fonts.Cff.blend
+cff2#blended-stem-and-edge-hints cf95e37f Fonts.Cff.hasOverlap, Fonts.Rules.ofCff2
+cff2#blended-stem-and-edge-hints:1 24660d92 out it asks something of authors, and nothing of who reads what they make
+cff2#blended-stem-and-edge-hints:2 43e94c9c out it asks something of authors, and nothing of who reads what they make
+cff2#blended-stem-and-edge-hints:3 48b1445d out it asks something of authors, and nothing of who reads what they make
+cff2#blended-stem-and-edge-hints:4 b430bbd3 out it asks something of authors, and nothing of who reads what they make
+cff2#blended-stem-and-edge-hints:5 0c3dca2d out it asks something of authors, and nothing of who reads what they make
+cff2#advanced-uses-of-blend 860ad71c Fonts.Cff.blend
+cff2#advanced-uses-of-blend:1 9d98f85a Fonts.Cff.blend
+cff2#advanced-uses-of-blend:2 910f9aa1 Fonts.Cff.blend
+cff2#comparison-of-cff2-variations-with-gvar-variations d34c657d reader
+cff2#cff2-dependencies-on-other-font-tables 1a1fd670 reader
+cff2#sfnt-header bd698507 Fonts.Rules.ofCff2
+cff2#sfnt-header:1 bd698507 Fonts.Rules.ofCff2
+cff2#maxp-table 8d7f291e Fonts.Rules.ofCff2
+cff2#maxp-table:1 27eaf997 Fonts.Rules.ofCff2
+cff2#maxp-table:2 2c3d2c94 Fonts.Font.cff?
+cff2#head-table 0b3cb9a6 Fonts.Rules.ofCff2, Fonts.Cff.Table.matrix?
+cff2#head-table:1 6c7c8aa9 reader
+cff2#head-table:2 b0d6da68 Fonts.Rules.ofCff2
+cff2#head-table:3 e0877626 Fonts.Rules.ofCff2
+cff2#hmtx-and-hvar-tables 23723be2 Fonts.Font.horizontalMetrics, Fonts.Font.hvar?
+cff2#vmtx-and-vvar-tables 76ab52ce Fonts.Font.verticalMetrics?, Fonts.Font.vvar?
+cff2#fvar-table cfda91cb Fonts.Rules.ofCff2
+cff2#fvar-table:1 36147738 Fonts.Rules.ofCff2
+cff2#fvar-table:2 67db7ab0 Fonts.Rules.ofCff2
+cff2#gvar-table f8189bd2 Fonts.Cff.blend, Fonts.MetricsVariations
+cff2#example-cff2-table b942c99a reader
+cmap#table-overview:1 c8a4f20c Fonts.Cmap.Mapping.glyph
+cmap#table-overview:2 518a683d out it asks something of authors, and nothing of who reads what they make
+cmap#table-overview:3 90ec9506 out it asks something of authors, and nothing of who reads what they make
+cmap#cmap-header 496d3bc7 head
+cmap#encoding-records-and-encodings:1 4eb9b155 out it asks something of authors, and nothing of who reads what they make
+cmap#platform-ids 4b161fc7 Fonts.Cmap.EncodingRecord, Fonts.Cmap.unicodeEncodings
+cmap#platform-ids:1 75d1b387 out it asks something of authors, and nothing of who reads what they make
+cmap#unicode-platform-platform-id--0:5 6b529774 out it asks something of authors, and nothing of who reads what they make
+cmap#macintosh-platform-platform-id--1 54bb90ac Fonts.Cmap.unicodeEncodings, Fonts.Cmap.macintoshLanguage?
+cmap#macintosh-platform-platform-id--1:1 4b0d70b4 out it asks something of authors, and nothing of who reads what they make
+cmap#iso-platform-platform-id--2 e0570f8d Fonts.IsoEncoding
+cmap#windows-platform-platform-id--3:5 c8011187 out it asks something of authors, and nothing of who reads what they make
+cmap#custom-platform-platform-id--4-and-otf-windows-nt-compatibility-mapping fa4c76a7 Fonts.Cmap.unicodeEncodings
+cmap#custom-platform-platform-id--4-and-otf-windows-nt-compatibility-mapping:1 170bb1bf out it asks something of authors, and nothing of who reads what they make
+cmap#custom-platform-platform-id--4-and-otf-windows-nt-compatibility-mapping:2 046d0491 out it asks something of authors, and nothing of who reads what they make
+cmap#format-0-byte-encoding-table 65ee42bb Fonts.Cmap.SubtableFormat0.find
+cmap#format-0-byte-encoding-table:1 fe1e0306 out it asks something of authors, and nothing of who reads what they make
+cmap#format-4-segment-mapping-to-delta-values:1 a3e91679 out it asks something of authors, and nothing of who reads what they make
+cmap#format-4-segment-mapping-to-delta-values:2 6e1a1acf Fonts.Cmap.SubtableFormat4
+cmap#format-4-segment-mapping-to-delta-values:4 a7dab367 out it asks something of authors, and nothing of who reads what they make
+cmap#format-8-mixed-16-bit-and-32-bit-coverage:3 036c682f out it asks something of authors, and nothing of who reads what they make
+cmap#format-8-mixed-16-bit-and-32-bit-coverage:4 ee0eb0d9 out it asks something of authors, and nothing of who reads what they make
+cmap#format-12-segmented-coverage:1 61cef94b out it asks something of authors, and nothing of who reads what they make
+cmap#non-default-uvs-table:1 61cef94b out it asks something of authors, and nothing of who reads what they make
+cmap#example 95604fff reader
+cpal# 0f0deb17 Fonts.Rules.ofOthers, Fonts.Rules.broken
+cpal#:1 bdc6d4dc Fonts.Rules.ofOthers, Fonts.Rules.broken
+cpal#:2 48d63846 Fonts.Rules.ofOthers, Fonts.Rules.broken
+cpal#:3 e5ec98ee Fonts.Rules.ofOthers, Fonts.Rules.broken
+cpal#:4 fc679672 Fonts.Rules.ofOthers, Fonts.Rules.broken
+cpal#palette-table-header 9ba6d59e head
+cpal#cpal-version-0 9010cf7e Fonts.Cpal.Header, Fonts.Cpal.ColorRecords
+cpal#cpal-version-1 e4586486 Fonts.Cpal.Header, Fonts.Cpal.PaletteTypes, Fonts.Cpal.PaletteLabels, Fonts.Cpal.PaletteEntryLabels
+cpal#palette-entries-and-color-records:1 2c88b079 out it asks something of authors, and nothing of who reads what they make
+cpal#palette-types-array 8129cfc9 Fonts.Cpal.PaletteTypes, Fonts.Cpal.PaletteType
+cpal#palette-labels-array 2b70f440 Fonts.Cpal.PaletteLabels
+cpal#palette-entry-label-array 357cc8c4 Fonts.Cpal.PaletteEntryLabels
+cpal#relationship-to-colr-and-svg-tables 03fd0688 reader
+cpal#colr-and-cpal 1d7fa13b Fonts.Rules.ofOthers, Fonts.Rules.broken
+cpal#colr-and-cpal:1 feb91728 Fonts.Rules.ofOthers, Fonts.Rules.broken
+cpal#svg-and-cpal ca85d4b2 reader
+cpal#svg-and-cpal:1 3fb3f6cb out it asks something of authors, and nothing of who reads what they make
+cvar# 11a688a9 Fonts.Rules.together, Fonts.Rules.broken
+cvar#:1 77a08f50 Fonts.Rules.together, Fonts.Rules.broken
+cvar#table-format 215832bb reader
+cvar#table-format:1 0e812c5f out it asks something of authors, and nothing of who reads what they make
+cvt# 4c25b984 Fonts.Rules.ofSizes, Fonts.Rules.broken
+cvt#:1 e1f84eac Fonts.Rules.ofSizes, Fonts.Rules.broken
+dsig#overview d4275431 reader
+dsig#overview:1 3ef50b1c reader
+dsig#signatures-for-font-collection-files:2 7c726a20 Fonts.Dsig.SignatureBlock
+dsig#signatures-for-font-collection-files:3 95df6fdb out it asks something of authors, and nothing of who reads what they make
+dsig#signatures-for-font-collection-files:5 b3bb2e92 Fonts.DirectoryRule
+dvaraxisreg# 420e6cb8 reader
+dvaraxisreg#syntactic-requirements-for-design-variation-axis-tags 6409b111 Fonts.Rules.isNarrowTag, Fonts.Rules.isPrivateTag
+dvaraxisreg#syntactic-requirements-for-design-variation-axis-tags:1 3ac10580 Fonts.Rules.isNarrowTag
+dvaraxisreg#syntactic-requirements-for-design-variation-axis-tags:2 5d6571eb Fonts.Rules.isNarrowTag
+dvaraxisreg#syntactic-requirements-for-design-variation-axis-tags:3 99de9f7e Fonts.Rules.isPrivateTag, Fonts.Rules.ofFvar
+dvaraxisreg#syntactic-requirements-for-design-variation-axis-tags:4 033c4a25 Fonts.Rules.registered_tags_are_not_private
+dvaraxisreg#documentation-of-registered-axis-tags a003c8d4 reader
+dvaraxisreg#documentation-of-registered-axis-tags:1 e65c93d4 out it asks something of authors, and nothing of who reads what they make
+dvaraxisreg#documentation-of-registered-axis-tags:2 ad184353 out it asks something of authors, and nothing of who reads what they make
+dvaraxisreg#documentation-of-registered-axis-tags:3 5cca4ae5 out it asks something of authors, and nothing of who reads what they make
+dvaraxisreg#documentation-of-registered-axis-tags:4 5b7e841d out it asks something of authors, and nothing of who reads what they make
+dvaraxisreg#documentation-of-registered-axis-tags:5 7e34e8b6 out it asks something of authors, and nothing of who reads what they make
+dvaraxisreg#documentation-of-registered-axis-tags:6 ddd8294e out it asks something of authors, and nothing of who reads what they make
+dvaraxisreg#documentation-of-registered-axis-tags:7 23a00150 out it asks something of authors, and nothing of who reads what they make
+dvaraxisreg#documentation-of-registered-axis-tags:8 f60eda07 out it asks something of authors, and nothing of who reads what they make
+dvaraxisreg#documentation-of-registered-axis-tags:9 279c7660 out it asks something of authors, and nothing of who reads what they make
+dvaraxisreg#documentation-of-registered-axis-tags:10 d114e57e out it asks something of authors, and nothing of who reads what they make
+dvaraxisreg#documentation-of-registered-axis-tags:11 4ac625d4 out it asks something of authors, and nothing of who reads what they make
+dvaraxisreg#documentation-of-registered-axis-tags:12 a289c050 out it asks something of authors, and nothing of who reads what they make
+dvaraxisreg#how-to-register-a-design-variation-axis-tag 9c547f71 reader
+dvaraxisreg#how-to-register-a-design-variation-axis-tag:1 9cd879ee out it asks something of authors, and nothing of who reads what they make
+dvaraxisreg#how-to-register-a-design-variation-axis-tag:2 0bd6210d out it asks something of authors, and nothing of who reads what they make
+dvaraxisreg#how-to-register-a-design-variation-axis-tag:3 14949e86 out it asks something of authors, and nothing of who reads what they make
+dvaraxisreg#how-to-register-a-design-variation-axis-tag:4 b337b18b out it asks something of authors, and nothing of who reads what they make
+dvaraxistag_ital#axis-definition 04ba0398 Fonts.Rules.ranges, Fonts.Rules.broken
+dvaraxistag_ital#axis-definition:1 55407a72 Fonts.Rules.ranges, Fonts.Rules.broken
+dvaraxistag_ital#axis-definition:2 1113ef53 out it asks something of authors, and nothing of who reads what they make
+dvaraxistag_ital#additional-information ce6d0c7e reader
+dvaraxistag_ital#additional-information:1 e5b61941 out it asks something of authors, and nothing of who reads what they make
+dvaraxistag_ital#additional-information:2 0d289a04 out it asks something of authors, and nothing of who reads what they make
+dvaraxistag_opsz#axis-definition 44ac5b05 Fonts.Rules.ranges, Fonts.Rules.broken
+dvaraxistag_opsz#axis-definition:1 3c9deca6 Fonts.Rules.ranges, Fonts.Rules.broken
+dvaraxistag_opsz#axis-definition:2 eead5e94 out it asks something of authors, and nothing of who reads what they make
+dvaraxistag_opsz#additional-information e2047531 Fonts.VariationAxisRecord.normalize
+dvaraxistag_opsz#additional-information:1 08fa848e out it asks something of authors, and nothing of who reads what they make
+dvaraxistag_opsz#additional-information:2 6542bcc0 out it asks something of authors, and nothing of who reads what they make
+dvaraxistag_opsz#additional-information:3 4b0245a8 out it is about a user interface, which no program can see
+dvaraxistag_opsz#additional-information:4 519dc507 out it is about a user interface, which no program can see
+dvaraxistag_opsz#additional-information:5 78e110a2 out it is about a user interface, which no program can see
+dvaraxistag_opsz#additional-information:6 8d89450f out it is about a user interface, which no program can see
+dvaraxistag_opsz#additional-information:7 28c8d306 out it is about a user interface, which no program can see
+dvaraxistag_opsz#additional-information:8 be6d3924 Fonts.VariationAxisRecord.normalize
+dvaraxistag_opsz#additional-information:9 9ed67497 out it is about a user interface, which no program can see
+dvaraxistag_slnt#axis-definition e9560f67 Fonts.Rules.ranges, Fonts.Rules.broken
+dvaraxistag_slnt#axis-definition:1 1b3dff49 Fonts.Rules.ranges, Fonts.Rules.broken
+dvaraxistag_slnt#axis-definition:2 1113ef53 out it asks something of authors, and nothing of who reads what they make
+dvaraxistag_slnt#additional-information b0e52dc8 Fonts.Rules.ofFvar, Fonts.Rules.broken
+dvaraxistag_slnt#additional-information:1 e5b61941 out it asks something of authors, and nothing of who reads what they make
+dvaraxistag_slnt#additional-information:2 0d289a04 out it asks something of authors, and nothing of who reads what they make
+dvaraxistag_slnt#additional-information:3 b01a487a Fonts.Rules.ofFvar, Fonts.Rules.broken
+dvaraxistag_wdth#axis-definition 97b4a616 Fonts.Rules.ranges, Fonts.Rules.broken
+dvaraxistag_wdth#axis-definition:1 3c9deca6 Fonts.Rules.ranges, Fonts.Rules.broken
+dvaraxistag_wdth#axis-definition:2 d0aca4ae out it asks something of authors, and nothing of who reads what they make
+dvaraxistag_wdth#additional-information 8f4a6d60 Fonts.Rules.ofFvar, Fonts.Rules.broken
+dvaraxistag_wdth#additional-information:1 3a45c2a9 Fonts.Rules.ofFvar, Fonts.Rules.broken
+dvaraxistag_wdth#additional-information:2 b666c47b out it asks something of authors, and nothing of who reads what they make
+dvaraxistag_wght#axis-definition 2fad07df Fonts.Rules.ranges, Fonts.Rules.broken
+dvaraxistag_wght#axis-definition:1 9838733b Fonts.Rules.ranges, Fonts.Rules.broken
+dvaraxistag_wght#axis-definition:2 27627807 out it asks something of authors, and nothing of who reads what they make
+dvaraxistag_wght#additional-information c738d0b6 Fonts.Rules.ofFvar, Fonts.Rules.broken
+dvaraxistag_wght#additional-information:1 df2ddef0 Fonts.Rules.ofFvar, Fonts.Rules.broken
+ebdt# b7de387e reader
+ebdt#table-structure:1 c167f2c9 out it asks something of authors, and nothing of who reads what they make
+ebdt#glyph-bitmap-data-formats:1 090d0477 out it asks something of authors, and nothing of who reads what they make
+ebdt#format-1-small-metrics-byte-aligned-data 038418b3 Fonts.Bitmap.GlyphBitmapFormat1
+ebdt#format-3-obsolete a2f39b38 Fonts.Bitmap.IndexSubtable.image
+ebdt#format-4-not-supported-metrics-in-eblc-compressed-data 1e6e1fce Fonts.Bitmap.IndexSubtable.image
+ebdt#format-5-metrics-in-eblc-bit-aligned-image-data-only 562d776e Fonts.Bitmap.GlyphBitmapFormat5
+ebdt#format-6-big-metrics-byte-aligned-data f2a672bb Fonts.Bitmap.GlyphBitmapFormat6
+ebdt#format-7-big-metrics-bit-aligned-data 3e25dc39 Fonts.Bitmap.GlyphBitmapFormat7
+ebdt#format-8-small-metrics-component-data ee4ff098 Fonts.Bitmap.GlyphBitmapFormat8, Fonts.Bitmap.EbdtComponent
+ebdt#format-9-big-metrics-component-data 9ad6c1a5 Fonts.Bitmap.GlyphBitmapFormat9, Fonts.Bitmap.EbdtComponent
+eblc# 3b8b65a5 reader
+eblc#table-structure ba0a0d0a Fonts.Bitmap.BitDepth
+eblc#table-structure:1 1765ef87 Fonts.Bitmap.BitDepth
+eblc#indexsubtablelist e85cc6b7 reader
+eblc#indexsubtablelist:1 e6611852 out it asks something of authors, and nothing of who reads what they make
+eblc#indexsubtable-formats:1 8b794c1b out it asks something of authors, and nothing of who reads what they make
+eblc#indexsubtable-formats:2 823e6e4f Fonts.Bitmap.IndexSubtable.image
+eblc#indexsubtable-formats:3 8f704de0 Fonts.Bitmap.IndexSubtable.image
+eblc#indexsubtable-formats:5 2fcca3ec out it asks something of authors, and nothing of who reads what they make
+ebsc# ab9a4ceb reader
+ebsc#formats 0eb89264 Fonts.Bitmap.ScalingTable, Fonts.Bitmap.BitmapScale
+errata# b1e03779 reader
+errata#:1 2eb5c9b3 out it asks something of authors, and nothing of who reads what they make
+errata#:2 9e04ae47 Fonts.Jstf.JstfModList
+fvar# 08b847b2 Fonts.Rules.broken, Fonts.Rules.ofStat, Fonts.Rules.together
+fvar#:1 2e589114 Fonts.Rules.together, Fonts.Rules.broken
+fvar#:2 5746c9dd Fonts.Rules.ofStat, Fonts.Rules.broken
+fvar#:3 28bd7923 Fonts.Rules.ofStat, Fonts.Rules.labels
+fvar#table-formats 726c6229 Fonts.Fvar, Fonts.FvarArrays
+fvar#fvar-header:1 647dafab Fonts.FvarArrays
+fvar#fvar-header:2 05af8b13 Fonts.Rules.ofFvar, Fonts.Rules.broken
+fvar#variationaxisrecord 3b83029d Fonts.Rules.ofFvar, Fonts.Rules.broken
+fvar#variationaxisrecord:1 c16b0637 Fonts.Rules.ofFvar, Fonts.Rules.broken
+fvar#variationaxisrecord:2 e4b59e89 out it asks something of authors, and nothing of who reads what they make
+fvar#variationaxisrecord:3 90843aed out it is about a user interface, which no program can see
+fvar#variationaxisrecord:4 d6a7b247 out it is about a user interface, which no program can see
+fvar#variationaxisrecord:5 e4f9f89c Fonts.Rules.ofFvar, Fonts.Rules.broken
+fvar#variationaxisrecord:6 460f64c8 out it asks something of authors, and nothing of who reads what they make
+fvar#instancerecord 880fd50e Fonts.Rules.ofFvar, Fonts.Rules.broken, Fonts.Rules.namedInstances, Fonts.Fvar
+fvar#instancerecord:1 09761200 Fonts.Rules.ofFvar, Fonts.Rules.broken
+fvar#instancerecord:2 1ca5888e Fonts.Rules.ofFvar, Fonts.Rules.broken
+fvar#instancerecord:3 e6085603 Fonts.Rules.ofFvar, Fonts.Rules.broken
+fvar#instancerecord:4 52d0da1a Fonts.Rules.ofFvar, Fonts.Rules.broken
+fvar#instancerecord:5 eb4a5c33 Fonts.Rules.ofFvar, Fonts.Rules.broken
+fvar#instancerecord:6 112237cd Fonts.Rules.ofFvar, Fonts.Rules.broken
+fvar#instancerecord:7 565cdfaa out it asks something of authors, and nothing of who reads what they make
+fvar#instancerecord:8 30d3ae9b Fonts.VariationSpace.namedInstances
+fvar#instancerecord:9 0085a298 Fonts.Rules.ofFvar, Fonts.Rules.broken
+fvar#instancerecord:10 dfa4167f Fonts.Rules.ofFvar, Fonts.Rules.broken
+fvar#instancerecord:11 76a8f5fa Fonts.VariationSpace.namedInstances
+fvar#variation-instance-selection 12c394f8 Fonts.VariationAxisRecord.normalize, Fonts.Font.instance, Fonts.normalize
+fvar#variation-instance-selection:1 24169b4e Fonts.Font.instance, Fonts.normalize
+fvar#variation-instance-selection:2 d6f08ffd Fonts.VariationAxisRecord.normalize
+fvar#variation-instance-selection:3 a7801d30 Fonts.VariationAxisRecord.normalize
+fvar#example 402a6c95 reader
+gasp# 0e9c0d92 Fonts.Rules.ofSizes, Fonts.Rules.broken
+gasp#:1 ffc3f247 Fonts.Rules.ofSizes, Fonts.Rules.broken
+gasp#gasp-table-formats:1 71bce641 Fonts.Rules.ofSizes, Fonts.Rules.broken
+gasp#gasp-table-formats:2 2ee6eed5 Fonts.Rules.ofSizes, Fonts.Rules.broken
+gasp#gasp-table-and-opentype-font-variations 1c2371f6 Fonts.Rules.ofSizes, Fonts.Rules.broken
+gasp#gasp-table-and-opentype-font-variations:1 17ffb3de Fonts.Rules.ofSizes, Fonts.Rules.broken
+gasp#sample-gasp-table 9e1a3990 reader
+glyf# 6daeae9b reader
+glyf#table-organization 56d79aba Fonts.Rules.ofGlyphs, Fonts.Rules.broken, Fonts.TrueType.Glyphs.location
+glyf#table-organization:1 e8b09ade Fonts.Rules.ofGlyphs, Fonts.Rules.broken
+glyf#table-organization:2 8fff4433 Fonts.TrueType.Glyphs.location, Fonts.Rules.ofGlyphs
+glyf#glyph-headers 1fc6a446 Fonts.Font.outline
+glyf#glyph-headers:1 b76e81d2 out it asks something of authors, and nothing of who reads what they make
+glyf#glyph-headers:2 1b2adf76 out it asks something of authors, and nothing of who reads what they make
+glyf#glyph-headers:3 b647633a Fonts.Font.outline
+glyf#simple-glyph-description:2 35410c8b Fonts.TrueType.readFlags, Fonts.TrueType.readCoordinates
+glyf#simple-glyph-description:3 406b998e out it asks something of authors, and nothing of who reads what they make
+glyf#simple-glyph-description:4 6eb663a3 out it asks something of authors, and nothing of who reads what they make
+glyf#composite-glyph-description:1 e8732aa4 Fonts.Rules.ofGlyphs, Fonts.Rules.broken
+glyf#composite-glyph-description:4 bf51cd0d Fonts.Rules.ofGlyphs, Fonts.Rules.broken
+glyf#composite-glyph-description:5 c018ab16 Fonts.Rules.ofGlyphs, Fonts.Rules.broken
+glyf#composite-glyph-description:6 6a638b04 Fonts.TrueType.Source.place
+glyphformatcomparison# 44ed02d0 Fonts.Font.outlines
+glyphformatcomparison#:1 66207c0d Fonts.Font.outlines, Fonts.Rules.ofOthers
+glyphformatcomparison#other-cff2-versus-cff-differences c515f3fd Fonts.Font.path
+glyphformatcomparison#other-cff2-versus-cff-differences:1 2894be6f Fonts.Font.path
+glyphformatcomparison#other-cff2-versus-cff-differences:2 d68ccc4f reader
+gvar# 9a584e4e reader
+gvar#introduction f84c51c1 Fonts.Rules.together, Fonts.Rules.broken
+gvar#introduction:1 9c3c2f25 Fonts.Rules.together, Fonts.Rules.broken
+gvar#glyph-variations-table-format 57cc64b3 Fonts.Gvar, Fonts.GlyphVariationData, Fonts.SharedTuples, Fonts.GlyphVariationOffset
+gvar#gvar-header 77eeca0e Fonts.Gvar, Fonts.GlyphVariationOffset.shape
+gvar#shared-tuples-array 6accaacb Fonts.SharedTuples, Fonts.TupleVariation
+gvar#the-glyphvariationdata-table-array 2080cb1e Fonts.GlyphVariationData, Fonts.GlyphVariations.data, Fonts.readTupleVariations
+gvar#processing-the-gvar-table 16031707 Fonts.GlyphVariations.read, Fonts.TrueType.glyphDeltas, Fonts.deltaScalar, Fonts.TrueType.Source.vary
+gvar#point-numbers-and-processing-for-composite-glyphs:1 2e4628d7 Fonts.TrueType.Source.glyph
+gvar#point-numbers-and-processing-for-composite-glyphs:2 4cfd7f51 Fonts.Rules.ofGlyphs, Fonts.Rules.broken
+gvar#point-numbers-and-processing-for-composite-glyphs:3 f2b319df out it asks something of authors, and nothing of who reads what they make
+gvar#inferred-deltas-for-un-referenced-point-numbers:1 26a2c957 Fonts.TrueType.Source.vary
+hdmx# 8346aa96 Fonts.Rules.ofSizes, Fonts.Rules.broken
+hdmx#:1 0a435a47 Fonts.Rules.ofSizes, Fonts.Rules.broken
+hdmx#:2 79d79ec1 Fonts.Rules.ofSizes, Fonts.Rules.broken
+head# a95ba458 Fonts.Rules.ofHead, Fonts.Rules.broken, Fonts.Rules.boxes, Fonts.Font.outline
+head#:1 fe10449f Fonts.Rules.ofHead, Fonts.Rules.broken
+head#:2 6047ab0d Fonts.Rules.boxes, Fonts.Rules.ofHead
+head#:3 bd02640e out it asks something of authors, and nothing of who reads what they make
+head#:4 4f2ce460 Fonts.Rules.ofHead, Fonts.Rules.broken
+head#:5 ab44f990 Fonts.Rules.ofHead, Fonts.Rules.broken
+head#:6 f98fedf3 Fonts.Rules.ofHead, Fonts.Rules.broken
+head#:7 72a024c8 Fonts.Rules.ofHead, Fonts.Rules.broken
+head#:8 354a7bc6 Fonts.Font.outline
+hhea# 12e43e04 Fonts.Rules.ofHead, Fonts.Rules.broken, Fonts.Rules.boxes
+hhea#:1 8aec8e64 Fonts.Rules.ofHead, Fonts.Rules.broken
+hhea#:2 6047ab0d Fonts.Rules.boxes, Fonts.Rules.ofHead
+hhea#:3 8e8b9e55 Fonts.Rules.ofHead, Fonts.Rules.broken
+hhea#:4 5bae0185 out it asks something of authors, and nothing of who reads what they make
+hhea#:5 4df527a8 out it asks something of authors, and nothing of who reads what they make
+hvar#:2 431eb6ff Fonts.Rules.together, Fonts.Rules.broken
+hvar#:3 ac66ef10 Fonts.Rules.together, Fonts.Rules.broken
+hvar#:4 69d5e86f Fonts.Rules.ofHead, Fonts.Rules.broken
+hvar#:5 284f39ed out it asks something of authors, and nothing of who reads what they make
+hvar#:6 53c44ed6 out it asks something of authors, and nothing of who reads what they make
+hvar#:7 4b717e03 out it asks something of authors, and nothing of who reads what they make
+hvar#related-and-co-requisite-tables ce5014a7 Fonts.Rules.together, Fonts.Rules.broken
+hvar#related-and-co-requisite-tables:1 f805f0b5 Fonts.Rules.together, Fonts.Rules.broken
+hvar#related-and-co-requisite-tables:2 c6a98f0f Fonts.Rules.together, Fonts.Rules.broken
+hvar#table-formats 660696a4 Fonts.Font.hvar?, Fonts.Font.vvar?, Fonts.MetricsVariations, Fonts.MetricsVariations.advanceRow
+hvar#table-formats:1 65b5bc09 Fonts.Font.hvar?, Fonts.Font.vvar?
+hvar#table-formats:2 e2160580 Fonts.MetricsVariations, Fonts.MetricsVariations.advanceRow
+hvar#processing 7319c908 Fonts.MetricsVariations.advanceRow, Fonts.ItemVariations.delta
+ibmfc#class-id--0-no-classification 3d254450 reader
+ibmfc#class-id--1-oldstyle-serifs a7985ea0 reader
+ibmfc#subclass-id--0-no-classification 04ce5291 reader
+ibmfc#subclass-id--1-ibm-rounded-legibility 0b10f7a6 reader
+ibmfc#subclass-id--2-garalde cafbab92 reader
+ibmfc#subclass-id--3-venetian 3d6ab8ac reader
+ibmfc#subclass-id--4-modified-venetian fbe865b9 reader
+ibmfc#subclass-id--5-dutch-modern 36a87b44 reader
+ibmfc#subclass-id--6-dutch-traditional 870bacbe reader
+ibmfc#subclass-id--7-contemporary 4ebda4a2 reader
+ibmfc#subclass-id--8-calligraphic 28aebf73 reader
+ibmfc#subclass-id--9-14-reserved-for-future-use 32a720a0 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#subclass-id--9-14-reserved-for-future-use:1 32a720a0 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#subclass-id--15-miscellaneous ceb62755 reader
+ibmfc#class-id--2-transitional-serifs be7870cc reader
+ibmfc#subclass-id--0-no-classification-1 c54ccdc4 reader
+ibmfc#subclass-id--1-direct-line 66638d37 reader
+ibmfc#subclass-id--2-script dade18bf reader
+ibmfc#subclass-id--3-14-reserved-for-future-use 32a720a0 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#subclass-id--3-14-reserved-for-future-use:1 32a720a0 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#subclass-id--15-miscellaneous-1 ceb62755 reader
+ibmfc#class-id--3-modern-serifs 9e2dc6f9 reader
+ibmfc#subclass-id--0-no-classification-2 c54ccdc4 reader
+ibmfc#subclass-id--1-italian 523b40e6 reader
+ibmfc#subclass-id--2-script-1 df581f11 reader
+ibmfc#subclass-id--3-14-reserved-for-future-use-1 32a720a0 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#subclass-id--3-14-reserved-for-future-use-1:1 32a720a0 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#subclass-id--15-miscellaneous-2 ceb62755 reader
+ibmfc#class-id--4-clarendon-serifs a7bebb11 reader
+ibmfc#subclass-id--0-no-classification-3 c54ccdc4 reader
+ibmfc#subclass-id--1-clarendon 86fbcf4c reader
+ibmfc#subclass-id--2-modern 875419af reader
+ibmfc#subclass-id--3-traditional dd20c07d reader
+ibmfc#subclass-id--4-newspaper b0a94a69 reader
+ibmfc#subclass-id--5-stub-serif 57b554d6 reader
+ibmfc#subclass-id--6-monotone 8398f10b reader
+ibmfc#subclass-id--7-typewriter 254304c8 reader
+ibmfc#subclass-id--8-14-reserved-for-future-use 32a720a0 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#subclass-id--8-14-reserved-for-future-use:1 32a720a0 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#subclass-id--15-miscellaneous-3 ceb62755 reader
+ibmfc#class-id--5-slab-serifs 835af36c reader
+ibmfc#subclass-id--0-no-classification-4 c54ccdc4 reader
+ibmfc#subclass-id--1-monotone 1d06a60f reader
+ibmfc#subclass-id--2-humanist 5ba40544 reader
+ibmfc#subclass-id--3-geometric 9821cfa9 reader
+ibmfc#subclass-id--4-swiss 4709dfd8 reader
+ibmfc#subclass-id--5-typewriter aea6d494 reader
+ibmfc#subclass-id--6-14-reserved-for-future-use 32a720a0 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#subclass-id--6-14-reserved-for-future-use:1 32a720a0 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#subclass-id--15-miscellaneous-4 ceb62755 reader
+ibmfc#class-id--6-reserved-for-future-use 7cd6aaf8 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#class-id--6-reserved-for-future-use:1 7cd6aaf8 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#class-id--7-freeform-serifs f81c0197 reader
+ibmfc#subclass-id--0-no-classification-5 c54ccdc4 reader
+ibmfc#subclass-id--1-modern 7bd502b9 reader
+ibmfc#subclass-id--2-14-reserved-for-future-use 32a720a0 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#subclass-id--2-14-reserved-for-future-use:1 32a720a0 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#subclass-id--15-miscellaneous-5 ceb62755 reader
+ibmfc#class-id--8-sans-serif 6bc9f2d5 reader
+ibmfc#subclass-id--0-no-classification-6 c54ccdc4 reader
+ibmfc#subclass-id--1-ibm-neo-grotesque-gothic 80c4ee86 reader
+ibmfc#subclass-id--2-humanist-1 9f1a578f reader
+ibmfc#subclass-id--3-low-x-round-geometric da4b5074 reader
+ibmfc#subclass-id--4-high-x-round-geometric 23c97968 reader
+ibmfc#subclass-id--5-neo-grotesque-gothic 43a2793b reader
+ibmfc#subclass-id--6-modified-neo-grotesque-gothic 24ecdc25 reader
+ibmfc#subclass-id--7-8-reserved-for-future-use 32a720a0 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#subclass-id--7-8-reserved-for-future-use:1 32a720a0 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#subclass-id--9-typewriter-gothic dc669e2f reader
+ibmfc#subclass-id--10-matrix 95c496ab reader
+ibmfc#subclass-id--11-14-reserved-for-future-use 32a720a0 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#subclass-id--11-14-reserved-for-future-use:1 32a720a0 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#subclass-id--15-miscellaneous-6 ceb62755 reader
+ibmfc#class-id--9-ornamentals e2be4536 reader
+ibmfc#subclass-id--0-no-classification-7 c54ccdc4 reader
+ibmfc#subclass-id--1-engraver 595a0872 reader
+ibmfc#subclass-id--2-black-letter b7e6ff44 reader
+ibmfc#subclass-id--3-decorative 4ae66968 reader
+ibmfc#subclass-id--4-three-dimensional dd89be9f reader
+ibmfc#subclass-id--5-14-reserved-for-future-use 32a720a0 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#subclass-id--5-14-reserved-for-future-use:1 32a720a0 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#subclass-id--15-miscellaneous-7 ceb62755 reader
+ibmfc#class-id--10-scripts 399a1f8f reader
+ibmfc#subclass-id--0-no-classification-8 c54ccdc4 reader
+ibmfc#subclass-id--1-uncial 98f27960 reader
+ibmfc#subclass-id--2-brush-joined e13e20b5 reader
+ibmfc#subclass-id--3-formal-joined ab5a3ab5 reader
+ibmfc#subclass-id--4-monotone-joined bc2df0e1 reader
+ibmfc#subclass-id--5-calligraphic 331fcb8f reader
+ibmfc#subclass-id--6-brush-unjoined df31ed1d reader
+ibmfc#subclass-id--7-formal-unjoined 86cfde10 reader
+ibmfc#subclass-id--8-monotone-unjoined deaa2dfa reader
+ibmfc#subclass-id--9-14-reserved-for-future-use-1 32a720a0 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#subclass-id--9-14-reserved-for-future-use-1:1 32a720a0 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#subclass-id--15-miscellaneous-8 ceb62755 reader
+ibmfc#class-id--11-reserved-for-future-use 7cd6aaf8 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#class-id--11-reserved-for-future-use:1 7cd6aaf8 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#class-id--12-symbolic 1852c9fa reader
+ibmfc#subclass-id--0-no-classification-9 c54ccdc4 reader
+ibmfc#subclass-id--1-2-reserved-for-future-use 32a720a0 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#subclass-id--1-2-reserved-for-future-use:1 32a720a0 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#subclass-id--3-mixed-serif eb6d8c6d reader
+ibmfc#subclass-id--4-5-reserved-for-future-use 32a720a0 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#subclass-id--4-5-reserved-for-future-use:1 32a720a0 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#subclass-id--6-oldstyle-serif 47435e68 reader
+ibmfc#subclass-id--7-neo-grotesque-sans-serif dd16860d reader
+ibmfc#subclass-id--8-14-reserved-for-future-use-1 32a720a0 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#subclass-id--8-14-reserved-for-future-use-1:1 32a720a0 Fonts.Metrics.isReservedClass, Fonts.Metrics.subclasses
+ibmfc#subclass-id--15-miscellaneous-9 ceb62755 reader
+kern#format-0 0e480c7a Fonts.Rules.ofKern, Fonts.Rules.broken
+kern#format-0:1 36f823ef Fonts.Rules.ofKern, Fonts.Rules.broken
+kern#format-0:2 61b3fd2b Fonts.Rules.ofKern, Fonts.Rules.broken
+loca# e19471b5 Fonts.Rules.ofGlyphs, Fonts.Rules.broken, Fonts.TrueType.Glyphs.location
+loca#:1 a8146f63 Fonts.Rules.ofGlyphs, Fonts.Rules.broken
+loca#:2 9afe2b18 Fonts.TrueType.Glyphs.location
+ltsh# cf96bcd0 Fonts.Rules.ofSizes, Fonts.Rules.broken
+ltsh#:1 7fd45757 Fonts.Rules.ofSizes, Fonts.Rules.broken
+ltsh#:2 3353f406 out it asks something of authors, and nothing of who reads what they make
+ltsh#:3 09e8f3b5 out it asks something of authors, and nothing of who reads what they make
+maxp# 0f26dc8b Fonts.Rules.ofHead, Fonts.Rules.broken
+maxp#:1 2d1dbc34 Fonts.Rules.ofHead, Fonts.Rules.broken
+maxp#:2 26bfa3c9 Fonts.Rules.ofHead, Fonts.Rules.broken
+merg#:1 5e400f44 Fonts.Merg.mergeGroups, Fonts.Merg.Asked
+merg#:2 159c79ec Fonts.Merg.mergeGroups, Fonts.Merg.Asked
+merg#:3 e792a8f8 Fonts.Merg.mergeGroups, Fonts.Merg.Asked
+merg#:4 b576e446 Fonts.Merg.mergeGroups, Fonts.Merg.Asked
+merg#:6 83331fd6 out it asks something of authors, and nothing of who reads what they make
+merg#:7 e704f967 out it asks something of authors, and nothing of who reads what they make
+merg#:8 441128da out it asks something of authors, and nothing of who reads what they make
+merg#grouping-of-glyphs eff87fb1 Fonts.Merg.mergeGroups, Fonts.Merg.Asked
+merg#grouping-of-glyphs:1 dc16ad81 Fonts.Merg.mergeGroups, Fonts.Merg.Asked
+merg#grouping-of-glyphs:2 a5f04148 Fonts.Merg.mergeGroups, Fonts.Merg.Asked
+merg#grouping-of-glyphs:3 240fb4f6 Fonts.Merg.mergeGroups, Fonts.Merg.Asked
+merg#table-formats:1 be621321 Fonts.Merg.mergeGroups, Fonts.Merg.MergHeader
+merg#table-formats:2 0737a889 Fonts.Rules.ofOthers, Fonts.Rules.broken
+merg#table-formats:3 0ca5fb33 Fonts.Rules.ofOthers, Fonts.Rules.broken
+merg#table-formats:4 d99aea2f Fonts.Merg.Asked.of
+merg#table-formats:5 5fe1f3d0 Fonts.Merg.Asked.of
+merg#table-formats:6 28aef23e Fonts.Merg.Asked.of
+merg#processing:1 222d2f9b Fonts.Merg.mergeGroups, Fonts.Merg.Asked
+meta# cc5fb7a2 reader
+meta#metadata-tags:1 9fee5154 Fonts.Rules.ofOthers, Fonts.Rules.broken
+meta#metadata-tags:2 5d6571eb Fonts.Rules.ofOthers, Fonts.Rules.broken
+meta#metadata-tags:3 000cfef8 Fonts.Rules.ofOthers, Fonts.Rules.broken
+meta#metadata-tags:4 7f4b0adc Fonts.Rules.registered_tags_are_not_private
+meta#dlng-and-slng-design-and-supported-languages:1 15332431 out it asks something of authors, and nothing of who reads what they make
+meta#dlng-and-slng-design-and-supported-languages:2 7c1735c8 out it asks something of authors, and nothing of who reads what they make
+meta#scriptlangtag-values:2 c41a7e76 out it asks something of authors, and nothing of who reads what they make
+meta#scriptlangtag-values:4 2966386e out it asks something of authors, and nothing of who reads what they make
+meta#scriptlangtag-values:5 c004a790 out it asks something of authors, and nothing of who reads what they make
+meta#scriptlangtag-values:6 c7fd935e out it asks something of authors, and nothing of who reads what they make
+meta#scriptlangtag-values:8 692d78c2 out it asks something of authors, and nothing of who reads what they make
+meta#scriptlangtag-values:12 7250ef25 out it asks something of authors, and nothing of who reads what they make
+meta#scriptlangtag-values:13 b5b0762c out it asks something of authors, and nothing of who reads what they make
+meta#scriptlangtag-values:14 97056876 out it asks something of authors, and nothing of who reads what they make
+mvar# df9934a8 Fonts.Rules.together, Fonts.Rules.broken
+mvar#:1 083feba8 Fonts.Rules.together, Fonts.Rules.broken
+mvar#table-formats 08c7a3b8 Fonts.Mvar, Fonts.Rules.ofStores, Fonts.Rules.broken
+mvar#table-formats:1 f3df1868 Fonts.Mvar
+mvar#table-formats:2 7dbb5e55 Fonts.Rules.ofStores, Fonts.Rules.broken
+mvar#processing ea0f1dfa Fonts.ValueVariations.delta, Fonts.Font.mvar?
+mvar#value-tags:1 68103f76 Fonts.Rules.ofStores, Fonts.Rules.broken
+mvar#value-tags:2 ef74bfec Fonts.Rules.ofStores, Fonts.Rules.broken
+mvar#value-tags:3 82caaf2d Fonts.ValueVariations.delta
+mvar#value-tags:4 d43e69a8 Fonts.Rules.ofStores, Fonts.Rules.broken
+name# 96d3e39a reader
+name#naming-table-header c69ffbf5 Fonts.Name.NamingTable
+name#naming-table-version-0 bec894fa Fonts.Name.NamingTable
+name#naming-table-version-1 ef25e5b6 Fonts.Rules.ofNames, Fonts.Rules.broken, Fonts.Name.LangTagRecord, Fonts.Name.NamingTable
+name#naming-table-version-1:1 bb6b724e Fonts.Rules.ofNames, Fonts.Rules.broken
+name#naming-table-version-1:2 314818d0 Fonts.Name.LangTagRecord
+name#naming-table-version-1:3 d400b48c Fonts.Rules.ofNames, Fonts.Name.NamingTable
+name#naming-table-version-1:4 68e2324d Fonts.Rules.ofNames, Fonts.Rules.broken
+name#name-records 2c2f2293 Fonts.Rules.ofNames, Fonts.Rules.broken
+name#name-records:1 178ba4ea Fonts.Rules.ofNames, Fonts.Rules.broken
+name#platform-encoding-and-language 97a4aa2d Fonts.Rules.ofNames, Fonts.Rules.broken
+name#platform-encoding-and-language:1 c4ae1d08 Fonts.Rules.ofNames, Fonts.Rules.broken
+name#name-ids 77787919 reader
+name#name-ids:1 6a09d3fa out it asks something of authors, and nothing of who reads what they make
+name#name-ids:2 05bb6ab6 out it asks something of authors, and nothing of who reads what they make
+name#name-ids:3 01e3b73a out it asks something of authors, and nothing of who reads what they make
+name#name-ids:4 c7af56ad out it asks something of authors, and nothing of who reads what they make
+name#name-id-examples 29275901 reader
+name#name-id-examples:1 5476f325 out it asks something of authors, and nothing of who reads what they make
+name#name-id-examples:2 0bea7bdd out it asks something of authors, and nothing of who reads what they make
+name#name-id-examples:3 6c2e74ad out it asks something of authors, and nothing of who reads what they make
+name#name-id-examples:4 a8e6e701 out it asks something of authors, and nothing of who reads what they make
+name#name-id-examples:5 636db553 out it asks something of authors, and nothing of who reads what they make
+name#platform-encoding-and-language-ids 593584d0 head
+name#platform-ids e81ccb7c Fonts.Platform
+name#unicode-platform-platform-id--0 f6504066 Fonts.Rules.ofNames, Fonts.Rules.broken
+name#unicode-platform-platform-id--0:1 760e53d4 Fonts.Rules.ofNames, Fonts.Rules.broken
+name#macintosh-encoding-ids-script-manager-codes d8671622 Fonts.MacintoshEncoding
+name#macintosh-language-ids 77dfafee reader
+name#windows-encoding-ids cd7cc228 Fonts.Rules.ofNames, Fonts.Rules.broken
+name#windows-encoding-ids:1 834cd164 out it asks something of authors, and nothing of who reads what they make
+name#windows-encoding-ids:2 c6a5558b Fonts.Rules.ofNames, Fonts.Rules.broken
+name#windows-encoding-ids:3 8bdf366b out it asks something of authors, and nothing of who reads what they make
+name#windows-encoding-ids:4 f4b1aba7 out it asks something of authors, and nothing of who reads what they make
+name#windows-encoding-ids:5 f00263b1 out it asks something of authors, and nothing of who reads what they make
+name#windows-language-ids a96866be reader
+namesmp# 3c452db5 reader
+os2# 50026a13 Fonts.Os2.read
+os2#:1 50026a13 Fonts.Rules.ofOs2, Fonts.Rules.everything
+os2#os2-table-formats 5f7ee3ca Fonts.Rules.ofOs2, Fonts.Rules.everything
+os2#os2-table-formats:1 ba3b68b6 Fonts.Rules.ofOs2, Fonts.Rules.everything
+os2#version-5 72de73c1 Fonts.Os2.read
+os2#version-4 ba6550b2 Fonts.Os2.read
+os2#version-3 c9c0e00c Fonts.Os2.read
+os2#version-2 00ed2641 Fonts.Os2.read
+os2#version-1 d3488da1 Fonts.Os2.read
+os2#os2-field-details 194a85b6 head
+os2#version 132afb17 Fonts.Os2.read
+os2#xavgcharwidth bf6dce2a Fonts.Metrics.averageWidth, Fonts.Metrics.oldAverageWidth
+os2#usweightclass 51a4253d Fonts.WeightClass, Fonts.Metrics.weightOf
+os2#uswidthclass 270ac3fa Fonts.WidthClass, Fonts.Metrics.widthOf
+os2#fstype 90490c8d Fonts.EmbeddingType, Fonts.Metrics.embedding, Fonts.Metrics.canBeEmbedded
+os2#fstype:2 1af75412 out it asks something of authors, and nothing of who reads what they make
+os2#ysubscriptxsize 9113972f Fonts.Metrics.scripts
+os2#ysubscriptxsize:1 f1786769 Fonts.Rules.ofOs2, Fonts.Rules.everything
+os2#ysubscriptxsize:2 044e9fa0 out it asks something of authors, and nothing of who reads what they make
+os2#ysubscriptysize f862498a Fonts.Metrics.scripts
+os2#ysubscriptysize:1 f1786769 Fonts.Rules.ofOs2, Fonts.Rules.everything
+os2#ysubscriptysize:2 b8f136a8 out it asks something of authors, and nothing of who reads what they make
+os2#ysubscriptxoffset 1e8a487c Fonts.Metrics.scripts
+os2#ysubscriptyoffset 9c2170b1 Fonts.Metrics.scripts
+os2#ysuperscriptxsize 5ae988c4 Fonts.Metrics.scripts
+os2#ysuperscriptxsize:1 f1786769 Fonts.Rules.ofOs2, Fonts.Rules.everything
+os2#ysuperscriptxsize:2 fbb4f459 out it asks something of authors, and nothing of who reads what they make
+os2#ysuperscriptysize c59e4456 Fonts.Metrics.scripts
+os2#ysuperscriptysize:1 f1786769 Fonts.Rules.ofOs2, Fonts.Rules.everything
+os2#ysuperscriptysize:2 fbb4f459 out it asks something of authors, and nothing of who reads what they make
+os2#ysuperscriptxoffset 58ac751c Fonts.Metrics.scripts
+os2#ysuperscriptyoffset 650101f2 Fonts.Metrics.scripts
+os2#ystrikeoutsize 388d7d0e Fonts.Metrics.strikeout
+os2#ystrikeoutsize:1 f1786769 Fonts.Rules.ofOs2, Fonts.Rules.everything
+os2#ystrikeoutsize:2 441ee6e2 out it asks something of authors, and nothing of who reads what they make
+os2#ystrikeoutposition d094480f Fonts.Metrics.strikeout
+os2#ystrikeoutposition:1 4284ae33 out it asks something of authors, and nothing of who reads what they make
+os2#sfamilyclass aa75b337 Fonts.Metrics.familyClass, Fonts.Metrics.likeness
+os2#panose ccce953c Fonts.Panose
+os2#panose:1 1c587eed reader
+os2#panose:2 1e73b89f reader
+os2#panose:3 742d8eea reader
+os2#ulunicoderange cc7626b5 Fonts.UnicodeRangeBit, Fonts.Metrics.bitsOf
+os2#ulunicoderange:1 0462a285 out it asks something of authors, and nothing of who reads what they make
+os2#ulunicoderange:2 b63d7b37 Fonts.Rules.ofOs2, Fonts.Rules.everything
+os2#achvendid d6f74958 Fonts.Os2Base
+os2#achvendid:1 4eb7cc9e out it asks something of authors, and nothing of who reads what they make
+os2#achvendid:2 94590d41 out it asks something of authors, and nothing of who reads what they make
+os2#achvendid:3 031ec2b6 out it asks something of authors, and nothing of who reads what they make
+os2#fsselection 65f65b59 Fonts.SelectionBit, Fonts.Metrics.usesTypoMetrics
+os2#fsselection:1 ae10275e Fonts.Rules.ofOs2, Fonts.Rules.everything
+os2#fsselection:2 3fad8f6e Fonts.Rules.ofOs2, Fonts.Rules.everything
+os2#fsselection:3 dcbe364b Fonts.Rules.ofOs2, Fonts.Rules.everything
+os2#fsselection:4 f71d8fd7 Fonts.Rules.ofOs2, Fonts.Rules.everything
+os2#fsselection:5 daaa5cf5 Fonts.Rules.ofOs2, Fonts.Rules.everything
+os2#fsselection:6 369374fe out it asks something of authors, and nothing of who reads what they make
+os2#fsselection:7 7f000684 out it asks something of authors, and nothing of who reads what they make
+os2#fsselection:8 36e3f5e1 Fonts.Rules.ofOs2, Fonts.Rules.everything
+os2#fsselection:9 a91a77e2 out it asks something of authors, and nothing of who reads what they make
+os2#fsselection:10 4c40a970 out it asks something of authors, and nothing of who reads what they make
+os2#fsselection:11 6e0443cf out it asks something of authors, and nothing of who reads what they make
+os2#fsselection:12 5c301fe8 reader
+os2#fsselection:13 98a1d943 Fonts.Rules.ofOs2, Fonts.Rules.everything
+os2#fsselection:15 04102ced Fonts.Rules.ofOs2, Fonts.Rules.everything
+os2#usfirstcharindex abdc5702 Fonts.Os2Base
+os2#usfirstcharindex:1 d8c6d525 out it asks something of authors, and nothing of who reads what they make
+os2#uslastcharindex 64acdb61 Fonts.Os2Base
+os2#uslastcharindex:1 84156c8d out it asks something of authors, and nothing of who reads what they make
+os2#stypoascender d674bded Fonts.Metrics.lines
+os2#stypoascender:2 cbbe6b97 out it asks something of authors, and nothing of who reads what they make
+os2#stypodescender b1127427 Fonts.Metrics.lines
+os2#stypodescender:2 cbbe6b97 out it asks something of authors, and nothing of who reads what they make
+os2#stypolinegap 7403a254 Fonts.Metrics.lines
+os2#uswinascent 309192be Fonts.Metrics.clipping, Fonts.Metrics.lines
+os2#uswinascent:2 cbb1d364 Fonts.Rules.ofOs2, Fonts.Rules.everything
+os2#uswinascent:3 5e6e636d Fonts.Metrics.lines
+os2#uswinascent:4 a509dd8a Fonts.Metrics.lines
+os2#uswinascent:5 eb7a5b48 out it asks something of authors, and nothing of who reads what they make
+os2#uswindescent bfec1e86 Fonts.Metrics.clipping, Fonts.Metrics.lines
+os2#uswindescent:2 fa57124c Fonts.Rules.ofOs2, Fonts.Rules.everything
+os2#uswindescent:3 5e6e636d Fonts.Metrics.lines
+os2#uswindescent:4 a509dd8a Fonts.Metrics.lines
+os2#uswindescent:5 a469acf4 out it asks something of authors, and nothing of who reads what they make
+os2#ulcodepagerange 30f9ae13 Fonts.CodePageBit, Fonts.Metrics.bitsOf
+os2#ulcodepagerange:1 c8103c44 out it asks something of authors, and nothing of who reads what they make
+os2#ulcodepagerange:2 a1335916 out it asks something of authors, and nothing of who reads what they make
+os2#ulcodepagerange:3 b63d7b37 Fonts.Rules.ofOs2, Fonts.Rules.everything
+os2#ulcodepagerange:4 46f6c113 Fonts.Os2.read
+os2#sxheight 3f6a2fab Fonts.Os2Heights
+os2#sxheight:1 11550887 out it asks something of authors, and nothing of who reads what they make
+os2#sxheight:2 aee6dcd6 Fonts.Os2.read
+os2#scapheight 66d9d476 Fonts.Os2Heights
+os2#scapheight:1 11550887 out it asks something of authors, and nothing of who reads what they make
+os2#scapheight:2 aee6dcd6 Fonts.Os2.read
+os2#usdefaultchar b3474f7e Fonts.Run.metricsOf, Fonts.Cmap.Mapping.glyph
+os2#usdefaultchar:1 fa97395f out it asks something of authors, and nothing of who reads what they make
+os2#usdefaultchar:2 aee6dcd6 Fonts.Os2.read
+os2#usbreakchar ed0aa54c Fonts.Os2Heights
+os2#usbreakchar:1 fa97395f out it asks something of authors, and nothing of who reads what they make
+os2#usbreakchar:2 aee6dcd6 Fonts.Os2.read
+os2#usmaxcontext d713c1d9 Fonts.Os2Heights
+os2#usmaxcontext:1 27072648 out it asks something of authors, and nothing of who reads what they make
+os2#usmaxcontext:2 bd202487 out it asks something of authors, and nothing of who reads what they make
+os2#usmaxcontext:3 df1d0932 reader
+os2#usmaxcontext:4 2b39eb5a out it asks something of authors, and nothing of who reads what they make
+os2#usmaxcontext:5 aee6dcd6 Fonts.Os2.read
+os2#usloweropticalpointsize 6d09783b Fonts.Metrics.isForSize
+os2#usloweropticalpointsize:1 48bc5d6b out it asks something of authors, and nothing of who reads what they make
+os2#usloweropticalpointsize:2 edce2c5f out it asks something of authors, and nothing of who reads what they make
+os2#usloweropticalpointsize:3 02edcb8c Fonts.Rules.ofOs2, Fonts.Rules.everything
+os2#usloweropticalpointsize:4 500fc78a out it asks something of authors, and nothing of who reads what they make
+os2#usloweropticalpointsize:5 a2c8ffdd Fonts.Os2.read
+os2#usupperopticalpointsize da2e8a19 Fonts.Metrics.isForSize
+os2#usupperopticalpointsize:1 e3633a1f Fonts.Metrics.isForSize
+os2#usupperopticalpointsize:2 1a29b65a out it asks something of authors, and nothing of who reads what they make
+os2#usupperopticalpointsize:3 724d2343 Fonts.Rules.ofOs2, Fonts.Rules.everything
+os2#usupperopticalpointsize:4 cedf5077 out it asks something of authors, and nothing of who reads what they make
+os2#usupperopticalpointsize:5 a2c8ffdd Fonts.Os2.read
+os2#os2-table-and-opentype-font-variations:1 a7b94839 Fonts.Rules.ofOs2, Fonts.Rules.everything
+os2#os2-table-and-opentype-font-variations:2 eb5c3dc0 Fonts.Rules.ofOs2, Fonts.Rules.everything
+os2#os2-table-and-opentype-font-variations:3 dfcdd17e Fonts.Metrics.clipping
+os2#os2-table-and-opentype-font-variations:4 65df4815 Fonts.Metrics.lines, Fonts.Metrics.valueAt
+otff#tables-related-to-truetype-outlines 2c1afa7b Fonts.TrueTypeTables
+otff#tables-related-to-bitmap-glyphs b2405602 Fonts.BitmapTables
+otff#advanced-typographic-tables 3a3ad823 Fonts.LayoutTables
+otff#tables-related-to-color-fonts f96826c9 Fonts.ColorTables
+otvarcommonformats# de943d1d reader
+otvarcommonformats#:1 7d0d4251 reader
+otvarcommonformats#overview 4fbd7a94 reader
+otvarcommonformats#tuple-records a10684fe Fonts.Tuple, Fonts.UserTuple
+otvarcommonformats#tuple-variation-store-header 8bc80473 Fonts.GlyphVariationData, Fonts.Cvar, Fonts.TupleVariationCount
+otvarcommonformats#tuplevariationheader bea7d872 Fonts.TupleVariationHeader, Fonts.TupleVariation.region
+otvarcommonformats#serialized-data d91b0194 Fonts.readTupleVariations
+otvarcommonformats#packed-point-numbers c3d553d8 Fonts.TrueType.Source.vary
+otvarcommonformats#packed-point-numbers:1 29afc92f Fonts.TrueType.Source.vary
+otvarcommonformats#packed-deltas 0f5b938b Fonts.readPackedDeltas, Fonts.DeltaRun
+otvarcommonformats#processing-tuple-variation-store-data aaef9c94 Fonts.TrueType.Source.vary, Fonts.TupleVariation.deltas, Fonts.readPackedPoints
+otvarcommonformats#processing-tuple-variation-store-data:1 320ac420 Fonts.TrueType.Source.vary
+otvarcommonformats#processing-tuple-variation-store-data:2 c306e876 Fonts.TupleVariation.deltas, Fonts.readPackedPoints
+otvarcommonformats#differences-between-gvar-and-cvar-tables 3568b6a9 Fonts.readTupleVariations, Fonts.Gvar, Fonts.Cvar
+otvarcommonformats#item-variation-store:1 0ffa6e71 reader
+otvarcommonformats#associating-target-items-to-variation-data b63ef849 Fonts.DeltaSetIndexMap.get, Fonts.ItemVariations.delta
+otvarcommonformats#variation-data fdbb9980 Fonts.ItemVariationStore, Fonts.ItemVariationData, Fonts.ItemVariations
+otvarcommonformats#variation-regions 84fbb180 Fonts.Rules.ofStores, Fonts.Rules.broken, Fonts.RegionAxisCoordinates.scalar
+otvarcommonformats#variation-regions:1 88f99c53 Fonts.Rules.ofStores, Fonts.Rules.broken
+otvarcommonformats#variation-regions:2 620246e5 Fonts.Rules.ofStores, Fonts.Rules.broken
+otvarcommonformats#variation-regions:3 725d242a Fonts.Rules.ofStores, Fonts.Rules.broken
+otvarcommonformats#variation-regions:4 564ad0af Fonts.RegionAxisCoordinates.scalar, Fonts.Rules.ofStores
+otvarcommonformats#variation-regions:5 df3dff90 Fonts.RegionAxisCoordinates.scalar, Fonts.Rules.ofStores
+otvarcommonformats#variation-regions:6 f94b08e8 Fonts.RegionAxisCoordinates.scalar, Fonts.Rules.ofStores
+otvarcommonformats#variation-regions:7 de0abf18 Fonts.Rules.ofStores, Fonts.Rules.broken
+otvarcommonformats#item-variation-store-header-and-item-variation-data-subtables 0fe01996 Fonts.Rules.ofStores, Fonts.Rules.broken
+otvarcommonformats#item-variation-store-header-and-item-variation-data-subtables:1 871579ae Fonts.Rules.ofStores, Fonts.Rules.broken
+otvarcommonformats#item-variation-store-header-and-item-variation-data-subtables:2 b900d307 Fonts.Rules.ofStores, Fonts.Rules.broken
+otvarcommonformats#processing-item-variation-store-data 7567ca88 Fonts.ItemVariations.delta
+otvaroverview# abf738df reader
+otvaroverview#introduction c78ee0b7 reader
+otvaroverview#introduction:1 c2268f32 reader
+otvaroverview#introduction:2 7f95753e reader
+otvaroverview#terminology 0369b2fb reader
+otvaroverview#terminology:1 d7b09e73 reader
+otvaroverview#terminology:2 e6fcf585 reader
+otvaroverview#variation-space-default-instances-and-adjustment-deltas 2c889f4c reader
+otvaroverview#variation-space-default-instances-and-adjustment-deltas:1 58cfa54b out it asks something of authors, and nothing of who reads what they make
+otvaroverview#variation-space-default-instances-and-adjustment-deltas:2 62364689 out it asks something of authors, and nothing of who reads what they make
+otvaroverview#coordinate-scales-and-normalization:1 752ad428 Fonts.VariationAxisRecord.normalize, Fonts.clampNormalized
+otvaroverview#coordinate-scales-and-normalization:2 b5c5015e Fonts.VariationAxisRecord.normalize, Fonts.clampNormalized
+otvaroverview#coordinate-scales-and-normalization:4 54f257e5 Fonts.VariationAxisRecord.normalize, Fonts.clampNormalized
+otvaroverview#coordinate-scales-and-normalization:5 981bd3b0 Fonts.toF2Dot14
+otvaroverview#coordinate-scales-and-normalization:6 83654275 Fonts.ItemVariations.delta
+otvaroverview#coordinate-scales-and-normalization:8 e76aa957 Fonts.toF2Dot14
+otvaroverview#coordinate-scales-and-normalization:9 da54ef03 Fonts.toF2Dot14
+otvaroverview#avar-normalization-example 352571c1 reader
+otvaroverview#variation-data:1 fbeb9151 out it asks something of authors, and nothing of who reads what they make
+otvaroverview#variation-data:2 4d3ccb01 out it asks something of authors, and nothing of who reads what they make
+otvaroverview#variation-data:3 76b6552e out it asks something of authors, and nothing of who reads what they make
+otvaroverview#variation-data:4 e0bc6f2c out it asks something of authors, and nothing of who reads what they make
+otvaroverview#variation-data-tables-and-miscellaneous-requirements 58a4730c Fonts.Rules.broken, Fonts.Rules.together, Fonts.Rules.ofHead, Fonts.Head
+otvaroverview#variation-data-tables-and-miscellaneous-requirements:1 adbced0a reader
+otvaroverview#variation-data-tables-and-miscellaneous-requirements:2 bcaaacf2 Fonts.Head
+otvaroverview#variation-data-tables-and-miscellaneous-requirements:3 2cd37687 Fonts.Rules.together, Fonts.Rules.broken
+otvaroverview#variation-data-tables-and-miscellaneous-requirements:4 44c0ec43 Fonts.Rules.together, Fonts.Rules.broken
+otvaroverview#variation-data-tables-and-miscellaneous-requirements:5 fdc31afa Fonts.Rules.together, Fonts.Rules.broken
+otvaroverview#variation-data-tables-and-miscellaneous-requirements:6 7b1f0ba0 Fonts.Rules.together, Fonts.Rules.broken
+otvaroverview#variation-data-tables-and-miscellaneous-requirements:7 556bc4fd out it asks something of authors, and nothing of who reads what they make
+otvaroverview#variation-data-tables-and-miscellaneous-requirements:8 913d21bd out it asks something of authors, and nothing of who reads what they make
+otvaroverview#variation-data-tables-and-miscellaneous-requirements:9 c06257dd out it asks something of authors, and nothing of who reads what they make
+otvaroverview#variation-data-tables-and-miscellaneous-requirements:10 f854f8a6 Fonts.Rules.together, Fonts.Rules.broken
+otvaroverview#variation-data-tables-and-miscellaneous-requirements:11 23137cf4 Fonts.Rules.together, Fonts.Rules.broken
+otvaroverview#variation-data-tables-and-miscellaneous-requirements:12 c36e6c04 Fonts.Rules.together, Fonts.Rules.broken
+otvaroverview#variation-data-tables-and-miscellaneous-requirements:13 d061acd8 Fonts.Rules.together, Fonts.Rules.broken
+otvaroverview#variation-data-tables-and-miscellaneous-requirements:14 ad3773b1 Fonts.Rules.ofHead, Fonts.Rules.broken
+otvaroverview#variation-data-tables-and-miscellaneous-requirements:15 3ede8184 Fonts.Rules.ofHead, Fonts.Rules.broken
+otvaroverview#variation-data-tables-and-miscellaneous-requirements:16 cd58beec Fonts.Rules.ofHead, Fonts.Rules.broken
+otvaroverview#algorithm-for-interpolation-of-instance-values:1 e3ef4303 Fonts.RegionAxisCoordinates.scalar, Fonts.RegionAxisCoordinates.IsOrdered
+otvaroverview#algorithm-for-interpolation-of-instance-values:3 24d0e42d Fonts.RegionAxisCoordinates.scalar, Fonts.RegionAxisCoordinates.IsOrdered
+otvaroverview#algorithm-for-interpolation-of-instance-values:4 296dccff reader
+otvaroverview#algorithm-for-interpolation-of-instance-values:5 58767193 Fonts.ItemVariations.delta, Fonts.regionScalar
+otvaroverview#algorithm-for-interpolation-of-instance-values:6 b6001b00 Fonts.ItemVariations.delta, Fonts.regionScalar
+otvaroverview#algorithm-for-interpolation-of-instance-values:7 cedfa624 Fonts.ItemVariations.delta, Fonts.regionScalar
+otvaroverview#algorithm-for-interpolation-of-instance-values:8 a67cf6ba Fonts.ItemVariations.delta, Fonts.regionScalar
+otvaroverview#algorithm-for-interpolation-of-instance-values:9 f382ed48 Fonts.ItemVariations.delta, Fonts.regionScalar
+otvaroverview#algorithm-for-interpolation-of-instance-values:10 e02c6f24 out it asks something of authors, and nothing of who reads what they make
+otvaroverview#algorithm-for-interpolation-of-instance-values:11 d34c9c7c out it asks something of authors, and nothing of who reads what they make
+otvaroverview#interpolation-example 876e375a reader
+otvaroverview#dynamic-generation-of-static-instance-fonts 0c857bc5 reader
+otvaroverview#dynamic-generation-of-static-instance-fonts:1 f2e1aeba out it says what others may consider
+otvaroverview#dynamic-generation-of-static-instance-fonts:2 ba2815cb out it says what others may consider
+otvaroverview#dynamic-generation-of-static-instance-fonts:3 9e3caf25 out it says what others may consider
+overview# 9a27605b reader
+overview#:1 441e7478 reader
+pclt#fontnumber 5a8e6b7b Fonts.Metrics.fontNumber
+pclt#fontnumber:1 4d8caf90 out it asks something of authors, and nothing of who reads what they make
+pclt#fontnumber:2 f10d01b8 out it asks something of authors, and nothing of who reads what they make
+pclt#pitch ea8d3b17 Fonts.Pclt.Pclt
+pclt#xheight 70e645da Fonts.Pclt.Pclt
+pclt#style 92ac2c0c Fonts.Pclt.Pclt, Fonts.Pclt.Structure, Fonts.Pclt.Width, Fonts.Pclt.Posture
+pclt#typefamily 6545b50c Fonts.Pclt.Pclt, Fonts.Pclt.Vendor
+pclt#capheight a206e534 Fonts.Pclt.Pclt
+pclt#symbolset 17dc4729 Fonts.Metrics.symbolSet
+pclt#symbolset:1 da79ab44 out it asks something of authors, and nothing of who reads what they make
+pclt#typeface 92a34ecb Fonts.Metrics.pcltString
+pclt#typeface:1 435f104d out it asks something of authors, and nothing of who reads what they make
+pclt#charactercomplement 3140a5d0 Fonts.Metrics.isThereInPclt
+pclt#charactercomplement:1 dbaf2141 out it asks something of authors, and nothing of who reads what they make
+pclt#charactercomplement:2 11074233 out it asks something of authors, and nothing of who reads what they make
+pclt#filename 53aeb9a2 Fonts.Metrics.pcltString
+pclt#strokeweight ff2da6cf Fonts.Pclt.StrokeWeight
+pclt#widthtype c29c9454 Fonts.Pclt.WidthType
+pclt#serifstyle e6515852 Fonts.Pclt.SerifStyle, Fonts.Pclt.SerifContrast
+post#overview fb4e18c3 Fonts.Rules.ofNames, Fonts.Rules.broken
+post#overview:1 9727adbb Fonts.Rules.ofNames, Fonts.Rules.broken
+post#header 16695ecb reader
+post#header:1 301403c9 out it asks something of authors, and nothing of who reads what they make
+post#version-10 b04c0a27 Fonts.Post.namesOf
+post#version-20:1 5dad5268 Fonts.Rules.ofNames, Fonts.Rules.broken
+post#version-25 60f0c8ba Fonts.Post.namesOf
+post#version-30:1 8d9abdaa Fonts.Post.namesOf
+recom# c68e0f8b reader
+recom#mixing-outline-formats 3e900bd7 Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#mixing-outline-formats:1 7a5e75c6 Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#filenames e9cbbdd0 Fonts.Font.outlines, Fonts.Font.ofFile
+recom#filenames:1 2c44cc22 out it asks something of authors, and nothing of who reads what they make
+recom#filenames:2 9adb73fa out it asks something of authors, and nothing of who reads what they make
+recom#filenames:3 95c915b8 out it asks something of authors, and nothing of who reads what they make
+recom#filenames:4 d3f70004 out it asks something of authors, and nothing of who reads what they make
+recom#filenames:5 f3cf4602 Fonts.Font.outlines, Fonts.Font.ofFile
+recom#table-alignment 36b9428f Fonts.Rules.ofRecom, Fonts.Rules.everything, Fonts.checksum
+recom#table-alignment:1 b945e35c Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#table-alignment:2 a86e8a19 Fonts.brokenRulesOfFile, Fonts.checksum
+recom#glyph-0-the-notdef-glyph 998f8ac0 Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#glyph-0-the-notdef-glyph:1 58bb899d out it asks something of authors, and nothing of who reads what they make
+recom#glyph-0-the-notdef-glyph:2 9e2c3c87 Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#glyph-0-the-notdef-glyph:3 7e890aec out it asks something of authors, and nothing of who reads what they make
+recom#base-table:1 d2f918e7 out it asks something of authors, and nothing of who reads what they make
+recom#cmap-table 371df55a reader
+recom#cmap-table:1 430e5e17 out it asks something of authors, and nothing of who reads what they make
+recom#cmap-table:2 ed75c9b7 out it asks something of authors, and nothing of who reads what they make
+recom#cmap-table:3 61cef94b out it asks something of authors, and nothing of who reads what they make
+recom#cmap-table:4 551c90aa out it asks something of authors, and nothing of who reads what they make
+recom#cmap-table:5 3409f6f5 out it asks something of authors, and nothing of who reads what they make
+recom#cvt--table e4f34b1f reader
+recom#cvt--table:1 e4f34b1f out it asks something of authors, and nothing of who reads what they make
+recom#fpgm-table 7c1e6cbd reader
+recom#fpgm-table:1 7c1e6cbd out it asks something of authors, and nothing of who reads what they make
+recom#fvar-table 8ef4600e Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#fvar-table:1 bbae499c out it asks something of authors, and nothing of who reads what they make
+recom#fvar-table:2 6151b5d5 Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#glyf-table 0fb559e7 reader
+recom#glyf-table:1 daeed9ef out it asks something of authors, and nothing of who reads what they make
+recom#hdmx-table 47c3271d Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#hdmx-table:1 efc03301 Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#hdmx-table:2 ce52e896 Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#hdmx-table:3 41ad390d out it asks something of authors, and nothing of who reads what they make
+recom#hdmx-table:4 0b365f48 out it asks something of authors, and nothing of who reads what they make
+recom#hdmx-table:5 3ac21fe4 Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#head-table 44213524 reader
+recom#head-table:1 a521e520 out it asks something of authors, and nothing of who reads what they make
+recom#hhea-table 1882653e reader
+recom#hmtx-table 91038fd7 Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#hmtx-table:1 c097a134 Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#kern-table:1 db6fdb31 out it asks something of authors, and nothing of who reads what they make
+recom#kern-table:5 c109f435 out it asks something of authors, and nothing of who reads what they make
+recom#kern-table:6 a233bacf Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#loca-table 6f698b0d Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#loca-table:1 d505c354 Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#loca-table:2 d9782fde out it asks something of authors, and nothing of who reads what they make
+recom#ltsh-table c81c0a39 Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#ltsh-table:1 a8c425fb Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#maxp-table b3e367f6 Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#maxp-table:1 cc65c7d8 Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#name-table 3b0b406c Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#name-table:1 76154b1d out it asks something of authors, and nothing of who reads what they make
+recom#name-table:2 c6a5558b out it asks something of authors, and nothing of who reads what they make
+recom#name-table:3 164fcd33 out it asks something of authors, and nothing of who reads what they make
+recom#name-table:4 88b77eff out it asks something of authors, and nothing of who reads what they make
+recom#name-table:5 51d48c35 Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#name-table:6 8f1e7916 Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#name-table:7 634605c5 Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#name-strings f9c9e772 reader
+recom#name-strings:1 db97d535 out it asks something of authors, and nothing of who reads what they make
+recom#name-strings:2 0aa69779 out it asks something of authors, and nothing of who reads what they make
+recom#name-strings:3 1dcd032f out it asks something of authors, and nothing of who reads what they make
+recom#name-strings:4 42006a7d out it asks something of authors, and nothing of who reads what they make
+recom#name-strings:5 8f60d9f3 Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#name-strings:6 015934b8 out it asks something of authors, and nothing of who reads what they make
+recom#name-strings:7 09b6d5c9 Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#name-strings:8 9bfecb55 out it asks something of authors, and nothing of who reads what they make
+recom#name-strings:9 392ff916 out it asks something of authors, and nothing of who reads what they make
+recom#name-strings:10 2cafc485 out it asks something of authors, and nothing of who reads what they make
+recom#name-strings:11 ede41cc9 out it asks something of authors, and nothing of who reads what they make
+recom#name-strings:12 2c14a9d1 out it asks something of authors, and nothing of who reads what they make
+recom#name-strings:13 64088711 out it asks something of authors, and nothing of who reads what they make
+recom#name-strings:14 11835ef3 out it asks something of authors, and nothing of who reads what they make
+recom#panose-values 27c4a793 Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#panose-values:1 10a21067 Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#stypoascender-stypodescender-and-stypolinegap:1 cae05776 Fonts.Font.lineMetrics, Fonts.Metrics.LineMetrics
+recom#stypoascender-stypodescender-and-stypolinegap:2 00cad53d Fonts.Font.lineMetrics, Fonts.Metrics.LineMetrics
+recom#stypoascender-stypodescender-and-stypolinegap:3 7773baa0 out it asks something of authors, and nothing of who reads what they make
+recom#usloweropticalpointsize-and-usupperopticalpointsize 8607fa14 reader
+recom#post-table a6d7764b reader
+recom#post-table:1 e249f422 out it asks something of authors, and nothing of who reads what they make
+recom#prep-table cfdba952 reader
+recom#prep-table:1 cfdba952 out it asks something of authors, and nothing of who reads what they make
+recom#vdmx-table 0d2b0a5b reader
+recom#vdmx-table:1 0955f16e out it asks something of authors, and nothing of who reads what they make
+recom#opentype-font-collections 3a4b0ef9 reader
+recom#opentype-font-collections:1 58ed722e out it asks something of authors, and nothing of who reads what they make
+recom#optimized-table-ordering 45154d0a reader
+recom#non-standard-symbol-fonts:1 d1135122 out it asks something of authors, and nothing of who reads what they make
+recom#non-standard-symbol-fonts:2 8a927680 Fonts.Rules.isSymbolFont, Fonts.Rules.ofRecom
+recom#non-standard-symbol-fonts:3 eb37f9db out it asks something of authors, and nothing of who reads what they make
+recom#non-standard-symbol-fonts:4 094eb33f Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#non-standard-symbol-fonts:5 03043062 Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#non-standard-symbol-fonts:6 2f82a0d7 Fonts.Cmap.Mapping.glyph
+recom#baseline-to-baseline-distances 448da97e Fonts.Metrics.lines, Fonts.Metrics.LineMetrics.spacing
+recom#style-bits a0fba845 Fonts.SelectionBit, Fonts.Rules.ofOs2
+recom#drop-out-control 9818a638 reader
+recom#drop-out-control:1 19bdd12c out it asks something of authors, and nothing of who reads what they make
+recom#drop-out-control:2 bdb96374 out it asks something of authors, and nothing of who reads what they make
+recom#embedded-bitmaps ae74c865 reader
+recom#embedded-bitmaps:1 300cb04e out it asks something of authors, and nothing of who reads what they make
+recom#embedded-bitmaps:2 ce8ef49e Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#opentype-cjk-font-guidelines:1 289715ca Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#opentype-cjk-font-guidelines:2 b8a0e194 Fonts.Rules.ofRecom, Fonts.Rules.everything
+recom#stroke-reduction-in-variable-fonts 93540000 reader
+recom#stroke-reduction-in-variable-fonts:1 6f26c4e0 out it asks something of authors, and nothing of who reads what they make
+recom#stroke-reduction-in-variable-fonts:2 bb1cf93b out it asks something of authors, and nothing of who reads what they make
+recom#families-with-optical-size-variants d7ce7c62 reader
+recom#families-with-optical-size-variants:1 cdae767c out it asks something of authors, and nothing of who reads what they make
+recom#families-with-optical-size-variants:2 7f44553c out it asks something of authors, and nothing of who reads what they make
+sbix#:1 5254d6ea reader
+sbix#header:1 d9e81312 Fonts.Rules.ofOthers, Fonts.Rules.broken
+sbix#strikes:1 c4ac759e out it asks something of authors, and nothing of who reads what they make
+sbix#table-dependencies 7a8af17c Fonts.Font.numGlyphs, Fonts.Font.horizontalMetrics, Fonts.Font.verticalMetrics?
+stat# db79b329 reader
+stat#introduction edc63c0b Fonts.Rules.ofStat, Fonts.Rules.broken
+stat#introduction:1 eeb57231 Fonts.Rules.ofStat, Fonts.Rules.broken
+stat#introduction:2 a0ee60bd out it asks something of authors, and nothing of who reads what they make
+stat#alternate-font-family-models:1 91a38f5b out it asks something of authors, and nothing of who reads what they make
+stat#style-attributes-header:1 6a1ab630 Fonts.Stat.Header
+stat#axis-records 03901fed Fonts.Rules.ofStat, Fonts.Rules.broken
+stat#axis-records:1 031af097 Fonts.Rules.ofStat, Fonts.Rules.broken
+stat#axis-records:2 4328cfe9 Fonts.Rules.ofStat, Fonts.Rules.broken
+stat#axis-records:3 8ad537fc Fonts.Rules.ofStat, Fonts.Rules.broken
+stat#axis-records:4 2a016a6b Fonts.Rules.ofStat, Fonts.Rules.broken
+stat#axis-records:5 db76fcdd out it asks something of authors, and nothing of who reads what they make
+stat#axis-records:6 db4abe99 out it asks something of authors, and nothing of who reads what they make
+stat#axis-records:7 aa3cd1f6 out it asks something of authors, and nothing of who reads what they make
+stat#axis-records:8 304f4c67 out it asks something of authors, and nothing of who reads what they make
+stat#axis-records:9 50747bfb out it asks something of authors, and nothing of who reads what they make
+stat#axis-records:10 e47b9f1c out it asks something of authors, and nothing of who reads what they make
+stat#axis-value-tables:1 79ad66d7 out it asks something of authors, and nothing of who reads what they make
+stat#axis-value-tables:2 5375d0c8 out it asks something of authors, and nothing of who reads what they make
+stat#axis-value-tables:3 84aabb1d out it asks something of authors, and nothing of who reads what they make
+stat#axis-value-tables:4 4d7d2daf out it asks something of authors, and nothing of who reads what they make
+stat#axis-value-tables:5 988a26bd out it asks something of authors, and nothing of who reads what they make
+stat#axis-value-tables:6 c5c3b799 out it asks something of authors, and nothing of who reads what they make
+stat#axis-value-tables:7 4a428323 out it asks something of authors, and nothing of who reads what they make
+stat#axis-value-tables:8 88fb4dcb out it asks something of authors, and nothing of who reads what they make
+stat#axis-value-tables:9 8ad537fc Fonts.Rules.ofStat, Fonts.Rules.broken
+stat#axis-value-tables:10 26a61cfe out it asks something of authors, and nothing of who reads what they make
+stat#axis-value-tables:11 e713389a Fonts.Rules.ofStat, Fonts.Rules.broken
+stat#axis-value-tables:12 94edd6b5 Fonts.Rules.ofStat, Fonts.Rules.broken
+stat#axis-value-tables:13 c4f47df2 Fonts.Rules.ofStat, Fonts.Rules.broken
+stat#axis-value-tables:14 77372b93 Fonts.Rules.ofStat, Fonts.Rules.broken
+stat#axis-value-tables:15 948ce499 Fonts.Rules.ofStat, Fonts.Rules.broken
+stat#axis-value-tables:16 d04d922c Fonts.Rules.ofStat, Fonts.Rules.broken
+stat#axis-value-table-format-1 f7bc0a06 Fonts.Stat.AxisValueFormat1
+stat#axis-value-table-format-2:1 efa9e593 Fonts.Rules.ofStat, Fonts.Rules.broken
+stat#axis-value-table-format-2:2 aed1f078 Fonts.Rules.ofStat, Fonts.Rules.broken
+stat#axis-value-table-format-4:1 c0443315 Fonts.Rules.ofStat, Fonts.Rules.broken
+stat#axis-value-table-format-4:2 e675e248 Fonts.Rules.ofStat, Fonts.Rules.broken
+stat#flags:1 1519e006 out it asks something of authors, and nothing of who reads what they make
+stat#flags:2 98d16437 out it asks something of authors, and nothing of who reads what they make
+stat#flags:5 f13725a4 out it asks something of authors, and nothing of who reads what they make
+stat#flags:6 88647983 Fonts.Rules.ofStat, Fonts.Rules.broken
+stat#examples 01dc6223 reader
+stat#example-1-family-with-different-weight-variants-using-non-variable-fonts ab7b766d reader
+stat#example-2-family-using-non-variable-fonts-for-different-weight-values-plus-italic 12a5ee45 reader
+stat#example-3-family-using-non-variable-fonts-with-weight-and-italic-variants-later-extended-to-add-width-variants d9262162 reader
+stat#example-3-family-using-non-variable-fonts-with-weight-and-italic-variants-later-extended-to-add-width-variants:1 3acdd505 out it asks something of authors, and nothing of who reads what they make
+stat#example-4-a-weightwidth-variable-font 7016c0f2 reader
+stat#example-4-a-weightwidth-variable-font:1 643f235a out it asks something of authors, and nothing of who reads what they make
+stat#example-5-a-family-comprised-of-a-non-italic-variable-font-plus-an-italic-variable-font 4546f79d reader
+stat#example-6-a-variable-font-with-non-analytic-subfamily-names-associated-with-multiple-axis-values e04f6424 reader
+ttoreg# c6160b9e reader
+ttoreg#:1 4e504056 out it asks something of authors, and nothing of who reads what they make
+ttoreg#:2 45e0c569 out it asks something of authors, and nothing of who reads what they make
+vhea#overview efc04a56 Fonts.Rules.ofOthers, Fonts.Rules.broken
+vhea#overview:1 ae9bda5c Fonts.Rules.ofOthers, Fonts.Rules.broken
+vhea#overview:2 c0c4d249 Fonts.Rules.ofOthers, Fonts.Rules.broken
+vhea#table-formats 84f69944 Fonts.Vhea10, Fonts.Vhea, Fonts.Font.vhea?
+vmtx#overview 77357cc5 Fonts.Metrics.ofVmtx, Fonts.Vorg, Fonts.TrueType.Source.phantoms
+vmtx#table-formats f6fb403d Fonts.Metrics.ofVmtx, Fonts.Metrics.get
+vmtx#table-formats:1 ab0394b8 Fonts.Metrics.ofVmtx, Fonts.Metrics.get
+vmtx#table-formats:2 3d3ffd8f Fonts.Metrics.ofVmtx, Fonts.Metrics.get
+vmtx#table-formats:3 24b64e52 Fonts.Metrics.ofVmtx, Fonts.Metrics.get
+vorg#:2 db93a725 Fonts.Rules.ofOthers, Fonts.Rules.broken
+vorg#:3 c0f1ac08 Fonts.Font.verticalMetrics?
+vorg#vertical-origin-table-format:1 0766847d Fonts.Rules.ofOthers, Fonts.Rules.broken
+vvar#:2 4cc1af26 Fonts.Rules.together, Fonts.Rules.broken
+vvar#:3 22ad1aae Fonts.Rules.together, Fonts.Rules.broken
+vvar#related-and-co-requisite-tables 807ae552 Fonts.Rules.together, Fonts.Rules.broken
+vvar#related-and-co-requisite-tables:1 059fc269 Fonts.Rules.together, Fonts.Rules.broken
+vvar#related-and-co-requisite-tables:2 b34991ef Fonts.Rules.together, Fonts.Rules.broken
+vvar#table-formats 25005b31 Fonts.MetricsVariations, Fonts.MetricsVariations.advanceRow, Fonts.Font.hvar?, Fonts.Font.vvar?
+vvar#table-formats:1 f4768710 Fonts.Font.hvar?, Fonts.Font.vvar?
+vvar#table-formats:2 a1f74586 Fonts.MetricsVariations, Fonts.MetricsVariations.advanceRow
+vvar#table-formats:3 4dd45b02 Fonts.MetricsVariations, Fonts.MetricsVariations.advanceRow

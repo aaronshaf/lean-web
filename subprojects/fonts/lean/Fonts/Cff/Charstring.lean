@@ -109,6 +109,10 @@ structure State where
   scalars? : Option (Array Rat) := none
   /-- How many bytes the masks had so far. -/
   masks : Nat := 0
+  /-- The operators that declared stems, the last one first: `hstem`, `hstemhm`, `vstem` and `vstemhm`. -/
+  stemOperators : List Nat := []
+  /-- Whether a mask had a bit for a stem that is not there. -/
+  hasStrayBits : Bool := false
   /-- `endchar` has come. -/
   ended : Bool := false
   /-- What `endchar` had before it when it stands for two glyphs in one (Appendix C): `adx ady bchar achar`. -/
@@ -222,11 +226,11 @@ def beginMask (env : Env) (s : State) (isHint : Bool) : Read State := do
   if s.part = .masks ∨ s.part = .path then throw "counters after a mask"
   return { s with part := .counters }
 
-/-- The bits of a mask, one for each stem, the highest bit of the first byte first. The bits that are left are 0 (§4.3), and mean nothing
-when they are not. -/
-def readMask (b : Bytes) (offset stems : Nat) : Read (Array Bool) := do
+/-- The bits of a mask, one for each stem, the highest bit of the first byte first, and whether one of those that are left is set: they have to be 0 (§4.3), and mean nothing when
+they are not. -/
+def readMask (b : Bytes) (offset stems : Nat) : Read (Array Bool × Bool) := do
   let bits ← (List.range ((stems + 7) / 8 * 8)).mapM fun k => return (← b.u8 (offset + k / 8)).testBit (7 - k % 8)
-  return (bits.take stems).toArray
+  return ((bits.take stems).toArray, (bits.drop stems).any id)
 
 /-! ## Operators -/
 
@@ -241,9 +245,9 @@ inductive Next where
   /-- The glyph is done. -/
   | done (s : State)
 
-/-- What is added to the number of a subroutine (§4.7; #5176 §16). -/
-def bias (count : Nat) : Int :=
-  if count < 1240 then 107 else if count < 33900 then 1131 else 32768
+/-- What is added to the number of a subroutine (§4.7; #5176 §16). Charstrings of type 1 have the numbers themselves. -/
+def bias (count : Nat) (charstringType : Nat := 2) : Int :=
+  if charstringType = 1 then 0 else if count < 1240 then 107 else if count < 33900 then 1131 else 32768
 
 /-- The subroutine that a number means. What a number means that names none is not defined (§4.7). Appendix B allows `Limit.subroutines`
 of them, and no INDEX of `CFF ` can have more (`Index.read_keepsTheLimit`). -/
@@ -370,16 +374,16 @@ def step (env : Env) (b : Bytes) (offset : Nat) (s : State) : Read Next := do
     else number (mkRat (← b.i32 (offset + 1)) 0x10000) 4
   else match b0 with
   | CharString.shortint => number (← b.i16 (offset + 1)) 2
-  | CharString.hstem | CharString.hstemhm => return .go 0 (← stems env s true)
-  | CharString.vstem | CharString.vstemhm => return .go 0 (← stems env s false)
+  | CharString.hstem | CharString.hstemhm => return .go 0 (← stems env { s with stemOperators := b0 :: s.stemOperators } true)
+  | CharString.vstem | CharString.vstemhm => return .go 0 (← stems env { s with stemOperators := b0 :: s.stemOperators } false)
   | CharString.hintmask | CharString.cntrmask =>
     let isHint := b0 = CharString.hintmask
     let s ← beginMask env s isHint
     let size := (s.stems + 7) / 8
     -- CFF2 has as many stems as there are numbers for them, so a mask can be as long
     if s.masks + size > env.mostMasks then .error (.limit "operators of a charstring")
-    let mask ← readMask b (offset + 1) s.stems
-    let s := { s with masks := s.masks + size }
+    let (mask, isStray) ← readMask b (offset + 1) s.stems
+    let s := { s with masks := s.masks + size, hasStrayBits := s.hasStrayBits || isStray }
     return .go size (s.add (if isHint then .hintmask mask else .cntrmask mask))
   -- the path (§4.1)
   | CharString.rmoveto => do let (a, s) ← s.take env (· = 2); return .go 0 (s.move a[0]! a[1]!)
@@ -465,6 +469,9 @@ structure GlyphSteps where
   /-- The width, as the difference from `nominalWidthX`; `none` is `defaultWidthX`. -/
   width? : Option Rat
   parts : Array (Array Step)
+  /-- What makers of fonts have rules about (`Rules.ofCff`): the operators that declared stems, in their order, and whether bits are set for stems that are not there. -/
+  stemOperators : List Nat := []
+  hasStrayBits : Bool := false
 deriving Inhabited
 
 /-- Run the charstring of a glyph for at most so many operators and numbers, and as many bytes of masks. `random?` are the numbers
@@ -487,8 +494,10 @@ def glyphSteps (t : Table) (glyph : Nat) (mostOperators : Nat) (random? : Option
     if b.size > Limit.length then throw "a charstring that is too long"
     run env mostOperators [] b 0 { x, y, drawn, vsindex := f.vsindex, widthDone := t.cff2 }
   let s ← run1 glyph 0 0 0
+  let { width?, hasStrayBits, .. } := s
+  let stemOperators := s.stemOperators.reverse
   match s.accent? with
-  | none => return { width? := s.width?, parts := #[s.steps] }
+  | none => return { width?, parts := #[s.steps], stemOperators, hasStrayBits }
   | some (adx, ady, bchar, achar) =>
     -- the two codes are those of names in the Standard Encoding (Appendix C), and glyphs with CIDs have no names
     if t.isCid then throw "a glyph made of two in a font without names"
@@ -501,7 +510,16 @@ def glyphSteps (t : Table) (glyph : Nat) (mostOperators : Nat) (random? : Option
     let base ← run1 (← named bchar) 0 0 accent.drawn
     -- a glyph of this kind is not made of others of its kind (Appendix C)
     if accent.accent?.isSome ∨ base.accent?.isSome then throw "a part of a glyph that has parts of its own"
-    return { width? := s.width?, parts := #[s.steps, accent.steps, base.steps] }
+    return { width?, parts := #[s.steps, accent.steps, base.steps], stemOperators, hasStrayBits }
+
+/-- The width of a glyph, in the units of its charstring (#5176 §15): `defaultWidthX` where the charstring says nothing, and else what it says beside `nominalWidthX`. In a font of
+OpenType `hmtx` has the widths, and `CFF2` has none. -/
+def Table.width (t : Table) (glyph : Nat) (mostOperators : Nat := 1000000) : Read Rat := do
+  let own := (← t.font glyph).privateDict
+  let number (operator : Nat) : Read Rat := return (← own.number? privateDefaults operator).getD 0
+  match (← glyphSteps t glyph mostOperators).width? with
+  | none => number PrivateDict.defaultWidthX
+  | some more => return more + (← number PrivateDict.nominalWidthX)
 
 /-! ## The exact outline -/
 
@@ -572,13 +590,9 @@ def outlineOf (device? : Option FontMatrix) (steps : Array Step) : Outline Rat :
   return pen.close.outline
 
 /-- The exact outline of a glyph in units of the font, `unitsPerEm` to an em, which `head` never says is 0. `size?` are the pixels of
-an em, across and up, for what depends on them. -/
+an em, across and up, for what depends on them. `Table.painting` says what is painted of it. -/
 def exactOutline (t : Table) (unitsPerEm glyph mostOperators : Nat) (size? : Option (Rat × Rat) := none)
     (random? : Option (Nat → Fraction) := none) (mostBits : Nat := mostBits) : Read (Outline Rat) := do
-  -- a path is filled when PaintType is 0, the default
-  let isStroked (d : Dict) : Bool := (d.get? TopDict.PaintType).any (· ≠ #[0])
-  if !t.cff2 ∧ (isStroked t.top ∨ isStroked (← t.font glyph).dict) then
-    unsupported "glyphs that are stroked and not filled (Adobe #5176, Table 9, PaintType)"
   let g ← glyphSteps t glyph mostOperators random? mostBits
   let matrix? ← t.matrix? unitsPerEm glyph
   let device? ← match size? with

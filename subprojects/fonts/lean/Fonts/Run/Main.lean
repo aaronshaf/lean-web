@@ -1,3 +1,4 @@
+import Fonts.Run.Glyphs
 import Fonts.Run.Structures
 import Fonts.Run.Tables
 
@@ -39,6 +40,22 @@ def answer (request : Json) : Except String (IO Json) := do
       | .error why => throw (.userError why)
   if let some (.str tag) := request.field? "whole" then return ← ofFont tag wholeTable
   if let some (.str tag) := request.field? "table" then return ← ofFont tag tableLines
+  let asks (name : String) : Bool := (request.field? name).isSome
+  if ["rules", "metrics", "characters", "merged", "glyphs"].any asks then
+    let some (.str path) := request.field? "of" | throw "the request is about a font"
+    return do
+      let other? : Option Font ← match request.field? "like" with
+        | some (.str path) => (fun data => (Font.ofFile data).toOption) <$> IO.FS.readBinFile path
+        | _ => pure none
+      let (data, index) := (← IO.FS.readBinFile path, ((request.field? "index").bind Json.nat?).getD 0)
+      match Font.ofFile data index with
+      | .error fault => return .obj [("fault", .str (words fault))]
+      | .ok font =>
+        let answer := if asks "rules" then .ok (rulesOf data index font) else if asks "metrics" then metrics font other? request
+          else if asks "characters" then charactersOf font request else if asks "merged" then mergedOf font request else glyphsOf font request
+        match answer with
+        | .ok answer => return answer
+        | .error why => throw (.userError why)
   throw "nothing that is asked"
 
 end Fonts.Run

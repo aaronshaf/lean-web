@@ -12,6 +12,7 @@
 mod data;
 mod ift;
 mod lean;
+mod lists;
 mod model;
 mod notes;
 mod prose;
@@ -35,6 +36,7 @@ const NOTES: &str = "subprojects/fonts/spec-data/cff/";
 /// The files of the rows.
 const STRUCTURES: &str = "structures.txt";
 const NUMBERS: &str = "numbers.txt";
+const LISTS: &str = "lists.txt";
 /// The rows of WOFF 2.0, by its version.
 const WOFF2: &str = "subprojects/fonts/spec-data/woff2";
 const WOFF2_ROWS: &str = "woff2.txt";
@@ -71,6 +73,10 @@ fn run(root: &Path, arguments: &[&str]) -> Result<bool> {
         let mut modules = modules(&read(&rows, STRUCTURES)?, &read(&rows, NUMBERS)?, PROSE)?;
         let of = |name: &str| read(&notes, &format!("{name}.txt"));
         modules.push(("CffNotes.lean".to_string(), notes::module(&of(notes::CFF)?, &of(notes::TYPE_2)?)?));
+        let lists = rows.join(LISTS);
+        let lists =
+            std::fs::read_to_string(&lists).with_context(|| format!("reading {}", lists.display()))?;
+        modules.push(("Registry.lean".to_string(), lists::registry(&lists::lists(&lists)?)?));
         let woff = woff_rows.join(WOFF2_ROWS);
         let woff = std::fs::read_to_string(&woff).with_context(|| format!("reading {}", woff.display()))?;
         modules.push(("Woff.lean".to_string(), woff::module(&woff)?));
@@ -163,7 +169,11 @@ fn taken(pages: &[Page]) -> Result<Files> {
         );
         Ok((name.to_string(), text))
     };
-    Ok(vec![of(STRUCTURES, rows::of_structures(pages))?, of(NUMBERS, rows::of_numbers(pages))?])
+    let lists = lists::of_pages(pages)?;
+    let text = lists::text(&lists);
+    ensure!(lists::lists(&text)? == lists, "{LISTS} would not say what the pages say");
+    let lists = (LISTS.to_string(), text);
+    Ok(vec![of(STRUCTURES, rows::of_structures(pages))?, of(NUMBERS, rows::of_numbers(pages))?, lists])
 }
 
 /// The modules, by their names, from the rows of the pages and from what is said of them by hand.
@@ -196,7 +206,7 @@ mod tests {
             copy(Path::new(file));
         }
         for (rows, files) in [
-            (Path::new(ROWS).join(set.version("opentype").unwrap()), &[STRUCTURES, NUMBERS][..]),
+            (Path::new(ROWS).join(set.version("opentype").unwrap()), &[STRUCTURES, NUMBERS, LISTS][..]),
             (Path::new(NOTES).join(set.version("cff").unwrap()), &["5176.txt", "5177.txt"]),
             (Path::new(WOFF2).join(set.version("woff2").unwrap()), &[WOFF2_ROWS]),
             (Path::new(IFT).join(set.version("ift").unwrap()), &[IFT_ROWS]),

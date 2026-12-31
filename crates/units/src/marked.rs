@@ -63,7 +63,7 @@ const HEAD_OF_MARKS: &str = "\
 ";
 
 /// The words at the top of `readings.txt`.
-pub(crate) const HEAD_OF_READINGS: &str = "\
+pub const HEAD_OF_READINGS: &str = "\
 # What a second agent has read, a mark (`marks.txt`) or the Lean beside the comments that account for a sentence: the unit or its part, the number of
 # the words, the mark and the Lean, and the lane of the reader. `cargo xtask coverage --sign <text> --by <lane> …` writes it. When a number changes, it
 # has to be read again.

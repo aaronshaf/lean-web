@@ -1,10 +1,19 @@
 #![forbid(unsafe_code)]
 //! The suites of fonts (spec 064 FR9, FR23): `cargo xtask conformance fonts/<suite>`. And `coverage`, which counts the
 //! units of the OpenType specification for `cargo xtask coverage` (spec 004 FR25), with `show` and `sign` for a second agent.
+//!
+//! ```text
+//! fonts-check coverage --input opentype=<directory> [--sentences]
+//! fonts-check units [<page or unit> …]
+//! fonts-check mark <file>
+//! ```
+//!
+//! `units` prints what units say for people, with what ties them to the library, and `mark` puts marks into `marks.txt` (`marks.rs`).
 
 mod corpus;
 mod coverage;
 mod examples;
+mod marks;
 mod structures;
 mod tables;
 
@@ -12,19 +21,22 @@ use std::process::ExitCode;
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
-    let of_text = match arguments.first().map(String::as_str) {
-        Some("coverage") => Some(&arguments[1..]),
-        Some("show" | "sign") => Some(&arguments[..]),
-        _ => None,
+    let ran = match arguments.split_first().map(|(first, rest)| (first.as_str(), rest)) {
+        Some(("coverage", rest)) => coverage::print(rest),
+        Some(("show" | "sign", _)) => coverage::print(&arguments),
+        Some(("units", names)) => coverage::show(names),
+        Some(("mark", [file])) => coverage::mark(file),
+        _ => return suites(),
     };
-    if let Some(asked) = of_text {
-        return match coverage::print(asked) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(why) => {
-                eprintln!("fonts-check: {why:#}");
-                ExitCode::from(2)
-            }
-        };
+    match ran {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(why) => {
+            eprintln!("fonts-check: {why:#}");
+            ExitCode::from(2)
+        }
     }
+}
+
+fn suites() -> ExitCode {
     conformance::main(&[&examples::Examples, &structures::Structures, &structures::Values, &tables::Tables])
 }
