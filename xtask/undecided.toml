@@ -19,11 +19,6 @@
 "appendix/properties: Theorem (Composition)" = "spec 001 DEC-12: proofs about programs come at the very end, after every subsystem"
 "appendix/properties: Theorem (Decomposition)" = "spec 001 DEC-12: proofs about programs come at the very end, after every subsystem"
 "appendix/embedding: Embedding, Pre- and Post-Conditions, paragraph 4" = "spec 001 DEC-12: it follows from the theorems on programs, which come at the very end"
-# These are about value types alone and nothing puts them off to the end: they come with the comparisons, when all texts of WebAssembly are written (spec 006 DEC-15).
-"appendix/properties: Theorem (Greatest Lower Bounds for Value Types)" = "the coordinator, Dec 30 2026: with what measures WebAssembly, when all of its texts are written"
-"appendix/properties: Theorem (Conditional Least Upper Bounds for Value Types)" = "the coordinator, Dec 30 2026: with what measures WebAssembly, when all of its texts are written"
-"appendix/properties: Corollary (Type Lattice)" = "the coordinator, Dec 30 2026: with what measures WebAssembly, when all of its texts are written"
-"appendix/properties: Theorem (Disjoint Subtype Hierarchies)" = "the coordinator, Dec 30 2026: with what measures WebAssembly, when all of its texts are written"
 
 [wasm-threads]
 # The core's theorems again, with threads.
