@@ -374,6 +374,7 @@ MUST appear consecutively on the wire with no intervening messages of other type
 when it has more records than the keys are good for, new keys come before all of it (RFC 9846, 5.5), and its `Finished` is under
 their secret; one that the longest limit has no room for ends the connection. -/
 def Connection.answer (own : Connection) (request : CertificateRequest) (identity : Identity) : Outcome :=
+  if own.isOver then (own, .empty, []) else
   let raw := writeMessage .certificate_request (.certificate_request request) own.client.hash.outputSize
   let under (own : Connection) : Option (Direction × Step) := match own.writes, raw with
     | some (.application, direction), some raw =>
