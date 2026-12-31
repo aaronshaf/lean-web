@@ -240,13 +240,13 @@
     "css-color-5",
     "css-color-hdr",
     "fdlibm",
-    "h273",
     "icc",
     "icc-v2",
     "optimized-routines",
     "skia/drawing",
 ]
-"Images" = ["avif", "gif89a", "iso21496-1", "iso23000-22", "iso23008-12", "sdk-api", "skia/images", "win32-docs"]
+# PNG, AVIF and HEIF give their colors as code points of H.273, so it counts here and not with Raster (spec 006 DEC-20).
+"Images" = ["avif", "gif89a", "h273", "iso21496-1", "iso23000-22", "iso23008-12", "sdk-api", "skia/images", "win32-docs"]
 "PDF" = ["dct-filters", "t4", "t6", "t800", "t803", "t88"]
 "Codecs" = [
     "ebu-tech-3306",
