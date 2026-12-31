@@ -741,7 +741,7 @@ fn write_which(repo: &Repo, which: &Which) -> Result<Verdict> {
     let base = AtBase::of(repo, &tree)?;
     let verdict = write_these(repo, &tree, &generators, base.as_ref(), which, true)?;
     if verdict == Verdict::Pass {
-        remove_left_over(repo, &generators)?;
+        remove_left_over(repo, &self::generators(&tree)?)?;
     }
     if let Some(without) = lacking.says() {
         println!("gen: {without}");
@@ -860,7 +860,7 @@ fn write_unless(
         writing.iter().try_for_each(|generator| remembered.put(repo, &tree, generator.own()))?;
         remembered.keep(repo)?;
     }
-    remove_left_over(repo, &generators)
+    remove_left_over(repo, &self::generators(&tree)?)
 }
 
 /// What git has of the generated Lean, that a commit has it as the generators write it: called right after they have written.
@@ -900,9 +900,10 @@ pub fn not_committed(tree: &Tree, these: &BTreeSet<String>, modules: &[Module]) 
     Ok(modules.iter().filter(is_one).map(|module| module.name.clone()).collect())
 }
 
-fn remove_left_over(repo: &Repo, generators: &[Generator]) -> Result<()> {
+/// Remove what no generator writes: `all` are those of the checkout, and not those alone whose text is here, for git has what the others wrote somewhere else.
+fn remove_left_over(repo: &Repo, all: &[Generator]) -> Result<()> {
     let modules = modules::load(repo)?;
-    for path in modules.iter().map(|m| m.path.as_str()).filter(|path| is_left_over(path, generators)) {
+    for path in modules.iter().map(|m| m.path.as_str()).filter(|path| is_left_over(path, all)) {
         std::fs::remove_file(repo.path(path)).with_context(|| format!("removing {path}"))?;
         println!("{path}: removed, since no generator writes it");
     }
@@ -1149,6 +1150,39 @@ mod tests {
         // Whoever has no main branch to compare with has everything written.
         scratch.git(&["update-ref", "-d", "refs/remotes/origin/main"]);
         assert!(AtBase::of(repo, &tree).unwrap().is_none());
+    }
+
+    /// spec 003 FR8: what git has of a generator whose text nobody can fetch stays on a machine without that text, for it is what this one writes where the text is; and it is as at the commit where
+    /// the branch begins, whatever somebody did to it.
+    #[test]
+    fn what_is_committed_stays_without_its_text() {
+        let scratch = Scratch::new("committed-by-hand");
+        let repo = &scratch.0;
+        let programs = with_generators(&scratch);
+        let pins = format!(
+            "[sold]\ntitle = \"x\"\nused-by = [\"gen\"]\nlatest = {{ fixed = \"it is one\" }}\n[sold.versions.1]\nby-hand = \"https://example.com/shop\"\n\
+             files = {{ \"a.pdf\" = \"sha256:{}\" }}\nhash = \"sha256:{}\"\nlicense = \"x\"\n",
+            "1".repeat(64),
+            "0".repeat(64)
+        );
+        let manifest = "[package]\nname = \"one-gen\"\n[package.metadata.gen]\nwrites = \"lean/Crypto/Gen/\"\nreads = [\"sold\"]\n";
+        scratch.commit(
+            &[
+                ("external.toml", Some(&pins)),
+                ("versions.toml", Some("[latest]\nsold = \"1\"")),
+                ("subprojects/crypto/crates/one-gen/Cargo.toml", Some(manifest)),
+            ],
+            "Two",
+        );
+        scratch.git(&["update-ref", "refs/remotes/origin/main", "HEAD"]);
+        let of_one = "subprojects/crypto/lean/Crypto/Gen/A.lean";
+        let lacking = lacking(repo).unwrap();
+        assert!(lacking.has("one-gen") && lacking.libraries.is_empty(), "{lacking:?}");
+        write_unless(repo, &|_| Ok(programs.clone()), &Remembered::default()).unwrap();
+        let started = std::fs::read_to_string(repo.path("target/started")).unwrap();
+        assert_eq!(started, "two-gen\n");
+        assert_eq!(std::fs::read_to_string(repo.path(of_one)).unwrap(), "def a := 1\n");
+        assert!(repo.is_clean().unwrap());
     }
 
     /// spec 003 FR8: every file of a `Gen/` that git has is one that a generator writes, and of those in ignored directories nobody knows what they were at another commit.
