@@ -648,6 +648,22 @@ def Stored.withPart (own : Stored) (rules : CacheRules) (response : Response) (r
                                  own.headers.set (field "Content-Length" (toString content.size)) }
     | none => { own with parts := some parts }
 
+/-- Whether a response has a `no-store` that this cache has to obey: in the directives it goes by (`policyOf`), and without a
+`must-understand` for a status code that it understands, for then "the cache SHOULD ignore the no-store directive" (RFC 9111,
+5.2.2.3). -/
+def forbidsStoring (rules : CacheRules) (response : Response) : Bool :=
+  let has := hasDirective (policyOf rules.targets response.headers).1
+  has "no-store" && !(has "must-understand" && (understoodCodes rules).contains response.status)
+
+/-- Whether a request forbids storing any part of the exchange (RFC 9111, 5.2.1.5). -/
+def forbidsStoringRequest (request : CacheRequest) : Bool :=
+  hasDirective (directives request.headers) "no-store"
+
+/-- Whether `no-store` on the request or the response forbids merging a 206, updating from `HEAD`, or applying a 304 (RFC 9111,
+5.2.1.5 and 5.2.2.5). -/
+def forbidsMerging (rules : CacheRules) (request : CacheRequest) (response : Response) : Bool :=
+  forbidsStoringRequest request || forbidsStoring rules response
+
 /-- What becomes of a cache with a response of the server, and what the request gets: the response itself, or what was stored
 when that is still right (RFC 9111, 4.3.3): "A 304 (Not Modified) response status code indicates that the stored response can be
 updated and reused", "[a] full response (i.e., one containing content) indicates that none of the stored responses nominated in
@@ -666,16 +682,21 @@ def take (rules : CacheRules) (all : List Stored) (request : CacheRequest) (resp
     -- "The no-store response directive indicates that a cache MUST NOT store any part of either the immediate request or the
     -- response and MUST NOT use the response to satisfy any other request" (RFC 9111, 5.2.2.5): what a 304 with it was for goes
     -- to this request and is stored no longer.
-    if hasDirective (policyOf rules.targets response.headers).1 "no-store" then
+    if forbidsStoring rules response then
       (all.filter fun own => !found.contains own, shown)
+    else if forbidsStoringRequest request then
+      (all, shown)
     else (updated, shown)
   else
-    let all := if request.method == "HEAD".toUTF8 && response.status = 200 then
+    let all := if request.method == "HEAD".toUTF8 && response.status = 200 && !forbidsMerging rules request response then
       takeHead rules all request response.headers requestTime responseTime else all
     let isSameKey (own : Stored) := own.partition == request.partition && own.uri.isSame request.uri &&
       own.method == request.method && !own.varies request.headers
     let grown := if response.status = 206 && isRead then
-      (all.find? isSameKey).bind fun own => (own.withPart rules response requestTime responseTime).map (own, ·) else none
+      if !forbidsMerging rules request response then
+        (all.find? isSameKey).bind fun own => (own.withPart rules response requestTime responseTime).map (own, ·)
+      else none
+      else none
     match grown with
     | some (before, after) => (all.map fun own => if own == before then after else own, if hasOwn then response
         else (answer after request responseTime).getD response)

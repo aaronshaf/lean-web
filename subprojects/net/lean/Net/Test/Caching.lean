@@ -204,4 +204,28 @@ def targeted_fields_of_rfc9213 : Bool :=
 
 #guard targeted_fields_of_rfc9213
 
+/-- spec 069 FR23: `no-store` on a 206, on `HEAD`, or in the request must not merge into stored responses (RFC 9111, 5.2.1.5 and
+5.2.2.5). -/
+def no_store_merge_of_rfc9111 : Bool :=
+  let etag := [("Cache-Control", "max-age=60"), ("ETag", "\"x\"")]
+  let part := ok (etag ++ [("Content-Range", "bytes 0-1/5")]) "he" 206
+  let partly := cached part
+  let (after206, given206) :=
+    take {} partly get (ok (etag ++ [("Content-Range", "bytes 2-4/5"), ("Cache-Control", "no-store")]) "llo" 206) start start
+  let all := cached (ok etag)
+  let (afterHead, _) := take {} all (get [] "HEAD") { ok [("ETag", "\"x\""), ("X", "9"), ("Cache-Control", "no-store")] with
+    content := .empty } start start
+  let (after304, _) := take {} all get (ok [("ETag", "\"x\""), ("Cache-Control", "no-store")] "" 304) start start
+  let (afterReq206, _) := take {} partly (get [("Cache-Control", "no-store"), ("Range", "bytes=2-")])
+    (ok [("ETag", "\"x\""), ("Content-Range", "bytes 2-4/5")] "llo" 206) start start
+  let (afterReq304, _) := take {} all (get [("Cache-Control", "no-store")])
+    (ok [("ETag", "\"x\""), ("Cache-Control", "max-age=600")] "" 304) (start + 100) (start + 100)
+  after206.all (·.content == "he".toUTF8) && given206.status = 206 && after206.all (·.parts.isSome) &&
+    after (afterHead) 1 == "200 1" && !(afterHead.head?.bind (·.headers.value? "X")) == some "9".toUTF8 &&
+    after after304 1 == "forward" &&
+    after afterReq206 1 == "complete bytes=2-, \"x\"" &&
+    (afterReq304.head?.bind fun own => own.headers.value? "Cache-Control") == some "max-age=60".toUTF8
+
+#guard no_store_merge_of_rfc9111
+
 end Net.Test.Caching
