@@ -6,7 +6,7 @@ This is a sub-project of lean-web: it uses nothing of JavaScript, and everything
 
 ## Use it from Lean
 
-How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `cargo xtask build Unicode`. Each block below is a whole file, and `-- …` has what a command prints.
+How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `lake build Unicode`. Each block below is a whole file, and `-- …` has what a command prints.
 
 `import Unicode.Text` has the characters and the forms of strings, `import Unicode.Casing.Text` their case too, `import Unicode.Collation.Text` their order, and `open Unicode` the names of all.
 

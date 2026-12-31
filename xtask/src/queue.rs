@@ -1,5 +1,8 @@
 //! `cargo xtask queue`: the hand-offs that somebody has read and that `main` does not have, and how long each has waited (spec 007 FR1). With
 //! `--take` all of them come onto the newest `main` in this checkout, to be checked and pushed as one batch.
+//!
+//! What generators write is committed with the change that makes them write it, so two hand-offs can have both changed the same file of it. Nobody merges that by hand: where only such files do
+//! not fit together either version is taken, and after the last hand-off the generators write once more. What they then write otherwise than the hand-offs have it is a commit of its own.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -7,14 +10,19 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use anyhow::{Context as _, Result, bail, ensure};
 
 use crate::cli::{Args, Verdict};
-use crate::commits;
 use crate::repo::{self, Repo};
+use crate::{commits, generate};
 
 /// Where the branches of all lanes are.
 pub const REFS: &str = "refs/remotes/hub/";
 
 /// What lands goes onto this.
 const MAIN: &str = "origin/main";
+
+/// What the generators write otherwise when several hand-offs come together. Nobody has to read it: the landing holds it to them.
+const TOGETHER: &str = "Write the generated Lean again, for several hand-offs together (spec 003 FR8)\n\n\
+    Each of them has what its own generators write. This is what they write with the changes of all of them.\n\n\
+    Lane: tooling\nRequirements: spec 003 FR8: complete\nRan: `cargo xtask gen`\nNot-run: the landing check, which comes next";
 
 /// The longest that a hand-off waits after it was read (spec 007 DEC-7).
 const LONGEST: u64 = 30;
@@ -210,7 +218,7 @@ pub fn queue(repo: &Repo, args: &Args) -> Result<Verdict> {
     for own in open.iter().filter(|_| args.positional.is_empty()) {
         println!("- LEFT OUT, until somebody names it: {}", own.branch);
     }
-    let verdict = take(repo, asked)?;
+    let verdict = take(repo, asked, &write_again)?;
     Ok(Verdict::pass_if(verdict == Verdict::Pass && (open.is_empty() || !args.positional.is_empty())))
 }
 
@@ -223,8 +231,56 @@ fn short(text: &str) -> String {
     }
 }
 
+/// Have the generated Lean be what the generators of these hand-offs together make of it.
+fn write_again(repo: &Repo) -> Result<()> {
+    ensure!(generate::write(repo)? == Verdict::Pass, "a generator does not write, as it says above");
+    Ok(())
+}
+
+/// Pick commits, and take either version of a generated file that two of them have changed: a generator writes it again. How many files that were; none when something else does not fit, with these
+/// files, and with nothing picked.
+fn pick(repo: &Repo, commits: &[Commit]) -> Result<std::result::Result<usize, Vec<String>>> {
+    let git = |args: &[&str]| repo::output(repo.command("git").args(args));
+    let list = |args: &[&str]| -> Result<Vec<String>> {
+        let list = git(args)?;
+        Ok(list.split('\0').filter(|path| !path.is_empty()).map(str::to_string).collect())
+    };
+    let before = git(&["rev-parse", "HEAD"])?;
+    let mut again = 0;
+    let mut pick = repo.command("git");
+    // One that changes nothing any more is on `main` under another name.
+    pick.args(["cherry-pick", "--empty=drop"]).args(commits.iter().map(|commit| &commit.hash));
+    while let Err(why) = repo::output(&mut pick) {
+        let open = list(&["diff", "--name-only", "--diff-filter=U", "-z"])?;
+        let (generated, others): (Vec<String>, Vec<String>) =
+            open.into_iter().partition(|path| generate::is_generated(path));
+        if generated.is_empty() || !others.is_empty() {
+            git(&["cherry-pick", "--abort"])?;
+            git(&["reset", "--quiet", "--hard", before.trim()])?;
+            ensure!(!others.is_empty(), "{why:#}");
+            return Ok(Err(others));
+        }
+        again += generated.len();
+        for path in &generated {
+            // The version of the hand-off, or none where it has taken the file away.
+            match git(&["checkout", "--quiet", "--theirs", "--", path]) {
+                Ok(_) => git(&["add", "--", path])?,
+                Err(_) => git(&["rm", "--quiet", "--force", "--", path])?,
+            };
+        }
+        pick = repo.command("git");
+        pick.args(["-c", "core.editor=true", "cherry-pick", "--continue"]);
+        // With nothing left of it `--continue` stops.
+        if list(&["diff", "--cached", "--name-only", "-z"])?.is_empty() {
+            pick = repo.command("git");
+            pick.args(["cherry-pick", "--skip"]);
+        }
+    }
+    Ok(Ok(again))
+}
+
 /// Put them onto the newest `main` here, the one that has waited longest first. One that does not fit is left out, and its lane puts it onto `main`.
-fn take(repo: &Repo, waiting: Vec<HandOff>) -> Result<Verdict> {
+fn take(repo: &Repo, waiting: Vec<HandOff>, write_again: &dyn Fn(&Repo) -> Result<()>) -> Result<Verdict> {
     let git = |args: &[&str]| repo::output(repo.command("git").args(args));
     ensure!(git(&["status", "--porcelain"])?.is_empty(), "there are changes here that are in no commit");
     let before = git(&["rev-parse", "--abbrev-ref", "HEAD"])?;
@@ -238,22 +294,35 @@ fn take(repo: &Repo, waiting: Vec<HandOff>) -> Result<Verdict> {
             left.push(format!("{}: nobody has read {}", own.branch, own.unread.join(", ")));
             continue;
         }
-        let before = git(&["rev-parse", "HEAD"])?;
-        let mut pick = repo.command("git");
-        // One that changes nothing any more is on `main` under another name.
-        pick.args(["cherry-pick", "--empty=drop"]).args(own.commits.iter().map(|commit| &commit.hash));
-        match repo::output(&mut pick) {
-            Ok(_) => taken.push(own.branch),
-            Err(_) => {
-                let files = git(&["diff", "--name-only", "--diff-filter=U"])?;
-                git(&["cherry-pick", "--abort"])?;
-                git(&["reset", "--quiet", "--hard", before.trim()])?;
-                left.push(format!(
-                    "{}: does not fit onto {MAIN} with what is taken before it: {}",
-                    own.branch,
-                    files.lines().collect::<Vec<_>>().join(", ")
-                ));
+        match pick(repo, &own.commits)? {
+            Ok(again) => {
+                if again > 0 {
+                    println!("- {}: {again} generated files that another one has changed too", own.branch);
+                }
+                taken.push(own.branch);
             }
+            Err(files) => left.push(format!(
+                "{}: does not fit onto {MAIN} with what is taken before it: {}",
+                own.branch,
+                files.join(", ")
+            )),
+        }
+    }
+    // Where nobody brings generated files, there are none that two of them would write otherwise together.
+    let brought = git(&["diff", "--name-only", MAIN, "HEAD"])?;
+    if brought.lines().any(generate::is_generated) {
+        write_again(repo)?;
+        git(&["add", "--all"])?;
+        let files = git(&["diff", "--cached", "--name-only"])?;
+        if let Some(other) = files.lines().find(|path| !generate::is_generated(path)) {
+            bail!("writing the generated Lean has changed {other}, which no generator writes");
+        }
+        if !files.is_empty() {
+            git(&["commit", "--quiet", "--message", TOGETHER])?;
+            println!(
+                "queue: a commit of its own has {} files that the generators write otherwise with all of these",
+                files.lines().count()
+            );
         }
     }
     let count = git(&["rev-list", "--count", &format!("{MAIN}..HEAD")])?;
@@ -381,5 +450,75 @@ mod tests {
         assert_eq!(git(&["log", "--format=%s", &format!("{MAIN}..HEAD")]), "Fourteen\nOne\n");
         lands();
         assert_eq!(names(), [of("dev/against", 1, 0), of("dev/half", 2, 1)]);
+    }
+
+    /// spec 002 FR11, spec 003 FR8, spec 007 FR1: two hand-offs that both change what a generator writes fit together: it writes once more, and what is another one then is a commit that nobody has to read. A
+    /// file that somebody writes by hand is still for its lane, and no generator starts for a batch with nothing in it.
+    #[test]
+    fn generated_files_never_keep_a_hand_off_out() {
+        let scratch = Scratch::new("queue-generated");
+        let repo = &scratch.0;
+        let git = |args: &[&str]| scratch.git(args);
+        let (one, two, gone) =
+            ("lean/Ecma/Gen/One.lean", "lean/Ecma/Gen/Two.lean", "lean/Ecma/Gen/Gone.lean");
+        let first = [
+            ("data", "a\nb\nc\nd\ne\nf\ng\n"),
+            (one, "a c g\n"),
+            (two, "same\n"),
+            (gone, "g\n"),
+            ("own", "1\n"),
+        ];
+        // `commit` puts the end of the last line itself.
+        let first: Vec<(&str, Option<&str>)> =
+            first.iter().map(|(path, text)| (*path, Some(text.trim_end()))).collect();
+        scratch.commit(&first, "One\n\nRead-by: a");
+        git(&["update-ref", "refs/remotes/origin/main", "HEAD"]);
+        let clock = std::cell::Cell::new(1_798_600_000_u64);
+        let has = |branch: &str, files: &[(&str, Option<&str>)]| {
+            git(&["checkout", "--quiet", "--detach", MAIN]);
+            for (path, text) in files {
+                match text {
+                    Some(text) => std::fs::write(repo.path(path), text).unwrap(),
+                    None => std::fs::remove_file(repo.path(path)).unwrap(),
+                }
+            }
+            git(&["add", "--all"]);
+            clock.set(clock.get() + 60);
+            let at = format!("@{} +0000", clock.get());
+            let mut command = std::process::Command::new("env");
+            command.args([format!("GIT_AUTHOR_DATE={at}"), format!("GIT_COMMITTER_DATE={at}")]);
+            command.args(["git", "-c", "user.name=T", "-c", "user.email=t@example.org", "commit", "--quiet"]);
+            command.args(["--message", &format!("{branch}\n\nRead-by: gpu")]).current_dir(&repo.root);
+            repo::output(&mut command).unwrap();
+            git(&["update-ref", &format!("{REFS}{branch}"), "HEAD"]);
+        };
+        // Both write the same line of a module, and one takes a module away that the other one changes.
+        has("dev/a", &[("data", Some("A\nb\nc\nd\ne\nf\ng\n")), (one, Some("A c g\n")), (gone, Some("G\n"))]);
+        has("dev/b", &[("data", Some("a\nb\nc\nd\ne\nf\nG\n")), (one, Some("a c G\n")), (gone, None)]);
+        has("dev/by-hand", &[("own", Some("2\n")), (one, Some("a C g\n"))]);
+        has("dev/by-hand-too", &[("own", Some("3\n")), (one, Some("x\n"))]);
+        let times = std::cell::Cell::new(0);
+        let write = |repo: &Repo| -> Result<()> {
+            times.set(times.get() + 1);
+            let data = std::fs::read_to_string(repo.path("data"))?;
+            let lines: Vec<&str> = data.lines().collect();
+            std::fs::write(repo.path(one), format!("{} {} {}\n", lines[0], lines[2], lines[6]))?;
+            Ok(())
+        };
+        assert_eq!(take(repo, waiting(repo, REFS).unwrap(), &write).unwrap(), Verdict::Fail);
+        let log = git(&["log", "--reverse", "--format=%s", &format!("{MAIN}..HEAD")]);
+        let log: Vec<&str> = log.lines().collect();
+        assert_eq!(log[..3], ["dev/a", "dev/b", "dev/by-hand"]);
+        assert_eq!((log.len(), log[3], times.get()), (4, TOGETHER.lines().next().unwrap(), 1));
+        assert_eq!(std::fs::read_to_string(repo.path(one)).unwrap(), "A c G\n");
+        assert!(!repo.path(gone).exists() && repo.is_clean().unwrap());
+        let commits = commits::since(repo, MAIN).unwrap();
+        assert!(commits::check_read(&commits).is_empty(), "{:?}", commits::check_read(&commits));
+        // With all that fits on `main`, the other two are for their lanes, and nothing is written.
+        git(&["update-ref", "refs/remotes/origin/main", "HEAD"]);
+        let left: Vec<String> = waiting(repo, REFS).unwrap().into_iter().map(|own| own.branch).collect();
+        assert_eq!(left, ["dev/by-hand-too"]);
+        assert_eq!(take(repo, waiting(repo, REFS).unwrap(), &write).unwrap(), Verdict::Fail);
+        assert_eq!(times.get(), 1);
     }
 }

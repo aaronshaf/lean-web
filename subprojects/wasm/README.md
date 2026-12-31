@@ -10,7 +10,7 @@ This is a sub-project of lean-web: it uses nothing of JavaScript, and everything
 
 Reading from bytes and the arithmetic are proved to be what the standard says. The parser of the text, the check and the machine are not yet: they give the answer of the standard's own test suite for each of its 65,535 commands.
 
-How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `cargo xtask build Wasm`.
+How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `lake build Wasm`.
 
 **Run a module.** Its text is parsed, checked and instantiated, and then a function that it exports is called:
 
@@ -160,6 +160,6 @@ For floats, `Wasm.Numbers.float_iff` says that `Spec.float_` rounds as the stand
 To build it and to check it alone, from the root of the repository:
 
 ```
-cargo xtask build Wasm
+lake build Wasm
 cargo xtask full-check --cycle --sub-project wasm
 ```

@@ -1,10 +1,10 @@
 # Ecma
 
-The L0 language: the notation's Lean types, ECMA-262 generated from its transcription (`Gen/`, not committed), the abstract model and its laws, and the machine. Specs [010](../../specs/010-ecma262-as-data/spec.md) and [011](../../specs/011-machine-and-model/spec.md).
+The L0 language: the notation's Lean types, ECMA-262 generated from its transcription (`Gen/`), the abstract model and its laws, and the machine. Specs [010](../../specs/010-ecma262-as-data/spec.md) and [011](../../specs/011-machine-and-model/spec.md).
 
 ## Use it from Lean
 
-How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); to run JavaScript, build `cargo xtask build Run`.
+How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); to run JavaScript, `lake build Run`.
 
 **The shortest way to run a script** is the command line:
 

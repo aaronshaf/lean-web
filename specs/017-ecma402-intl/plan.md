@@ -18,7 +18,7 @@ The text first, every unit of it, then what its answers are made from, then the 
 |---|---|
 | `spec-data/ecma402/13/` | what every wording of the text means, by its place; corrections; the marks of its sentences. None of its words (spec 003 FR14) |
 | `spec-data/ecma262/temporal-intl/` | the same for Temporal's changes to ECMA-402 |
-| `lean/Intl/Gen/` | the program of ES2026 with Annex B and ECMA-402, and in `Later/` the one with Temporal as well, generated (not committed) |
+| `lean/Intl/Gen/` | the program of ES2026 with Annex B and ECMA-402, and in `Later/` the one with Temporal as well, generated |
 | `lean/Intl/Laws.lean` | what an implementation answers, and what the text asks of the answers |
 | `lean/Intl/LawsTest.lean` | a small implementation with the proof that it fulfils all of that, and what the requirements refuse |
 | `lean/Intl/TextTest.lean`, `AmendedTest.lean`, `RoundingTest.lean` | what the kernel checks of these programs' data and steps |

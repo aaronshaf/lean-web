@@ -8,7 +8,7 @@ This is a sub-project of lean-web: it uses nothing of JavaScript, and everything
 
 ## Use it from Lean
 
-How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `cargo xtask build Net`. Each block below is a whole file, and `-- …` has what a command prints.
+How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `lake build Net`. Each block below is a whole file, and `-- …` has what a command prints.
 
 **Each message is a type, and has a `codec`** that writes its values as bytes and reads them. The names are those of the RFCs:
 
@@ -223,6 +223,6 @@ What comes from the server goes into `received`. It gives the client's answers a
 To build it and to check it alone, from the root of the repository:
 
 ```
-cargo xtask build Net
+lake build Net
 cargo xtask full-check --cycle --sub-project net
 ```

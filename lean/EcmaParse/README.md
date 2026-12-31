@@ -4,7 +4,7 @@ The parser over the transcribed grammar, and early errors. Spec [015](../../spec
 
 ## Use it from Lean
 
-How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `cargo xtask build EcmaParse`.
+How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `lake build EcmaParse`.
 
 **Parse a script.** The text goes in as UTF-16 code units, as JavaScript has it:
 

@@ -53,7 +53,7 @@ Spec 004 FR10 says what the three checks run: a landing check per change, a cycl
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `land_queue_batches_what_is_ready` (everything that is read is in it, the oldest first, and one batch takes what fits); `steps_fail_late_and_together` (a check that is only slow passes); `review: a failing batch split by its cause; the time of each push against that of its last reading; a change of the check run as the base of another commit` | unit, review |
+| FR1 | `land_queue_batches_what_is_ready` (everything that is read is in it, the oldest first, and one batch takes what fits); `generated_files_never_keep_a_hand_off_out`; `steps_fail_late_and_together` (a check that is only slow passes); `review: a failing batch split by its cause; the time of each push against that of its last reading; a change of the check run as the base of another commit` | unit, review |
 | FR2 | `TODO cycle_schedule_is_followed` (the reports' start times against the rule); `TODO daily_cycle_reports_drift` | integration |
 | FR3 | `TODO stopped_cycle_jobs_restart` (a landing stops them; their time before the stop counts for nothing) | unit |
 | FR4 | `TODO cycle_reports_their_time` (each report has its wall time and each check's) | unit |

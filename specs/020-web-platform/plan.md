@@ -7,7 +7,7 @@ The web environment, in two parts: the algorithms of the standards, which the ag
 | File | Holds | Agent |
 |---|---|---|
 | `spec-data/<text>/<version>/` | the algorithms of a text, with the phrases that read its sentences, the marks of what it says elsewhere, the dictionary that prints it back, who has read what, and what is missing (FR1; `docs/notation.md`) | the text's |
-| `lean/Web/Gen/` | what is generated from them (not committed) | the text's |
+| `lean/Web/Gen/` | what is generated from them | the text's |
 | `crates/notation/src/web.rs`, `web/`, `whatwg.rs`, `read.rs` and what they use | the reader of the web's texts | check |
 | `lean/Web/InfraRun.lean`, `lean/Web/InfraTest.lean`, `lean/Web/InfraListsTest.lean` | the Infra Standard's algorithms, run on examples in the kernel | check |
 | `lean/Web/Terms.lean` | what the sentences of the Infra Standard say of Lean's own values: a list, a string, a struct are what the machine has for them | check |

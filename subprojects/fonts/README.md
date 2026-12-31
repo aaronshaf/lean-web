@@ -6,7 +6,7 @@ This is a sub-project of lean-web: it uses nothing of JavaScript, and everything
 
 ## Use it from Lean
 
-How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `cargo xtask build Fonts`.
+How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `lake build Fonts`.
 
 The examples read Noto Sans: save [this file](https://github.com/google/fonts/raw/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/notosans/NotoSans%5Bwdth%2Cwght%5D.ttf) as `NotoSans.ttf` where you run Lean, or take a font of your own.
 
@@ -223,7 +223,7 @@ Where OpenType, or Adobe's notes on CFF, leave a choice, say nothing or contradi
 To build it and to check it alone, from the root of the repository:
 
 ```
-cargo xtask build Fonts
+lake build Fonts
 cargo xtask full-check --cycle --sub-project fonts
 ```
 

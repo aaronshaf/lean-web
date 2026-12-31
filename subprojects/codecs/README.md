@@ -6,9 +6,9 @@ This is a sub-project of lean-web: it uses nothing of JavaScript, and everything
 
 ## Use it from Lean
 
-How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `cargo xtask build Codecs`.
+How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `lake build Codecs`.
 
-**It decodes AV1, VP9 and VP8**, each by a program that is made of its own specification when the library is built. The other formats come after them, in the same way ([plan](specs/068-media-codecs/plan.md)).
+**It decodes AV1, VP9 and VP8**, each by a program that is made of its own specification. The other formats come after them, in the same way ([plan](specs/068-media-codecs/plan.md)).
 
 ```lean
 import Codecs.Av1.Check
@@ -128,12 +128,12 @@ def halve : Stmt := .give (some (.choice (.between .gt (.name "n") (.num 1)) (.b
 ## What is where
 
 - [Spec 068](specs/068-media-codecs/spec.md) says what it has to do, and which tests hold it to that. Its [plan](specs/068-media-codecs/plan.md) has the order of the work.
-- `lean/Codecs/` is its library, `Codecs`. It may import `Raster`, `Compression` and `Crypto`, and Lean's own library. `Codecs/Gen/` is made from the texts by `cargo xtask gen`.
+- `lean/Codecs/` is its library, `Codecs`. It may import `Raster`, `Compression` and `Crypto`, and Lean's own library. `Codecs/Gen/` is generated from the texts.
 - `crates/` has its Rust tools: `codecs-notation` reads the texts, `codecs-c` the programs in C that some of them have, and `codecs-tests` has the suites. `cargo xtask conformance codecs/notation` compares everything that the library has of a text with the text, sign by sign; `codecs/av1` and `codecs/vp8` decode the streams of dav1d's test data and of libvpx's test vectors and compare the sums of their samples, and `codecs/vp9` those of `tests/profiles/vp9-bitstream/`.
 
 To build it and to check it alone, from the root of the repository:
 
 ```
-cargo xtask build Codecs
+lake build Codecs
 cargo xtask full-check --cycle --sub-project codecs
 ```

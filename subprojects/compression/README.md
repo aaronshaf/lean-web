@@ -6,7 +6,7 @@ This is a sub-project of lean-web: it uses nothing of JavaScript, and everything
 
 ## Use it from Lean
 
-How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `cargo xtask build Compression`. Each block below is a whole file, and `-- …` has what a command prints.
+How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `lake build Compression`. Each block below is a whole file, and `-- …` has what a command prints.
 
 **Each format** has a function that takes bytes and gives what they decode to:
 

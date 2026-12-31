@@ -9,10 +9,10 @@ use conformance::Expectations;
 
 use crate::citations::{self, Item};
 use crate::diff::{self, Added};
-use crate::layout;
 use crate::repo::{self, Repo};
 use crate::specs::{Entry, Spec};
 use crate::tree::Finding;
+use crate::{generate, layout};
 
 /// One commit of a branch.
 #[derive(Clone, Debug)]
@@ -138,16 +138,21 @@ pub fn is_a_reading(commit: &Commit) -> bool {
         && has_line(&commit.message, "Second-reading:")
 }
 
+/// Whether a commit has nothing but what generators write (spec 003 FR8). Nobody has to read it, for a landing holds these files to their generators, and somebody has read those.
+fn is_generated(commit: &Commit) -> bool {
+    !commit.changed.is_empty() && commit.changed.iter().all(|path| generate::is_generated(path))
+}
+
 /// What lands was read by another contributor, and says what ran on exactly this commit and what did not (spec 002
-/// FR11): each commit has `Read-by: <lane>`, and the last one `Ran:` and `Not-run:` too. One that only signs what others wrote is itself the reading.
+/// FR11): each commit has `Read-by: <lane>`, and the last one `Ran:` and `Not-run:` too. One that only signs what others wrote is itself the reading, and one that a program has written needs none.
 pub fn check_read(commits: &[Commit]) -> Vec<Finding> {
     let mut findings = Vec::new();
     for (i, commit) in commits.iter().enumerate().filter(|(_, commit)| commit.time >= READ_FROM) {
         let labels: &[&str] =
             if i + 1 == commits.len() { &["Read-by:", "Ran:", "Not-run:"] } else { &["Read-by:"] };
-        let is_a_reading = is_a_reading(commit);
+        let needs_no_reader = is_a_reading(commit) || is_generated(commit);
         let labels: Vec<&&str> =
-            labels.iter().filter(|label| !is_a_reading || **label != "Read-by:").collect();
+            labels.iter().filter(|label| !needs_no_reader || **label != "Read-by:").collect();
         for label in labels.into_iter().filter(|label| !has_line(&commit.message, label)) {
             let message = match labelled(&commit.message, label).first() {
                 Some(text) => format!("says `{label} {text}`, which says nothing yet (spec 002 FR11)"),

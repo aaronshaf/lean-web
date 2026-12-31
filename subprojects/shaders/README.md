@@ -8,7 +8,7 @@ This is a sub-project of lean-web: it uses nothing of JavaScript, and everything
 
 ## Use it from Lean
 
-How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `cargo xtask build Shaders`. Each block below is a whole file, and `-- …` has what a command prints.
+How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `lake build Shaders`. Each block below is a whole file, and `-- …` has what a command prints.
 
 **`parse` reads a module** and gives its tree by the grammar of the standard, or why it is none, with the place as a number of characters from the start:
 
@@ -249,7 +249,7 @@ open Shaders.Wgsl
 To build it and to check it alone, from the root of the repository:
 
 ```
-cargo xtask build Shaders
+lake build Shaders
 cargo xtask conformance shaders/cts shader/validation
 cargo xtask full-check --cycle --sub-project shaders
 ```

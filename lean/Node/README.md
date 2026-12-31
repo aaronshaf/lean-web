@@ -31,4 +31,4 @@ def count (path : String) : Option (Nat × Nat) :=
 -- none
 ```
 
-How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `cargo xtask build Node`. `cargo xtask coverage Node` says how much of it is written.
+How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `lake build Node`. `cargo xtask coverage Node` says how much of it is written.

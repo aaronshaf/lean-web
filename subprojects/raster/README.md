@@ -6,7 +6,7 @@ This is a sub-project of lean-web: it uses nothing of JavaScript, and everything
 
 ## Use it from Lean
 
-How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `cargo xtask build Raster`.
+How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `lake build Raster`.
 
 **How much of a pixel a path covers,** as an exact fraction:
 
@@ -188,6 +188,6 @@ example (data : ByteArray) (size : Size) (h : Size.layout.of data = some size) :
 To build it and to check it alone, from the root of the repository:
 
 ```
-cargo xtask build Raster
+lake build Raster
 cargo xtask full-check --cycle --sub-project raster
 ```

@@ -6,7 +6,7 @@ This is a sub-project of lean-web: it uses nothing of JavaScript, and everything
 
 ## Use it from Lean
 
-How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `cargo xtask build Images`.
+How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `lake build Images`.
 
 **The pixels of a PNG file.** `read` takes any bytes: what there is of a file, how the reading ended, and everything that is wrong with it.
 
@@ -299,7 +299,7 @@ example (file : ByteArray) (chunks : Array Chunk) (h : datastream.of file = some
 **Not there yet:** the other formats, and what browsers do otherwise than the standards, but for JPEG and the colors of lossy WebP files. Pixels of a PNG are as the file has them, and no color is converted. No suite of files has run in this repository yet, and nothing here is fast.
 
 - [Spec 066](specs/066-images/spec.md) says what it has to do, and which tests hold it to that; its [plan](specs/066-images/plan.md) says what comes next.
-- `lean/Images/` is its library, `Images`. It may import `Compression`, `Raster` and `Codecs`, and Lean's own library. What is in `Gen/` is made from the text of the standard when the library is built.
+- `lean/Images/` is its library, `Images`. It may import `Compression`, `Raster` and `Codecs`, and Lean's own library. What is in `Gen/` is generated from the text of the standard.
 - `crates/images-texts/` reads the texts. `spec-data/` has the license of each text that is quoted. `tests/` is for its own cases and what its suites are expected to do, once there are some.
 
 GIF is a service mark of CompuServe, who own the format: [their notice](spec-data/gif89a/1990-07/LICENSE.md).
@@ -307,6 +307,6 @@ GIF is a service mark of CompuServe, who own the format: [their notice](spec-dat
 To build it and to check it alone, from the root of the repository:
 
 ```
-cargo xtask build Images
+lake build Images
 cargo xtask full-check --cycle --sub-project images
 ```

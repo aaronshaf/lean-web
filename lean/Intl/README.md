@@ -93,4 +93,4 @@ UTS #35 says how Unicode's locale data (CLDR) are read and what they mean. It is
 - `Regions/`, `Collation/`, `Lists.lean`, `Segments.lean`: what regions prefer, which collation a locale has, lists, and breaks by language.
 - `Matching.lean`: which tags a range such as `de-*-DE` is for (RFC 4647).
 
-The words of ECMA-402 are not in this repository, so what is said about a step names its section. `cargo xtask build Intl` makes the library, and brings the text from its publisher for that.
+The words of ECMA-402 are not in this repository, so what is said about a step names its section. `lake build Intl` makes the library.
