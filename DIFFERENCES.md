@@ -6,6 +6,8 @@ Every intended difference between lean-web's semantics and its references (ECMA-
 
 **The same rule for the web.** The decisions inbox applied it on Dec 28 2026 to the browsers, settling it without a further question to him: each browser profile (chromium, firefox, webkit) does what its browser does, checked by running it; the standards profile does what WPT asserts, and follows the text where WPT is silent; when a test asserts one of several behaviors the text allows, the standards profile does the one the test asserts, and the entry says that the text allows more. Where a browser's behavior varies with conditions the model does not track, its profile has a free choice among the behaviors measured, and the entry says that the choice is looser than the browser: proofs hold for every behavior it shows, and the profile also allows combinations it never shows. A profile gets one fixed behavior only after the browser's public source has been read and shows that the behavior depends only on conditions the model tracks; the entry cites that code, with the browser versions, how each condition was produced and how many runs showed it, and is checked again when the profile's browser version changes. An upstream report, to WPT or a standards body, is listed in `docs/spec-issues/` for a later batched question to him.
 
+**Where a text contradicts itself, and nothing that is live decides.** The decisions inbox, Dec 31 2026: such a text has no literal reading to fall back on, so we take the reading under which its other statements hold, such as its example, a table, or a property that it states, and write the entry, which says what those statements are and shows the arithmetic both ways. An example does not beat a formula just because it is an example: where one statement stands against one, and nothing else in the text decides, it is asked.
+
 Each entry gives: the reference and the clause or API, what the reference does, what lean-web does, why, the approval, and the tests that pin the difference.
 
 ## Web IDL
@@ -1958,9 +1960,9 @@ The reference is RFC 6386, and in it the program of §20, which defines the form
 
 - **The reference**: a formula for each of the three lights of such a space, by their chromaticities and those of its white. The one for the second light gives it with the wrong sign.
 - **Here** ([pdf-second-light](docs/spec-issues/pdf-second-light.md)): the same formula with the other sign.
-- **Why**: the example of the same clause has 0.6720 for that light, where the formula gives -0.6721, and only with the other sign do the three lights together give the white.
+- **Why**: the example of the same clause has 0.6720 for that light, where the formula gives -0.6720, and only with the other sign do the three lights together give the white.
 - **Who does so**: nobody was asked. A file has the numbers that come out, so no viewer calculates them.
-- **Approval**: open. vjeux's rule of Dec 28 2026 is about what is live, and nothing that is live shows this; the clause contradicts itself, its formula its example. Asked of vjeux's decisions, Dec 31 2026.
+- **Approval**: the rule above for a text that contradicts itself, which the decisions inbox gave for this entry on Dec 31 2026. Two statements of 8.6.5.3 hold only with the other sign: its example, 0.6720 where the formula gives -0.6720, and the white, which the three lights make together (0.9505, 1.0000, 1.0891; the example has 1.0890) and with the sign of the formula do not (0.3179, -0.3441, 0.8067).
 - **Tests**: `Pdf.PageTest.lights_together_are_white`, with the example of the clause and the lights of sRGB.
 
 ## WGSL
