@@ -1,17 +1,15 @@
 import Ecma.Gen.Es2026.AnnexB.Next.Corrections
 import Ecma.Gen.Es2026.AnnexB.Next.Later.Program
 import EcmaEngine.FunctionsTest
-import EcmaEngine.RealmTest
+import EcmaEngine.RealmEntriesTest
 import EcmaEngine.SchemaTest
-import EcmaEngine.StepsTest
-import EcmaEngine.UsesTest
 
 /-!
 # What the draft after ES2026 says of its objects
 
 The finished features that engines ship and ES2026 does not have (spec 010 FR10): `using`, `DisposableStack`, `SuppressedError` and the newest functions of
 iterators, from the draft of Dec 23 2026. The kernel looks at the program with them, and at the one that has Temporal, too, as `RealmTest` and the
-modules beside it do for ES2026.
+modules beside it do for ES2026. What the draft says of Records and of errors is in `NextRecordsTest` and `NextErrorsTest`.
 -/
 
 namespace EcmaEngine.NextTest
@@ -67,40 +65,6 @@ theorem profiles_have_what_their_engines_ship :
       | _ => none) =
       [(n%"Iterator", u%"zip"), (n%"Iterator", u%"zipKeyed"), (n%"Iterator.prototype", u%"chunks"), (n%"Iterator.prototype", u%"includes"),
         (n%"Iterator.prototype", u%"join"), (n%"Iterator.prototype", u%"windows")] := by
-  decide +kernel
-
-/-! ## Records and errors -/
-
-/-- spec 010 FR10, FR12 (the draft's §7.5.1): "DisposableResource Records have the fields listed in" its table, and all Records that its steps make have those of theirs. -/
-theorem records_have_their_fields : ∀ a ∈ algs program, SchemaTest.makesWhole program a = true := by
-  refine forall_algs (of_parts _ 3 _ (by decide +kernel) ?_) (by decide +kernel)
-  refine ⟨⟨⟨?_, ?_⟩, ?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_⟩ <;> · change all _ _ = true; decide +kernel
-
-/-- spec 010 FR10, FR12 (the draft's §9.1.1.1): "Every Declarative Environment Record also has a [[DisposableResourceStack]] field, which contains a List of DisposableResource Records": the three
-operations that make one set it to an empty List, and all fields that a table lists; and AddDisposableResource, which gets that List, is the only one that puts something into
-such a List, a DisposableResource Record each time. -/
-theorem environments_have_a_stack :
-    [n%"NewDeclarativeEnvironment", n%"NewFunctionEnvironment", n%"NewModuleEnvironment"].all (fun id => (program.algs.find? id).any fun a =>
-      (inSteps { step := fun | .set _ (.field _ n%"DisposableResourceStack") (.list []) => [()] | _ => [] } (stepsOf a)).length == 1) = true ∧
-    SchemaTest.madeEmpty.all (fun (id, ks) => (program.algs.find? id).any fun a => SchemaTest.emptyOnes a == ks && (SchemaTest.fieldsSet a).contains n%"OuterEnv" &&
-      ks.all fun k => (SchemaTest.fieldsOf program k).all fun m => (SchemaTest.fieldsSet a).contains m.name || Nat.beq m.name n%"ThisValue") = true ∧
-    ((algs program).filter fun a => (found { expr := fun | .record n%"DisposableResource Record" .. => [()] | _ => [] } a).length != 0).map (·.id) =
-      [n%"AddDisposableResource"] := by
-  decide +kernel
-
-/-- spec 010 FR10, FR12 (the draft's §20.5, §20.5.5): "it throws a new instance of one of the _NativeError_ objects …, of the AggregateError object …, or of the SuppressedError object": no step
-throws or creates an error of another kind, and only DisposeResources makes a SuppressedError. -/
-theorem errors_are_known :
-    (algs program).all (fun a => (found UsesTest.errors a).all fun x => UsesTest.isThrown x || Nat.beq x n%"SuppressedError" && Nat.beq a.id n%"DisposeResources") = true ∧
-    ((program.algs.find? n%"DisposeResources").map (found UsesTest.errors)) = some [n%"SuppressedError"] := by
-  decide +kernel
-
-/-- spec 010 FR10, FR12 (the draft's §20.5.4, §20.5.8.4): "The only specified use of [[ErrorData]] is to identify Error, AggregateError, SuppressedError, and _NativeError_ instances as Error objects
-within `Object.prototype.toString` and `Error.isError`", and the proposal Error Stack Accessor puts there: "as well as for the Error.prototype.stack accessor", whose getter asks for the slot: no
-other step asks for it, reads it or sets it. -/
-theorem error_data_only_identifies : (algs program).all (fun a =>
-    let used := (UsesTest.usesOf a).filter fun u => [UsesTest.use .asks n%"ErrorData", UsesTest.use .reads n%"ErrorData", UsesTest.use .sets n%"ErrorData"].contains u
-    used.isEmpty || used.all (Nat.beq (UsesTest.use .asks n%"ErrorData")) && [n%"%Object.prototype.toString%", n%"%Error.isError%", n%"%get Error.prototype.stack%"].contains a.id) = true := by
   decide +kernel
 
 /-! ## Wrong data -/

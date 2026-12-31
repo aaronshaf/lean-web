@@ -58,28 +58,40 @@ def growing (env : Environment) (roots libraries : List Lean.Name) : NameSet := 
   -- the functions of this module
   for d in getDecls env do
     if let .fdecl f _ _ b _ := d then calls := calls.insert f (callsOf b)
-  let mut reached : NameSet := {}
-  let mut todo := roots
+  -- all that they reach, each behind everything that it reaches and that was not there yet; and who calls it
+  let mut reached : Std.HashSet Lean.Name := {}
+  let mut callers : Std.HashMap Lean.Name (List Lean.Name) := {}
+  let mut order : List Lean.Name := []
+  let mut todo := roots.map (·, false)
   while !todo.isEmpty do
-    let f := todo.head!
+    let (f, isDone) := todo.head!
     todo := todo.tail!
+    if isDone then
+      order := f :: order
+      continue
     if reached.contains f then continue
     reached := reached.insert f
-    todo := ((calls.getD f []).map (·.1)).filter calls.contains ++ todo
-  let mut found : NameSet := {}
-  for f in reached.toList do
-    -- a way from `f` back to it, with a call that is not at the end
-    let mut seen : Std.HashSet (Lean.Name × Bool) := {}
-    let mut next := (calls.getD f []).map fun (g, isLast) => (g, !isLast)
+    let own := ((calls.getD f []).map (·.1)).filter calls.contains
+    for g in own do callers := callers.insert g (f :: callers.getD g [])
+    todo := own.map (·, false) ++ (f, true) :: todo
+  -- The functions that call each other in a ring, a number for each ring: backwards from the first one in this order, only what the rings before it do not have. Within a ring there is a way from
+  -- each to each, so where one call in it is not at the end, all of it calls itself so, and no call from one ring to another is on a way back.
+  let mut ring : Std.HashMap Lean.Name Nat := {}
+  for f in order do
+    let mut next := [f]
+    let own := ring.size
     while !next.isEmpty do
-      let (g, grows) := next.head!
+      let g := next.head!
       next := next.tail!
-      if g == f && grows then
-        found := found.insert (sourceOf f)
-        break
-      if seen.contains (g, grows) then continue
-      seen := seen.insert (g, grows)
-      next := ((calls.getD g []).map fun (h, isLast) => (h, grows || !isLast)) ++ next
+      if ring.contains g then continue
+      ring := ring.insert g own
+      next := callers.getD g [] ++ next
+  let mut growing : Std.HashSet Nat := {}
+  for (f, own) in ring do
+    if (calls.getD f []).any fun (g, isLast) => !isLast && ring[g]? == some own then growing := growing.insert own
+  let mut found : NameSet := {}
+  for (f, own) in ring do
+    if growing.contains own then found := found.insert (sourceOf f)
   return found
 
 elab "stack_grows_only_in " named:ident* " from " roots:ident* " within " libraries:ident* : command => do

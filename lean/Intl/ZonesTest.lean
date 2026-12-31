@@ -156,12 +156,17 @@ def everyLocalTime : Bool := newest.names.all fun name => match newest.find name
   | none => false
   | some T => T.transitions.toList.all fun change => match change.start with
     | none => true
-    | some at_ => at_ < utc 1995 1 1 || utc 2030 1 1 < at_ || (List.range 13).all fun (i : Nat) =>
-      let clock := at_ + change.offset + (i * 1800 - 10800 : Int)
-      let near := (List.range 97).map fun (k : Nat) => clock + (k * 1800 - 86400 : Int)
-      let shown := near.filter fun t => t + (transitionAt T t).offset == clock
-      -- Only zones whose offsets are whole half hours are looked through in half hours.
-      near.any (fun t => (transitionAt T t).offset % 1800 != 0) || shown == instantsOf T clock
+    | some at_ => at_ < utc 1995 1 1 || utc 2030 1 1 < at_ ||
+      -- Each instant with its offset, once for all the times below: from a day before the first of them to a day behind the last.
+      let around := (List.range 109).map fun (k : Nat) =>
+        let t := at_ + change.offset + (k * 1800 - 97200 : Int)
+        (t, (transitionAt T t).offset)
+      (List.range 13).all fun (i : Nat) =>
+        let clock := at_ + change.offset + (i * 1800 - 10800 : Int)
+        let near := (around.drop i).take 97
+        let shown := near.filter fun (t, offset) => t + offset == clock
+        -- Only zones whose offsets are whole half hours are looked through in half hours.
+        near.any (fun (_, offset) => offset % 1800 != 0) || shown.map (·.1) == instantsOf T clock
 
 /-- spec 017 FR3 (ECMA-402 §6.5.1): the countries that the primary names need are in the files of the database: a link that `zone.tab` does not have is in the country of the zone that `backzone` has
 for it, and any other one in that of its zone. -/

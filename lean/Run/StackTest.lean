@@ -76,6 +76,28 @@ def all (ns : List Nat) : Nat × Nat × List Nat := (sum ns, sumFrom 0 ns, evens
 
 stack_grows_only_in Run.StackTest.sum Run.StackTest.evens Run.StackTest.odds from Run.StackTest.all within Run
 
+/-- A loop that calls another one, and not at its end: neither has more than one frame there. -/
+def sumsFrom (done : Nat) : List (List Nat) → Nat
+  | [] => done
+  | ns :: more => sumsFrom (done + sumFrom 0 ns) more
+
+mutual
+/-- Three that go on in one another, with one call that is not at the end: the stack grows in all of them. -/
+def first : List Nat → Nat
+  | [] => 0
+  | _ :: ns => second ns
+def second : List Nat → Nat
+  | [] => 0
+  | _ :: ns => third ns
+def third : List Nat → Nat
+  | [] => 0
+  | n :: ns => n + first ns
+end
+
+def more (ns : List Nat) : Nat × Nat := (sumsFrom 0 [ns], first ns)
+
+stack_grows_only_in Run.StackTest.first Run.StackTest.second Run.StackTest.third from Run.StackTest.more within Run
+
 /--
 error: the stack grows with what these go through (a loop with a `@[csimp]` theorem doesn't have that, or they are named here): [Run.StackTest.evens,
  Run.StackTest.odds]

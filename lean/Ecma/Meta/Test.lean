@@ -64,4 +64,18 @@ opaque unknown : Bool
 /-- error: expected a statement without variables -/
 #guard_msgs in example (n : Nat) : n = n + 0 := by kernel_decides
 
+/-- spec 011 FR14: both sides of an equality are computed by the kernel alone, also of what nobody can decide, and with a variable that nothing hangs on. -/
+theorem computed (unused : Nat) : (fun n => (2 ^ 100 % 7 + n, unused)) = fun n => (2 + n, unused) := by kernel_computes
+
+/--
+error: (kernel) declaration type mismatch, 'Ecma.Meta.Test._example' has type
+  3 = 3
+but it is expected to have type
+  2 ^ 100 % 7 = 3
+-/
+#guard_msgs in example : 2 ^ 100 % 7 = 3 := by kernel_computes
+
+/-- error: expected an equality -/
+#guard_msgs in example : 1 < 2 := by kernel_computes
+
 end Ecma.Meta.Test
