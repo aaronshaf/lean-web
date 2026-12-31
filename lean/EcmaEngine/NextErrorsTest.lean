@@ -1,5 +1,5 @@
 import Ecma.Gen.Es2026.AnnexB.Next.Program
-import EcmaEngine.UsesTest
+import EcmaEngine.UsesOfTest
 
 /-!
 # The errors of the draft after ES2026

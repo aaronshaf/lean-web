@@ -2,7 +2,7 @@ import Ecma.Gen.Es2026.AnnexB.Next.Corrections
 import Ecma.Gen.Es2026.AnnexB.Next.Later.Program
 import EcmaEngine.FunctionsTest
 import EcmaEngine.RealmEntriesTest
-import EcmaEngine.SchemaTest
+import EcmaEngine.SchemaOfTest
 
 /-!
 # What the draft after ES2026 says of its objects

@@ -1,5 +1,5 @@
 import Ecma.Gen.Es2026.AnnexB.Next.Program
-import EcmaEngine.SchemaTest
+import EcmaEngine.SchemaOfTest
 
 /-!
 # The Records of the draft after ES2026

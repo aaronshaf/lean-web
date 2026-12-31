@@ -27,8 +27,9 @@ pub const MOST: u64 = 4_096;
 /// What one of the list takes less than when it was cut: it takes some more or less each time.
 const CUT: u64 = MOST / 4 * 3;
 
-/// How long a processor may be at one, in seconds. A minute is what it should take (spec 003 FR17); the same module takes a third more on one machine than on another, and nobody is held back by that.
-const LONGEST: u64 = 150;
+/// How long a processor may be at one, in seconds. A minute is what it should take (spec 003 FR17); the same module takes a third more on one machine than on another, and half as much again on one where
+/// every processor is busy, and nobody is held back by that. On Dec 31 2026 the longest took 81 s, with a landing beside it.
+const LONGEST: u64 = 120;
 
 /// What each module took when it was built last, by its name: only those that somebody could ask about.
 const RECORD: &str = "target/stock/memory.json";
@@ -259,7 +260,7 @@ mod tests {
         assert_eq!(of(4_000, LONGEST * 1_000), [""; 0]);
         let found = of(9_000, LONGEST * 1_000 + 1);
         assert!(
-            found.len() == 1 && found[0].starts_with("A.B: takes 150 s of a processor, and"),
+            found.len() == 1 && found[0].starts_with("A.B: takes 120 s of a processor, and"),
             "{found:?}"
         );
         let scratch = Scratch::new("long");

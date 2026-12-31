@@ -1,10 +1,4 @@
-import Ecma.Gen.Es2026.AnnexB.Next.Corrections
-import Ecma.Gen.Es2026.AnnexB.Next.Program
-import EcmaEngine.FieldTest
-import EcmaEngine.Profile
-import EcmaEngine.RealmEntriesTest
-import EcmaEngine.SchemaTest
-import EcmaEngine.UsesTest
+import EcmaEngine.ProgramOfProposalsTest
 
 /-!
 # What the proposals say of their objects and Records
@@ -17,9 +11,6 @@ its corrections.
 namespace EcmaEngine.ProposalsTest
 
 open Ecma Ecma.Notation Everywhere RealmTest
-
-/-- The program with the draft's features and the proposals. -/
-def program : Notation.Program := Ecma.Gen.Es2026.AnnexB.Next.program
 
 /-! ## Which profile has which -/
 

@@ -1,6 +1,6 @@
 import Ecma.Gen.Es2026.AnnexB.Program
 import Ecma.Lower.Table
-import EcmaEngine.Everywhere
+import EcmaEngine.SchemaOfTest
 
 /-!
 # Records and their schemas
@@ -17,33 +17,7 @@ open Ecma Ecma.Notation Everywhere
 /-- ES2026 without Annex B, and with it. -/
 def programs : List Notation.Program := [Ecma.Gen.Es2026.program, Ecma.Gen.Es2026.AnnexB.program]
 
-/-- A schema with those that it is a subclass of, the closest first; `fuel` bounds how many. -/
-def above (P : Notation.Program) : (fuel : Nat) → Name → List Name
-  | 0, _ => []
-  | fuel + 1, k => k :: match (P.schemas.find? k).bind (·.parent) with
-    | some p => above P fuel p
-    | none => []
-
 /-! ## The fields of a new Record -/
-
-/-- The fields that the tables list for the Records of a schema, its own and those of the ones above it. -/
-def fieldsOf (P : Notation.Program) (k : Name) : List Member := (above P 4 k).flatMap fun k => (P.members.find? k).getD []
-
-/-- "{ [[Field1]]: 42, … }", a Record with a schema that a table is about: whether its fields are those of the table. A field that is only there for some
-values of [[Kind]] is there for these (§6.2.10). -/
-def hasItsFields (P : Notation.Program) : Expr → List Bool
-  | .record k fs vs => match fieldsOf P k with
-    | [] => []
-    | ms =>
-      let kind := (fs.zip vs).find? fun p => Nat.beq p.1 n%"Kind"
-      let isThere (m : Member) : Bool := m.only.isEmpty || match kind with
-        | some (_, .lit (.enum x)) => m.only.contains x
-        | _ => false
-      [fs.all (fun f => ms.any fun m => Nat.beq m.name f && isThere m) && ms.all fun m => !isThere m || fs.contains m.name]
-  | _ => []
-
-/-- Whether all Records in an algorithm have theirs. -/
-def makesWhole (P : Notation.Program) (a : Alg) : Bool := (found { expr := hasItsFields P } a).all (·)
 
 /-- ES2026's Records are whole. -/
 theorem es2026 : ∀ a ∈ algs Ecma.Gen.Es2026.program, makesWhole Ecma.Gen.Es2026.program a = true := by
@@ -54,23 +28,6 @@ theorem es2026 : ∀ a ∈ algs Ecma.Gen.Es2026.program, makesWhole Ecma.Gen.Es2
 theorem annexB : ∀ a ∈ algs Ecma.Gen.Es2026.AnnexB.program, makesWhole Ecma.Gen.Es2026.AnnexB.program a = true := by
   refine forall_algs (of_parts _ 3 _ (by decide +kernel) ?_) (by decide +kernel)
   refine ⟨⟨⟨?_, ?_⟩, ?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_⟩ <;> · change all _ _ = true; decide +kernel
-
-/-- The schemas whose Records are made without fields, which the next steps of the same algorithm set, one after the other: those of environments and
-of realms. -/
-def madeEmpty : List (Name × List Name) := [
-  (n%"NewDeclarativeEnvironment", [n%"Declarative Environment Record"]), (n%"NewObjectEnvironment", [n%"Object Environment Record"]),
-  (n%"NewFunctionEnvironment", [n%"Function Environment Record"]), (n%"NewGlobalEnvironment", [n%"Global Environment Record"]),
-  (n%"NewModuleEnvironment", [n%"Module Environment Record"])]
-
-/-- The names of the schemas of the empty Records that an algorithm makes. -/
-def emptyOnes (a : Alg) : List Name := found { expr := fun
-  | .prim .newRecord (.lit (.enum k) :: _) => [k]
-  | _ => [] } a
-
-/-- The fields that it sets. -/
-def fieldsSet (a : Alg) : List Name := found { step := fun
-  | .set _ (.field _ f) _ => [f]
-  | _ => [] } a
 
 /-- spec 010 FR12 (§6.2.2): every step that makes a Record of a schema gives it all fields that its table lists and no other one: "Iterator Records have the
 fields listed in" Table 13 (§7.4.1), and so for 35 more. Property Descriptors have any of their fields (§6.2.6), and no table that says otherwise. -/
@@ -86,10 +43,6 @@ theorem environments_have_their_fields : programs.all (fun P => madeEmpty.all fu
     | none => false) = true := by decide +kernel
 
 /-! ## The classes of Records, and their methods -/
-
-/-- The schemas that a program has below another one, with those between them. -/
-def below (P : Notation.Program) (top : Name) : List Name :=
-  (P.schemas.toList.map (·.1)).filter fun k => !Nat.beq k top && (above P 4 k).contains top
 
 /-- The methods that an abstract class asks of its subclasses. -/
 def asked (P : Notation.Program) (k : Name) : List Name := (P.abstractMethods.find? k).getD []

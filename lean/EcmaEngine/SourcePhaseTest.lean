@@ -1,7 +1,7 @@
 import Ecma.Gen.Es2026.AnnexB.Next.Program
-import EcmaEngine.FieldTest
+import EcmaEngine.FieldOfTest
 import EcmaEngine.RealmEntriesTest
-import EcmaEngine.UsesTest
+import EcmaEngine.UsesOfTest
 
 /-!
 # What Source Phase Imports says of modules, their sources and %AbstractModuleSource%
