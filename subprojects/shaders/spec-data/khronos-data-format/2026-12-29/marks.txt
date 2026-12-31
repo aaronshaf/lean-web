@@ -1,0 +1,3130 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+5.20.4/1 Raster.Real.Format.ofBits
+  Given an optional sign bit S (whose value is interpreted as 0 if the bit
+5.20.4/2 Shaders.Wgsl.ofComponent, Shaders.Wgsl.ChannelLayout.load, Raster.Real.Format.ofBits
+  \[ V = \begin{cases} (-1)^S \times 0.0, & E = 0, M = 0 \\ (-1)^S \times
+5.20.4/3 Shaders.DataFormat.rgb9e5
+  If there is no implicit "1" bit in the mantissa, the value can be
+5.20.4/4 Shaders.DataFormat.rgb9e5
+  \[ V = \begin{cases} (-1)^S \times 2^{E-E_{\mathit{sampleLower}}} \times
+5.20.4/5 reader
+  A descriptor block for a format without an implicit "1" (and with the
+5.20.4/6 Shaders.DataFormat.rgb9e5
+  In the case of this particular example, the above equations simplify to:
+5.20.4/7 Shaders.DataFormat.rgb9e5
+  red = \mathit{red}_\mathrm{shared}\times
+5.20.4/8 head
+  Where:
+5.20.4/9 Shaders.DataFormat.rgb9e5
+  N = 9 \textrm{ (= number of mantissa bits per component)} B = 15 \textrm{
+5.20.4/10 reader
+  Note that in general conversion from a real number to any representation
+5.20.4/11 reader
+  Note: One approach for converting a real number to a representation with
+5.20.4/12 reader
+  If the full range of the exponent bits E are used to represent valid
+5.20.4/13 reader
+  Note: \begin{align*} V &= {{2^N - 1}\over{2^N}} \times 2^{E_\mathit{max}
+5.20.4/14 reader
+  Note: A provisional exponent is calculated as:
+5.20.4/15 reader
+  Note: \begin{align*} E_\textit{provisional} &= \begin{cases}
+5.20.4/16 reader
+  Note: The second of these cases for V handles denormalized numbers and 0.
+5.20.4/17 reader
+  (Some specifications use ≤ for the second clause, but
+5.20.4/18 reader
+  Then a provisional mantissa M_provisional is calculated, rounding to
+5.20.4/19 reader
+  Note: \begin{align*} M_\textit{provisional} &=
+5.20.4/20 reader
+  Note: The rounding may cause this mantissa to exceed the representable
+5.20.4/21 reader
+  Note: \begin{align*} E_\textit{final} &= \begin{cases}
+5.20.4/22 reader
+  Note: The final mantissa can then be encoded in terms of the final
+5.20.4/23 reader
+  Note: \begin{align*} M_\textit{final} &=
+5.20.4/24 reader
+  Note: This encoding represents the value 1.0 as a value of 1 in the top
+5.20.4/25 reader
+  Other encodings that also represent a value of 1.0 exist, and an
+5.20.4/26 reader
+  In the case of a format with a shared exponent, as shown in
+5.20.4/27 reader
+  Each mantissa M_final for each channel can then be calculated separately
+10/1 reader
+  Some common floating-point numeric representations are defined in
+10/2 reader
+  Additional standard floating point formats are defined in this section.
+10/3 reader
+  A mechanism for describing custom floating-point representations is
+10.1/1 Raster.Real.Format.ofBits, Raster.Real.binary16
+  A 16-bit floating-point number has a 1-bit sign (S), a 5-bit exponent
+10.1/2 head
+  The value V of a 16-bit floating-point number is determined by the
+10.1/3 Shaders.Wgsl.ofComponent, Shaders.Wgsl.ChannelLayout.load, Raster.Real.Format.ofBits, Raster.Real.binary16
+  \begin{aligned} V = \begin{cases} (-1)^S \times 0.0, & E = 0, M = 0 \\
+10.1/4 head
+  If the floating-point number is interpreted as an unsigned 16-bit integer
+10.1/5 Raster.Real.Format.ofBits, Raster.Real.binary16
+  \begin{align*} S = \left\lfloor { { N \bmod 65536 } \over 32768 }
+10.2/1 Shaders.Wgsl.Stored.format?, Raster.Real.Format.ofBits
+  An unsigned 11-bit floating-point number has no sign bit, a 5-bit
+10.2/2 head
+  The value V of an unsigned 11-bit floating-point number is determined by
+10.2/3 Shaders.Wgsl.ChannelLayout.load, Shaders.Wgsl.Stored.format?, Raster.Real.Format.ofBits
+  \begin{aligned} V = \begin{cases} 0.0, & E = 0, M = 0 \\ 2^{-14} \times {
+10.2/4 head
+  If the floating-point number is interpreted as an unsigned 11-bit integer
+10.2/5 Shaders.Wgsl.Stored.format?, Raster.Real.Format.ofBits
+  \begin{align*} E = \left\lfloor { N \over 64 } \right\rfloor \\ M = N
+10.3/1 Shaders.Wgsl.Stored.format?, Raster.Real.Format.ofBits
+  An unsigned 10-bit floating-point number has no sign bit, a 5-bit
+10.3/2 head
+  The value V of an unsigned 10-bit floating-point number is determined by
+10.3/3 Shaders.Wgsl.ChannelLayout.load, Shaders.Wgsl.Stored.format?, Raster.Real.Format.ofBits
+  \begin{aligned} V = \begin{cases} 0.0, & E = 0, M = 0 \\ 2^{-14} \times {
+10.3/4 head
+  If the floating-point number is interpreted as an unsigned 10-bit integer
+10.3/5 Shaders.Wgsl.Stored.format?, Raster.Real.Format.ofBits
+  E = \left\lfloor { N \over 32 } \right\rfloor \\ M = N \bmod 32.
+13.3.1/1 reader
+  The sRGB specification defines an electro-optical transfer function.
+13.3.1/2 head
+  The EOTF conversion from nonlinear (R', G', B') encoding to linear (R, G,
+13.3.1/3 Shaders.Wgsl.fromSRGB
+  \begin{align*} R &= \begin{cases} {R' \over 12.92}, & R' \leq 0.04045 \\
+13.3.2/1 head
+  The corresponding sRGB EOTF -1 conversion from linear $(R, G, B)$
+13.3.2/2 Shaders.Wgsl.toSRGB
+  \begin{align*} R' &= \begin{cases} R \times 12.92, & R \leq 0.0031308 \\
+17/1 reader
+  For computer graphics, a number of texture compression schemes exist
+17/2 reader
+  In this context, "texture compression" is distinct from "image
+17/3 reader
+  The common texture compression schemes are "block-based", relying on
+17/4 reader
+  "S3TC" describes a block of 4×4 RGB texels in terms of a low-precision
+17/5 reader
+  Alpha channels, if present, may be described similarly or with an
+17/6 reader
+  "RGTC" provides one- and two-channel schemes for interpolating between
+17/7 reader
+  "BPTC" offers a number of ways of encoding and interpolating endpoints,
+17/8 reader
+  "ETC1" provides ways of encoding 4×4 texel blocks as two regions of 2×4
+17/9 reader
+  "ETC2" is a superset of ETC1, adding schemes for color patterns that
+17/10 reader
+  "ASTC" allows a wide range of ways of encoding each color block, and
+17/11 reader
+  "PVRTC" describes several encoding schemes with two colors per block of
+17/12 reader
+  "UASTC" describes a compressed format designed for efficient transcoding
+17/13 reader
+  Example data format descriptors for compressed formats can be found under
+17.1/1 reader
+  As can be seen above, the compression schemes have a number of features
+17.1/2 reader
+  For consistency and to make the terms more concise, the following
+17.1/3 reader
+  For example, R_1_3 would refer to bit 3 of red value 1 -- R, G, B and A
+17.1/4 reader
+  Similarly, R_1_2..3 refers to bits 2..3 of red value 1.
+17.1/5 reader
+  Although unusual, this terminology should be unambiguous (e.g. none of
+18/1 reader
+  This description is derived from the
+18/2 Shaders.Wgsl.Blocks.named?
+  Compressed texture images stored using the S3TC compressed image formats
+18/3 Shaders.Wgsl.Blocks.image
+  The image is encoded as a normal 2D raster image in which each 4×4 block
+18/4 Shaders.Wgsl.Blocks.image
+  If an S3TC image has a width or height that is not a multiple of four,
+18/5 head
+  When an S3TC image with a width of w, height of h, and block size of
+18/6 Shaders.Wgsl.Blocks.size
+  \begin{align*} \left\lceil { w \over 4 } \right\rceil \times \left\lceil
+18/7 head
+  When decoding an S3TC image, the block containing the texel at offset (x,
+18/8 Shaders.Wgsl.Blocks.image
+  \begin{align*} blocksize \times \left( { \left\lceil { w \over 4 }
+18/9 head
+  The data corresponding to a specific texel (x, y) are extracted from a
+18/10 Shaders.Wgsl.Blocks.image
+  \begin{align*} (x \bmod 4,y \bmod 4) \end{align*}
+18/11 reader
+  Note: There is an analysis of the precise conversions performed by a
+18/12 head
+  There are four distinct S3TC image formats:
+18.1/1 Shaders.DataFormat.colors
+  Each 4×4 block of texels consists of 64 bits of RGB image data.
+18.1/2 head
+  Each RGB image data block is encoded as a sequence of 8 bytes, called (in
+18.1/3 Shaders.DataFormat.colors
+  \begin{align*} c0_{\mathit{lo}}, c0_{\mathit{hi}}, c1_{\mathit{lo}},
+18.1/4 head
+  The 8 bytes of the block are decoded into three quantities:
+18.1/5 Shaders.DataFormat.colors
+  \begin{align*} \mathit{color}_0 & = c0_{\mathit{lo}} + c0_{\mathit{hi}}
+18.1/6 Shaders.DataFormat.colors
+  color_0 and color_1 are 16-bit unsigned integers that are unpacked to RGB
+18.1/7 Shaders.DataFormat.colors
+  \begin{align*} \mathit{R}_n & = {{\mathit{color}_n^{15..11}}\over 31} \\
+18.1/8 head
+  bits is a 32-bit unsigned integer, from which a two-bit control code is
+18.1/9 Shaders.DataFormat.colors
+  \begin{align*} \mathit{code}(x,y) & = \mathit{bits}[2\times (4\times
+18.1/10 Shaders.DataFormat.slice
+  where bits[31] is the most significant and bits[0] is the least
+18.1/11 head
+  The RGB color for a texel at position (x, y) in the block is given in
+18.1/12 Shaders.DataFormat.Gen.colorMixtures
+  Block decoding for BC1 | Texel value | Condition | RGB_0 | color_0 >
+18.1/13 Shaders.DataFormat.Mixture.of
+  Arithmetic operations are done per component, and BLACK refers to an RGB
+18.1/14 Shaders.DataFormat.bc1
+  Since this image has an RGB format, there is no alpha component and the
+18.2/1 Shaders.DataFormat.bc1
+  Each 4×4 block of texels consists of 64 bits of RGB image data and
+18.2/2 Shaders.DataFormat.bc1
+  The RGB components of a texel are extracted in the same way as BC1 with
+18.2/3 head
+  The alpha component for a texel at position (x, y) in the block is given
+18.2/4 Shaders.DataFormat.bc1
+  BC1 with alpha | Alpha value | Condition | 0.0 | color_0 ≤ color_1 and
+18.2/5 out it is for whoever writes a file, and a reader takes any
+  The red, green, and blue components of any texels with a final alpha of 0
+18.2/6 reader
+  Note: Figure-bc1 shows an example BC1 texel block: color_0, encoded as
+18.2/7 reader
+  The interpolated values are shown as small diamonds.
+18.2/8 reader
+  Since 29 > 20, there are two interpolated values, accessed when code(x,
+18.2/9 reader
+  Note: BC1 two interpolated colors
+18.2/10 reader
+  Note: Figure-bc1a shows the example BC1 texel block with the colors
+18.2/11 reader
+  The interpolated value is shown as a small diamonds.
+18.2/12 reader
+  Since 20 ≤ 29, there is one interpolated value for code(x, y) = 2, and
+18.2/13 reader
+  Note: BC1 one interpolated color + black
+18.2/14 Shaders.DataFormat.bc1
+  Note: If the format is BC1 with alpha, code(x, y) = 3 is transparent
+18.2/15 Shaders.DataFormat.bc1
+  If the format is BC1 with no alpha, code(x, y) = 3 represents opaque
+18.3/1 Shaders.DataFormat.bc2
+  Each 4×4 block of texels consists of 64 bits of uncompressed alpha image
+18.3/2 Shaders.DataFormat.colors
+  Each RGB image data block is encoded according to the BC1 formats, with
+18.3/3 Shaders.DataFormat.colors
+  In other words, they are treated as though color_0 > color_1, regardless
+18.3/4 head
+  Each alpha image data block is encoded as a sequence of 8 bytes, called
+18.3/5 Shaders.DataFormat.bc2
+  \begin{align*} a_0, a_1, a_2, a_3, a_4, a_5, a_6, a_7 \end{align*}
+18.3/6 head
+  The 8 bytes of the block are decoded into one 64-bit integer:
+18.3/7 Shaders.DataFormat.bc2
+  \begin{align*} \mathit{alpha} & = a_0 + 256 \times (a_1 + 256 \times (a_2
+18.3/8 head
+  alpha is a 64-bit unsigned integer, from which a four-bit alpha value is
+18.3/9 Shaders.DataFormat.bc2; issue khronos-data-format-slips
+  \begin{align*} \mathit{alpha}(x,y) & = \mathit{bits}[4\times(4\times
+18.3/10 Shaders.DataFormat.bc2
+  where bits[63] is the most significant and bits[0] is the least
+18.3/11 Shaders.DataFormat.bc2
+  The alpha component for a texel at position (x, y) in the block is given
+18.4/1 Shaders.DataFormat.bc3
+  Each 4×4 block of texels consists of 64 bits of compressed alpha image
+18.4/2 Shaders.DataFormat.colors
+  Each RGB image data block is encoded according to the BC1 formats, with
+18.4/3 Shaders.DataFormat.colors
+  In other words, they are treated as though color_0 > color_1, regardless
+18.4/4 head
+  Each alpha image data block is encoded as a sequence of 8 bytes, called
+18.4/5 Shaders.DataFormat.channel
+  \begin{align*} \mathit{alpha}_0, \mathit{alpha}_1, \mathit{bits}_0,
+18.4/6 Shaders.DataFormat.channel
+  The alpha_0 and alpha_1 are 8-bit unsigned bytes converted to alpha
+18.4/7 head
+  The 6 bits bytes of the block are decoded into one 48-bit integer:
+18.4/8 Shaders.DataFormat.channel
+  \begin{align*} \mathit{bits} & = \mathit{bits}_0 + 256 \times
+18.4/9 head
+  bits is a 48-bit unsigned integer, from which a three-bit control code is
+18.4/10 Shaders.DataFormat.channel
+  \begin{align*} \mathit{code}(x,y) & = \mathit{bits}[3\times(4\times
+18.4/11 Shaders.DataFormat.channel
+  where bits[47] is the most-significant and bits[0] is the
+18.4/12 head
+  The alpha component for a texel at position (x, y) in the block is given
+18.4/13 Shaders.DataFormat.Gen.channelMixtures
+  Alpha encoding for BC3 blocks | Alpha value | Condition | alpha_0 |
+19/1 reader
+  This description is derived from the "RGTC Compressed Texture Image
+19/2 Shaders.Wgsl.Blocks.named?
+  Compressed texture images stored using the RGTC compressed image
+19/3 Shaders.Wgsl.Blocks.image
+  The image is encoded as a normal 2D raster image in which each 4×4 block
+19/4 Shaders.Wgsl.Blocks.image
+  If an RGTC image has a width or height that is not a multiple of four,
+19/5 head
+  When an RGTC image with a width of w, height of h, and block size of
+19/6 Shaders.Wgsl.Blocks.size
+  \begin{align*} \left\lceil { w \over 4 } \right\rceil \times \left\lceil
+19/7 head
+  When decoding an RGTC image, the block containing the texel at offset
+19/8 Shaders.Wgsl.Blocks.image
+  \begin{align*} \mathit{blocksize} \times \left( { \left\lceil { w \over 4
+19/9 head
+  The data corresponding to a specific texel (x, y) are extracted from a
+19/10 Shaders.Wgsl.Blocks.image
+  \begin{align*} (x \bmod 4,y \bmod 4) \end{align*}
+19/11 reader
+  Note: There is an analysis of the precise conversions performed by a
+19/12 head
+  There are four distinct RGTC image formats described in the following
+19.1/1 Shaders.DataFormat.bc4
+  Each 4×4 block of texels consists of 64 bits of unsigned red image data.
+19.1/2 head
+  Each red image data block is encoded as a sequence of 8 bytes, called (in
+19.1/3 Shaders.DataFormat.channel
+  \begin{align*} \mathit{red}_0, \mathit{red}_1, \mathit{bits}_0,
+19.1/4 head
+  The 6 bits{0..5} bytes of the block are decoded into a 48-bit bit vector:
+19.1/5 Shaders.DataFormat.channel
+  \begin{align*} \mathit{bits} & = \mathit{bits}_0 + 256 \times \left( {
+19.1/6 Shaders.DataFormat.channel
+  red_0 and red_1 are 8-bit unsigned integers that are unpacked to red
+19.1/7 head
+  bits is a 48-bit unsigned integer, from which a three-bit control code is
+19.1/8 Shaders.DataFormat.channel
+  \begin{align*} \mathit{code}(x,y) & = \mathit{bits} \left[ 3 \times (4
+19.1/9 Shaders.DataFormat.channel
+  where bits[47] is the most-significant and bits[0] is the
+19.1/10 head
+  The red value R for a texel at position (x, y) in the block is given by
+19.1/11 Shaders.DataFormat.Gen.channelMixtures
+  Block decoding for BC4 | R value | Condition | RED_0 | red_0 > red_1,
+19.1/12 Shaders.DataFormat.channel
+  RED_min and RED_max are 0.0 and 1.0 respectively.
+19.1/13 Shaders.DataFormat.bc4
+  Since the decoded texel has a red format, the resulting RGBA value for
+19.2/1 Shaders.DataFormat.bc4
+  Each 4×4 block of texels consists of 64 bits of signed red image data.
+19.2/2 Shaders.DataFormat.channel
+  The red values of a texel are extracted in the same way as BC4 unsigned
+19.2/3 Shaders.DataFormat.channel
+  \begin{align*} \mathit{RED}_0 & = \begin{cases} {\mathit{red}_0 \over
+19.2/4 Shaders.DataFormat.channel
+  red_0 and red_1 are 8-bit signed (two's complement) integers.
+19.2/5 Shaders.DataFormat.channel
+  CAVEAT: For signed red_0 and red_1 values: the expressions red_0 > red_1
+19.2/6 reader
+  This is because if red_0 were remapped to -127 prior to the comparison to
+19.2/7 out it is for whoever writes a file, and a reader takes any
+  Encoders for the signed red-green formats should avoid encoding blocks
+19.3/1 Shaders.DataFormat.bc5
+  Each 4×4 block of texels consists of 64 bits of compressed unsigned red
+19.3/2 Shaders.DataFormat.bc5
+  The first 64 bits of compressed red are decoded exactly like BC4 unsigned
+19.3/3 Shaders.DataFormat.bc5
+  The second 64 bits of compressed green are decoded exactly like BC4
+19.3/4 Shaders.DataFormat.bc5
+  Since the decoded texel has a red-green format, the resulting RGBA value
+19.4/1 Shaders.DataFormat.bc5
+  Each 4×4 block of texels consists of 64 bits of compressed signed red
+19.4/2 Shaders.DataFormat.bc5
+  The first 64 bits of compressed red are decoded exactly like BC4 signed
+19.4/3 Shaders.DataFormat.bc5
+  The second 64 bits of compressed green are decoded exactly like BC4
+19.4/4 Shaders.DataFormat.bc5
+  Since this image has a red-green format, the resulting RGBA value is (R,
+20/1 reader
+  This description is derived from the "BPTC Compressed Texture Image
+20/2 reader
+  More information on
+20/3 Shaders.Wgsl.Blocks.named?, Shaders.Wgsl.blocksIn
+  Compressed texture images stored using the BPTC compressed image formats
+20/4 Shaders.Wgsl.Blocks.image
+  The image is encoded as a normal 2D raster image in which each 4×4 block
+20/5 Shaders.Wgsl.Blocks.image
+  If a BPTC image has a width or height that is not a multiple of four, the
+20/6 head
+  When a BPTC image with width w, height h, and block size blocksize (16
+20/7 Shaders.Wgsl.Blocks.size
+  \begin{align*} \left\lceil { w \over 4 } \right\rceil \times \left\lceil
+20/8 head
+  When decoding a BPTC image, the block containing the texel at offset (x,
+20/9 Shaders.Wgsl.Blocks.image
+  \begin{align*} blocksize \times \left( { \left\lceil { w \over 4 }
+20/10 head
+  The data corresponding to a specific texel (x, y) are extracted from a
+20/11 Shaders.Wgsl.Blocks.image
+  \begin{align*} (x \bmod 4,y \bmod 4) \end{align*}
+20/12 head
+  There are two distinct BPTC image formats each of which has two variants.
+20/13 Shaders.DataFormat.bc7
+  BC7 with or without an sRGB transform function used in the encoding of
+20/14 Shaders.DataFormat.bc6h
+  BC6H in signed or unsigned form compresses high dynamic range
+20/15 reader
+  The formats are similar, so the description of the BC6H format will
+20.1/1 Shaders.DataFormat.bc7
+  Each 4×4 block of texels consists of 128 bits of RGBA image data, of
+20.1/2 reader
+  Each block contains enough information to select and decode a number of
+20.1/3 Shaders.DataFormat.bc7
+  Each block can contain data in one of eight modes.
+20.1/4 Shaders.DataFormat.bc7
+  The mode is identified by the lowest bits of the lowest byte.
+20.1/5 Shaders.DataFormat.bc7
+  It is encoded as zero or more zeros followed by a one.
+20.1/6 reader
+  For example, using 'x' to indicate a bit not included in the mode number,
+20.1/7 out it is for whoever writes a file, and a reader takes any
+  Encoding the low byte as zero is reserved and should not be used when
+20.1/8 Shaders.DataFormat.bc7
+  Hardware decoders processing a texel block with a low byte of 0 should
+20.1/9 Shaders.DataFormat.bc7
+  All further decoding is driven by the values derived from the mode listed
+20.1/10 Shaders.DataFormat.Gen.bc7Fields
+  The fields in the block are always in the same order for all modes.
+20.1/11 Shaders.DataFormat.Gen.bc7Fields
+  In increasing bit order after the mode, these fields are: partition
+20.1/12 head
+  The number of bits to be read in each field is determined directly from
+20.1/13 reader
+  Note: Per texel block, CB = 3(each of R, G,
+20.1/14 reader
+  Note: AB = 2(endpoints)×NS(#subsets)×AB(bits/endpoint).
+20.1/15 reader
+  Note: {IB,IB_2} = 16(texels)×{IB,IB_2}(#index bits/texel)
+20.1/16 reader
+  Note: NS(1bit/subset).
+20.1/17 Shaders.DataFormat.Gen.bc7Modes, Shaders.DataFormat.Bc7Mode
+  Mode-dependent BPTC parameters | Mode | NS | PB | RB | ISB | CB | AB |
+20.1/18 Shaders.DataFormat.Gen.bc7Modes, Shaders.DataFormat.Bc7Mode
+  Full descriptions of the BPTC mode columns | M | Mode identifier bits |
+20.1/19 Shaders.DataFormat.subsetsOf
+  Each block can be divided into between 1 and 3 groups of pixels called
+20.1/20 Shaders.DataFormat.Gen.bc7Fields
+  There are two endpoint colors per subset, grouped first by endpoint, then
+20.1/21 reader
+  For example, mode 1, with two subsets and six color bits, would have six
+20.1/22 Shaders.DataFormat.Gen.bc7Fields
+  If a block has any alpha bits, the alpha data follows the color data with
+20.1/23 Shaders.DataFormat.bc7
+  If not, alpha is overridden to 255.
+20.1/24 Shaders.DataFormat.Gen.bc7Sources
+  These bits are treated as the high bits of a fixed-point value in a byte
+20.1/25 Shaders.DataFormat.Gen.bc7Sources
+  If the mode has shared P-bits, there are two endpoint bits, the lower of
+20.1/26 Shaders.DataFormat.Gen.bc7Sources
+  If the mode has per-endpoint P-bits, then there are 2 × subsets P-bits
+20.1/27 Shaders.DataFormat.Gen.bc7Sources
+  Both kinds of P-bits are added as a bit below the color data stored in
+20.1/28 Shaders.DataFormat.Gen.bc7Sources
+  So, for mode 1 with six red bits, the P-bit ends up in bit 1.
+20.1/29 Shaders.DataFormat.Gen.bc7Sources
+  For final scaling, the top bits of the value are replicated into any
+20.1/30 reader
+  For the example of mode 1, bit 7 (which originated as bit 5 of the 6-bit
+20.1/31 Shaders.DataFormat.Gen.bc7Fields
+  Bit layout for BC7 modes (LSB..MSB) | Mode 0 | 0: M_0 = 1 | 1..4: PB_0..3
+20.1/32 Shaders.DataFormat.Gen.bc7Sources
+  Bit sources for BC7 endpoints (modes 0..2, MSB..LSB per channel) | Mode 0
+20.1/33 Shaders.DataFormat.Gen.bc7Sources
+  Bit sources for BC7 endpoints (modes 3..7, MSB..LSB per channel) | Mode 3
+20.1/34 Shaders.DataFormat.subsetsOf
+  A texel in a block with one subset is always considered to be in subset
+20.1/35 Shaders.DataFormat.subsetsOf
+  Otherwise, a number encoded in the partition bits is used to look up a
+20.1/36 Shaders.DataFormat.subsetsOf
+  This partition pattern is accessed by the relative x and y offsets within
+20.1/37 Shaders.DataFormat.bc7
+  The endpoint colors are interpolated using index values stored in the
+20.1/38 Shaders.DataFormat.indexAt
+  The index bits are stored in y-major order.
+20.1/39 Shaders.DataFormat.indexAt
+  That is, the bits for the index value corresponding to a relative (x, y)
+20.1/40 Shaders.DataFormat.anchorsOf
+  Each index has the number of bits indicated by the mode except for one
+20.1/41 reader
+  Since the interpolation scheme between endpoints is symmetrical, we can
+20.1/42 Shaders.DataFormat.anchorsOf
+  Each anchor index corresponds to an index in the corresponding partition
+20.1/43 Shaders.DataFormat.anchorsOf; issue khronos-data-format-slips
+  In partition zero, the anchor index is always index zero -- that is, at a
+20.1/44 Shaders.DataFormat.anchorsOf
+  In other partitions, the anchor index is specified by bptcA2index,
+20.1/45 head
+  Note: In summary, the bit offset for index data with relative x,y
+20.1/46 Shaders.DataFormat.indexAt
+  Note: \begin{align*} \textrm{index offset}_{x,y} &= \begin{cases} 0, & x
+20.1/47 Shaders.DataFormat.anchorsOf
+  Note: where anchor_2 is bptcA2index, anchor_3,2 is bptcA32index,
+20.1/48 Shaders.DataFormat.indexAt
+  If secondary index bits are present, they follow the primary index bits
+20.1/49 Shaders.DataFormat.indexAt
+  The anchor index information is only used to determine the number of bits
+20.1/50 Shaders.DataFormat.bc7
+  The endpoint color and alpha values used for final interpolation are the
+20.1/51 Shaders.DataFormat.bc7
+  The index value for interpolating color comes from the secondary index
+20.1/52 Shaders.DataFormat.bc7
+  The alpha index comes from the secondary index bits if the block has a
+20.1/53 reader
+  Note: As an example of the texel decode process, consider a block encoded
+20.1/54 reader
+  This mode has three subsets, so bptcP3subset is used to determine which
+20.1/55 reader
+  Let us assume that this block has partition pattern 6 encoded in the
+20.1/56 reader
+  We can see from bptcP3subset that this texel is partitioned into subset 1
+20.1/57 reader
+  Mode 2 stores two index bits per texel, except for index 0 (which is the
+20.1/58 reader
+  Index 9 is therefore stored in two bits starting at index bits offset 14
+20.1/59 reader
+  These two bits are used to interpolate between endpoints 2 and 3 using
+20.1/60 Shaders.DataFormat.Gen.partitions2; issue khronos-data-format-slips
+  Partition table for 2-subset BPTC, with the 4×4 block of values for each
+20.1/61 Shaders.DataFormat.Gen.partitions3; issue khronos-data-format-slips
+  Partition table for 3-subset BPTC, with the 4×4 block of values for each
+20.1/62 Shaders.DataFormat.Gen.anchors3Second
+  BPTC anchor index values for the second subset of three-subset
+20.1/63 Shaders.DataFormat.Gen.anchors3Third
+  BPTC anchor index values for the third subset of three-subset
+20.1/64 Shaders.DataFormat.Gen.anchors2
+  BPTC anchor index values for the second subset of two-subset
+20.1/65 Shaders.DataFormat.weightOf
+  Interpolation is always performed using a 6-bit interpolation factor.
+20.1/66 head
+  The effective interpolation factors for 2-, 3-, and 4-bit indices are
+20.1/67 Shaders.DataFormat.Gen.weights
+  BPTC interpolation factors | 2 | Index | 0 | 1 | 2 | 3 | Weight | 0 | 21
+20.1/68 head
+  These weights may also be calculated as follows:
+20.1/69 Shaders.DataFormat.Gen.weights
+  weight = (index * 21) + (index >> 1)
+20.1/70 Shaders.DataFormat.Gen.weights
+  weight = (index * 9) + (index >> 2)
+20.1/71 Shaders.DataFormat.Gen.weights
+  weight = (index << 2) + (index >> 2) + ((index >> 1) & 1)
+20.1/72 Shaders.DataFormat.interpolate
+  Given E_0 and E_1, unsigned integer endpoints [0 ..
+20.1/73 Shaders.DataFormat.interpolate
+  255] for each channel and weight as an unsigned integer interpolation
+20.1/74 Shaders.DataFormat.interpolate
+  \begin{align*} \mathit{interpolated\ value} & = ((64 - \mathit{weight})
+20.1/75 Shaders.DataFormat.interpolate
+  where \gg performs a (truncating) bitwise right-shift, and interpolated
+20.1/76 Shaders.DataFormat.bc7
+  The interpolation results in an RGBA color.
+20.1/77 Shaders.DataFormat.rotated
+  If rotation bits are present, this interpolated color is remapped
+20.1/78 Shaders.DataFormat.rotated
+  BPTC Rotation bits | 0 | no change | 1 | swap(A, R) | 2 | swap(A, G) | 3
+20.1/79 Shaders.DataFormat.bc7, Shaders.Wgsl.Blocks.texels
+  These 8-bit values should be interpreted as RGBA 8-bit normalized
+20.2/1 Shaders.DataFormat.bc6h
+  Each 4×4 block of texels consists of 128 bits of RGB data.
+20.2/2 Shaders.DataFormat.bc6h
+  The signed and unsigned formats are very similar and will be described
+20.2/3 Shaders.DataFormat.bc6h
+  In the description and pseudocode below, signed will be used as a
+20.2/4 Shaders.DataFormat.bc6h
+  Both formats only contain RGB data, so the returned alpha value is 1.0.
+20.2/5 Shaders.DataFormat.bc6h
+  If a block uses a reserved or invalid encoding, the return value is (0.0,
+20.2/6 reader
+  Note: Where BC7 encodes a fixed-point 8-bit value, BC6H encodes a 16-bit
+20.2/7 reader
+  Interpolation in BC6H is therefore nonlinear, but monotonic.
+20.2/8 Shaders.DataFormat.Gen.bc6hModes
+  Each block can contain data in one of 14 modes.
+20.2/9 Shaders.DataFormat.bc6h
+  The mode number is encoded in either the low two bits or the low five
+20.2/10 Shaders.DataFormat.bc6h
+  If the low two bits are less than two, that is the mode number, otherwise
+20.2/11 Shaders.DataFormat.bc6h
+  Mode numbers not listed in table-bptcblockmodes (19, 23, 27, and 31) are
+20.2/12 Shaders.DataFormat.Gen.bc6hModes
+  Endpoint and partition parameters for BPTC block modes | Mode number |
+20.2/13 head
+  The data for the compressed blocks is stored in a different manner for
+20.2/14 head
+  The interpretation of bits for each mode are specified in
+20.2/15 Shaders.DataFormat.variables
+  The descriptions are intended to be read from left to right with the LSB
+20.2/16 Shaders.DataFormat.variables
+  Each element is of the form v_a..b.
+20.2/17 Shaders.DataFormat.variables; issue khronos-data-format-slips
+  If a ≥ b, this indicates extracting b - a + 1 bits from the block at
+20.2/18 reader
+  As an example, M_1..0, G_2_4 would move the low two bits from the block
+20.2/19 head
+  The resultant bit interpretations are shown explicitly in
+20.2/20 reader
+  The variable names given in the table will be referred to in the language
+20.2/21 Shaders.DataFormat.indexAt, Shaders.DataFormat.anchorsOf
+  Subsets and indices work in much the same way as described for the BC7
+20.2/22 Shaders.DataFormat.bc6h
+  If a float block has no partition bits, then it is a single-subset block.
+20.2/23 Shaders.DataFormat.bc6h
+  If it has partition bits, then it is a two-subset block.
+20.2/24 Shaders.DataFormat.subsetsOf
+  The partition number references the first half of bptcP2subset.
+20.2/25 Shaders.DataFormat.Gen.bc6hModes
+  Block descriptions for BC6H block modes (LSB..MSB) | Mode Number | Block
+20.2/26 Shaders.DataFormat.indexAt, Shaders.DataFormat.anchorsOf
+  Indices are read in the same way as the BC7 formats including obeying the
+20.2/27 Shaders.DataFormat.bc6h
+  That is, for modes with only one partition, the mode and endpoint data
+20.2/28 Shaders.DataFormat.bc6h
+  For modes with two partitions, the mode, endpoint and partition data are
+20.2/29 Shaders.DataFormat.indexAt, Shaders.DataFormat.anchorsOf
+  In both cases, index bits are stored in y-major offset order by
+20.2/30 Shaders.DataFormat.indexAt, Shaders.DataFormat.anchorsOf
+  \begin{align*} {\textrm{Bit offset of IB}_{x,y}}^0 &= \begin{cases} 65, &
+20.2/31 Shaders.DataFormat.Gen.bc6hModes
+  Interpretation of lower bits for BC6H block modes | Mode | Bit | 0 | 1 |
+20.2/32 Shaders.DataFormat.Gen.bc6hModes
+  Interpretation of upper bits for BC6H block modes | Mode | Bit | 0 | 1 |
+20.2/33 reader
+  Note: table-bptcbc6hbits and table-bptcbc6hbits2 show bits 0..81 for each
+20.2/34 reader
+  Since modes 3, 7, 11 and 15 each have only one partition, only the first
+20.2/35 reader
+  These modes also have four index bits IB_x,y_0..3 per texel (except for
+20.2/36 reader
+  The interpretation of bits 82 and later is not tabulated.
+20.2/37 reader
+  For modes with two partitions, the mapping from index bits IB_x,y to
+20.2/38 Shaders.DataFormat.bc6h
+  In a single-subset blocks, the two endpoints are contained in R_0, G_0,
+20.2/39 Shaders.DataFormat.bc6h
+  In a two-subset block, the endpoints for the second subset are in R_2,
+20.2/40 Shaders.DataFormat.bc6h
+  The values in E_0 are sign-extended to the implementation's internal
+20.2/41 Shaders.DataFormat.bc6h; issue khronos-data-format-slips
+  The values in E_1 (and E_2 and E_3 if the block has two subsets) are
+20.2/42 Shaders.DataFormat.bc6h; issue khronos-data-format-slips
+  If the mode has transformed endpoints, the values from E_0 are used as a
+20.2/43 Shaders.DataFormat.bc6h; issue khronos-data-format-slips
+  For example, R_1 = (R_0 + R_1) & ((1 \ll \mathrm{EPB})-1).
+20.2/44 reader
+  Note: In BC7, all modes represent endpoint values independently.
+20.2/45 reader
+  This means it is always possible to represent the endpoints nearest to
+20.2/46 reader
+  Since in BC6H transformed endpoints are represented as two's complement
+20.2/47 reader
+  This means that endpoints cannot necessarily be chosen independently of
+20.2/48 reader
+  In addition, E_2 and E_3 always depends on E_0, so swapping E_0 and E_1
+20.2/49 head
+  Next, the endpoints are unquantized to maximize the usage of the bits and
+20.2/50 reader
+  The following pseudocode assumes the computation uses sufficiently large
+20.2/51 head
+  For the unsigned float format, we unquantize a value x to unq by:
+20.2/52 Shaders.DataFormat.Gen.unquantizedUnsigned
+  if (EPB >= 15) unq = x; else if (x == 0) unq = 0; else if (x == ((1 <<
+20.2/53 head
+  The signed float unquantization is similar, but needs to worry about
+20.2/54 Shaders.DataFormat.Gen.unquantizedSigned
+  s = 0; if (EPB >= 16) { unq = x; } else { if (x < 0) { s = 1; x = -x; }
+20.2/55 Shaders.DataFormat.interpolate, Shaders.DataFormat.weightOf
+  After the endpoints are unquantized, interpolation proceeds as in the
+20.2/56 head
+  The interpolated values are passed through a final unquantization step.
+20.2/57 Shaders.DataFormat.Gen.finishedUnsigned
+  For the unsigned format, this limits the range of the integer
+20.2/58 Shaders.DataFormat.Gen.finishedUnsigned
+  The bit pattern that represents 65504.0 is integer 0x7BFF, so the integer
+20.2/59 Shaders.DataFormat.Gen.finishedUnsigned
+  out = (i * 31) >> 6;
+20.2/60 Shaders.DataFormat.Gen.finishedSigned
+  For the signed format, the final unquantization step limits the range of
+20.2/61 Shaders.DataFormat.Gen.finishedSigned
+  The signed 16-bit integer range [-0x8000..0x7FFF] is remapped to this
+20.2/62 Shaders.DataFormat.Gen.finishedSigned
+  out = i < 0 ? (((-i) * 31) >> 5) | 0x8000 : (i * 31) >> 5;
+20.2/63 Shaders.Wgsl.ofComponent, Shaders.DataFormat.Component
+  The resultant bit pattern should be interpreted as a 16-bit half float.
+20.2/64 reader
+  Note: The ability to support -\infty is considered "accidental" due to
+20.2/65 reader
+  A two's complement signed integer can also represent -0x8000; it happens
+20.2/66 Shaders.DataFormat.bc6h
+  Although decoders for BC6H should be bit-exact, encoders for this format
+21/1 reader
+  This description is derived from the
+21/2 Shaders.Wgsl.Blocks.named?
+  The texture is described as a number of 4×4 pixel blocks.
+21/3 Shaders.Wgsl.Blocks.image, Shaders.DataFormat.letterOf
+  If the texture (or a particular mip-level) is smaller than 4 pixels in
+21/4 Shaders.Wgsl.Blocks.image, Shaders.DataFormat.letterOf
+  For instance, a texture of size 4×2 will be placed in the upper half of
+21/5 Shaders.Wgsl.Blocks.image, Shaders.DataFormat.letterOf
+  Pixel a_1 (see ETC18x8) of the first block in memory will represent the
+21/6 Shaders.Wgsl.Blocks.image, Shaders.DataFormat.letterOf
+  Pixel a_2 in the second block in memory will be adjacent to pixel m_1 in
+21/7 Shaders.Wgsl.Blocks.image, Shaders.DataFormat.letterOf
+  Then pixel a_3 in the following block (third block in memory for a 8×8
+21/8 Shaders.Wgsl.Blocks.image, Shaders.DataFormat.letterOf; issue khronos-data-format-slips
+  The data storage for an 8×8 texture using the first, second, third and
+21/9 reader
+  Pixel layout for an 8×8 texture using four ETC1 compressed blocks
+21/10 reader
+  Note how pixel a_2 in the second block is adjacent to pixel m_1 in the
+21/11 Shaders.Wgsl.Blocks.named?
+  The number of bits that represent a 4×4 texel block is 64 bits.
+21/12 head
+  The data for a block is stored as a number of bytes, q_0, q_1, q_2, q_3,
+21/13 head
+  The 64 bits specifying the block are then represented by the following 64
+21/14 Shaders.DataFormat.bigEndian
+  \begin{align*} \mathit{int64bit} & = 256\times (256\times (256\times
+21/15 head
+  Each 64-bit word contains information about a 4×4 pixel block as shown
+21/16 Shaders.DataFormat.letterOf
+  Pixel layout for an ETC1 compressed block
+21/17 Shaders.DataFormat.etcMode
+  There are two modes in ETC1: the 'individual' mode and the 'differential'
+21/18 Shaders.DataFormat.etcMode
+  Which mode is active for a particular 4×4 block is controlled by bit 33,
+21/19 Shaders.DataFormat.etcMode
+  If diff bit = 0, the 'individual' mode is chosen, and if diff bit = 1,
+21/20 head
+  The bit layout for the two modes are different: The bit layout for the
+21/21 Shaders.DataFormat.Gen.etc2Individual, Shaders.DataFormat.Gen.etc2Differential, Shaders.DataFormat.Gen.etc2Indices
+  Texel Data format for ETC1 compressed textures | a) Bit layout in bits 63
+21/22 Shaders.DataFormat.etcColors
+  In both modes, the 4×4 block is divided into two subblocks of either
+21/23 Shaders.DataFormat.etcColors
+  This is controlled by bit 32, which we call flip bit.
+21/24 Shaders.DataFormat.etcColors
+  If flip bit = 0, the block is divided into two 2×4 subblocks
+21/25 Shaders.DataFormat.etcColors
+  If flip bit = 1, the block is divided into two 4×2 subblocks on top of
+21/26 reader
+  Two 2×4-pixel ETC1 subblocks side-by-side
+21/27 reader
+  Two 4×2-pixel ETC1 subblocks on top of each other
+21/28 head
+  In both individual and differential mode, a base color for each subblock
+21/29 Shaders.DataFormat.etcColors
+  In the 'individual' mode (diff bit = 0), the base color for subblock 1 is
+21/30 Shaders.DataFormat.extend4to8
+  These four bit values are extended to RGB:888 by replicating the four
+21/31 reader
+  For instance, if R = 14 = 1110b, G = 3 = 0011b and B = 8 = 1000b, then
+21/32 Shaders.DataFormat.etcColors
+  The base color for subblock 2 is decoded the same way, but using the
+21/33 head
+  In summary, the base colors for the subblocks in the individual mode are:
+21/34 Shaders.DataFormat.etcColors
+  \begin{align*} \mathit{base\ color_{subblock1}} & =
+21/35 Shaders.DataFormat.extend5to8
+  In the 'differential' mode (diff bit = 1), the base color for subblock 1
+21/36 reader
+  For instance, if R = 28 = 11100b, the resulting eight-bit red color
+21/37 reader
+  Likewise, if G = 4 = 00100b and B = 3 = 00011b, the green and blue
+21/38 reader
+  Thus, in this example, the base color for subblock 1 is (231, 33, 24).
+21/39 Shaders.DataFormat.etcColors
+  The five-bit representation for the base color of subblock 2 is obtained
+21/40 Shaders.DataFormat.etcColors
+  Each of R_d, G_d and B_d is a three-bit two's-complement number that can
+21/41 reader
+  For instance, if R= 28 as above, an R_d = 100b = -4, then the five-bit
+21/42 reader
+  Likewise, if G = 4, G_d = 2, B = 3 and B_d = 0, the base color of
+21/43 head
+  In summary, the base colors for the subblocks in the differential mode
+21/44 Shaders.DataFormat.etcColors
+  \begin{align*} \mathit{base\ color_{subblock1}} & =
+21/45 Shaders.DataFormat.etc1
+  Note that these additions are not allowed to under- or overflow (go below
+21/46 reader
+  (The compression scheme can easily make sure they don't.)
+21/47 Shaders.DataFormat.etc1
+  For over- or underflowing values, the behavior is undefined for all
+21/48 Shaders.DataFormat.etcColors
+  Note also that the extension to eight bits is performed after the
+21/49 Shaders.DataFormat.etcColors
+  After obtaining the base color, the operations are the same for the two
+21/50 Shaders.DataFormat.etcColors
+  First a table is chosen using the table codewords: For subblock 1, table
+21/51 Shaders.DataFormat.etcColors
+  The table codeword is used to select one of eight modifier tables, see
+21/52 reader
+  For instance, if the table code word is 010b = 2, then the modifier table
+21/53 reader
+  Note that the values in ETC1modifiersets are valid for all textures and
+21/54 head
+  Next, we identify which modifier value to use from the modifier table
+21/55 Shaders.DataFormat.Gen.etc2Indices
+  The pixel index bits are unique for each pixel.
+21/56 reader
+  For instance, the pixel index for pixel d (see ETC1layout) can be found
+21/57 Shaders.DataFormat.Gen.etc2Indices
+  Note that the pixel index for a particular texel is always stored in the
+21/58 Shaders.DataFormat.Gen.etc2Order
+  The pixel index bits are decoded using ETC1modifiermapping.
+21/59 reader
+  If, for instance, the pixel index bits are 01b = 1, and the modifier
+21/60 Shaders.DataFormat.lighter
+  This modifier value is now used to additively modify the base color.
+21/61 Shaders.DataFormat.lighter
+  For example, if we have the base color (231, 8, 16), we should add the
+21/62 Shaders.DataFormat.lighter
+  These values are then clamped to [0..255], resulting in the color (255,
+21/63 Shaders.DataFormat.Gen.etc2Modifiers
+  Intensity modifier sets for ETC1 compressed textures | Table codeword |
+21/64 Shaders.DataFormat.Gen.etc2Order
+  Mapping from pixel index values to modifier values for ETC1 compressed
+21/65 Shaders.DataFormat.etc1
+  Note: ETC1 is a proper subset of ETC2.
+21/66 reader
+  There are examples of "individual" and "differential" decoding in ETC2.
+22/1 reader
+  This description is derived from the "ETC Compressed Texture Image
+22/2 reader
+  The ETC formats form a family of related compressed texture image
+22/3 reader
+  They are designed to do different tasks, but also to be similar enough
+22/4 reader
+  Each one is described in detail below, but we will first give an overview
+22/5 reader
+  RGB ETC2 is a format for compressing RGB data.
+22/6 reader
+  It is a superset of the older ETC1 format.
+22/7 Shaders.DataFormat.etc1
+  This means that an older ETC1 texture can be decoded using an
+22/8 reader
+  The main difference is that the newer version contains three new modes;
+22/9 Shaders.Wgsl.Blocks.texels, Shaders.Wgsl.ofComponent
+  RGB ETC2 with sRGB encoding is the same as linear RGB ETC2 with the
+22/10 Shaders.DataFormat.etc2WithAlpha
+  RGBA ETC2 encodes RGBA 8-bit data.
+22/11 Shaders.DataFormat.etc2WithAlpha
+  The RGB part is encoded exactly the same way as RGB ETC2.
+22/12 Shaders.DataFormat.etc2WithAlpha
+  The alpha part is encoded separately.
+22/13 Shaders.Wgsl.Blocks.texels, Shaders.Wgsl.ofComponent
+  RGBA ETC2 with sRGB encoding is the same as RGBA ETC2 but here the RGB
+22/14 Shaders.DataFormat.eacR11
+  Unsigned R11 EAC is a one-channel unsigned format.
+22/15 reader
+  It is similar to the alpha part of RGBA ETC2 but not exactly the same; it
+22/16 reader
+  It is possible to make hardware that can decode both formats with minimal
+22/17 Shaders.DataFormat.eacRG11
+  Unsigned RG11 EAC is a two-channel unsigned format.
+22/18 Shaders.DataFormat.eacRG11
+  Each channel is decoded exactly as Unsigned R11 EAC.
+22/19 Shaders.DataFormat.eacR11
+  Signed R11 EAC is a one-channel signed format.
+22/20 reader
+  This is good in situations when it is important to be able to preserve
+22/21 reader
+  It is designed to be similar enough to Unsigned R11 EAC so that hardware
+22/22 reader
+  For example; the signed version does not add 0.5 to the base codeword,
+22/23 reader
+  For all details, see the corresponding sections.
+22/24 Shaders.DataFormat.eacRG11
+  Signed RG11 EAC is a two-channel signed format.
+22/25 Shaders.DataFormat.eacRG11
+  Each channel is decoded exactly as signed R11 EAC.
+22/26 Shaders.DataFormat.etcColors
+  RGB ETC2 with "punchthrough" alpha is very similar to RGB ETC2, but has
+22/27 Shaders.DataFormat.etcColors
+  Each block can select to be completely opaque using one bit.
+22/28 Shaders.DataFormat.etcColors
+  To fit this bit, there is no individual mode in RGB ETC2 with
+22/29 Shaders.DataFormat.etcColors
+  In other respects, the opaque blocks are decoded as in RGB ETC2.
+22/30 Shaders.DataFormat.etcColors
+  For the transparent blocks, one index is reserved to represent
+22/31 reader
+  For details, see the corresponding sections.
+22/32 Shaders.Wgsl.Blocks.texels, Shaders.Wgsl.ofComponent
+  RGB ETC2 with punchthrough alpha and sRGB encoding is the same as linear
+22/33 Shaders.Wgsl.Blocks.named?
+  A texture compressed using any of the ETC texture image formats is
+22/34 Shaders.Wgsl.Blocks.image, Shaders.DataFormat.letterOf
+  Pixel a_1 (see ETC28x8) of the first block in memory will represent the
+22/35 Shaders.Wgsl.Blocks.image, Shaders.DataFormat.letterOf
+  Pixel a_2 in the second block in memory will be adjacent to pixel m_1 in
+22/36 Shaders.Wgsl.Blocks.image, Shaders.DataFormat.letterOf
+  Then pixel a_3 in the following block (third block in memory for an 8×8
+22/37 Shaders.Wgsl.Blocks.image, Shaders.DataFormat.letterOf; issue khronos-data-format-slips
+  The data storage for an 8×8 texture using the first, second, third and
+22/38 reader
+  Pixel layout for an 8×8 texture using four ETC2 compressed blocks
+22/39 reader
+  Note how pixel a_3 in the third block is adjacent to pixel d_1 in the
+22/40 Shaders.Wgsl.Blocks.size
+  If the width or height of the texture (or a particular mip-level) is not
+22/41 Shaders.Wgsl.Blocks.image, Shaders.DataFormat.letterOf
+  The padding does not affect the texel coordinates.
+22/42 reader
+  For example, the texel shown as a_1 in ETC28x8 always has coordinates
+22/43 Shaders.Wgsl.Blocks.image, Shaders.DataFormat.letterOf
+  The values of padding texels are irrelevant, e.g., in a 3×3 texture, the
+22/44 Shaders.Wgsl.Blocks.named?
+  The number of bits that represent a 4×4 texel block is 64 bits if the
+22/45 head
+  In those cases the data for a block is stored as a number of bytes,
+22/46 head
+  The 64 bits specifying the block are then represented by the following 64
+22/47 Shaders.DataFormat.bigEndian
+  \begin{align*} \mathit{int64bit} & = 256\times (256\times (256\times
+22/48 Shaders.Wgsl.Blocks.named?
+  The number of bits that represent a 4×4 texel block is 128 bits if the
+22/49 head
+  In those cases the data for a block is stored as a number of bytes:
+22/50 Shaders.DataFormat.etc2WithAlpha
+  This is split into two 64-bit integers, one used for color channel
+22/51 Shaders.DataFormat.etc2WithAlpha
+  \begin{align*} \mathit{int64bit_{Alpha}} & = 256\times (256\times
+22.1/1 Shaders.DataFormat.etc2
+  For RGB ETC2, each 64-bit word contains information about a three-channel
+22.1/2 Shaders.DataFormat.letterOf
+  Pixel layout for an ETC2 compressed block
+22.1/3 Shaders.DataFormat.Gen.etc2Selection, Shaders.DataFormat.Gen.etc2Individual, Shaders.DataFormat.Gen.etc2Differential, Shaders.DataFormat.Gen.etc2T, Shaders.DataFormat.Gen.etc2H, Shaders.DataFormat.Gen.etc2Indices, Shaders.DataFormat.Gen.etc2Planar
+  Texel Data format for ETC2 compressed texture formats | a) Location of
+22.1/4 Shaders.DataFormat.etcMode
+  The blocks are compressed using one of five different 'modes'.
+22.1/5 head
+  Section a of Table-etc2-dataformat shows the bits used for determining
+22.1/6 Shaders.DataFormat.etcMode
+  First, if the 'differential bit' marked D is set to 0, the 'individual'
+22.1/7 Shaders.DataFormat.etcMode
+  Otherwise, the three 5-bit values R, G and B, and the three 3-bit values
+22.1/8 Shaders.DataFormat.etcMode
+  R, G and B are treated as integers between 0 and 31 and R_d, G_d and B_d
+22.1/9 Shaders.DataFormat.etcMode
+  First, R and R_d are added, and if the sum is not within the interval
+22.1/10 Shaders.DataFormat.etcMode
+  Otherwise, if the sum of G and G_d is outside the interval [0..31], the
+22.1/11 Shaders.DataFormat.etcMode
+  Otherwise, if the sum of B and B_d is outside of the interval [0..31],
+22.1/12 Shaders.DataFormat.etcMode
+  Finally, if the D bit is set to 1 and all of the aforementioned sums lie
+22.1/13 head
+  The layout of the bits used to decode the 'individual' and 'differential'
+22.1/14 reader
+  Both of these modes share several characteristics.
+22.1/15 Shaders.DataFormat.etcColors
+  In both modes, the 4×4 block is split into two subblocks of either size
+22.1/16 Shaders.DataFormat.etcColors
+  This is controlled by bit 32, which we dub the flip bit (F_B in
+22.1/17 Shaders.DataFormat.etcColors
+  If the flip bit is 0, the block is divided into two 2×4 subblocks
+22.1/18 Shaders.DataFormat.etcColors
+  If the flip bit is 1, the block is divided into two 4×2 subblocks on top
+22.1/19 head
+  In both modes, a base color for each subblock is stored, but the way they
+22.1/20 reader
+  Two 2×4-pixel ETC2 subblocks side-by-side
+22.1/21 reader
+  Two 4×2-pixel ETC2 subblocks on top of each other
+22.1/22 Shaders.DataFormat.etcColors
+  In the 'individual' mode, following the layout shown in section b of
+22.1/23 Shaders.DataFormat.extend4to8
+  These four bit values are extended to RGB:888 by replicating the four
+22.1/24 reader
+  For instance, if R = 14 = 1110 binary (1110b for short), G = 3 = 0011b
+22.1/25 Shaders.DataFormat.etcColors
+  The base color for subblock 2 is decoded the same way, but using the
+22.1/26 head
+  In summary, the base colors for the subblocks in the individual mode are:
+22.1/27 Shaders.DataFormat.etcColors
+  \begin{align*} \mathit{base\ color_{subblock1}} & =
+22.1/28 Shaders.DataFormat.extend5to8
+  In the 'differential' mode, following the layout shown in section c of
+22.1/29 reader
+  For instance, if R = 28 = 11100b, the resulting eight-bit red color
+22.1/30 reader
+  Likewise, if G = 4 = 00100b and B = 3 = 00011b, the green and blue
+22.1/31 reader
+  Thus, in this example, the base color for subblock 1 is (231, 33, 24).
+22.1/32 Shaders.DataFormat.etcColors
+  The five-bit representation for the base color of subblock 2 is obtained
+22.1/33 Shaders.DataFormat.etcColors
+  Each of R_d, G_d and B_d is a 3-bit two's-complement number that can hold
+22.1/34 issue khronos-data-format-slips
+  For instance, if R = 28 as above, and R_d = 100b = y - 4, then the five
+22.1/35 reader
+  Likewise, if G = 4, G_d = 2, B = 3 and B_d = 0, the base color of
+22.1/36 head
+  In summary, the base colors for the subblocks in the 'differential' mode
+22.1/37 Shaders.DataFormat.etcColors
+  \begin{align*} \mathit{base\ color_{subblock1}} & =
+22.1/38 reader
+  Note that these additions will not under- or overflow, or one of the
+22.1/39 reader
+  After obtaining the base color, the operations are the same for the two
+22.1/40 Shaders.DataFormat.etcColors
+  First a table is chosen using the table codewords: For subblock 1, table
+22.1/41 Shaders.DataFormat.etcColors
+  The table codeword is used to select one of eight modifier tables, see
+22.1/42 reader
+  For instance, if the table codeword is 010 binary = 2, then the modifier
+22.1/43 reader
+  Note that the values in Table-etc2-modifiers are valid for all textures
+22.1/44 Shaders.DataFormat.Gen.etc2Modifiers
+  ETC2 intensity modifier sets for 'individual' and 'differential' modes |
+22.1/45 Shaders.DataFormat.Gen.etc2Order
+  Mapping from pixel index values to modifier values for RGB ETC2
+22.1/46 head
+  Next, we identify which modifier value to use from the modifier table
+22.1/47 Shaders.DataFormat.Gen.etc2Indices
+  The pixel index bits are unique for each pixel.
+22.1/48 reader
+  For instance, the pixel index for pixel d (see Figure-etc2-pixellayout)
+22.1/49 Shaders.DataFormat.Gen.etc2Indices
+  Note that the pixel index for a particular texel is always stored in the
+22.1/50 Shaders.DataFormat.Gen.etc2Order
+  The pixel index bits are decoded using Table-etc2-pixelindices.
+22.1/51 reader
+  If, for instance, the pixel index bits are 01 binary = 1, and the
+22.1/52 Shaders.DataFormat.lighter
+  This modifier value is now used to additively modify the base color.
+22.1/53 Shaders.DataFormat.lighter
+  For example, if we have the base color (231, 8, 16), we should add the
+22.1/54 Shaders.DataFormat.lighter
+  These values are then clamped to [0..255], resulting in the color (255,
+22.1/55 reader
+  Note: Figure-etc2-individual shows an example 'individual mode' ETC2
+22.1/56 reader
+  The two base colors are shown as circles, and modifiers are applied to
+22.1/57 reader
+  Since the same modifier is applied to each channel, each paint color for
+22.1/58 reader
+  Note: ETC2 'individual' mode
+22.1/59 reader
+  Note: In this example, one base color is encoded as the 4-bit triple (4,
+22.1/60 reader
+  Modifier table 4 [-60, -18, 18, 60] is selected for this subblock, giving
+22.1/61 issue khronos-data-format-slips
+  Note: | Modifier | R | G | B | -60 | 8 | 127 | 93 | -18 | 58 | 169 | 135
+22.1/62 reader
+  Note: The other base color is encoded as the 4-bit triple (14, 3, 8),
+22.1/63 reader
+  Modifier table 0 [-8, -2, 2, 8] is selected for this subblock, giving the
+22.1/64 reader
+  Note: | Modifier | R | G | B | -8 | 230 | 43 | 128 | -2 | 236 | 49 | 134
+22.1/65 reader
+  Note: In this example, none of the paint colors are modified by the
+22.1/66 reader
+  Since there is no difference in the way the base colors are encoded in
+22.1/67 reader
+  Note: Figure-etc2-differential shows an example 'differential mode' ETC2
+22.1/68 reader
+  The two base colors are shown as circles; an arrow shows the base color
+22.1/69 reader
+  Modifiers to the base colors give 'paint colors' selectable by each pixel
+22.1/70 reader
+  Since the same modifier is applied to each channel, each paint color for
+22.1/71 reader
+  Note: ETC2 'differential' mode
+22.1/72 reader
+  Note: Here the first subblock's base color is encoded as the 5-bit triple
+22.1/73 reader
+  Note that not every color representable in 'individual mode', exists in
+22.1/74 reader
+  Note: The base color of subblock 2 is the five-bit representation of the
+22.1/75 reader
+  The offset cannot exceed the range [0..31] (expanded to [0..255]): this
+22.1/76 reader
+  For 'differential mode', the base colors must be similar in each channel.
+22.1/77 reader
+  The two's complement offset gives an asymmetry: we could not swap the
+22.1/78 reader
+  Note: In this example, modifier table 2 [-29, -9, 9, 29] is applied to
+22.1/79 reader
+  Note: | Modifier | R | G | B | -29 | 210 | 185 | 37 | -9 | 230 | 205 | 57
+22.1/80 reader
+  Note: The last row is clamped to (255, 243, 95), so subblock 1's paint
+22.1/81 reader
+  With modifiers, all grays [0..255] are representable.
+22.1/82 reader
+  Similarly, modifier table 3 [-42, -13, 13, 42] is applied to the base
+22.1/83 reader
+  Note: | Modifier | R | G | B | -42 | 164 | 147 | 48 | -13 | 193 | 176 |
+22.1/84 Shaders.DataFormat.etcColors
+  The 'T' and 'H' compression modes also share some characteristics: both
+22.1/85 Shaders.DataFormat.etcColors
+  Unlike the 'individual' mode however, these bits are not stored
+22.1/86 head
+  To clarify, in the 'T' mode, the two colors are constructed as follows:
+22.1/87 Shaders.DataFormat.Gen.etc2T, Shaders.DataFormat.etcColors
+  \begin{align*} \mathit{base\ color\ 1} & = \mathit{extend4to8bits}(\:
+22.1/88 reader
+  Here, \ll denotes bit-wise left shift and | denotes bit-wise OR.
+22.1/89 head
+  In the 'H' mode, the two colors are constructed as follows:
+22.1/90 Shaders.DataFormat.Gen.etc2H, Shaders.DataFormat.etcColors
+  \begin{align*} \mathit{base\ color\ 1} & =
+22.1/91 reader
+  Both the 'T' and 'H' modes have four paint colors which are the colors
+22.1/92 Shaders.DataFormat.etcColors
+  In the 'T' mode, paint color 0 is simply the first base color, and paint
+22.1/93 head
+  To obtain the other paint colors, a 'distance' is first determined, which
+22.1/94 Shaders.DataFormat.etcColors
+  This is done by combining the values d_a and d_b shown in section d of
+22.1/95 reader
+  For example, if d_a is 10 binary and d_b is 1 binary, the distance index
+22.1/96 Shaders.DataFormat.etcColors
+  Paint color 1 is then equal to the second base color with the 'distance'
+22.1/97 Shaders.DataFormat.Gen.etc2Distances
+  Distance table for ETC2 'T' and 'H' modes | Distance index | Distance d |
+22.1/98 head
+  In summary, to determine the four paint colors for a 'T' block:
+22.1/99 Shaders.DataFormat.etcColors
+  \begin{align*} \mathit{paint\ color\ 0} & = \mathit{base\ color\ 1} \\
+22.1/100 Shaders.DataFormat.lighter
+  In both cases, the value of each channel is clamped to within [0..255].
+22.1/101 reader
+  Note: Figure-etc2-T shows an example 'T-mode' ETC2 block.
+22.1/102 reader
+  The two base colors are shown as circles, and modifiers are applied to
+22.1/103 reader
+  Since the same modifier is applied to each channel, base color 2 and the
+22.1/104 reader
+  Note: ETC2 'T' mode
+22.1/105 reader
+  Note: In this example, the first base color is defined as the triple of
+22.1/106 reader
+  This becomes paint color 0.
+22.1/107 reader
+  Note: The second base color is encoded as the triple of 4-bit RGB values
+22.1/108 reader
+  Note: Distance index 5 is used to select a distance value d of 32, which
+22.1/109 reader
+  On this occasion, the channels of these paint colors are not modified by
+22.1/110 head
+  A 'distance' value is computed for the 'H' mode as well, but doing so is
+22.1/111 Shaders.DataFormat.etcColors
+  In order to construct the three-bit index into the distance table shown
+22.1/112 Shaders.DataFormat.etcColors
+  \begin{align*} \mathit{paint\ color\ 0} & = \mathit{base\ color\ 1 + (d,
+22.1/113 Shaders.DataFormat.lighter
+  Again, all color components are clamped to within [0..255].
+22.1/114 reader
+  Note: Figure-etc2-H shows an example 'H mode' ETC2 block.
+22.1/115 reader
+  The two base colors are shown as circles, and modifiers are applied to
+22.1/116 reader
+  Since the same modifier is applied to each channel, each paint color
+22.1/117 reader
+  Note: ETC2 'H' mode
+22.1/118 reader
+  Note: In this example, the first base color is defined as the triple of
+22.1/119 reader
+  This is expanded by extend4to8bits to (221, 17, 136).
+22.1/120 reader
+  Note: The second base color is defined as the 4-bit triple (4, 12, 13),
+22.1/121 reader
+  Note: The block encodes a distance index of 5 (this means that base color
+22.1/122 reader
+  This leads to the following paint colors:
+22.1/123 reader
+  Note: | Paint color id | Base color | Distance | Paint color | R | G | B
+22.1/124 reader
+  Note: The G channel of paint color 1 is clamped to 0, giving (189, 0,
+22.1/125 reader
+  This stops paint color 1 being colinear with paint color 0 and base color
+22.1/126 Shaders.DataFormat.etcColors
+  Finally, in both the 'T' and 'H' modes, every pixel is assigned one of
+22.1/127 reader
+  For example, to choose a paint color for pixel d, an index is constructed
+22.1/128 reader
+  Then, if a pixel has index 2, for example, it will be assigned paint
+22.1/129 reader
+  The final mode possible in an RGB ETC2-compressed block is the 'planar'
+22.1/130 reader
+  Here, three base colors are supplied and used to form a color plane used
+22.1/131 Shaders.DataFormat.Gen.etc2Planar
+  All three base colors are stored in RGB:676 format, and stored in the
+22.1/132 reader
+  The two secondary colors are given the suffix 'h' and 'v', so that the
+22.1/133 Shaders.DataFormat.Gen.etc2Planar
+  Some color channels are split into non-consecutive bit-ranges; for
+22.1/134 Shaders.DataFormat.extend6to8, Shaders.DataFormat.extend7to8
+  Once the bits for the base colors have been extracted, they must be
+22.1/135 Shaders.DataFormat.extend6to8, Shaders.DataFormat.extend7to8
+  For example, the 6-bit blue and red channels are extended by replicating
+22.1/136 head
+  With three base colors in RGB:888 format, the color of each pixel can
+22.1/137 Shaders.DataFormat.etcColors
+  \begin{align*} \mathit{R}(x,y) & = {x\times
+22.1/138 Shaders.DataFormat.etcColors
+  where x and y are values from 0 to 3 corresponding to the pixels
+22.1/139 reader
+  For example, the pixel g in Figure-etc2-pixellayout would have x = 1 and
+22.1/140 Shaders.DataFormat.etcColors
+  These values are then rounded to the nearest integer (to the larger
+22.1/141 head
+  Note that this is equivalent to
+22.1/142 Shaders.DataFormat.etcColors
+  \begin{align*} \mathit{R}(x,y) & = \mathit{clamp255}((x\times
+22.1/143 Shaders.DataFormat.etcColors
+  where clamp255(⋅) clamps the value to a number in the range [0..255]
+22.1/144 Shaders.DataFormat.etc2
+  This specification gives the output for each compression mode in 8-bit
+22.1/145 reader
+  Note: Figure-etc2-planar shows an example 'planar mode' ETC2 block.
+22.1/146 reader
+  The three base colors are shown as circles, and the interpolated values
+22.1/147 reader
+  Note: ETC2 'planar' mode
+22.1/148 reader
+  Note: In this example, the origin (R, G, B) is encoded as the 6-7-6-bit
+22.1/149 reader
+  The 'horizontal' (interpolated by x) base color (R_h, G_h, B_h) = (50, 5,
+22.1/150 reader
+  Note: The resulting texel colors are then:
+22.1/151 reader
+  Note: | x | y | R | G | B | 0 | 0 | 48 | 129 | 251 | 1 | 0 | 87 | 99 |
+22.2/1 Shaders.Wgsl.ofComponent, Shaders.Wgsl.fromSRGB
+  Decompression of floating point sRGB values in RGB ETC2 with sRGB
+22.2/2 Shaders.Wgsl.ofComponent, Shaders.Wgsl.fromSRGB
+  The result is sRGB-encoded values between 0.0 and 1.0.
+22.2/3 Shaders.Wgsl.ofComponent, Shaders.Wgsl.fromSRGB
+  The further conversion from an sRGB encoded component cs to a linear
+22.2/4 reader
+  Assume cs is the sRGB component in the range [0, 1].
+22.3/1 Shaders.DataFormat.etc2WithAlpha
+  Each 4×4 block of RGBA:8888 information is compressed to 128 bits.
+22.3/2 Shaders.DataFormat.etc2WithAlpha
+  To decode a block, the two 64-bit integers int64bit_Alpha and
+22.3/3 Shaders.DataFormat.etc2WithAlpha
+  The RGB component is then decoded the same way as for RGB ETC2 (see
+22.3/4 Shaders.DataFormat.Gen.eacFields, Shaders.DataFormat.Gen.eacIndices
+  Texel Data format for alpha part of RGBA ETC2 compressed textures | a)
+22.3/5 head
+  The 64-bits in int64bit_Alpha used to decompress the alpha channel are
+22.3/6 reader
+  The information is split into two parts.
+22.3/7 Shaders.DataFormat.eacModifier
+  The first 16 bits comprise a base codeword, a table codeword and a
+22.3/8 Shaders.DataFormat.eacModifier
+  The remaining 48 bits are divided into 16 3-bit indices, which are used
+22.3/9 Shaders.DataFormat.Gen.eacIndices
+  Note: The color pixel indices are stored in a..p order in increasing bit
+22.3/10 Shaders.DataFormat.Gen.eacIndices
+  However, the alpha indices are stored in p..a order in increasing bit
+22.3/11 head
+  The decoded value of a pixel is a value between 0 and 255 and is
+22.3/12 Shaders.DataFormat.etc2WithAlpha
+  \begin{align*} \mathit{clamp255}(\mathit{base\ codeword} +
+22.3/13 Shaders.DataFormat.etc2WithAlpha
+  where clamp255(⋅) maps values outside the range [0..255] to 0.0 or
+22.3/14 Shaders.DataFormat.etc2WithAlpha
+  The base codeword is stored in the first 8 bits (bits 63..56) as shown in
+22.3/15 Shaders.DataFormat.etc2WithAlpha
+  This is the first term in Equation-etc2eac-eqn-base.
+22.3/16 head
+  Next, we want to obtain the modifier.
+22.3/17 Shaders.DataFormat.eacModifier
+  Bits 51..48 in Table-etc2eac-dataformat part (a) form a 4-bit index used
+22.3/18 Shaders.DataFormat.Gen.eacModifiers
+  Intensity modifier sets for RGBA ETC2 alpha component | Table index |
+22.3/19 reader
+  For example, a table index of 13 (1101 binary) means that we should use
+22.3/20 Shaders.DataFormat.eacModifier
+  To select which of these values we should use, we consult the pixel index
+22.3/21 Shaders.DataFormat.Gen.eacIndices
+  As shown in Table-etc2eac-dataformat part (b), bits 47..0 are used to
+22.3/22 reader
+  Assume we are interested in pixel b. Its pixel index is stored in bits
+22.3/23 reader
+  If the pixel index is 011 binary = 3, this means we should take the value
+22.3/24 reader
+  This is now our modifier, which is the starting point of our second term
+22.3/25 Shaders.DataFormat.eacModifier
+  In the next step we obtain the multiplier value; bits 55..52 form a
+22.3/26 Shaders.DataFormat.etc2WithAlpha
+  This value should be multiplied with the modifier.
+22.3/27 Shaders.DataFormat.etc2WithAlpha
+  An encoder is not allowed to produce a multiplier of zero, but the
+22.3/28 reader
+  The modifier times the multiplier now provides the third and final term
+22.3/29 Shaders.DataFormat.etc2WithAlpha
+  The sum is calculated and the value is clamped to the interval [0..255].
+22.3/30 Shaders.DataFormat.etc2WithAlpha
+  The resulting value is the 8-bit output value.
+22.3/31 reader
+  For example, assume a base codeword of 103, a table index of 13, a pixel
+22.3/32 reader
+  We will then start with the base codeword 103 (01100111 binary).
+22.3/33 reader
+  Next, a table index of 13 selects table [-1, -2, -3, -10, 0, 1, 2, 9],
+22.3/34 reader
+  The multiplier is 2, forming -10 × 2 = -20.
+22.3/35 reader
+  We now add this to the base value and get 103 - 20 = 83.
+22.3/36 reader
+  After clamping we still get 83 = 01010011 binary.
+22.3/37 reader
+  This is our 8-bit output value.
+22.3/38 Shaders.DataFormat.etc2WithAlpha
+  This specification gives the output for each channel in 8-bit integer
+22.3/39 reader
+  Note that hardware can be effectively shared between the alpha decoding
+22.3/40 reader
+  For details on how to reuse hardware, see Section-r11eac.
+22.4/1 Shaders.Wgsl.ofComponent, Shaders.Wgsl.fromSRGB
+  Decompression of floating point sRGB values in RGBA ETC2 with sRGB
+22.4/2 Shaders.Wgsl.ofComponent, Shaders.Wgsl.fromSRGB
+  The result is sRGB values between 0.0 and 1.0.
+22.4/3 Shaders.Wgsl.ofComponent, Shaders.Wgsl.fromSRGB
+  The further conversion from an sRGB encoded component cs to a linear
+22.4/4 reader
+  Assume cs is the sRGB component in the range [0, 1].
+22.4/5 Shaders.Wgsl.Blocks.texels
+  The alpha component of RGBA ETC2 with sRGB encoding is done in the same
+22.5/1 Shaders.Wgsl.Blocks.named?
+  The number of bits to represent a 4×4 texel block is 64 bits. if format
+22.5/2 head
+  In that case the data for a block is stored as a number of bytes, {q_0,
+22.5/3 head
+  The red component of the 4×4 block is then represented by the following
+22.5/4 Shaders.DataFormat.bigEndian
+  \begin{align*} \mathit{int64bit} & = 256\times (256\times (256\times
+22.5/5 reader
+  This 64-bit word contains information about a single-channel 4×4 pixel
+22.5/6 reader
+  The 64-bit word is split into two parts.
+22.5/7 Shaders.DataFormat.eacModifier
+  The first 16 bits comprise a base codeword, a table codeword and a
+22.5/8 Shaders.DataFormat.eacModifier
+  The remaining 48 bits are divided into 16 3-bit indices, which are used
+22.5/9 head
+  The decoded value is calculated as:
+22.5/10 Shaders.DataFormat.eacNumber
+  \begin{align*} \mathit{clamp1}\left((\mathit{base\ codeword}+0.5)\times
+22.5/11 Shaders.DataFormat.eacNumber
+  where clamp1(⋅) maps values outside the range [0.0, 1.0] to 0.0 or 1.0.
+22.5/12 reader
+  We will now go into detail how the decoding is done.
+22.5/13 Shaders.DataFormat.eacNumber
+  The result will be an 11-bit fixed point number where 0 represents 0.0
+22.5/14 Shaders.DataFormat.eacNumber
+  This is the exact representation for the decoded value.
+22.5/15 Shaders.Wgsl.ofComponent, Shaders.DataFormat.eacChannel
+  However, some implementations may use, e.g., 16-bits of accuracy for
+22.5/16 Shaders.Wgsl.ofComponent, Shaders.DataFormat.eacChannel
+  In such a case the 11-bit value will be extended to 16 bits in a
+22.5/17 Shaders.DataFormat.eacNumber
+  To get a value between 0 and 2047 we must multiply
+22.5/18 Shaders.DataFormat.eacNumber
+  \begin{align*} \mathit{clamp2}\left((\mathit{base\ codeword}+0.5)\times
+22.5/19 Shaders.DataFormat.eacNumber
+  where clamp2(⋅) clamps to the range [0.0, 2047.0].
+22.5/20 Shaders.DataFormat.eacNumber
+  Since 2047.0 \over 255.875 is exactly 8.0, the above equation can be
+22.5/21 Shaders.DataFormat.eacNumber
+  \begin{align*} \mathit{clamp2}(\mathit{base\ codeword}\times 8 + 4 +
+22.5/22 Shaders.DataFormat.eacNumber
+  The base codeword is stored in the first 8 bits as shown in
+22.5/23 Shaders.DataFormat.eacNumber
+  Bits 63..56 in each block represent an eight-bit integer (base codeword)
+22.5/24 reader
+  We can add 4 to this value without addition logic by just inserting 100
+22.5/25 reader
+  For example, if base codeword is 129 = 10000001 binary (or 10000001b for
+22.5/26 reader
+  Hence we have summed together the first two terms of the sum in
+22.5/27 head
+  Next, we want to obtain the modifier.
+22.5/28 Shaders.DataFormat.eacModifier
+  Bits 51..48 form a 4-bit index used to select one of 16 pre-determined
+22.5/29 reader
+  For example, a table index of 13 (1101 binary) means that we should use
+22.5/30 Shaders.DataFormat.eacModifier
+  To select which of these values we should use, we consult the pixel index
+22.5/31 Shaders.DataFormat.Gen.eacIndices
+  Bits 47..0 are used to store a 3-bit index for each pixel in the block,
+22.5/32 reader
+  Assume we are interested in pixel b. Its pixel indices are stored in bit
+22.5/33 reader
+  If the pixel index is 011 binary = 3, this means we should take the value
+22.5/34 reader
+  This is now our modifier, which is the starting point of our second term
+22.5/35 Shaders.DataFormat.eacNumber
+  In the next step we obtain the multiplier value; bits 55..52 form a
+22.5/36 Shaders.DataFormat.eacNumber
+  We will later treat what happens if the multiplier value is zero, but if
+22.5/37 Shaders.DataFormat.eacNumber
+  This product should then be shifted three steps to the left to implement
+22.5/38 reader
+  The result now provides the third and final term in the sum in
+22.5/39 Shaders.DataFormat.eacNumber
+  The sum is calculated and the result is clamped to a value in the
+22.5/40 Shaders.DataFormat.eacNumber
+  The resulting value is the 11-bit output value.
+22.5/41 reader
+  For example, assume a base codeword of 103, a table index of 13, a pixel
+22.5/42 Shaders.DataFormat.eacNumber; issue khronos-data-format-slips
+  We will then first multiply the base codeword 103 (01100111b) by 8 by
+22.5/43 reader
+  Next, a table index of 13 selects table [-1, -2, -3, -10, 0, 1, 2, 9],
+22.5/44 reader
+  The multiplier is nonzero, which means that we should multiply it with
+22.5/45 reader
+  This value should in turn be multiplied by 8 by left-shifting it three
+22.5/46 reader
+  We now add this to the base value and get 828 - 160 = 668.
+22.5/47 reader
+  After clamping we still get 668 = 01010011100b.
+22.5/48 reader
+  This is our 11-bit output value, which represents the value {668 \over
+22.5/49 Shaders.DataFormat.eacNumber
+  If the multiplier value is zero (i.e., the multiplier bits 55..52 are all
+22.5/50 head
+  Equation-r11eac-eqn-simple can then be simplified to
+22.5/51 Shaders.DataFormat.eacNumber
+  \begin{align*} \mathit{clamp2}(\mathit{base\ codeword}\times 8 + 4 +
+22.5/52 reader
+  As an example, assume a base codeword of 103, a table index of 13, a
+22.5/53 reader
+  We treat the base codeword the same way, getting 828 = 103×8+4.
+22.5/54 reader
+  The modifier is still -10.
+22.5/55 reader
+  But the multiplier should now be 1 \over 8, which means that third term
+22.5/56 reader
+  The sum therefore becomes 828-10 = 818.
+22.5/57 reader
+  After clamping we still get 818 = 01100110010b, and this is our 11-bit
+22.5/58 reader
+  Some OpenGL ES implementations may find it convenient to use 16-bit
+22.5/59 Shaders.Wgsl.ofComponent, Shaders.DataFormat.eacChannel
+  In this case, the 11-bit value should be extended using bit replication.
+22.5/60 Shaders.Wgsl.ofComponent, Shaders.DataFormat.eacChannel
+  An 11-bit value x is extended to 16 bits through (x\ll 5) + (x \gg 6).
+22.5/61 reader
+  For example, the value 668 = 01010011100b should be extended to
+22.5/62 Shaders.Wgsl.ofComponent, Shaders.DataFormat.eacChannel
+  In general, the implementation may extend the value to any number of bits
+22.5/63 Shaders.Wgsl.ofComponent, Shaders.DataFormat.eacChannel
+  In these cases, bit replication should be used.
+22.5/64 Shaders.Wgsl.ofComponent, Shaders.DataFormat.eacChannel
+  On the other hand, an implementation is not allowed to truncate the
+22.5/65 reader
+  Note that the method does not have the same reconstruction levels as the
+22.5/66 reader
+  For instance, for a base codeword of 255 and a table value of 0, the
+22.5/67 reader
+  In R11 EAC the same base codeword and table value will instead represent
+22.5/68 reader
+  This is done by truncating the 11-bit number to 8 bits.
+22.5/69 reader
+  As an example, if base codeword = 255 and table value = 0, we get the
+22.5/70 reader
+  Clamping has to be done to [0, 255] after truncation for RGBA ETC2
+22.5/71 reader
+  Care must also be taken to handle the case when the multiplier value is
+22.5/72 reader
+  In the 11-bit version, this means multiplying by 1 \over 8, but in the
+22.5/73 reader
+  Thus, the decoder will have to know if it is an RGBA ETC2 texture or an
+22.5/74 reader
+  As stated above, a base codeword of 255 and a table value of 0 will
+22.5/75 reader
+  However, it is still possible to reach a pixel value of 1.0 since a
+22.5/76 reader
+  Indeed, half of the modifiers will often produce a value of 1.0.
+22.5/77 reader
+  As an example, assume we choose the base codeword 255, a multiplier of 1
+22.5/78 reader
+  Starting with Equation-r11eac-eqn-simple,
+22.5/79 reader
+  \begin{align*} \mathit{clamp1}\left((\mathit{base\ codeword}+0.5)\times
+22.5/80 reader
+  we get
+22.5/81 reader
+  \begin{align*} \mathit{clamp1}\left((255+0.5)\times \frac{1}{255.875} +
+22.5/82 reader
+  which equals
+22.5/83 reader
+  \begin{align*} \mathit{clamp1}\left(\left[ \begin{array}{cccccccc} 0.987
+22.5/84 reader
+  or after clamping
+22.5/85 reader
+  \begin{align*} \left[ \begin{array}{cccccccc} 0.987 & 0.979 & 0.971 &
+22.5/86 reader
+  which shows that several values can be 1.0, even though the base value
+22.5/87 reader
+  The same reasoning goes for 0.0.
+22.6/1 Shaders.Wgsl.Blocks.named?
+  The number of bits to represent a 4×4 texel block is 128 bits if the
+22.6/2 head
+  In that case the data for a block is stored as a number of bytes, {q_0,
+22.6/3 head
+  The 128 bits specifying the block are then represented by the following
+22.6/4 Shaders.DataFormat.eacRG11
+  \begin{align*} \mathit{int64bit}_0 & = 256\times (256\times (256\times
+22.6/5 Shaders.DataFormat.eacRG11
+  The 64-bit word int64bit_0 contains information about the red component
+22.6/6 Shaders.DataFormat.eacRG11
+  Both 64-bit integers are decoded in the same way as R11 EAC described in
+22.7/1 Shaders.Wgsl.Blocks.named?
+  The number of bits to represent a 4×4 texel block is 64 bits if the
+22.7/2 head
+  In that case the data for a block is stored as a number of bytes, {q_0,
+22.7/3 head
+  The red component of the 4×4 block is then represented by the following
+22.7/4 Shaders.DataFormat.bigEndian
+  \begin{align*} \mathit{int64bit} & =
+22.7/5 reader
+  This 64-bit word contains information about a single-channel 4×4 pixel
+22.7/6 reader
+  The 64-bit word is split into two parts.
+22.7/7 Shaders.DataFormat.eacModifier
+  The first 16 bits comprise a base codeword, a table codeword and a
+22.7/8 Shaders.DataFormat.eacModifier
+  The remaining 48 bits are divided into 16 3-bit indices, which are used
+22.7/9 head
+  The decoded value is calculated as
+22.7/10 Shaders.DataFormat.eacNumber
+  \begin{align*} \mathit{clamp1}\left(\mathit{base\ codeword}\times
+22.7/11 Shaders.DataFormat.eacNumber
+  where clamp1(⋅) maps values outside the range [-1.0, 1.0] to -1.0 or
+22.7/12 reader
+  We will now go into detail how the decoding is done.
+22.7/13 Shaders.DataFormat.eacNumber
+  The result will be an 11-bit two's-complement fixed point number where
+22.7/14 Shaders.DataFormat.eacNumber
+  This is the exact representation for the decoded value.
+22.7/15 Shaders.Wgsl.ofComponent, Shaders.DataFormat.eacChannel
+  However, some implementations may use, e.g., 16-bits of accuracy for
+22.7/16 Shaders.Wgsl.ofComponent, Shaders.DataFormat.eacChannel
+  In such a case the 11-bit value will be extended to 16 bits in a
+22.7/17 Shaders.DataFormat.eacNumber
+  To get a value between -1023 and 1023 we must multiply
+22.7/18 Shaders.DataFormat.eacNumber
+  \begin{align*} \mathit{clamp2}\left(\mathit{base\ codeword}\times
+22.7/19 Shaders.DataFormat.eacNumber
+  where clamp2(⋅) clamps to the range [-1023.0, 1023.0].
+22.7/20 Shaders.DataFormat.eacNumber
+  Since 1023.0\over 127.875 is exactly 8, the above formula can be written
+22.7/21 Shaders.DataFormat.eacNumber
+  \begin{align*} \mathit{clamp2}(\mathit{base\ codeword}\times 8 +
+22.7/22 Shaders.DataFormat.eacNumber
+  The base codeword is stored in the first 8 bits as shown in
+22.7/23 Shaders.DataFormat.eacNumber
+  It is a two's-complement value in the range [-127, 127], and where the
+22.7/24 Shaders.DataFormat.eacNumber
+  The base codeword is then multiplied by 8 by shifting it left three
+22.7/25 reader
+  For example the value 65 = 01000001 binary (or 01000001b for short) is
+22.7/26 head
+  Next, we want to obtain the modifier.
+22.7/27 Shaders.DataFormat.eacModifier
+  Bits 51..48 form a 4-bit index used to select one of 16 pre-determined
+22.7/28 reader
+  For example, a table index of 13 (1101 binary) means that we should use
+22.7/29 Shaders.DataFormat.eacModifier
+  To select which of these values we should use, we consult the pixel index
+22.7/30 Shaders.DataFormat.Gen.eacIndices
+  Bits 47..0 are used to store a 3-bit index for each pixel in the block,
+22.7/31 reader
+  Assume we are interested in pixel b. Its pixel indices are stored in bit
+22.7/32 reader
+  If the pixel index is 011 binary = 3, this means we should take the value
+22.7/33 reader
+  This is now our modifier, which is the starting point of our second term
+22.7/34 Shaders.DataFormat.eacNumber
+  In the next step we obtain the multiplier value; bits 55..52 form a
+22.7/35 Shaders.DataFormat.eacNumber
+  We will later treat what happens if the multiplier value is zero, but if
+22.7/36 Shaders.DataFormat.eacNumber
+  This product should then be shifted three steps to the left to implement
+22.7/37 reader
+  The result now provides the third and final term in the sum in
+22.7/38 Shaders.DataFormat.eacNumber
+  The sum is calculated and the result is clamped to a value in the
+22.7/39 Shaders.DataFormat.eacNumber
+  The resulting value is the 11-bit output value.
+22.7/40 reader
+  For example, assume a a base codeword of 60, a table index of 13, a pixel
+22.7/41 reader
+  We start by multiplying the base codeword (00111100b) by 8 using bit
+22.7/42 reader
+  Next, a table index of 13 selects table [-1, -2, -3, -10, 0, 1, 2, 9],
+22.7/43 reader
+  The multiplier is nonzero, which means that we should multiply it with
+22.7/44 reader
+  This value should in turn be multiplied by 8 by left-shifting it three
+22.7/45 reader
+  We now add this to the base value and get 480-160 = 320.
+22.7/46 reader
+  After clamping we still get 320 = 00101000000b.
+22.7/47 reader
+  This is our 11-bit output value, which represents the value {320\over
+22.7/48 Shaders.DataFormat.eacNumber
+  If the multiplier value is zero (i.e., the multiplier bits 55..52 are all
+22.7/49 head
+  Equation-signedr11eac-eqn-simple can then be simplified to:
+22.7/50 Shaders.DataFormat.eacNumber
+  \begin{align*} \mathit{clamp2}(\mathit{base\ codeword} \times 8 +
+22.7/51 issue khronos-data-format-slips
+  As an example, assume a base codeword of 65, a table index of 13, a pixel
+22.7/52 reader
+  We treat the base codeword the same way, getting 480 = 60×8.
+22.7/53 reader
+  The modifier is still -10.
+22.7/54 reader
+  But the multiplier should now be 1 \over 8, which means that third term
+22.7/55 reader
+  The sum therefore becomes 480-10 = 470.
+22.7/56 reader
+  Clamping does not affect the value since it is already in the range
+22.7/57 reader
+  This represents {470\over 1023} = 0.45943304 \dots
+22.7/58 reader
+  Some OpenGL ES implementations may find it convenient to use
+22.7/59 Shaders.Wgsl.ofComponent, Shaders.DataFormat.eacChannel
+  In this case, a positive 11-bit value should be extended using bit
+22.7/60 Shaders.Wgsl.ofComponent, Shaders.DataFormat.eacChannel
+  An 11-bit value x is extended to 16 bits through (x \ll 5) + (x \gg 5).
+22.7/61 Shaders.Wgsl.ofComponent, Shaders.DataFormat.eacChannel
+  Since the sign bit is zero for a positive value, no addition logic is
+22.7/62 reader
+  For example, the value 470 = 00111010110b in the above example should be
+22.7/63 Shaders.Wgsl.ofComponent, Shaders.DataFormat.eacChannel
+  A negative 11-bit value must first be made positive before bit
+22.7/64 Shaders.Wgsl.ofComponent, Shaders.DataFormat.eacChannel
+  if (result11bit >= 0) { result16bit = (result11bit << 5) + (result11bit
+22.7/65 reader
+  Simply bit replicating a negative number without first making it positive
+22.7/66 Shaders.Wgsl.ofComponent, Shaders.DataFormat.eacChannel
+  In general, the implementation may extend the value to any number of bits
+22.7/67 Shaders.Wgsl.ofComponent, Shaders.DataFormat.eacChannel
+  In these cases, bit replication according to the above should be used.
+22.7/68 Shaders.Wgsl.ofComponent, Shaders.DataFormat.eacChannel
+  On the other hand, an implementation is not allowed to truncate the
+22.7/69 reader
+  Note that it is not possible to specify a base value of 1.0 or -1.0.
+22.7/70 reader
+  The largest possible base codeword is +127, which represents {127 \over
+22.7/71 reader
+  However, it is still possible to reach a pixel value of 1.0 or -1.0,
+22.7/72 reader
+  Indeed, half of the modifiers will often produce a value of 1.0.
+22.7/73 reader
+  As an example, assume the base codeword is +127, the modifier table is
+22.7/74 reader
+  Starting with Equation-signedr11eac-eqn-start,
+22.7/75 reader
+  \begin{align*} \mathit{base\ codeword}\times \frac{1}{127.875} +
+22.7/76 reader
+  we get
+22.7/77 reader
+  \begin{align*} \frac{127}{127.875} + \left[\begin{array}{cccccccc} -3 &
+22.7/78 reader
+  which equals
+22.7/79 reader
+  \begin{align*} \left[ \begin{array}{cccccccc} 0.970 & 0.954 & 0.938 &
+22.7/80 reader
+  or after clamping
+22.7/81 reader
+  \begin{align*} \left[ \begin{array}{cccccccc} 0.970 & 0.954 & 0.938 &
+22.7/82 reader
+  This shows that it is indeed possible to arrive at the value 1.0.
+22.7/83 reader
+  The same reasoning goes for -1.0.
+22.7/84 reader
+  Note also that
+22.7/85 reader
+  Apart from the +4, the clamping and the extension to bit sizes other than
+22.8/1 Shaders.Wgsl.Blocks.named?
+  The number of bits to represent a 4×4 texel block is 128 bits if the
+22.8/2 head
+  In that case the data for a block is stored as a number of bytes, \{q_0,
+22.8/3 head
+  The 128 bits specifying the block are then represented by the following
+22.8/4 Shaders.DataFormat.eacRG11
+  \begin{align*} \mathit{int64bit}_0 & = 256\times (256\times (256\times
+22.8/5 Shaders.DataFormat.eacRG11
+  The 64-bit word int64bit_0 contains information about the red component
+22.8/6 Shaders.DataFormat.eacRG11
+  Both 64-bit integers are decoded in the same way as signed R11 EAC
+22.9/1 Shaders.DataFormat.etc2
+  For RGB ETC2 with punchthrough alpha, each 64-bit word contains
+22.9/2 Shaders.DataFormat.etcMode
+  The blocks are compressed using one of four different 'modes'.
+22.9/3 head
+  Table-etc2punch-dataformat part (a) shows the bits used for determining
+22.9/4 Shaders.DataFormat.Gen.etc2Selection, Shaders.DataFormat.Gen.etc2Differential, Shaders.DataFormat.Gen.etc2T, Shaders.DataFormat.Gen.etc2H, Shaders.DataFormat.Gen.etc2Indices, Shaders.DataFormat.Gen.etc2Planar
+  Texel Data format for punchthrough alpha ETC2 compressed texture formats
+22.9/5 Shaders.DataFormat.etcMode
+  To determine the mode, the three 5-bit values R, G and B, and the three
+22.9/6 Shaders.DataFormat.etcMode
+  R, G and B are treated as integers between 0 and 31 and R_d, G_d and B_d
+22.9/7 Shaders.DataFormat.etcMode
+  First, R and R_d are added, and if the sum is not within the interval
+22.9/8 Shaders.DataFormat.etcMode
+  Otherwise, if the sum of G and G_d is outside the interval [0..31], the
+22.9/9 Shaders.DataFormat.etcMode
+  Otherwise, if the sum of B and B_d is outside of the interval [0..31],
+22.9/10 Shaders.DataFormat.etcMode
+  Finally, if all of the aforementioned sums lie between 0 and 31, the
+22.9/11 head
+  The layout of the bits used to decode the 'differential' mode is shown in
+22.9/12 Shaders.DataFormat.etcColors
+  In this mode, the 4×4 block is split into two subblocks of either size
+22.9/13 Shaders.DataFormat.etcColors
+  This is controlled by bit 32, which we dub the flip bit (F_B in
+22.9/14 Shaders.DataFormat.etcColors
+  If the flip bit is 0, the block is divided into two 2×4 subblocks
+22.9/15 Shaders.DataFormat.etcColors
+  If the flip bit is 1, the block is divided into two 4×2 subblocks on top
+22.9/16 head
+  For each subblock, a base color is stored.
+22.9/17 Shaders.DataFormat.extend5to8, Shaders.DataFormat.etcColors
+  In the 'differential' mode, following the layout shown in
+22.9/18 reader
+  For instance, if R = 28 = 11100 binary (11100b for short), the resulting
+22.9/19 reader
+  Likewise, if G = 4 = 00100b and B = 3 = 00011b, the green and blue
+22.9/20 reader
+  Thus, in this example, the base color for subblock 1 is (231, 33, 24).
+22.9/21 Shaders.DataFormat.etcColors
+  The five bit representation for the base color of subblock 2 is obtained
+22.9/22 Shaders.DataFormat.etcColors
+  Each of R_d, G_d and B_d is a 3-bit two's-complement number that can hold
+22.9/23 reader
+  For instance, if R = 28 as above, and R_d = 100b = -4, then the five bit
+22.9/24 reader
+  Likewise, if G = 4, G_d = 2, B = 3 and B_d = 0, the base color of
+22.9/25 head
+  In summary, the base colors for the subblocks in the differential mode
+22.9/26 Shaders.DataFormat.etcColors
+  \begin{align*} \mathit{base\ color_{subblock1}} & =
+22.9/27 reader
+  Note that these additions will not under- or overflow, or one of the
+22.9/28 Shaders.DataFormat.Gen.etc2Modifiers
+  ETC2 intensity modifier sets for the 'differential' if 'opaque' (Op) is
+22.9/29 Shaders.DataFormat.Gen.etc2ModifiersWithAlpha
+  ETC2 intensity modifier sets for the 'differential' if 'opaque' (Op) is
+22.9/30 Shaders.DataFormat.etcColors
+  After obtaining the base color, a table is chosen using the table
+22.9/31 Shaders.DataFormat.etcColors
+  The table codeword is used to select one of eight modifier tables.
+22.9/32 Shaders.DataFormat.etcColors
+  If the 'opaque'-bit (bit 33) is set, Table-etc2punch-modifiers-a is used.
+22.9/33 Shaders.DataFormat.etcColors
+  If it is unset, Table-etc2punch-modifiers-b is used.
+22.9/34 reader
+  For instance, if the 'opaque'-bit is 1 and the table codeword is 010
+22.9/35 reader
+  Note that the values in Table-etc2punch-modifiers-a and
+22.9/36 head
+  Next, we identify which modifier value to use from the modifier table
+22.9/37 Shaders.DataFormat.Gen.etc2Indices
+  The pixel index bits are unique for each pixel.
+22.9/38 reader
+  For instance, the pixel index for pixel d (see Figure-etc2-pixellayout)
+22.9/39 Shaders.DataFormat.Gen.etc2Indices
+  Note that the pixel index for a particular texel is always stored in the
+22.9/40 Shaders.DataFormat.Gen.etc2Order
+  If the 'opaque'-bit (bit 33) is set, the pixel index bits are decoded
+22.9/41 Shaders.DataFormat.Gen.etc2Order
+  If the 'opaque'-bit is unset, Table-etc2punch-pixelindices-b will be used
+22.9/42 reader
+  If, for instance, the 'opaque'-bit is 1, and the pixel index bits are 01
+22.9/43 Shaders.DataFormat.lighter
+  This modifier value is now used to additively modify the base color.
+22.9/44 Shaders.DataFormat.lighter
+  For example, if we have the base color (231, 8, 16), we should add the
+22.9/45 Shaders.DataFormat.lighter
+  These values are then clamped to [0..255], resulting in the color (255,
+22.9/46 Shaders.DataFormat.Gen.etc2Order
+  ETC2 mapping from pixel index values to modifier values when 'opaque' bit
+22.9/47 Shaders.DataFormat.Gen.etc2Order
+  ETC2 mapping from pixel index values to modifier values when 'opaque' bit
+22.9/48 Shaders.DataFormat.etcColors
+  The alpha component is decoded using the 'opaque'-bit, which is
+22.9/49 Shaders.DataFormat.etcColors
+  If the 'opaque'-bit is set, alpha is always 255.
+22.9/50 Shaders.DataFormat.etcColors
+  However, if the 'opaque'-bit is zero, the alpha-value depends on the
+22.9/51 Shaders.DataFormat.etcColors
+  Finally, if the alpha value equals 0, the red, green and blue components
+22.9/52 Shaders.DataFormat.etcColors
+  if (opaque == 0 && MSB == 1 && LSB == 0) { red = 0; green = 0; blue = 0;
+22.9/53 Shaders.DataFormat.etcColors
+  Hence paint color 2 will equal RGBA = (0, 0, 0, 0) if opaque = 0.
+22.9/54 reader
+  In the example above, assume that the 'opaque'-bit was instead 0.
+22.9/55 reader
+  Then, since the MSB = 0 and LSB 1, alpha will be 255, and the final
+22.9/56 Shaders.DataFormat.etcColors
+  The 'T' and 'H' compression modes share some characteristics: both use
+22.9/57 Shaders.DataFormat.etcColors
+  These bits are not stored sequentially, but in the layout shown in
+22.9/58 head
+  To clarify, in the 'T' mode, the two colors are constructed as follows:
+22.9/59 Shaders.DataFormat.Gen.etc2T
+  \begin{align*} \mathit{base\ color\ 1} & = \mathit{extend4to8bits}(\:
+22.9/60 head
+  In the 'H' mode, the two colors are constructed as follows:
+22.9/61 Shaders.DataFormat.Gen.etc2H
+  \begin{align*} \mathit{base\ color\ 1} & =
+22.9/62 Shaders.DataFormat.extend4to8
+  The function extend4to8bits(⋅) just replicates the four bits twice.
+22.9/63 Shaders.DataFormat.extend4to8
+  This is equivalent to multiplying by 17.
+22.9/64 reader
+  As an example, extend4to8bits(1101b) equals 11011101b = 221.
+22.9/65 reader
+  Both the 'T' and 'H' modes have four paint colors which are the colors
+22.9/66 Shaders.DataFormat.etcColors
+  In the 'T' mode, paint color 0 is simply the first base color, and paint
+22.9/67 head
+  To obtain the other paint colors, a 'distance' is first determined, which
+22.9/68 Shaders.DataFormat.etcColors
+  This is done by combining the values d_a and d_b shown in
+22.9/69 reader
+  For example, if d_a is 10 binary and d_b is 1 binary, the index is 101
+22.9/70 Shaders.DataFormat.etcColors
+  Paint color 1 is then equal to the second base color with the 'distance'
+22.9/71 head
+  In summary, to determine the four paint colors for a 'T' block:
+22.9/72 Shaders.DataFormat.etcColors
+  \begin{align*} \mathit{paint\ color\ 0} & = \mathit{base\ color\ 1} \\
+22.9/73 Shaders.DataFormat.etcColors
+  In both cases, the value of each channel is clamped to within [0..255].
+22.9/74 Shaders.DataFormat.etcColors
+  Just as for the differential mode, the RGB channels are set to zero if
+22.9/75 Shaders.DataFormat.etcColors
+  if (opaque == 0 && MSB == 1 && LSB == 0) { red = 0; green = 0; blue = 0;
+22.9/76 head
+  A 'distance' value is computed for the 'H' mode as well, but doing so is
+22.9/77 Shaders.DataFormat.etcColors
+  In order to construct the three-bit index into the distance table shown
+22.9/78 Shaders.DataFormat.etcColors
+  \begin{align*} \mathit{paint\ color\ 0} & = \mathit{base\ color\ 1 + (d,
+22.9/79 Shaders.DataFormat.etcColors
+  Yet again, RGB is zeroed if alpha is 0 and the alpha component is
+22.9/80 Shaders.DataFormat.etcColors
+  if (opaque == 0 && MSB == 1 && LSB == 0) { red = 0; green = 0; blue = 0;
+22.9/81 Shaders.DataFormat.etcColors
+  Hence paint color 2 will have R = G = B = alpha = 0 if opaque = 0.
+22.9/82 Shaders.DataFormat.etcColors
+  Again, all color components are clamped to within [0..255].
+22.9/83 Shaders.DataFormat.etcColors
+  Finally, in both the 'T' and 'H' modes, every pixel is assigned one of
+22.9/84 reader
+  For example, to choose a paint color for pixel d, an index is constructed
+22.9/85 reader
+  Then, if a pixel has index 2, for example, it will be assigned paint
+22.9/86 reader
+  The final mode possible in an RGB ETC2 with punchthrough alpha --
+22.9/87 Shaders.DataFormat.etcColors
+  In this mode, the 'opaque'-bit must be 1 (a valid encoder should not
+22.9/88 Shaders.DataFormat.Gen.etc2Planar
+  In the 'planar' mode, three base colors are supplied and used to form a
+22.9/89 Shaders.DataFormat.Gen.etc2Planar
+  All three base colors are stored in RGB:676 format, and stored in the
+22.9/90 reader
+  The two secondary colors are given the suffix 'h' and 'v', so that the
+22.9/91 Shaders.DataFormat.Gen.etc2Planar
+  Some color channels are split into non-consecutive bit-ranges; for
+22.9/92 Shaders.DataFormat.extend6to8, Shaders.DataFormat.extend7to8
+  Once the bits for the base colors have been extracted, they must be
+22.9/93 Shaders.DataFormat.extend6to8, Shaders.DataFormat.extend7to8
+  For example, the 6-bit blue and red channels are extended by replicating
+22.9/94 head
+  With three base colors in RGB:888 format, the color of each pixel can
+22.9/95 Shaders.DataFormat.etcColors
+  \begin{align*} \mathit{R}(x,y) & = {x\times
+22.9/96 Shaders.DataFormat.etcColors
+  where x and y are values from 0 to 3 corresponding to the pixels
+22.9/97 reader
+  For example, the pixel g in Figure-etc2-pixellayout would have x = 1 and
+22.9/98 Shaders.DataFormat.etcColors
+  These values are then rounded to the nearest integer (to the larger
+22.9/99 head
+  Note that this is equivalent to
+22.9/100 Shaders.DataFormat.etcColors
+  \begin{align*} \mathit{R}(x,y) & = \mathit{clamp255}((x\times
+22.9/101 Shaders.DataFormat.etcColors
+  where clamp255(⋅) clamps the value to a number in the range [0..255].
+22.9/102 Shaders.DataFormat.etcColors
+  Note that the alpha component is always 255 in the planar mode.
+22.9/103 Shaders.DataFormat.etc2
+  This specification gives the output for each compression mode in 8-bit
+22.10/1 Shaders.Wgsl.ofComponent, Shaders.Wgsl.fromSRGB
+  Decompression of floating point sRGB values in RGB ETC2 with sRGB
+22.10/2 Shaders.Wgsl.ofComponent, Shaders.Wgsl.fromSRGB
+  The result is sRGB values between 0.0 and 1.0.
+22.10/3 Shaders.Wgsl.ofComponent, Shaders.Wgsl.fromSRGB
+  The further conversion from an sRGB encoded component, cs, to a linear
+22.10/4 reader
+  Assume cs is the sRGB component in the range [0, 1].
+22.10/5 Shaders.Wgsl.Blocks.texels
+  Note that the alpha component is not gamma corrected, and hence does not
+23/1 reader
+  This description is derived from the Khronos
+23.1/1 reader
+  ASTC stands for Adaptive Scalable Texture Compression.
+23.1/2 reader
+  The ASTC formats form a family of related compressed texture image
+23.1/3 reader
+  They are all derived from a common set of definitions.
+23.1/4 out nothing that a browser or Node does reaches it
+  ASTC textures may be either 2D or 3D.
+23.1/5 Shaders.DataFormat.Astc.decode
+  ASTC textures may be encoded using either high or low dynamic range.
+23.1/6 Shaders.DataFormat.Astc.decode
+  Low dynamic range images may optionally be specified using the sRGB
+23.1/7 Shaders.DataFormat.Astc.decode
+  Two sub-profiles ("LDR Profile" and "HDR Profile") may be implemented,
+23.1/8 Shaders.DataFormat.Astc.decode, Shaders.Wgsl.Blocks.texels
+  ASTC textures may be encoded as 1, 2, 3 or 4 components, but they are all
+23.1/9 Shaders.DataFormat.Astc.decode
+  ASTC has a variable block size.
+23.2/1 reader
+  The design goals for the format are as follows:
+23.2/2 reader
+  Random access.
+23.2/3 reader
+  This is a must for any texture compression format.
+23.2/4 reader
+  Bit-exact decode.
+23.2/5 reader
+  This is a must for conformance testing and reproducibility.
+23.2/6 reader
+  Suitable for mobile use.
+23.2/7 reader
+  The format should be suitable for both desktop and mobile GPU
+23.2/8 reader
+  It should be low bandwidth and low in area.
+23.2/9 reader
+  Flexible choice of bit rate.
+23.2/10 reader
+  Current formats only offer a few bit rates, leaving content developers
+23.2/11 reader
+  Scalable and long-lived.
+23.2/12 reader
+  The format should support existing R, RG, RGB and RGBA image types, and
+23.2/13 reader
+  Part of this is the choice to include HDR and 3D.
+23.2/14 reader
+  Feature orthogonality.
+23.2/15 reader
+  The choices for the various features of the format are all orthogonal to
+23.2/16 reader
+  This has three effects: first, it allows a large, flexible configuration
+23.2/17 reader
+  Best in class at given bit rate.
+23.2/18 reader
+  It should beat or match the current best in class for peak
+23.2/19 reader
+  Fast decode.
+23.2/20 reader
+  Texel throughput for a cached texture should be one texel decode per
+23.2/21 reader
+  Parallel decoding of several texels from the same block should be
+23.2/22 reader
+  Low bandwidth.
+23.2/23 reader
+  The encoding scheme should ensure that memory access is kept to a
+23.2/24 reader
+  Low area.
+23.2/25 reader
+  It must occupy comparable die size to competing formats.
+23.2/26 reader
+  Note: There are a number of implementations in the wild which have small
+23.2/27 reader
+  Future hardware should be bit-exact, so software should rely on the
+23.3/1 reader
+  ASTC is a block-based lossy compression format.
+23.3/2 Shaders.Wgsl.Blocks.image
+  The compressed image is divided into a number of blocks of uniform size,
+23.3/3 Shaders.Wgsl.Blocks.image
+  Each block has a fixed memory footprint of 128 bits, but these bits can
+23.3/4 reader
+  Note: The term "block footprint" in ASTC refers to the same concept as
+23.3/5 Shaders.DataFormat.Gen.footprints
+  Block footprint sizes are not confined to powers-of-two, and are also not
+23.3/6 out nothing that a browser or Node does reaches it
+  They may be 2D, in which case the block dimensions range from 4 to 12
+23.3/7 Shaders.Wgsl.Blocks.image
+  Decoding one texel requires only the data from a single block.
+23.3/8 Shaders.Wgsl.Blocks.image
+  This simplifies cache design, reduces bandwidth and improves encoder
+23.3/9 reader
+  Note: ASTC has multiple types of "mode", which should not be conflated:
+23.3/10 reader
+  Note: ASTC has three operation modes: sRGB (which is inherently LDR),
+23.3/11 reader
+  These operation modes apply to the entire texture, and are configured by
+23.3/12 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Astc.errorOr
+  LDR profile indicates that HDR operation mode is unavailable; otherwise
+23.3/13 reader
+  Note: ASTC has three decode modes: decode_float16, decode_unorm8 and
+23.3/14 reader
+  These decode modes indicate how texels are processed during the decoding
+23.3/15 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Astc.errorOr
+  Implementations must provide at least the decode_float16 decode mode.
+23.3/16 reader
+  Note: ASTC texel blocks have different block modes: these allow different
+23.3/17 reader
+  Note: ASTC texel blocks have multiple endpoint modes: these represent
+23.3/18 Shaders.DataFormat.Astc.endpointsOf?, Shaders.DataFormat.Astc.endpointsOfHDR?
+  Some endpoint modes support HDR values and are collectively known as HDR
+23.3/19 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Astc.errorOr
+  HDR endpoint modes are decoded as the error color except in HDR operation
+23.3/20 reader
+  Note: Some HDR endpoint modes have further configuration mode bits.
+23.3/21 Shaders.DataFormat.Astc.decode
+  Note: An ASTC texel block may optionally operate in dual-plane mode,
+23.4/1 reader
+  To understand how the blocks are stored and decoded, it is useful to
+23.4/2 reader
+  The simplest block encoding starts by defining two color "endpoints".
+23.4/3 reader
+  The endpoints define two colors, and a number of additional colors are
+23.4/4 reader
+  We can define these colors using 1, 2, 3, or 4 components (usually
+23.4/5 reader
+  We then store a color interpolant weight for each texel in the image,
+23.4/6 reader
+  From this, a weighted average of the two endpoint colors is used to
+23.4/7 reader
+  There are several different ways of specifying the endpoint colors, and
+23.4/8 reader
+  Each block is free to choose whichever encoding scheme best represents
+23.4/9 reader
+  For blocks which have a large number of texels (e.g. a 12×12 block),
+23.4/10 reader
+  In this case, a sparser grid with fewer weights is stored, and
+23.4/11 reader
+  This allows very low bit rates to be used with acceptable quality.
+23.4/12 reader
+  This can also be used to more efficiently encode blocks with low detail,
+23.4/13 reader
+  For blocks which have a mixture of disparate colors, a single line in the
+23.4/14 reader
+  It is therefore possible to partition the texels into multiple sets, the
+23.4/15 reader
+  For each of these "partitions", we specify separate endpoint pairs, and
+23.4/16 reader
+  In ASTC, this partition table is actually implemented as a function.
+23.4/17 reader
+  The endpoint encoding for each partition is independent.
+23.4/18 reader
+  For blocks which have uncorrelated channels -- for example an image with
+23.4/19 reader
+  Interpolation between the components of the endpoint colors can then
+23.4/20 reader
+  The assignment of channels to planes is selectable.
+23.4/21 reader
+  Since each of the above options is independent, it is possible to specify
+23.4/22 reader
+  Since these values are specified per block, it is important that they are
+23.4/23 reader
+  As a result, these values are packed together in ways which can be
+23.4/24 reader
+  All of the values used as weights and color endpoint values can be
+23.4/25 reader
+  The encoding scheme used allows a fine-grained trade-off between weight
+23.4/26 reader
+  This can pack adjacent values together, allowing us to use fractional
+23.4/27 reader
+  Finally, a block may be just a single color.
+23.4/28 reader
+  This is a so-called "void extent block" and has a special coding which
+23.4/29 reader
+  This may be used to short-circuit fetching of what would be identical
+23.5/1 reader
+  The decoding process can be simplified if it is known in advance that
+23.5/2 reader
+  This selection is therefore included as part of the global configuration.
+23.5/3 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Astc.errorOr
+  Implementations must support at least sRGB operation mode, and either or
+23.5/4 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Astc.errorOr
+  Decoders may not support decode modes other than decode_float16, and may
+23.5/5 head
+  The operation modes differ in various ways, as shown in
+23.5/6 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Astc.errorOr
+  ASTC differences between sRGB, linear LDR and HDR operation modes | sRGB
+23.5/7 head
+  Except in sRGB mode, the type of the values returned by the decoding
+23.5/8 Shaders.DataFormat.Astc.resultOf
+  ASTC decode modes | Decode mode | Linear LDR operation mode | HDR
+23.5/9 Shaders.DataFormat.Astc.resultOf, Shaders.DataFormat.Astc.resultOfHDR
+  decode_float16 returns a value encoded as 16-bit floating point.
+23.5/10 Shaders.DataFormat.Astc.resultOf
+  decode_unorm8 returns a value encoded as an unsigned, normalized 8-bit
+23.5/11 reader
+  decode_rgb9e5 returns an RGB result encoded as a 32-bit value which
+23.5/12 Shaders.DataFormat.Astc.resultOf, Shaders.Wgsl.ofComponent
+  For sRGB operation mode, the decode mode is ignored, and the decoding
+23.5/13 Shaders.DataFormat.Astc.resultOf, Shaders.Wgsl.ofComponent
+  To treat the result as linear-light results, the decoded values for R′,
+23.5/14 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Astc.errorOr
+  Using the decode_unorm8 decoding mode in HDR operation mode gives
+23.5/15 reader
+  Note: Some implementations do not provide an explicit way to distinguish
+23.5/16 reader
+  Such implementations may still support decode_unorm8 by implicitly
+23.5/17 head
+  The error color for each operation mode is determined as shown in
+23.5/18 Shaders.DataFormat.Astc.error
+  ASTC error colors | Decode mode | sRGB operation mode | Linear LDR
+23.5/19 Shaders.DataFormat.Astc.error
+  The magenta error color is opaque fully-saturated magenta (R,G,B,A) =
+23.5/20 reader
+  This has been chosen as it is much more noticeable than black or white,
+23.5/21 Shaders.DataFormat.Astc.error
+  The NaNs error color is a vector of four NaNs (R,G,B,A) = (NaN, NaN, NaN,
+23.5/22 Shaders.DataFormat.Astc.error
+  In this case, the recommended NaN value returned is the bit pattern
+23.5/23 Shaders.DataFormat.Astc.error
+  The error color is returned as an informative response to invalid
+23.5/24 reader
+  Future, forward-compatible extensions to ASTC may define valid
+23.5/25 out it is for whoever writes a file, and a reader takes any
+  Therefore, encoders and applications must not rely on invalid encodings
+23.6/1 head
+  The global configuration data for the format are as follows:
+23.6/2 reader
+  Block dimension (2D or 3D)
+23.6/3 reader
+  Block footprint size
+23.6/4 reader
+  sRGB, linear LDR or HDR operation mode
+23.6/5 reader
+  Decode mode
+23.6/6 reader
+  (Subject to an implementation implicitly promoting linear LDR operation
+23.6/7 head
+  The data specified per block are as follows:
+23.6/8 reader
+  Texel weight grid size
+23.6/9 reader
+  Texel weight range
+23.6/10 reader
+  Texel weight values
+23.6/11 reader
+  Number of partitions
+23.6/12 reader
+  Partition pattern index
+23.6/13 reader
+  Color endpoint modes (includes LDR or HDR selection)
+23.6/14 reader
+  Color endpoint data
+23.6/15 reader
+  Number of planes
+23.6/16 reader
+  Plane-to-channel assignment
+23.7/1 head
+  To decode one texel:
+23.7/2 Shaders.DataFormat.Astc.decode
+  (Optimization: If within known void-extent, immediately return single
+23.8/1 reader
+  The block footprint is a global setting for any given texture, and is
+23.8/2 Shaders.DataFormat.Gen.footprints
+  For 2D textures, the block footprint's width and height are selectable
+23.8/3 Shaders.DataFormat.Gen.footprints
+  For square and nearly-square blocks, this gives the bit rates in
+23.8/4 Shaders.DataFormat.Gen.footprints
+  ASTC 2D footprint and bit rates | Footprint | Bit Rate | Increment |
+23.8/5 reader
+  The "Increment" column indicates the ratio of bit rate against the next
+23.8/6 reader
+  A consistent value in this column indicates an even spread of bit rates.
+23.8/7 out nothing that a browser or Node does reaches it
+  For 3D textures, the block footprint's width, height and depth are
+23.8/8 out nothing that a browser or Node does reaches it
+  For cubic and near-cubic blocks, this gives the bit rates in
+23.8/9 out nothing that a browser or Node does reaches it
+  ASTC 3D footprint and bit rates | Block Footprint | Bit Rate | Increment
+23.8/10 Shaders.DataFormat.Gen.footprints
+  The full profile supports only those block footprints listed in
+23.8/11 Shaders.DataFormat.Gen.footprints
+  Other block sizes are not supported.
+23.8/12 Shaders.Wgsl.Blocks.image
+  For images which are not an integer multiple of the block size,
+23.8/13 Shaders.Wgsl.Blocks.image
+  These texels may be any color, as they will not be accessed.
+23.8/14 reader
+  Although these are not all powers of two, it is possible to calculate
+23.8/15 head
+  Given an image which is W × H × D pixels in size, with block size w ×
+23.8/16 Shaders.Wgsl.Blocks.size
+  \begin{align*} \textrm{B}_\textrm{w} & = \left\lceil { W \over w }
+23.8/17 head
+  For a 3D image built from 2D slices, each 2D slice is a single texel
+23.8/18 Shaders.Wgsl.Blocks.size
+  \begin{align*} \textrm{B}_\textrm{w} & = \left\lceil { W \over w }
+23.9/1 Shaders.Wgsl.blocksIn, Shaders.Wgsl.Blocks.image
+  Each block in the image is stored as a single 128-bit block in memory.
+23.9/2 Shaders.Wgsl.blocksIn, Shaders.Wgsl.Blocks.image
+  These blocks are laid out in raster order, starting with the block at (0,
+23.9/3 Shaders.Wgsl.blocksIn, Shaders.Wgsl.Blocks.image
+  They are aligned to 128-bit boundaries in memory.
+23.9/4 Shaders.Wgsl.blocksIn, Shaders.Wgsl.Blocks.image
+  The bits in the block are labeled in little-endian order -- the byte at
+23.9/5 Shaders.Wgsl.blocksIn, Shaders.Wgsl.Blocks.image
+  Bit 0 is the least significant bit in the byte.
+23.9/6 head
+  Each block has the same basic layout, shown in astc-block-layout.
+23.9/7 Shaders.DataFormat.Astc.configurationOf?
+  ASTC block layout | 127 | 126 | 125 | 124 | 123 | 122 | 121 | 120 | 119 |
+23.9/8 head
+  Since the size of the "texel weight data" field is variable, the
+23.9/9 Shaders.DataFormat.Astc.configurationOf?
+  The block mode field specifies how the Texel Weight Data is encoded.
+23.9/10 Shaders.DataFormat.Astc.configurationOf?
+  The part field specifies the number of partitions, minus one.
+23.9/11 Shaders.DataFormat.Astc.configurationOf?, Shaders.DataFormat.Astc.error
+  If dual-plane mode is enabled, the number of partitions must be 3 or
+23.9/12 Shaders.DataFormat.Astc.configurationOf?, Shaders.DataFormat.Astc.error
+  If 4 partitions are specified, the error color is returned for all texels
+23.9/13 head
+  The size and layout of the extra configuration data depends on the number
+23.9.1/1 Shaders.DataFormat.Astc.configurationOf?
+  ASTC single-partition block layout | 31 | 30 | 29 | 28 | 27 | 26 | 25 |
+23.9.1/2 Shaders.DataFormat.Astc.configurationOf?
+  CEM is the color endpoint mode field, which determines how the color
+23.9.1/3 Shaders.DataFormat.Astc.configurationOf?
+  If dual-plane mode is active, the color component selector bits appear
+23.9.2/1 Shaders.DataFormat.Astc.configurationOf?
+  ASTC multi-partition block layout | 31 | 30 | 29 | 28 | 27 | 26 | 25 | 24
+23.9.2/2 Shaders.DataFormat.Astc.configurationOf?
+  The partition index field specifies which partition layout to use.
+23.9.2/3 Shaders.DataFormat.Astc.configurationOf?
+  CEM is the first 6 bits of color endpoint mode information for the
+23.9.2/4 Shaders.DataFormat.Astc.configurationOf?
+  For endpoint modes which require more than 6 bits of CEM data, the
+23.9.2/5 Shaders.DataFormat.Astc.configurationOf?
+  If dual-plane mode is active, the color component selector bits then
+23.9.3/1 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Astc.modeOf?
+  The final special case is that if bits [8..0] of the block are
+23.10/1 Shaders.DataFormat.Astc.gridOf?
+  The block mode field specifies the width, height and depth of the grid of
+23.10/2 reader
+  Since some these are not represented using powers of two (there are 12
+23.10/3 reader
+  However, it can be unpacked quickly in hardware.
+23.10/4 Shaders.DataFormat.Astc.gridOf?
+  The weight ranges are encoded using a 3-bit range value ρ, which is
+23.10/5 Shaders.DataFormat.Astc.sequence
+  Each weight value is encoded using the specified number of Trits, Quints
+23.10/6 reader
+  The details of this encoding can be found in
+23.10/7 Shaders.DataFormat.Gen.weightRanges
+  ASTC weight range encodings | ρ_2..0 | Low-precision range (P=0) |
+23.10/8 head
+  For 2D blocks, the block mode field is laid out as shown in
+23.10/9 Shaders.DataFormat.Gen.blockModes
+  ASTC 2D block mode layout, weight grid width and height | 10 | 9 | 8 | 7
+23.10/10 Shaders.DataFormat.Astc.modeOf?
+  Note that, due to the encoding of the ρ field, as described in the
+23.10/11 Shaders.DataFormat.Astc.modeOf?
+  Bit positions with a value of x are ignored for purposes of determining
+23.10/12 Shaders.DataFormat.Astc.modeOf?
+  The penultimate row of astc-2d-block-mode-layout is reserved only if bits
+23.10/13 out nothing that a browser or Node does reaches it
+  For 3D blocks, the block mode field is laid out as shown in
+23.10/14 out nothing that a browser or Node does reaches it
+  ASTC 3D block mode layout, weight grid width, height and depth | 10 | 9 |
+23.10/15 Shaders.DataFormat.Astc.gridOf?
+  The D_P bit is set to indicate dual-plane mode.
+23.10/16 Shaders.DataFormat.Astc.configurationOf?
+  In dual-plane mode, the maximum allowed number of partitions is 3.
+23.10/17 out nothing that a browser or Node does reaches it
+  The penultimate row of astc-3d-block-mode-layout is reserved only if bits
+23.10/18 Shaders.DataFormat.Astc.configurationOf?
+  The size of the weight grid in each dimension must be less than or equal
+23.10/19 Shaders.DataFormat.Astc.configurationOf?
+  If the grid size is greater than the footprint dimension in any axis,
+23.11/1 Shaders.DataFormat.Astc.configurationOf?
+  If the texel block encodes a single partition, the color endpoint mode
+23.11/2 Shaders.DataFormat.Astc.endpointsOf?, Shaders.DataFormat.Astc.endpointsOfHDR?
+  Each of these specifies how many raw data values are encoded, and how to
+23.11/3 head
+  They can be summarized as shown in astc-color-endpoint-modes.
+23.11/4 Shaders.DataFormat.Gen.endpointModes
+  ASTC color endpoint modes | CEM | Description | Class | 0 | LDR
+23.11/5 Shaders.DataFormat.Astc.configurationOf?
+  If the texel block encodes multiple partitions, the CEM field is of
+23.11/6 head
+  The lowest 2 bits of the CEM field specify how the endpoint mode for each
+23.11/7 Shaders.DataFormat.Astc.configurationOf?
+  ASTC multi-partition color endpoint modes | Value | Meaning | 00 | All
+23.11/8 head
+  If the CEM selector value in bits [24..23] is not 00, then data layout is
+23.11/9 Shaders.DataFormat.Astc.configurationOf?
+  ASTC multi-partition color endpoint mode layout | Part | n | m | l | k |
+23.11/10 Shaders.DataFormat.Astc.configurationOf?
+  ASTC multi-partition color endpoint mode layout (2) | Part | 28 | 27 | 26
+23.11/11 Shaders.DataFormat.Astc.configurationOf?
+  In this view, each partition i has two fields.
+23.11/12 Shaders.DataFormat.Astc.configurationOf?
+  C_i is the class selector bit, choosing between the two possible CEM
+23.11/13 Shaders.DataFormat.Astc.configurationOf?
+  The additional bits appear at a variable bit position, immediately below
+23.11/14 Shaders.DataFormat.Astc.configurationOf?
+  The ranges used for the data values are not explicitly specified.
+23.11/15 Shaders.DataFormat.Astc.configurationOf?
+  Instead, they are derived from the number of available bits remaining
+23.11/16 head
+  Details of the decoding procedure for Color Endpoints can be found in
+23.12/1 reader
+  Both the weight data and the endpoint color data are variable width, and
+23.12/2 reader
+  The range of each value in a sequence (e.g. a color weight) is
+23.12/3 reader
+  Since it is often the case that the most efficient range for these values
+23.12/4 reader
+  This allows efficient, hardware-friendly packing and unpacking of values
+23.12/5 Shaders.DataFormat.Range
+  In a sequence, each value has an identical range.
+23.12/6 head
+  The range is specified in one of the forms shown in astc-range-forms and
+23.12/7 Shaders.DataFormat.Range, Shaders.DataFormat.Range.count, Shaders.DataFormat.Range.size
+  ASTC range forms | Value range | MSB encoding | LSB encoding | 0 \dots
+23.12/8 Shaders.DataFormat.Range, Shaders.DataFormat.Range.count, Shaders.DataFormat.Range.size
+  ASTC encoding for different ranges | Value range | Value | Block | Packed
+23.12/9 reader
+  Since 3_5 is 243, it is possible to pack five trits into 8 bits (which
+23.12/10 reader
+  Similarly, since 5_3 is 125, it is possible to pack three quints into 7
+23.12/11 Shaders.DataFormat.Astc.sequence
+  The encoding scheme packs the trits or quints, and then interleaves the n
+23.12/12 reader
+  This makes it possible to correctly specify lists of values whose length
+23.12/13 reader
+  It also makes it possible to easily select a value at random within the
+23.12/14 Shaders.DataFormat.Astc.sequence
+  If there are insufficient bits in the stream to fill the final block,
+23.12/15 head
+  To decode the bits for value number i in a sequence of bits b, both
+23.12/16 Shaders.DataFormat.Astc.sequence
+  If the range is encoded as n bits per value, then the value is bits
+23.12/17 Shaders.DataFormat.Astc.sequence
+  If the range is encoded using a trit, then each block contains 5 values
+23.12/18 Shaders.DataFormat.Astc.sequence
+  The first bit of the packed block is bit \left\lfloor {i\over 5}
+23.12/19 Shaders.DataFormat.Gen.tritPieces
+  The bits in the block are packed as shown in astc-trit-based-packing (in
+23.12/20 Shaders.DataFormat.Gen.tritPieces
+  ASTC trit-based packing | 27 | 26 | 25 | 24 | 23 | 22 | 21 | 20 | 19 | 18
+23.12/21 head
+  The five trits t_0 to t_4 are obtained by bit manipulations of the 8 bits
+23.12/22 Shaders.DataFormat.Gen.trits
+  if T[4:2] = 111 C = { T[7:5], T[1:0] }; t4 = t3 = 2 else C = T[4:0] if
+23.12/23 Shaders.DataFormat.Astc.sequence
+  If the range is encoded using a quint, then each block contains 3 values
+23.12/24 Shaders.DataFormat.Astc.sequence
+  The first bit of the packed block is bit \left\lfloor {i\over 3}
+23.12/25 head
+  The bits in the block are packed as described in astc-quint-based-packing
+23.12/26 Shaders.DataFormat.Gen.quintPieces
+  ASTC quint-based packing | 18 | 17 | 16 | Q_6 | Q_5 | m_2
+23.12/27 Shaders.DataFormat.Gen.quintPieces
+  ASTC quint-based packing (2) | 15 | 14 | 13 | 12 | 11 | 10 | 9 | 8 | 7 |
+23.12/28 head
+  The three quints q_0 to q_2 are obtained by bit manipulations of the 7
+23.12/29 Shaders.DataFormat.Gen.quints
+  if Q[2:1] = 11 and Q[6:5] = 00 q2 = { Q[0], Q[4]&~Q[0], Q[3]&~Q[0] }; q1
+23.12/30 Shaders.DataFormat.Gen.trits; issue khronos-data-format-slips
+  Both these procedures ensure a valid decoding for all 128 possible values
+23.12/31 reader
+  They can also be implemented efficiently in software using small tables.
+23.12/32 reader
+  Encoding methods are not specified here, although table-based mechanisms
+23.13/1 Shaders.DataFormat.Astc.endpointsOf?
+  Each color endpoint is specified as a sequence of integers in a given
+23.13/2 Shaders.DataFormat.Astc.sequence, Shaders.DataFormat.Astc.decode
+  These values are packed using integer sequence encoding, as a stream of
+23.13/3 Shaders.DataFormat.Astc.colorOf
+  Once unpacked, the values must be unquantized from their storage range,
+23.13/4 Shaders.DataFormat.replicated
+  For bit-only representations with fewer than 8 bits, this is simple bit
+23.13/5 reader
+  For example, the three-bit value C2 C1 C0 would become C2 C1 C0 C2 C1 C0
+23.13/6 reader
+  For trit or quint-based representations, this involves a set of bit
+23.13/7 reader
+  This procedure ensures correct scaling, but scrambles the order of the
+23.13/8 out it is for whoever writes a file, and a reader takes any
+  This must be compensated for using a table in the encoder.
+23.13/9 Shaders.DataFormat.Unquantization
+  The initial inputs to the procedure are denoted A (9 bits), B (9 bits), C
+23.13/10 Shaders.DataFormat.Gen.colorUnquantization
+  ASTC color unquantization parameters | Range | #Trits | #Quints | #Bits |
+23.13/11 head
+  These are then processed as follows:
+23.13/12 Shaders.DataFormat.Gen.unquantizedColor
+  unq = D * C + B; unq = unq ^ A; unq = (A & 0x80) | (unq >> 2);
+23.13/13 reader
+  Note that the multiply in the first line is nearly trivial as it only
+23.14/1 Shaders.DataFormat.Astc.endpointsOf?, Shaders.DataFormat.Astc.endpointsOfHDR?
+  The decoding method used depends on the color endpoint mode (CEM) field,
+23.14/2 Shaders.DataFormat.Astc.endpointsOf?, Shaders.DataFormat.Astc.endpointsOfHDR?
+  The CEM field also specifies how to take the n unquantized color endpoint
+23.14/3 head
+  The methods can be summarized as shown in
+23.14/4 Shaders.DataFormat.Gen.endpointModes
+  ASTC LDR color endpoint values by mode | CEM | Range | Description | n |
+23.14/5 Shaders.DataFormat.Astc.decode
+  Color endpoint mode 14 is special in that the alpha values are
+23.14/6 Shaders.DataFormat.Astc.decode
+  This is the only color endpoint mode with mixed-mode operation, and will
+23.14.1/1 head
+  Decode the different LDR endpoint modes as follows:
+23.14.1/2 Shaders.DataFormat.Gen.mode0
+  e0 = (v0, v0, v0, 0xFF); e1 = (v1, v1, v1, 0xFF);
+23.14.1/3 Shaders.DataFormat.Gen.mode1
+  L0 = (v0 >> 2) | (v1 & 0xC0); L1 = L0 + (v1 & 0x3F); if (L1 > 0xFF) { L1
+23.14.1/4 Shaders.DataFormat.Gen.mode4
+  e0 = (v0, v0, v0, v2); e1 = (v1, v1, v1, v3);
+23.14.1/5 Shaders.DataFormat.Gen.mode5
+  bit_transfer_signed( v1, v0 ); bit_transfer_signed( v3, v2 ); e0 = (v0,
+23.14.1/6 Shaders.DataFormat.Gen.mode6
+  e0 = (v0 * v3 >> 8, v1 * v3 >> 8, v2 * v3 >> 8, 0xFF); e1 = (v0, v1, v2,
+23.14.1/7 Shaders.DataFormat.Gen.mode8
+  s0 = v0 + v2 + v4; s1 = v1 + v3 + v5; if (s1 >= s0) { e0 = (v0, v2, v4,
+23.14.1/8 Shaders.DataFormat.Gen.mode9
+  bit_transfer_signed( v1, v0 ); bit_transfer_signed( v3, v2 );
+23.14.1/9 Shaders.DataFormat.Gen.mode10
+  e0 = (v0 * v3 >> 8, v1 * v3 >> 8, v2 * v3 >> 8, v4); e1 = (v0, v1, v2,
+23.14.1/10 Shaders.DataFormat.Gen.mode12
+  s0 = v0 + v2 + v4; s1 = v1 + v3 + v5; if (s1 >= s0) { e0 = (v0, v2, v4,
+23.14.1/11 Shaders.DataFormat.Gen.mode13
+  bit_transfer_signed( v1, v0 ); bit_transfer_signed( v3, v2 );
+23.14.1/12 Shaders.DataFormat.Gen.bit_transfer_signed
+  The bit_transfer_signed() procedure transfers a bit from one value (a) to
+23.14.1/13 reader
+  Initially, both a and b are in the range 0..255.
+23.14.1/14 reader
+  After calling this procedure, a's range becomes -32..31, and b remains in
+23.14.1/15 reader
+  Note that, as is often the case, this is easier to express in hardware
+23.14.1/16 Shaders.DataFormat.Gen.bit_transfer_signed
+  bit_transfer_signed( int& a, int& b ) { b >>= 1; b |= a & 0x80; a >>= 1;
+23.14.1/17 head
+  The blue_contract() procedure is used to give additional precision to RGB
+23.14.1/18 Shaders.DataFormat.Gen.blue_contract
+  color blue_contract( int r, int g, int b, int a ) { color c; c.r = (r +
+23.14.1/19 head
+  The clamp_unorm8() procedure is used to clamp a color into 8-bit unsigned
+23.14.1/20 Shaders.DataFormat.Gen.clamp_unorm8
+  void clamp_unorm8( color c ) { if (c.r < 0) { c.r = 0; } else if (c.r >
+23.14.2/1 Shaders.DataFormat.Astc.resultOfHDR
+  For HDR endpoint modes, color values are represented in a 12-bit
+23.14.2/2 Shaders.DataFormat.Gen.mode2
+  Endpoint mode 2 represents luminance-only data with a large range.
+23.14.2/3 Shaders.DataFormat.Gen.mode2
+  It encodes using two values (v_0, v_1).
+23.14.2/4 head
+  The complete decoding procedure is as follows:
+23.14.2/5 Shaders.DataFormat.Gen.mode2
+  if (v1 >= v0) { y0 = (v0 << 4); y1 = (v1 << 4); } else { y0 = (v1 << 4) +
+23.14.2/6 Shaders.DataFormat.Gen.mode3
+  Endpoint mode 3 represents luminance-only data with a small range.
+23.14.2/7 Shaders.DataFormat.Gen.mode3
+  It packs the bits for a base luminance value, together with an offset,
+23.14.2/8 Shaders.DataFormat.Gen.mode3
+  ASTC HDR endpoint mode 3 value layout | Value | 7 | 6 | 5 | 4 | 3 | 2 | 1
+23.14.2/9 Shaders.DataFormat.Gen.mode3
+  The bit field marked as X allocates different bits to L or d depending on
+23.14.2/10 head
+  The complete decoding procedure is as follows:
+23.14.2/11 Shaders.DataFormat.Gen.mode3
+  if ((v0 & 0x80) !=0) { y0 = ((v1 & 0xE0) << 4) | ((v0 & 0x7F) << 2); d =
+23.14.2/12 Shaders.DataFormat.Gen.mode7
+  Endpoint mode 7 packs the bits for a base RGB value, a scale factor, and
+23.14.2/13 Shaders.DataFormat.Gen.mode7; issue khronos-data-format-slips
+  ASTC HDR endpoint mode 7 value layout | Value | 7 | 6 | 5 | 4 | 3 | 2 | 1
+23.14.2/14 Shaders.DataFormat.Gen.mode7
+  The mode bits M_0 to M_3 are a packed representation of an endpoint bit
+23.14.2/15 Shaders.DataFormat.Gen.mode7
+  For modes 0 to 4, the component (red, green, or blue) with the largest
+23.14.2/16 Shaders.DataFormat.Gen.mode7
+  The endpoint bit mode is used to determine the number of bits assigned to
+23.14.2/17 Shaders.DataFormat.Gen.mode7
+  ASTC HDR mode 7 endpoint bit mode | Number of bits | Destination of extra
+23.14.2/18 reader
+  As noted before, this appears complex when expressed in C, but much
+23.14.2/19 head
+  The complete decoding procedure is as follows:
+23.14.2/20 Shaders.DataFormat.Gen.mode7; issue khronos-data-format-slips
+  int majcomp; int mode; int modeval = ((v0&0xC0)>>6) | ((v1&0x80)>>5) |
+23.14.2/21 Shaders.DataFormat.Gen.decode_mode_11
+  Mode 11 specifies two RGB values, which it calculates from a number of
+23.14.2/22 Shaders.DataFormat.Gen.decode_mode_11
+  ASTC HDR mode 11 value layout | Value | 7 | 6 | 5 | 4 | 3 | 2 | 1 | 0 |
+23.14.2/23 Shaders.DataFormat.Gen.decode_mode_11
+  If the major component bits mj_1..0 are both 1, then the RGB values are
+23.14.2/24 Shaders.DataFormat.Gen.decode_mode_11
+  ASTC HDR mode 11 direct value layout | Value | 7 | 6 | 5 | 4 | 3 | 2 | 1
+23.14.2/25 Shaders.DataFormat.Gen.decode_mode_11
+  The mode bits m_2..0 specify the bit allocation for the different values,
+23.14.2/26 Shaders.DataFormat.Gen.decode_mode_11; issue khronos-data-format-slips
+  ASTC HDR mode 11 endpoint bit mode | Number of bits | Destination of
+23.14.2/27 head
+  The complete decoding procedure is as follows:
+23.14.2/28 Shaders.DataFormat.Gen.decode_mode_11; issue khronos-data-format-slips
+  int majcomp = ((v4 & 0x80) >> 7) | ((v5 & 0x80) >> 6); if (majcomp == 3)
+23.14.2/29 Shaders.DataFormat.Gen.mode14
+  Endpoint mode 14 specifies two RGBA values, using the eight values (v_0,
+23.14.2/30 Shaders.DataFormat.Gen.mode14
+  First, the RGB values are decoded from (v_0..v_5) using the method from
+23.14.2/31 Shaders.DataFormat.Gen.mode14
+  (e0, e1) = decode_mode_11( v0, v1, v2, v3, v4, v5 ); e0.alpha = v6;
+23.14.2/32 Shaders.DataFormat.Astc.decode
+  Note that in this endpoint mode, the alpha values are interpreted (and
+23.14.2/33 Shaders.DataFormat.Astc.decode
+  This is the only HDR endpoint mode that exhibits this behavior.
+23.14.2/34 Shaders.DataFormat.Gen.mode15
+  Endpoint mode 15 specifies two RGBA values, using the eight values (v_0,
+23.14.2/35 Shaders.DataFormat.Gen.mode15
+  First, the RGB values are decoded from (v_0..v_5) using the method from
+23.14.2/36 Shaders.DataFormat.Gen.mode15
+  The alpha values are stored in values v_6 and v_7 as a mode and two
+23.14.2/37 Shaders.DataFormat.Gen.mode15
+  ASTC HDR mode 15 alpha value layout | Value | 7 | 6 | 5 | 4 | 3 | 2 | 1 |
+23.14.2/38 head
+  The alpha values are decoded from v_6 and v_7 as follows:
+23.14.2/39 Shaders.DataFormat.Gen.mode15
+  (e0, e1) = decode_mode_11( v0, v1, v2, v3, v4, v5 ); mode = ((v6 >> 7) &
+23.14.2/40 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Astc.resultOfHDR
+  Note that in this endpoint mode, the alpha values are interpreted (and
+23.15/1 Shaders.DataFormat.Astc.decode
+  The weight information is stored as a stream of bits, growing downwards
+23.15/2 Shaders.DataFormat.Astc.decode
+  Bit n in the stream is thus bit 127-n in the block.
+23.15/3 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Astc.sequence
+  For each position in the weight grid, a value (in the specified range) is
+23.15/4 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Astc.sequence
+  These are ordered in a raster pattern starting from position (0,0,0),
+23.15/5 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Astc.sequence
+  If dual-plane mode is selected, both weights are emitted together for
+23.16/1 Shaders.DataFormat.Astc.sequence
+  Each weight plane is specified as a sequence of integers in a given
+23.16/2 Shaders.DataFormat.Astc.sequence
+  These values are packed using integer sequence encoding.
+23.16/3 Shaders.DataFormat.Astc.weightOf
+  Once unpacked, the values must be unquantized from their storage range,
+23.16/4 reader
+  The procedure for doing so is similar to the color endpoint
+23.16/5 Shaders.DataFormat.Astc.weightOf
+  First, we unquantize the actual stored weight values to the range 0..63.
+23.16/6 Shaders.DataFormat.replicated; issue khronos-data-format-slips
+  For bit-only representations of fewer than 5 bits, this is simple bit
+23.16/7 issue khronos-data-format-slips
+  For example, a 3-bit weight C2 C1 C0 becomes the 5-bit value C2 C1 C0 C2
+23.16/8 reader
+  For trit or quint-based representations, this involves a set of bit
+23.16/9 head
+  For representations with no additional bits, the results are as shown in
+23.16/10 Shaders.DataFormat.Gen.weightsWithoutBits
+  ASTC weight unquantization values | Range | 0 | 1 | 2 | 3 | 4 | 0..2 | 0
+23.16/11 Shaders.DataFormat.Astc.weightOf
+  For other values, we calculate the initial inputs to a bit manipulation
+23.16/12 Shaders.DataFormat.Astc.weightOf
+  These are denoted A (7 bits), B (7 bits), C (7 bits), and D (3 bits) and
+23.16/13 Shaders.DataFormat.Gen.weightUnquantization
+  ASTC weight unquantization parameters | Range | #Trits | #Quints | #Bits
+23.16/14 head
+  These are then processed as follows:
+23.16/15 Shaders.DataFormat.Gen.unquantizedWeight
+  unq = D * C + B; unq = unq ^ A; unq = (A & 0x20) | (unq >> 2);
+23.16/16 reader
+  Note that the multiply in the first line is nearly trivial as it only
+23.16/17 head
+  As a final step, for all types of value, the range is expanded from 0..63
+23.16/18 Shaders.DataFormat.Gen.upTo64
+  if (unq > 32) { unq += 1; }
+23.16/19 reader
+  This allows the implementation to use 64 as a divisor during
+23.17/1 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Gen.infilled
+  After unquantization, the weights are subject to weight selection and
+23.17/2 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Gen.infilled
+  The infill method is used to calculate the weight for a texel position,
+23.17/3 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Gen.infilled
+  The procedure below must be followed exactly, to ensure bit exact
+23.17/4 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Gen.infilled
+  The block size is specified as three dimensions along the s, t and r axes
+23.17/5 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Gen.infilled
+  Texel coordinates within the block (b_s, b_t, b_r) can have values from 0
+23.17/6 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Gen.infilled
+  For each block dimension, we compute scale factors (D_s, D_t, D_r):
+23.17/7 Shaders.DataFormat.Astc.decode
+  \begin{align*} D_s = \left\lfloor {\left(1024 + \left\lfloor {
+23.17/8 reader
+  Since the block dimensions are constrained, these are easily looked up in
+23.17/9 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Gen.infilled
+  These scale factors are then used to scale the (b_s, b_t, b_r)
+23.17/10 Shaders.DataFormat.Gen.infilled
+  cs = Ds * bs; ct = Dt * bt; cr = Dr * br;
+23.17/11 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Gen.infilled
+  This homogeneous coordinate (c_s, c_t, c_r) is then scaled again to give
+23.17/12 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Gen.infilled
+  The weight-grid is of size (W_width, W_height, W_depth), as specified in
+23.17/13 Shaders.DataFormat.Gen.infilled
+  gs = (cs * (Wwidth - 1) + 32) >> 6; gt = (ct * (Wheight - 1) + 32) >> 6;
+23.17/14 reader
+  The resulting coordinates may be in the range 0..176.
+23.17/15 reader
+  These are interpreted as 4:4 unsigned fixed point numbers in the range
+23.17/17 Shaders.DataFormat.Gen.infilled
+  If we label the integral parts of these (j_s, j_t, j_r) and the
+23.17/18 Shaders.DataFormat.Gen.infilled
+  js = gs >> 4; fs = gs & 0x0F; jt = gt >> 4; ft = gt & 0x0F; jr = gr >> 4;
+23.17/19 Shaders.DataFormat.Gen.infilled
+  These values are then used to interpolate between the stored weights.
+23.17/20 out nothing that a browser or Node does reaches it
+  This process differs for 2D and 3D.
+23.17/21 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Gen.infilled
+  For 2D, bilinear interpolation is used:
+23.17/22 Shaders.DataFormat.Gen.infilled
+  v0 = js + jt * Wwidth; p00 = decode_weight( v0 ); p01 = decode_weight( v0
+23.17/23 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Gen.infilled
+  The function decode_weight(n) decodes the n_th weight in the stored
+23.17/24 Shaders.DataFormat.Gen.infilled
+  The values p_00 to p_11 are the weights at the corner of the square in
+23.17/25 Shaders.DataFormat.Gen.infilled
+  These are then weighted using the fractional position to produce the
+23.17/26 Shaders.DataFormat.Gen.infilled
+  w11 = (fs * ft + 8) >> 4; w10 = ft - w11; w01 = fs - w11; w00 = 16 - fs -
+23.17/27 out nothing that a browser or Node does reaches it
+  For 3D, simplex interpolation is used as it is cheaper than a native
+23.17/28 out nothing that a browser or Node does reaches it
+  First, we pick some parameters for the interpolation based on comparisons
+23.17/29 out nothing that a browser or Node does reaches it
+  ASTC simplex interpolation parameters | f_s > f_t | f_t > f_r | f_s > f_r
+23.17/30 out nothing that a browser or Node does reaches it
+  Italicized test results are implied by the others.
+23.17/31 out nothing that a browser or Node does reaches it
+  The effective weight i is then calculated as:
+23.17/32 out nothing that a browser or Node does reaches it
+  v0 = js + jt * Wwidth + jr * Wwidth * Wheight; p0 = decode_index( v0 );
+23.18/1 head
+  Once the effective weight i for the texel has been calculated, the color
+23.18.1/1 Shaders.DataFormat.Astc.decode
+  For LDR endpoint modes, each color component C is calculated from the
+23.18.1/2 Shaders.DataFormat.Astc.decode
+  If sRGB conversion is not enabled, C_0 and C_1 are first expanded to 16
+23.18.1/3 Shaders.DataFormat.Gen.widened
+  C0 = (C0 << 8) | C0; C1 = (C1 << 8) | C1;
+23.18.1/4 Shaders.DataFormat.Astc.decode
+  If sRGB conversion is enabled, C_0 and C_1 are expanded to 16 bits
+23.18.1/5 Shaders.DataFormat.Gen.widenedForSRGB
+  C0 = (C0 << 8) | 0x80; C1 = (C1 << 8) | 0x80;
+23.18.1/6 Shaders.DataFormat.Gen.interpolated
+  C_0 and C_1 are then interpolated to produce a UNORM16 result C:
+23.18.1/7 Shaders.DataFormat.Gen.interpolated
+  C = floor( (C0 * (64 - i) + C1 * i + 32) / 64 );
+23.18.1/8 Shaders.DataFormat.Astc.resultOf
+  If sRGB conversion is not enabled and the decode mode is decode_float16,
+23.18.1/9 Shaders.DataFormat.Astc.resultOf
+  If sRGB conversion is not enabled and the decode mode is decode_unorm8,
+23.18.1/10 Shaders.DataFormat.Astc.resultOf; choice; issue khronos-data-format-slips
+  If sRGB conversion is not enabled and the decode mode is decode_rgb9e5,
+23.18.1/11 Shaders.DataFormat.Astc.resultOf; choice; issue khronos-data-format-slips
+  int lz = clz17( Cr | Cg | Cb | 1 ); if (Cr == 65535) { Cr = 65536; lz =
+23.18.1/12 Shaders.DataFormat.Astc.resultOf; choice; issue khronos-data-format-slips
+  The clz17() function counts leading zeroes in a 17-bit value.
+23.18.1/13 Shaders.DataFormat.Astc.resultOf, Shaders.Wgsl.ofComponent
+  If sRGB conversion is enabled, then the decoding mode is ignored and the
+23.18.1/14 Shaders.DataFormat.Astc.resultOf, Shaders.Wgsl.ofComponent
+  The top 8 bits of the A channel are used directly as the final unsigned,
+23.18.2/1 head
+  For HDR endpoint modes, color values are represented in a 12-bit
+23.18.2/2 Shaders.DataFormat.Astc.errorOr
+  In sRGB and Linear LDR operation modes, the error color is returned.
+23.18.2/3 Shaders.DataFormat.Astc.resultOfHDR
+  In HDR endpoint modes, the color components from each endpoint, C_0 and
+23.18.2/4 Shaders.DataFormat.Gen.interpolatedHDR
+  The 16-bit value C is then decomposed into the top five bits, E, and the
+23.18.2/5 Shaders.DataFormat.Gen.interpolatedHDR
+  C = floor( (C0 * (64 - i) + C1 * i + 32) / 64 ); E = (C & 0xF800) >> 11;
+23.18.2/6 reader
+  This interpolation is a considerably closer approximation to a
+23.18.2/7 Shaders.DataFormat.Astc.resultOfHDR
+  This final value C_f is interpreted as an IEEE FP16 value.
+23.18.2/8 Shaders.DataFormat.Astc.resultOfHDR
+  If the result is +Inf or NaN, it is converted to the bit pattern 0x7BFF,
+23.18.2/9 Shaders.DataFormat.Astc.resultOfHDR; choice
+  If the decode mode is decode_rgb9e5, then the final result is a
+23.18.2/10 Shaders.DataFormat.Astc.resultOfHDR; choice
+  if (Cr > 0x7c00) { Cr = 0; } else if (Cr == 0x7c00) { Cr = 0x7bff; } if
+23.19/1 Shaders.DataFormat.Astc.decode
+  If dual-plane mode is disabled, all of the endpoint components are
+23.19/2 Shaders.DataFormat.Astc.decode
+  If dual-plane mode is enabled, two weights are stored with each texel.
+23.19/3 Shaders.DataFormat.Astc.decode
+  One component is then selected to use the second weight for
+23.19/4 Shaders.DataFormat.Astc.decode
+  The first weight is then used for all other components.
+23.19/5 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Astc.configurationOf?
+  The component to treat specially is indicated using the 2-bit Color
+23.19/6 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Astc.configurationOf?
+  ASTC dual plane color component selector values | Value | Weight 0 |
+23.19/7 Shaders.DataFormat.Astc.configurationOf?
+  The CCS bits are stored at a variable position directly below the weight
+23.20/1 Shaders.DataFormat.Astc.decode
+  When multiple partitions are active, each texel position is assigned a
+23.20/2 Shaders.DataFormat.Astc.decode
+  This partition index is calculated using a seed (the partition pattern
+23.20/3 Shaders.DataFormat.Astc.decode
+  An additional argument, small_block, is set to 1 if the number of texels
+23.20/4 Shaders.DataFormat.Gen.select_partition
+  This function is specified in terms of x, y and z in order to support 3D
+23.20/5 Shaders.DataFormat.Gen.select_partition
+  For 2D textures and texture slices, z will always be 0.
+23.20/6 Shaders.DataFormat.Gen.select_partition
+  The full partition selection algorithm is as follows:
+23.20/7 Shaders.DataFormat.Gen.select_partition
+  int select_partition( int seed, int x, int y, int z, int partitioncount,
+23.20/8 reader
+  As has been observed before, the bit selections are much easier to
+23.20/9 Shaders.DataFormat.Gen.hash52
+  The seed is expanded using a hash function hash52(), which is defined as
+23.20/10 Shaders.DataFormat.Gen.hash52
+  uint32_t hash52( uint32_t p ) { p ^= p >> 15; p -= p << 17; p += p << 7;
+23.20/11 Shaders.DataFormat.Gen.hash52
+  This assumes that all operations act on 32-bit values
+23.21/1 head
+  The size of the data used to represent color endpoints is not explicitly
+23.21/2 head
+  Instead, it is determined from the block mode and number of partitions as
+23.21/3 Shaders.DataFormat.Gen.dataSizes, Shaders.DataFormat.Astc.configurationOf?; issue khronos-data-format-slips
+  config_bits = 17; if (num_partitions > 1) { if (single_CEM) { config_bits
+23.21/4 Shaders.DataFormat.Astc.configurationOf?, Shaders.DataFormat.Astc.colorRanges
+  The CEM value range is then looked up from a table indexed by remaining
+23.21/5 Shaders.DataFormat.Astc.configurationOf?, Shaders.DataFormat.Astc.colorRanges
+  This table is initialized such that the range is as large as possible,
+23.21/6 head
+  An equivalent iterative algorithm would be:
+23.21/7 Shaders.DataFormat.Astc.configurationOf?, Shaders.DataFormat.Astc.colorRanges
+  num_CEM_values = num_CEM_pairs*2; for(range = each possible CEM range in
+23.21/8 Shaders.DataFormat.Astc.sequence
+  In cases where this procedure results in unallocated bits, these bits are
+23.22/1 Shaders.DataFormat.Astc.decode
+  A void-extent block is a block encoded with a single color.
+23.22/2 reader
+  It also specifies some additional information about the extent of the
+23.22/3 Shaders.DataFormat.Astc.decode
+  Void-extent blocks must be supported, but void extents may not be
+23.22/4 Shaders.DataFormat.Astc.decode; choice
+  In the HDR case, if the decode mode is decode_rgb9e5, then any negative
+23.22/5 head
+  The layout of a 2D void-extent block is as shown in
+23.22/6 Shaders.DataFormat.Astc.decode
+  ASTC 2D void-extent block layout overview | 127 | 126 | 125 | 124 | 123 |
+23.22/7 out nothing that a browser or Node does reaches it
+  The layout of a 3D void-extent block is as shown in
+23.22/8 out nothing that a browser or Node does reaches it
+  ASTC 3D void-extent block layout overview | 127 | 126 | 125 | 124 | 123 |
+23.22/9 Shaders.DataFormat.Astc.decode
+  Bit 9 is the Dynamic Range flag, which indicates the format in which
+23.22/10 Shaders.DataFormat.Astc.decode
+  A 0 value indicates LDR, and a 1 indicates HDR.
+23.22/11 Shaders.DataFormat.Astc.decode
+  For LDR encodings the color components are stored in the same UNORM16
+23.22/12 Shaders.DataFormat.Astc.decode
+  The values stored here directly provide the LDR values of C defined in
+23.22/13 Shaders.DataFormat.Astc.decode
+  These values follow the same post-interpolator path as non-void-extent
+23.22/14 Shaders.DataFormat.Astc.decode
+  For HDR encodings the color components are stored as FP16 values.
+23.22/15 Shaders.DataFormat.Astc.decode
+  The values stored here directly provide the HDR values of C_f defined in
+23.22/16 Shaders.DataFormat.Astc.decode
+  These values follow the same post-interpolator path as non-void-extent
+23.22/17 Shaders.DataFormat.Astc.decode
+  If a void-extent block with HDR values is decoded in LDR operation mode,
+23.22/18 Shaders.DataFormat.Astc.decode
+  In the HDR case, if the color component values are infinity or NaN, this
+23.22/19 Shaders.DataFormat.Astc.decode
+  As usual, this must not lead to an API's interruption or termination.
+23.22/20 Shaders.DataFormat.Astc.decode
+  Bits 10 and 11 are reserved and must be 1.
+23.22/21 Shaders.DataFormat.Astc.decode
+  The minimum and maximum coordinate values are treated as unsigned
+23.22/22 Shaders.DataFormat.Astc.decode
+  The maximum values for each dimension must be greater than the
+23.22/23 Shaders.DataFormat.Astc.decode
+  If all the coordinates are all-1s, then the void extent is ignored, and
+23.22/24 Shaders.DataFormat.Astc.decode
+  The existence of single-color blocks with void extents must not produce
+23.22/25 reader
+  Any situation in which the results would differ is invalid.
+23.22/26 reader
+  Results from invalid void extents are undefined.
+23.22/27 reader
+  If a void-extent appears in a MIPmap level other than the most detailed
+23.22/28 reader
+  This allows decoders to avoid sampling more detailed MIPmaps.
+23.22/29 reader
+  If the more detailed MIPmap level is not a constant color in this region,
+23.22/30 out it is for whoever writes a file, and a reader takes any
+  If a void-extent extends to the edge of a texture, then filtered texture
+23.22/31 out it is for whoever writes a file, and a reader takes any
+  Care must be taken when updating or extracting partial image data that
+23.23/1 reader
+  In ASTC, there is a variety of ways to encode an illegal block.
+23.23/2 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Astc.error
+  Decoders are required to recognize all illegal blocks and emit the
+23.23/3 head
+  Here is a comprehensive list of situations that represent illegal block
+23.23/4 Shaders.DataFormat.Astc.configurationOf?
+  The block mode specified is one of the block modes explicitly listed as
+23.23/5 Shaders.DataFormat.Astc.decode
+  A 2D void-extent block that has any of the reserved bits not set to 1.
+23.23/6 Shaders.DataFormat.Astc.configurationOf?
+  A block mode has been specified that would require more than 64 weights
+23.23/7 Shaders.DataFormat.Astc.configurationOf?
+  A block mode has been specified that would require more than 96 bits for
+23.23/8 Shaders.DataFormat.Astc.configurationOf?
+  A block mode has been specified that would require fewer than 24 bits for
+23.23/9 Shaders.DataFormat.Astc.configurationOf?
+  The size of the weight grid exceeds the size of the block footprint in
+23.23/10 Shaders.DataFormat.Astc.configurationOf?
+  Color endpoint modes have been specified such that the color integer
+23.23/11 Shaders.DataFormat.Astc.configurationOf?
+  The number of bits available for color endpoint encoding after all the
+23.23/12 Shaders.DataFormat.Astc.configurationOf?
+  Dual-weight mode is enabled for a block with 4 partitions.
+23.23/13 Shaders.DataFormat.Astc.decode
+  Void-extent blocks where the low coordinate for some texture axis is
+23.23/14 Shaders.DataFormat.Astc.decode
+  Note also that, in LDR operation mode, a block which has both HDR and LDR
+23.23/15 Shaders.DataFormat.Astc.decode
+  Only those texels which belong to the HDR partition will result in the
+23.23/16 Shaders.DataFormat.Astc.decode
+  Texels belonging to a LDR partition will be decoded as normal.
+23.24/1 reader
+  In order to ease verification and accelerate adoption, an LDR-only subset
+23.24/2 head
+  Implementations of this LDR Profile must satisfy the following
+23.24/3 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Astc.errorOr
+  All textures with valid encodings for LDR Profile must decode identically
+23.24/4 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Astc.errorOr
+  All features included only in the HDR Profile or Full Profile must be
+23.24/5 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Astc.errorOr
+  Any sequence of API calls valid for the LDR Profile must also be valid
+23.24/6 head
+  The feature subset for the LDR profile is:
+23.24/7 Shaders.DataFormat.Astc.decode
+  2D textures only.
+23.24/8 Shaders.DataFormat.Astc.decode
+  Only those block sizes listed in astc_footprint_2D are supported.
+23.24/9 Shaders.DataFormat.Astc.decode
+  sRGB and linear LDR operation modes only.
+23.24/10 Shaders.DataFormat.Astc.endpointsOf?, Shaders.DataFormat.Astc.decode
+  Only LDR endpoint modes must be supported, namely modes 0, 1, 4, 5, 6, 8,
+23.24/11 Shaders.DataFormat.Astc.endpointsOf?, Shaders.DataFormat.Astc.decode
+  Decoding from a HDR endpoint results in the error color.
+23.24/12 Shaders.DataFormat.Astc.endpointsOf?, Shaders.DataFormat.Astc.decode
+  LDR, 2D void-extent blocks must be supported.
+23.25/1 reader
+  In order to ease verification and accelerate adoption, a second subset of
+23.25/2 head
+  Implementations of the HDR Profile must satisfy the following
+23.25/3 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Astc.endpointsOfHDR?
+  The HDR profile is a superset of the LDR profile and therefore all valid
+23.25/4 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Astc.endpointsOfHDR?
+  All textures with valid encodings for HDR Profile must decode identically
+23.25/5 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Astc.endpointsOfHDR?
+  All features included only in the Full Profile must be treated as
+23.25/6 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Astc.endpointsOfHDR?
+  Any sequence of API calls valid for the HDR Profile must also be valid
+23.25/7 head
+  The feature subset for the HDR profile is:
+23.25/8 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Astc.endpointsOfHDR?
+  2D textures only.
+23.25/9 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Astc.endpointsOfHDR?
+  Only those block sizes listed in astc_footprint_2D are supported.
+23.25/10 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Astc.endpointsOfHDR?
+  All endpoint modes must be supported.
+23.25/11 Shaders.DataFormat.Astc.decode, Shaders.DataFormat.Astc.endpointsOfHDR?
+  2D void-extent blocks must be supported.
+24/1 reader
+  This description is derived from the PVRTC Texture Compression User
+24.1/1 reader
+  PVRTC is PowerVR's family of proprietary texture compression schemes,
+24.1/2 reader
+  There are two generations of PVRTC: PVRTC1 and PVRTC2.
+24.1/3 reader
+  Both support 4bpp and 2bpp compression ratios.
+24.1/4 reader
+  They are broadly similar, but PVRTC2 adds additional features to the
+24.1/5 Shaders.DataFormat.Pvrtc.decode
+  Both primarily use an interpolation and modulation scheme to compress
+24.1/6 reader
+  More information on the specifics of the PVRTC1 compression technique can
+24.1/7 reader
+  In PVRTC, images are described in terms of 64-bit little-endian words,
+24.1/8 Shaders.DataFormat.Pvrtc.decode
+  Unlike traditional block-based formats, PVRTC uses adjacent data-words to
+24.1/9 out nothing that a browser or Node does reaches it
+  If combined with this encoding scheme, the sRGB EOTF is applied to the
+24.2/1 Shaders.DataFormat.Pvrtc.Words.color, Shaders.DataFormat.Pvrtc.Words.modulation
+  For PVRTC1 4bpp, each 64-bit word W_X,Y at block coordinates (X,Y)
+24.2/2 Shaders.DataFormat.Pvrtc.Words.color, Shaders.DataFormat.Pvrtc.Words.modulation
+  Nearly every texel position requires data from a set of 2×2 data words
+24.2/3 Shaders.DataFormat.Pvrtc.decode, Shaders.Run.imageIn
+  The dimensions of PVRTC1 images must be powers of two.
+24.2/4 Shaders.DataFormat.Pvrtc.Words, Shaders.DataFormat.Pvrtc.decode
+  Any mip level of a texture must comprise at least two words of PVRTC data
+24.2/5 reader
+  Some (particularly software) implementations are further constrained to
+24.2/6 Shaders.DataFormat.Pvrtc.decode
+  If a texture (or a particular mip-level) is smaller than the size of the
+24.2.1/1 Shaders.DataFormat.Pvrtc.colorOf, Shaders.DataFormat.Pvrtc.Words.modulation
+  Each data word contains two colors and a set of modulation data
+24.2.1/2 Shaders.DataFormat.Pvrtc.colorOf, Shaders.DataFormat.Pvrtc.Words.modulation
+  A flag M describes how the modulation data should be interpreted, and
+24.2.1/3 Shaders.DataFormat.Gen.pvrtcFour, Shaders.DataFormat.Gen.pvrtcColors
+  Texel Data format for PVRTC1 4bpp compressed texture formats | Bits
+24.2.2/1 head
+  Data words in PVRTC1 formats are stored in a reflected Morton order, as
+24.2.2/2 reader
+  Reflected Morton order 16×4-block image
+24.2.2/3 head
+  Expressing each of the X and Y indices as an array of bits, the index of
+24.2.2/4 Shaders.DataFormat.Pvrtc.offsetOf
+  Let Xb be the number of bits used to express X -- i.e. \mathit{Xb} =
+24.2.2/5 Shaders.DataFormat.Pvrtc.offsetOf
+  Let Yb be the number of bits used to express Y -- i.e. \mathit{Yb} =
+24.2.2/6 head
+  Then:
+24.2.2/7 Shaders.DataFormat.Pvrtc.offsetOf; issue khronos-data-format-slips
+  \begin{align*} \textit{Reflected Morton order offset W}_\textit{X,Y} &=
+24.2.2/8 Shaders.DataFormat.Pvrtc.offsetOf
+  That is, to form the word offset, bits of X and Y are interleaved, with
+24.2.2/9 Shaders.DataFormat.Pvrtc.offsetOf
+  These bits are interleaved up to the number of bits needed to represent
+24.2.2/10 Shaders.DataFormat.Pvrtc.offsetOf
+  Any remaining bits from X or Y, for whichever of width and height is
+24.2.2/11 head
+  For example, Morton represents a 64×16-texel image represented by 16×4
+24.2.2/12 head
+  The largest possible X value in this example is {64\over 4} - 1 = 15; the
+24.2.2/13 head
+  The bottom four bits of the word offset are composed by interleaving the
+24.2.2/14 head
+  Bits 5..4 of the word offset are derived from bits 3..2 of X, since no
+24.2.2/15 head
+  In this case, the word at X=13, Y=2, W_13,2=54 is constructed as follows:
+24.2.2/16 reader
+  Calculation of reflected Morton word offset for 13,2 | X | 1 | 1 | 0 | 1
+24.2.2/17 head
+  Where wordWidth and wordHeight are the image width and height in units of
+24.2.2/18 Shaders.DataFormat.Pvrtc.offsetOf
+  \begin{align*} \textit{wordWidth} =&
+24.2.2/19 head
+  the word offset for \mathit{X} = \left\lfloor{\mathit{x}\over
+24.2.2/20 Shaders.DataFormat.Pvrtc.offsetOf
+  uint32_t reflectedMortonOffset(const uint32_t X, const uint32_t Y, const
+24.2.3/1 Shaders.DataFormat.Pvrtc.Words.color
+  Each data word encodes a color sample value from each of the two
+24.2.3/2 Shaders.DataFormat.Pvrtc.Words.color
+  The image colors for a given pixel position (x, y) are reconstructed
+24.2.3/3 Shaders.DataFormat.Pvrtc.Words.color
+  \begin{align*} X_\textit{Low}=&\left\lfloor{{x - 2}\over 4}\right\rfloor
+24.2.3/4 reader
+  Note: PVRTCrecon shows a grid of pixels with (x = 0, y = 0) at top left.
+24.2.3/5 Shaders.DataFormat.Pvrtc.Words.modulation
+  Each word W_{X_\mathit{Mod},Y_\mathit{Mod}} holds modulation values for a
+24.2.3/6 reader
+  Note: For X_\mathit{Low} = \left\lfloor{{x - 2}\over 4}\right\rfloor and
+24.2.3/7 reader
+  Note: All pixels within the region contained by the dashed outline have
+24.2.3/8 reader
+  The remaining shaded pixels have different calculated X_\mathit{Low}
+24.2.3/9 reader
+  Note: PVRTC1 image reconstruction
+24.2.3/10 Shaders.DataFormat.Pvrtc.Words.get
+  The texture data words are wrapped toroidally, such that the "nearest"
+24.2.3/11 reader
+  Note: For example, sampling a pixel in any corner of the image results in
+24.2.3/12 reader
+  In this example, the nearest samples "below" the shaded pixels in regions
+24.2.3/13 reader
+  Note: PVRTC1 image reconstruction (wrapping)
+24.2.3/14 Shaders.DataFormat.Pvrtc.decode
+  In modern decoder implementations, if the texture width or height is a
+24.2.3/15 Shaders.DataFormat.Pvrtc.decode
+  For example an 8×4-texel image in PVRTC1 4bpp will be described by the
+24.2.3/16 Shaders.DataFormat.Pvrtc.decode
+  In older implementations, the color reconstructions samples are retrieved
+24.2.3/17 reader
+  Some encoders might have used this to allow a single 4×4 texture to use
+24.2.3/18 out it is for whoever writes a file, and a reader takes any
+  For consistency, therefore, padding PVRTC words used to increase the
+24.2.4/1 Shaders.DataFormat.Pvrtc.colorOf
+  The layout of color data in PVRTC word depends on the value of the
+24.2.4/2 Shaders.DataFormat.Pvrtc.colorOf
+  If Op is 1, then the color is treated as opaque (no alpha data), and if
+24.2.4/3 head
+  The exact data layout of each color is described below:
+24.2.4/4 Shaders.DataFormat.Gen.pvrtcColors
+  Data layout of color segments in a PVRTC1 word | Color B -- opaque color
+24.2.4/5 Shaders.DataFormat.Pvrtc.Words.color
+  The Color A values and Color B values for each word are bilinearly
+24.2.4/6 Shaders.DataFormat.Pvrtc.colorOf
+  Any R, G, or B channel in each color with fewer than 5 bits is initially
+24.2.4/7 Shaders.DataFormat.Pvrtc.colorOf
+  a 3-bit channel, C_2_C_1_C_0 becomes C_2_C_1_C_0_C_2_C_1
+24.2.4/8 Shaders.DataFormat.Pvrtc.colorOf
+  a 4-bit channel, C_3_C_2_C_1_C_0 becomes C_3_C_2_C_1_C_0_C_3
+24.2.4/9 Shaders.DataFormat.Pvrtc.colorOf
+  The 3-bit alpha channel values are expanded to 4 bits by zero padding:
+24.2.4/10 Shaders.DataFormat.Pvrtc.colorOf
+  A_2_A_1_A_0 becomes A_2_A_1_A_0_0
+24.2.4/11 Shaders.DataFormat.Pvrtc.colorOf
+  If the color is opaque, then the alpha channel is expanded to the 4-bit
+24.2.4/12 head
+  For each channel C of each color (Color A and Color B), the interpolation
+24.2.4/13 Shaders.DataFormat.Pvrtc.Words.color
+  For low-resolution image color channel
+24.2.4/14 Shaders.DataFormat.Pvrtc.Words.color
+  X_Low = \left\lfloor{{x-2}\over 4}\right\rfloor, as described above.
+24.2.4/15 Shaders.DataFormat.Pvrtc.Words.color
+  Y_Low = \left\lfloor{{y-2}\over 4}\right\rfloor, as described above.
+24.2.4/16 head
+  Using relative coordinates:
+24.2.4/17 Shaders.DataFormat.Pvrtc.Words.color
+  x_r = (x - 2) - \left(4\times\left\lfloor{{x - 2}\over
+24.2.4/18 Shaders.DataFormat.Pvrtc.Words.color
+  y_r = (y - 2) - \left(4\times\left\lfloor{{y - 2}\over
+24.2.4/19 Shaders.DataFormat.Pvrtc.Words.color
+  Coordinates wrap at the edges of the image (but see PVRTCreconsamples for
+24.2.4/20 Shaders.DataFormat.Pvrtc.Words.color
+  An interpolation is performed which is mathematically equivalent to
+24.2.4/21 Shaders.DataFormat.Pvrtc.Words.color
+  \begin{align*} \textit{C}_\textit{x,y} = &
+24.2.4/22 reader
+  Note: The colors of Image A and Image B at (x = (4 \times X_\mathit{Low}
+24.2.4/23 reader
+  Texels in the same column as a texel block such that x_r = 0 are not
+24.2.4/24 reader
+  Texels in the same row as a texel block such that y_r = 0 are not
+24.2.4/25 reader
+  Therefore a single color sample at C_{x,y} influences the interpolated
+24.2.4/26 reader
+  Note: Any 2×2 quad of texel values can be evaluated from a single set of
+24.2.4/27 reader
+  This means that the number of texel blocks accessed during bilinear
+24.2.4/28 Shaders.DataFormat.Pvrtc.Words.color
+  For the red, green and blue channels, C_x,y is a 5.4-bit fixed-point
+24.2.4/29 Shaders.DataFormat.Pvrtc.Words.color
+  For the alpha channel, C_x,y is a 4.4-bit fixed-point value whose bit
+24.2.5/1 Shaders.DataFormat.Pvrtc.Words.texel
+  The final image is created by linearly interpolating between the Image A
+24.2.5/2 Shaders.DataFormat.Pvrtc.Words.modulation
+  The modulation information is retrieved from word
+24.2.5/3 Shaders.DataFormat.Pvrtc.Words.modulation
+  The weight for the interpolation is derived from the 2 bits of the
+24.2.5/4 Shaders.DataFormat.Gen.pvrtcWeights, Shaders.DataFormat.Gen.pvrtcPunchThrough
+  Modulation weights for PVRTC1 4bpp | Standard bilinear (M = 0) |
+24.2.5/5 Shaders.DataFormat.Pvrtc.Words.texel
+  \begin{align*} \textit{Final color}_\textit{x,y} = &
+24.2.5/6 Shaders.DataFormat.Pvrtc.Words.modulation
+  If punch-through mode is selected, and the modulation bits for a given
+24.2.5/7 Shaders.DataFormat.Pvrtc.Words.modulation
+  This is irrespective of the presence or values of any alpha channel in
+24.2.5/8 reader
+  Note: For punch-through pixels, the RGB components are 50:50 blends of
+24.2.5/9 out it is for whoever writes a file, and a reader takes any
+  For this reason, with PVRTC1 4bpp, it is advised to not use
+24.2.5/10 reader
+  PVRTexTool provides "alpha bleed" functionality to modify
+24.3/1 Shaders.DataFormat.Pvrtc.Words
+  PVRTC1 2bpp has the same broad data layout as PVRTC1 4bpp, but instead
+24.3/2 Shaders.DataFormat.Pvrtc.decode, Shaders.Run.imageIn
+  It retains the constraint that images must have dimensions that are
+24.3.1/1 head
+  The inputs to the Morton order encoding for 2bpp mode are:
+24.3.1/2 Shaders.DataFormat.Pvrtc.offsetOf
+  Let Xb be the number of bits used to express X -- i.e. \mathit{Xb} =
+24.3.1/3 Shaders.DataFormat.Pvrtc.offsetOf
+  Let Yb be the number of bits used to express Y -- i.e. \mathit{Yb} =
+24.3.2/1 head
+  For each channel C of each color (Color A and Color B), the interpolation
+24.3.2/2 Shaders.DataFormat.Pvrtc.Words.color
+  For low-resolution image color channel
+24.3.2/3 Shaders.DataFormat.Pvrtc.Words.color
+  X_Low = \left\lfloor{{x-4}\over 8}\right\rfloor
+24.3.2/4 Shaders.DataFormat.Pvrtc.Words.color
+  Y_Low = \left\lfloor{{y-2}\over 4}\right\rfloor
+24.3.2/5 head
+  Using relative coordinates:
+24.3.2/6 Shaders.DataFormat.Pvrtc.Words.color
+  x_r = (x - 4) - \left(8\times\left\lfloor{{x - 4}\over
+24.3.2/7 Shaders.DataFormat.Pvrtc.Words.color
+  y_r = (y - 2) - \left(4\times\left\lfloor{{y - 2}\over
+24.3.2/8 Shaders.DataFormat.Pvrtc.Words.color
+  Coordinates wrap at the edges of the image (but see PVRTCreconsamples for
+24.3.2/9 Shaders.DataFormat.Pvrtc.Words.color
+  An interpolation is performed which is mathematically equivalent to
+24.3.2/10 Shaders.DataFormat.Pvrtc.Words.color
+  \begin{align*} \textit{C}_\textit{x,y} = &
+24.3.2/11 Shaders.DataFormat.Pvrtc.Words.color
+  For the red, green and blue channels, C_x,y is a 5.5-bit fixed-point
+24.3.2/12 Shaders.DataFormat.Pvrtc.Words.color
+  For the alpha channel, C_x,y is a 4.5-bit fixed-point value whose bit
+24.3.3/1 Shaders.DataFormat.Pvrtc.Words.weight?, Shaders.DataFormat.Pvrtc.Words.modulation
+  The modulation data, retrieved from word W_X,Y where X_\mathit{Mod} =
+24.3.3/2 Shaders.DataFormat.Pvrtc.Words.weight?, Shaders.DataFormat.Pvrtc.Words.modulation
+  Each word holds the modulation data which corresponds to pixels that have
+24.3.3/3 Shaders.DataFormat.Pvrtc.Words.weight?, Shaders.DataFormat.Pvrtc.Words.modulation
+  In PVRTC1 2bpp, rather than changing the weight values as in PVRTC1 4bpp,
+24.3.3/4 Shaders.DataFormat.Pvrtc.Words.weight?, Shaders.DataFormat.Pvrtc.Words.modulation
+  Optional flags in bit 0 and bit 20 of the modulation data may further
+24.3.3/5 Shaders.DataFormat.Gen.pvrtcDirect, Shaders.DataFormat.Gen.pvrtcCheckerboard, Shaders.DataFormat.Gen.pvrtcLines
+  Texel Data format for PVRTC1 2bpp compressed texture formats | Bits
+24.3.3/6 Shaders.DataFormat.Pvrtc.Words.weight?
+  If the modulation flag M is set to 0, each pixel only has a single bit of
+24.3.3/7 Shaders.DataFormat.Pvrtc.Words.weight?
+  The selected color is Image A for modulation data bit = 0, and Image B
+24.3.3/8 Shaders.DataFormat.Pvrtc.Words.weight?
+  Modulation modes for PVRTC1 2bpp | Modulation flag value M | Mode | 0 |
+24.3.3/9 Shaders.DataFormat.Pvrtc.Words.weight?
+  If the modulation flag M is set to 1, the pixels with 2-bit stored values
+24.3.3/10 Shaders.DataFormat.Pvrtc.Words.weight?; issue khronos-data-format-slips
+  The modulation data for the pixel at 0,0 (and when bit_0 = 1, the pixel
+24.3.3/11 head
+  For pixels without stored modulation data, bit_0 and flag F in bit 20
+24.3.3/12 Shaders.DataFormat.Pvrtc.Words.modulation
+  If bit_0 is 0, the value is the mean of the weights of the four
+24.3.3/13 Shaders.DataFormat.Pvrtc.Words.modulation
+  If bit_0 is 1, and flag F is 1, the value is the mean of the weights of
+24.3.3/14 Shaders.DataFormat.Pvrtc.Words.modulation
+  If bit_0 is 1, and flag F is 0, the value is the mean of the weights from
+24.3.3/15 Shaders.DataFormat.Pvrtc.Words.weight?
+  where md(x,y) is the modulation data for texel offset (x, y) and w() is
+24.3.3/16 Shaders.DataFormat.Pvrtc.Words.weight?
+  If an adjacent pixel's modulation value is not present in the current
+24.3.3/17 Shaders.DataFormat.Pvrtc.Words.texel
+  This weight is then applied to PVRTCmodulate.

@@ -117,7 +117,7 @@ def inputs_are_given : Bool :=
 /-- spec 067 FR7: depths and stencils are compared and written, and a color only comes behind both tests. -/
 def tests_decide_what_is_written : Bool :=
   let strip (p : RenderPipeline) : RenderPipeline := { p with topology := .triangleStrip }
-  let depth := target (.ofDepth .«32float») 4 1 (binary32.bitsOf (twoTo (-1)))
+  let depth := target (.ofAspect .«32float») 4 1 (binary32.bitsOf (twoTo (-1)))
   let stencil := target (.of [('r', .«8uint»)] (.u32, [.channel 'r', .constant 0, .constant 0, .constant 1])) 4 1 3
   let slanted := "vec4f(-1, 1, 0, 1), vec4f(-1, -1, 0, 1), vec4f(1, 1, 1, 1), vec4f(1, -1, 1, 1)"
   let run (state : DepthStencilState) := drawn slanted one 4 (fun p => { strip p with depthStencil := some state }) { depth := some depth, stencil := some stencil } id (fun s => { s with stencilReference := 3 })
@@ -134,7 +134,7 @@ def tests_decide_what_is_written : Bool :=
 /-- spec 067 FR7: a depth bias is as large as the greatest depth of the primitive asks, of what clipping leaves of it (§10.3.6, §23.2.4): two corners are at depth ¼, and the third would be at 8. -/
 def biases_go_by_the_clipped_primitive : Bool :=
   let run (vertices : String) (bias : Int) : Option Nat := do
-    let depth := target (.ofDepth .«32float») 4 1 0
+    let depth := target (.ofAspect .«32float») 4 1 0
     let o ← drawn vertices one 3 (fun p => { p with depthStencil := some { depthCompare := .always, depthWrites := true, bias } }) { depth := some depth }
     (bitsIn (← o.attachments.depthStencil.depth)).head?
   let deep := "vec4f(-1, 1, 0.25, 1), vec4f(-1, -1, 0.25, 1), vec4f(3, 1, 8, 1)"

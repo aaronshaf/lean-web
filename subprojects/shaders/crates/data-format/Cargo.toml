@@ -1,0 +1,26 @@
+[package]
+name = "data-format"
+description = "The Khronos Data Format Specification, read whole: its tables as Lean, and what of it the library has (spec 067 FR8)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.gen]
+writes = "lean/Shaders/DataFormat/Gen/"
+reads = ["khronos-data-format"]
+
+# What `cargo xtask coverage` gives to `data-format coverage` (spec 004 FR25).
+[package.metadata.coverage]
+inputs = ["khronos-data-format"]
+words = { khronos-data-format = ["show", "<text>", "<units>", "<inputs>"] }
+
+[dependencies]
+anyhow.workspace = true
+generated.workspace = true
+units.workspace = true
+versions.workspace = true
+
+[lints]
+workspace = true

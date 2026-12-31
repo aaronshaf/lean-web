@@ -661,7 +661,7 @@ private theorem binary32_bounds_of_abs_le_one {x : Dyadic} (hx : (abs x).toRat �
 
 /-! ## Family 2: Normalized integer formats -/
 
-private theorem interval_middle_point (x : Dyadic) : (Interval.point x).middle = x := by
+theorem interval_middle_point (x : Dyadic) : (Interval.point x).middle = x := by
   unfold Interval.middle Interval.isPoint Interval.point
   simp
 
@@ -1533,7 +1533,7 @@ theorem formats_round_trip {c : ChannelLayout} (h : c ∈ Gen.channelFormats) {c
     rw [hload]
     have hcl := TexelProof.clamp_unorm (hy0 low) hy2
     cases roundedRange binary32 (quotient 64 (code : Dyadic) (255 : Dyadic)) <;>
-      (change roundEven (greatest ((0 : Int) : Dyadic) (least ((1 : Int) : Dyadic) y) * (255 : Dyadic)) = code; rw [hcl]; exact hre)
+      (change roundEven (Interval.point (greatest ((0 : Int) : Dyadic) (least ((1 : Int) : Dyadic) y) * (255 : Dyadic))).middle = code; rw [TexelProof.interval_middle_point, hcl]; exact hre)
   -- 8snorm
   · simp only [ChannelLayout.any] at low high
     have hne := notLeast (-128) 127 127 rfl rfl (by decide)
@@ -1543,7 +1543,7 @@ theorem formats_round_trip {c : ChannelLayout} (h : c ∈ Gen.channelFormats) {c
     rw [hload]
     have hcl := TexelProof.clamp_snorm hy1 hy2
     cases roundedRange binary32 (quotient 64 (code : Dyadic) (127 : Dyadic)) <;>
-      (change roundEven (greatest ((-1 : Int) : Dyadic) (least ((1 : Int) : Dyadic) y) * (127 : Dyadic)) = code; rw [hcl]; exact hre)
+      (change roundEven (Interval.point (greatest ((-1 : Int) : Dyadic) (least ((1 : Int) : Dyadic) y) * (127 : Dyadic))).middle = code; rw [TexelProof.interval_middle_point, hcl]; exact hre)
   -- 8uint
   · simp only [ChannelLayout.any] at low high
     change min 255 code = code; omega
@@ -1558,7 +1558,7 @@ theorem formats_round_trip {c : ChannelLayout} (h : c ∈ Gen.channelFormats) {c
     rw [hload]
     have hcl := TexelProof.clamp_unorm (hy0 low) hy2
     cases roundedRange binary32 (quotient 64 (code : Dyadic) (65535 : Dyadic)) <;>
-      (change roundEven (greatest ((0 : Int) : Dyadic) (least ((1 : Int) : Dyadic) y) * (65535 : Dyadic)) = code; rw [hcl]; exact hre)
+      (change roundEven (Interval.point (greatest ((0 : Int) : Dyadic) (least ((1 : Int) : Dyadic) y) * (65535 : Dyadic))).middle = code; rw [TexelProof.interval_middle_point, hcl]; exact hre)
   -- 16snorm
   · simp only [ChannelLayout.any] at low high
     have hne := notLeast (-32768) 32767 32767 rfl rfl (by decide)
@@ -1568,7 +1568,7 @@ theorem formats_round_trip {c : ChannelLayout} (h : c ∈ Gen.channelFormats) {c
     rw [hload]
     have hcl := TexelProof.clamp_snorm hy1 hy2
     cases roundedRange binary32 (quotient 64 (code : Dyadic) (32767 : Dyadic)) <;>
-      (change roundEven (greatest ((-1 : Int) : Dyadic) (least ((1 : Int) : Dyadic) y) * (32767 : Dyadic)) = code; rw [hcl]; exact hre)
+      (change roundEven (Interval.point (greatest ((-1 : Int) : Dyadic) (least ((1 : Int) : Dyadic) y) * (32767 : Dyadic))).middle = code; rw [TexelProof.interval_middle_point, hcl]; exact hre)
   -- 16uint
   · simp only [ChannelLayout.any] at low high
     change min 65535 code = code; omega
@@ -1610,7 +1610,7 @@ theorem formats_round_trip {c : ChannelLayout} (h : c ∈ Gen.channelFormats) {c
     rw [hload]
     have hcl := TexelProof.clamp_unorm (hy0 low) hy2
     cases roundedRange binary32 (quotient 64 (code : Dyadic) (3 : Dyadic)) <;>
-      (change roundEven (greatest ((0 : Int) : Dyadic) (least ((1 : Int) : Dyadic) y) * (3 : Dyadic)) = code; rw [hcl]; exact hre)
+      (change roundEven (Interval.point (greatest ((0 : Int) : Dyadic) (least ((1 : Int) : Dyadic) y) * (3 : Dyadic))).middle = code; rw [TexelProof.interval_middle_point, hcl]; exact hre)
   -- 2uint
   · simp only [ChannelLayout.any] at low high
     change min 3 code = code; omega
@@ -1622,7 +1622,7 @@ theorem formats_round_trip {c : ChannelLayout} (h : c ∈ Gen.channelFormats) {c
     rw [hload]
     have hcl := TexelProof.clamp_unorm (hy0 low) hy2
     cases roundedRange binary32 (quotient 64 (code : Dyadic) (1023 : Dyadic)) <;>
-      (change roundEven (greatest ((0 : Int) : Dyadic) (least ((1 : Int) : Dyadic) y) * (1023 : Dyadic)) = code; rw [hcl]; exact hre)
+      (change roundEven (Interval.point (greatest ((0 : Int) : Dyadic) (least ((1 : Int) : Dyadic) y) * (1023 : Dyadic))).middle = code; rw [TexelProof.interval_middle_point, hcl]; exact hre)
   -- 10uint
   · simp only [ChannelLayout.any] at low high
     change min 1023 code = code; omega

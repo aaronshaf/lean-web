@@ -211,6 +211,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "data-format"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "generated",
+ "units",
+ "versions",
+]
+
+[[package]]
 name = "differential"
 version = "0.0.0"
 dependencies = [

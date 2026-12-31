@@ -11663,7 +11663,7 @@ license = "MIT (LICENSE.txt)"
 # The layouts of the compressed texture formats that WebGL's and WebGPU's extensions name. Khronos publishes it as a page under terms of its own; its sources are CC-BY-4.0.
 [khronos-data-format]
 title = "Khronos Data Format Specification"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { head = "https://github.com/KhronosGroup/DataFormat" }
 
 [khronos-data-format.versions.2026-12-29]

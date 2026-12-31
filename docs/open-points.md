@@ -647,8 +647,22 @@ Where the file format leaves a reader without an answer (spec 066 FR5, spec 068 
 |---|---|---|---|
 | §8.6.6.4, how long an edit lasts whose duration is 0 | An example that begins with the first frame has one, and shows a whole movie by it. The words for it are about movies with fragments (§8.6.6.1): it is the duration of all samples | All three show all samples (files 312 to 314). They show them for every edit | The duration of all samples, for the last edit of any movie, if it is no pause (`Track.lasting`). In front of another edit it lasts no time |
 
-## AV1
+## Khronos Data Format Specification
 
+Where the Khronos Data Format Specification, whose sources at commit abe23d00 are read, leaves a choice to whoever decodes a block (spec 067 FR8). A run goes on with the first answer and keeps the bounds of all that are allowed (`Shaders.DataFormat.Component.either`). What browsers do was *seen* in Chromium 159.0.8154.112 and Firefox 162.0.2 with WebGPU on SwiftShader, Dec 30 2026, with 2,048 random blocks of each format.
+
+| Where | What the text says | What browsers do | Here |
+|---|---|---|---|
+| Khronos Data Format Specification §19.2, signed BC4 and BC5 | Which of −127 and −128 is the greater one is “undefined (read: may vary by implementation)” | ? No random block had this pair | −127 is the greater one; both are allowed |
+| Khronos Data Format Specification §20.1, a block of BC7 without a mode | The alpha is 0, or 1 | 0 (*seen*) | 0; both are allowed |
+| Khronos Data Format Specification §22.5 and §22.7, the 11 bits of EAC | They may be extended to any number of bits by repeating them, and not cut | Less than 11 bits: the numbers are up to 0.62 of a step of 8 bits away (*seen*) | The quotient of the 11 bits; what any greater number of bits gives is allowed too |
+| Khronos Data Format Specification §23.5, the error color of ASTC in the linear mode | Magenta, or four NaN for `decode_float16` | Magenta (*seen*) | Magenta; both are allowed |
+| Khronos Data Format Specification §23.18.1 and §23.18.2, the decode mode of ASTC | `decode_float16`, `decode_unorm8` or `decode_rgb9e5`, as whoever uses the format says. Neither WebGPU nor WebGL says one | 8 bits: half a step of 8 bits from here at most (*seen*) | `decode_float16`; `decode_unorm8` is allowed too. `decode_rgb9e5` is not: nothing in these interfaces can ask for it |
+| Khronos Data Format Specification §23.3, §23.24 and §23.25, endpoints of ASTC with a high dynamic range | A decoder of the LDR profile gives the error color, one of the HDR profile a color. WebGL says which one there is with `getSupportedProfiles()` of `WEBGL_compressed_texture_astc`, and WebGPU does not | The error color (*seen*) | The error color; the color is allowed too, but for the formats with sRGB |
+| Khronos Data Format Specification §23.22, a void extent of ASTC | Its color can be of a high dynamic range, and with `decode_rgb9e5` nothing below 0 | The error color for a high dynamic range (*seen*) | As in the two rows above. An infinity or a NaN there can be anything |
+| Khronos Data Format Specification §24.2.3, a level of PVRTC1 that is not larger than one word | Modern decoders take both colors from one word, older ones the words that only fill up | ? Neither has the format on Linux. WebGL's suite has an image of 4×4 texels for each of the two sizes of words (`conformance/extensions/webgl-compressed-texture-pvrtc.html`), and its colors are those of one word, up to 5 of 255 | One word; both are allowed |
+
+## AV1
 Where AV1's specification, last modified on 2023-06-12, leaves a decoder without an answer or the choice to whoever uses it (spec 068). dav1d and libaom are the decoders that browsers have; what they do is from their sources, of Dec 30 2026. Which choices a browser makes for them is found with its profile (spec 068 FR17). What they do otherwise than the text is in [disagreements.md](disagreements.md#av1).
 
 | Where | What the text says | What decoders do | Here |

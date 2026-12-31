@@ -4,7 +4,7 @@ What a GPU computes for WebGL and WebGPU: GLSL ES and WGSL, and the pipelines of
 
 This is a sub-project of lean-web: it uses nothing of JavaScript, and everything of it is in this folder ([spec 060](../../specs/060-sub-projects/spec.md)).
 
-**What is there:** the parser of WGSL with the module that its tree says, its operators and numeric functions with bounds for every result that the standard allows, its types with their layouts, the checks of a whole module with every error that the standard names, running its entry points with buffers, textures and samplers, WebGPU's render pipeline from vertices to blended pixels, and its tables as data. **What is not there yet:** GLSL ES with OpenGL ES's pipeline, and the APIs of WebGPU and WebGL.
+**What is there:** the parser of WGSL with the module that its tree says, its operators and numeric functions with bounds for every result that the standard allows, its types with their layouts, the checks of a whole module with every error that the standard names, running its entry points with buffers, textures and samplers, WebGPU's render pipeline from vertices to blended pixels, its tables as data, and the texels of every compressed format that WebGPU and WebGL have (BC1 to BC7, ETC1, ETC2, EAC, ASTC and PVRTC1) after the Khronos Data Format Specification. **What is not there yet:** GLSL ES with OpenGL ES's pipeline, and the APIs of WebGPU and WebGL.
 
 ## Use it from Lean
 

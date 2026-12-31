@@ -37,6 +37,8 @@ deriving DecidableEq, Repr
 inductive Loaded where
   /-- `v` divided by this number. -/
   | over (n : Nat)
+  /-- The same, and then the linear number for it: “sRGB conversions from gamma to linear” (WebGPU §6.3). No row of WGSL's table has it. -/
+  | overSRGB (n : Nat)
   | itself
 deriving DecidableEq, Repr
 

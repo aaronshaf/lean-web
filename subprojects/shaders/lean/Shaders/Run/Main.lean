@@ -1,4 +1,6 @@
 import Shaders.Run.Device
+import Shaders.DataFormat.Pvrtc
+import Shaders.Wgsl.Blocks
 
 /-!
 # The program that answers about shaders
@@ -10,6 +12,8 @@ import Shaders.Run.Device
 - `{"ask": "compute pipeline", "id", "module", "entry", "constants"}`: a constant is a pair of its name and the bits of a binary64 number, in hexadecimal digits.
 - `{"ask": "buffer", "id", "size"}`, `{"ask": "write", "buffer", "offset", "data"}`, `{"ask": "read", "buffer", "offset", "size"}` and `{"ask": "copy", "from", "start", "buffer", "offset", "size"}`: buffers, with bytes in
   hexadecimal digits.
+- `{"ask": "image", "format", "width", "height", "data"}`: the texels of an image in a compressed format, row after row, each with four numbers of `f32` as their bits.
+- `{"ask": "texels", "format", "data", "given"}`: which of the texels that somebody else has read from some blocks are not among those that the text allows.
 - `{"ask": "dispatch", "pipeline", "count", "bindings", "immediates"}`: run a compute shader. A binding has its `group`, its `binding`, and a part of a buffer: `buffer`, `offset` and `size`. The answer has the dynamic errors that
   there were.
 -/
@@ -47,6 +51,34 @@ structure Bound where
 
 def readBound (one : Json) : Except String Bound := do
   return { place := (← one.get "group" Json.nat?, ← one.get "binding" Json.nat?), buffer := ← one.get "buffer" Json.nat?, offset := ← one.get "offset" Json.nat?, size := ← one.get "size" Json.nat? }
+
+/-- Of texels that somebody else has read from blocks of a compressed format, as four numbers of `f32` each and block after block, those that the text does not allow: the number of the block, of the texel in it and
+of the component, the number that was read, and the bounds of those that are allowed in units of 2⁻²⁴. -/
+def disallowed (b : Blocks) (blocks seen : ByteArray) : List Json :=
+  let count := b.width * b.height
+  (blocksIn b.bytes blocks).toList.zipIdx.flatMap fun (block, i) =>
+    let texels := b.decode block
+    (List.range count).flatMap fun texel => (texels.getD texel []).zipIdx.filterMap fun (x, component) =>
+      let at_ := 16 * (i * count + texel) + 4 * component
+      let bits := (List.range 4).foldr (fun k n => n * 256 + seen[at_ + k]!.toNat) 0
+      let isSRGB : Bool := b.isSRGB ∧ component < 3
+      let bounds : List Json := match ofComponent isSRGB x with
+        | .float _ (some r) _ => [.num (floor (r.low * twoTo 24)), .num (ceil (r.high * twoTo 24))]
+        | _ => []
+      if allows isSRGB x bits then none else some (.arr ([i, texel, component, bits].map (.num ·) ++ bounds))
+
+/-- An image in a compressed format as the texels that a shader reads of it, by the name of its format: those of `Blocks.named?`, and PVRTC1 with 4 or with 2 bits for a texel, with an alpha and without, whose blocks do not
+stand alone. None if there is no such format, or if these are not the bytes of an image of this size. -/
+def imageIn (format : String) (width height : Nat) (bytes : ByteArray) : Option (List (List Approx)) :=
+  let pvrtc : List (String × Bool × Bool) := [("pvrtc1-rgba-4bpp", false, true), ("pvrtc1-rgba-2bpp", true, true), ("pvrtc1-rgb-4bpp", false, false), ("pvrtc1-rgb-2bpp", true, false)]
+  match pvrtc.lookup format, Blocks.named? format with
+  | some (hasTwoBits, hasAlpha), _ =>
+    let words := max 2 ((width + if hasTwoBits then 7 else 3) / if hasTwoBits then 8 else 4) * max 2 ((height + 3) / 4)
+    if width.isPowerOfTwo ∧ height.isPowerOfTwo ∧ bytes.size = 8 * words then some ((DataFormat.Pvrtc.decode hasTwoBits hasAlpha width height (blocksIn 8 bytes)).toList.map (·.map (ofComponent false))) else none
+  | none, some b =>
+    let (columns, rows, _) := b.size width height 1
+    if bytes.size = columns * rows * b.bytes then some ((b.image columns width height (blocksIn b.bytes bytes)).toList.map fun | .numbers all => all | _ => []) else none
+  | none, none => none
 
 namespace Device
 
@@ -117,6 +149,23 @@ def respond (d : Device) (request : Json) : Except String (IO (Json × Device)) 
     let some b := d.buffers[from_]? | .error s!"no buffer {from_}"
     let part := b.extract (start / 2) ((start + size) / 2)
     return do return (done, { d with buffers := d.buffers.modify to fun whole => (whole.extract 0 (offset / 2)) ++ part ++ whole.extract ((offset + size) / 2) whole.size })
+  | "image" =>
+    let (width, height) := (← of "width", ← of "height")
+    match imageIn (← request.get "format" Json.str?) width height (← request.get "data" Json.hex?) with
+    | none => .error "no such format, or not the bytes of an image of this size"
+    | some texels =>
+      -- The number that is taken, as the bits of a binary32 number.
+      let bits (x : Approx) : Nat := match x with
+        | .float (.finite y) _ _ => binary32.bitsOf (binary32.nearest y)
+        | .float (.infinity isNegative) _ _ => if isNegative then 0xFF800000 else 0x7F800000
+        | _ => 0x7FC00000
+      return do return (.obj [("texels", .arr (texels.map fun own => .arr (own.map fun x => .num (bits x))))], d)
+  | "texels" =>
+    let format ← request.get "format" Json.str?
+    let some b := Blocks.named? format | .error s!"no format {format} has its texels in blocks"
+    let (blocks, seen) := (← request.get "data" Json.hex?, ← request.get "given" Json.hex?)
+    if seen.size * b.bytes ≠ blocks.size * b.width * b.height * 16 then .error "not as many texels as the blocks have"
+    return do return (.obj [("wrong", .arr (disallowed b blocks seen))], d)
   | "dispatch" =>
     let count ← match (← request.get "count" Json.arr?).mapM Json.nat? with
       | some [x, y, z] => pure (x, y, z)

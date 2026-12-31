@@ -224,6 +224,13 @@ lean = ["Shaders.Wgsl", "Shaders.Syntax", "Shaders.Render"]
 [wgsl.comparisons]
 "shaders/chromium" = "constant expressions over 60 functions and operators, and modules that a grammar writes, in Chromium"
 
+[khronos-data-format]
+lean = ["Shaders.DataFormat"]
+suites = "none: Khronos publishes no tests of the text itself; the conformance suites of WebGPU and WebGL read compressed textures, and run for those texts"
+
+[khronos-data-format.comparisons]
+"shaders/blocks" = "2,048 random blocks of each of the 50 formats that WebGPU has in blocks, as a shader reads them in Chromium and Firefox"
+
 [av1-spec]
 lean = ["Codecs.Av1", "Codecs.Notation"]
 

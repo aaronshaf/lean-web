@@ -233,7 +233,7 @@ def blended (t : ColorTarget) (l : TexelFormatLayout) (constant : List Approx) (
       (List.range 4).map fun n => if n = 3 then alpha.of i n else rgb.of i n
   let codes := match l.write new with
     | .codes all => all
-    | .bits _ => []
+    | _ => []
   .codes (((l.channels.zip codes).zip (l.codes old)).map fun (((letter, _, _), new), old) => if t.writeMask.testBit ((letters.idxOf? letter).getD 4) then new else old)
 
 /-! ## A fragment -/

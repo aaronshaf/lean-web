@@ -1,3 +1,4 @@
+import Raster.Real.Elementary
 import Shaders.Wgsl.Gen.Types
 import Shaders.Wgsl.Join
 
@@ -23,6 +24,23 @@ structure Code where
 deriving DecidableEq, Repr, Inhabited
 
 def Code.point (n : Int) : Code := ⟨n, n, n⟩
+
+/-- The linear number that a number between 0 and 1 of sRGB stands for (Khronos Data Format Specification, 13.3.1, “sRGB EOTF”): “R'/12.92, R' ≤ 0.04045; ((R' + 0.055)/1.055)^2.4, R' > 0.04045”. The power is no
+rational number: these are bounds of it, much closer than a texel can tell. -/
+def fromSRGB (x : Dyadic) : Interval :=
+  let precision := 60
+  let low := quotient precision (x * 100) 1292
+  if x * 100000 ≤ 4045 then low
+  else (Interval.pow precision (quotient precision (x * 1000 + 55) 1055) (quotient precision 24 10)).getD low
+
+/-- The other way round (13.3.2, “sRGB EOTF⁻¹”): “R × 12.92, R ≤ 0.0031308; 1.055 × R^(1/2.4) − 0.055, R > 0.0031308”. -/
+def toSRGB (x : Dyadic) : Interval :=
+  let precision := 60
+  let low := quotient precision (x * 1292) 100
+  if x * 10000000 ≤ 31308 then low
+  else match Interval.pow precision (.point x) (quotient precision 10 24) with
+    | some r => ⟨(quotient precision (r.low * 1055 - 55) 1000).low, (quotient precision (r.high * 1055 - 55) 1000).high⟩
+    | none => low
 
 /-- The format of a floating point channel. One without a sign bit is as one that is never negative: “11-bit floating point value: 5 bits of biased exponent, 6 bits of fraction v”. -/
 def Stored.format? : Stored → Option Format
@@ -65,6 +83,7 @@ def load (c : ChannelLayout) (code : Code) : Approx :=
   else
     let exact (n : Int) : Option Interval := (c.number? n).map fun v => match c.loaded with
       | .over n => quotient 64 (greatest v (-(n : Dyadic))) (n : Dyadic)
+      | .overSRGB n => let i := quotient 64 v (n : Dyadic); ⟨(fromSRGB i.low).low, (fromSRGB i.high).high⟩
       | .itself => .point v
     let range := do return (← exact code.low).hull (← exact code.high)
     match exact code.value with
@@ -88,18 +107,18 @@ def store (c : ChannelLayout) (x : Approx) : Code := match c.stored, x with
       | _ => n
     ⟨of n, of low, of high⟩
   | .integer _ _, .float v range _ =>
-    let scale : Dyadic := match c.loaded with
-      | .over n => (n : Dyadic)
-      | .itself => 1
-    let of (x : Dyadic) : Dyadic := c.limit x * scale
+    let of (x : Dyadic) : Interval := match c.loaded with
+      | .over n => .point (c.limit x * (n : Dyadic))
+      | .overSRGB n => let i := toSRGB (c.limit x); ⟨i.low * (n : Dyadic), i.high * (n : Dyadic)⟩
+      | .itself => .point (c.limit x)
     let value : Int := match v with
-      | .finite x => roundEven (of x)
-      | .infinity isNegative => floor (of (if isNegative then -1 else 1))
+      | .finite x => roundEven (of x).middle
+      | .infinity isNegative => floor (of (if isNegative then -1 else 1)).low
       | .nan _ => 0
     match v, range with
-    | .finite _, some i => ⟨value, floor (of i.low), ceil (of i.high)⟩
+    | .finite _, some i => ⟨value, floor (of i.low).low, ceil (of i.high).high⟩
     -- Any value: “max(0, min(1, T))” is between 0 and 1 all the same.
-    | _, _ => ⟨value, floor (of (-1)), ceil (of 1)⟩
+    | _, _ => ⟨value, floor (of (-1)).low, ceil (of 1).high⟩
   | stored, .float v range _ => match stored.format? with
     | none => c.any
     | some f =>
@@ -157,16 +176,24 @@ def ofFormat (format : TexelFormat) : TexelFormatLayout := match Gen.texelFormat
   | some row => .of (row.order.filterMap fun c => (row.channels.of c).map (c, ·)) row.value
   | none => { channels := [], value := (.f32, []), bits := 0 }
 
-/-- A format whose only channel is a depth (§6.6.6). -/
-def ofDepth (format : ChannelFormat) : TexelFormatLayout := .of [('r', format)] (.f32, [.channel 'r', .constant 0, .constant 0, .constant 1])
+/-- A format whose only channel is a depth (§6.6.6) or a stencil value. -/
+def ofAspect (format : ChannelFormat) : TexelFormatLayout :=
+  .of [('r', format)] (((ChannelLayout.of? format).map (·.type)).getD .f32, [.channel 'r', .constant 0, .constant 0, .constant 1])
+
+/-- The format whose name has `-srgb` behind this one's (WebGPU §6.3): the numbers of its colors are those of sRGB. The alpha is none of them. -/
+def withSRGB (l : TexelFormatLayout) : TexelFormatLayout := { l with channels := l.channels.map fun (letter, first, c) => (letter, first, match letter, c.loaded with
+  | 'a', _ => c
+  | _, .over n => { c with loaded := .overSRGB n }
+  | _, _ => c) }
 
 end TexelFormatLayout
 
 /-- §6.6: “A texel is a scalar or vector used as the smallest independently accessible element of a texture.” It is here as its bytes are, the first one last, or as its channels are, in their order
-in memory, where a shader wrote it. -/
+in memory, where a shader wrote it, or as a shader sees it, where the format has its texels in blocks. -/
 inductive Texel where
   | bits (n : Nat)
   | codes (all : List Code)
+  | numbers (all : List Approx)
 deriving DecidableEq, Repr, Inhabited
 
 namespace TexelFormatLayout
@@ -175,11 +202,13 @@ namespace TexelFormatLayout
 def codes (l : TexelFormatLayout) : Texel → List Code
   | .bits n => l.channels.map fun (_, first, c) => .point (c.codeOf (n >>> first % 2 ^ c.bits))
   | .codes all => all
+  | .numbers _ => []
 
 /-- The bits of a texel. -/
 def bitsOf (l : TexelFormatLayout) : Texel → Nat
   | .bits n => n
   | .codes all => (l.channels.zip all).foldl (fun sum ((_, first, c), code) => sum ||| c.bitsOf code.value <<< first) 0
+  | .numbers _ => 0
 
 /-- A constant of a texel format in the type that a shader sees. -/
 private def constant (s : Scalar) (n : Nat) : Approx := if s.isInteger then .ofInt n else .ofFloat (n : Dyadic)
@@ -187,11 +216,13 @@ private def constant (s : Scalar) (n : Nat) : Approx := if s.isInteger then .ofI
 /-- What a shader sees of a texel, as four components. “When reading the texel, the channel transfer function is applied component-wise: If the texel format has no green channel, then the second
 component of the shader value is 0. If the texel format has no blue channel, then the third component of the shader value is 0. If the texel format has no alpha channel, then the fourth component of
 the shader value is 1.” -/
-def read (l : TexelFormatLayout) (texel : Texel) : List Approx :=
-  let all := (l.channels.zip (l.codes texel)).map fun ((letter, _, c), code) => (letter, c.load code)
-  l.value.2.map fun
-    | .channel letter => (all.lookup letter).getD (.any l.value.1)
-    | .constant n => constant l.value.1 n
+def read (l : TexelFormatLayout) (texel : Texel) : List Approx := match texel with
+  | .numbers all => all
+  | _ =>
+    let all := (l.channels.zip (l.codes texel)).map fun ((letter, _, c), code) => (letter, c.load code)
+    l.value.2.map fun
+      | .channel letter => (all.lookup letter).getD (.any l.value.1)
+      | .constant n => constant l.value.1 n
 
 /-- “When writing the texel, the inverse channel transfer function is applied component-wise and shader value components for missing channels are ignored.” -/
 def write (l : TexelFormatLayout) (value : List Approx) : Texel := .codes (l.channels.map fun (letter, _, c) => match (['r', 'g', 'b', 'a'].zip value).lookup letter with

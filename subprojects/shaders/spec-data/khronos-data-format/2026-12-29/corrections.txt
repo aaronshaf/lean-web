@@ -1,0 +1,26 @@
+# What the tables and the code of the Khronos Data Format Specification have wrong (spec 067 FR17). Each has a page in docs/spec-issues/. How they are
+# written: subprojects/shaders/crates/data-format/src/corrections.rs.
+
+correction khronos-data-format-slips
+  code 23.14.2/4
+    int shamt = (modeval >> 1) ^ 3;
+  becomes
+    int shamt = (mode >> 1) ^ 3;
+
+correction khronos-data-format-slips
+  table bptcP2subset, row 22, column 18
+    *_1_*
+  becomes
+    1
+
+correction khronos-data-format-slips
+  table bptcP2subset, row 24, column 16
+    1
+  becomes
+    *_1_*
+
+correction khronos-data-format-slips
+  table bptcP3subset, row 5, column 9
+    *_1_*
+  becomes
+    1

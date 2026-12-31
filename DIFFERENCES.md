@@ -2305,3 +2305,16 @@ Those about the network were seen with Node 26.15.1 (llhttp 9.5.0, nghttp2 1.71.
 - **Here** nothing offers or takes them, as above.
 - **Node** does for a program that names one with `@SECLEVEL=0`, as a client and as a server.
 - **Tests**: `tests/profiles/rfc9325/a-suite-that-encrypts-nothing.case`.
+
+## Khronos Data Format Specification
+
+The reference is the text's sources at commit abe23d00, of Dec 29 2026. A correction is in `subprojects/shaders/spec-data/khronos-data-format/2026-12-29/corrections.txt`, by its table or its piece of code and with the name of its page. It holds for every profile.
+
+### Anchors that are printed at the wrong texel, and a name that is not there (§20.1, §20.2, §23.14.2, §23.16, §23.21)
+
+- **The reference**: two partitions of BPTC print another texel as an anchor than the tables of the anchors have, the code of an endpoint mode of ASTC uses a variable of another mode, and other places of the text do not fit the code or the sentence beside them.
+- **Here** ([khronos-data-format-slips](docs/spec-issues/khronos-data-format-slips.md)): what the other place of the same text says. The page has both for each.
+- **Why**: as it is written the code has no value, and a block would be read with one bit too many.
+- **Who does so**: Chromium 159.0.8154.112 and Firefox 162.0.2, run on Dec 30 2026 with 2,048 random blocks of each format, for the anchors, the signed endpoints, the 6 bits and the number of values. For the endpoint mode nobody that we know of was asked: neither browser decodes it.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_of_formats_have_a_page_and_an_entry`; `Shaders.Test.DataFormat.planar_blocks_are_decoded`, `Shaders.Test.DataFormat.eac_blocks_are_decoded` and `Shaders.Test.DataFormat.bc7_reads_its_indices` (examples of the text); `cargo xtask gen --check` (the partitions have the anchors of the tables, and the code prints back).

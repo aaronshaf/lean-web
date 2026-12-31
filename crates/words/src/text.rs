@@ -44,8 +44,53 @@ pub fn text_of(path: &str, bytes: Vec<u8>, names: Option<&Names>) -> Result<Opti
         "html" | "htm" | "xhtml" | "xml" | "svg" | "bs" | "emu" | "md" | "markdown" => {
             Ok(decoded(bytes).map(|text| of_page(&text)))
         }
+        "adoc" | "asciidoc" => Ok(decoded(bytes).map(|text| of_asciidoc(&text))),
         _ => Ok(decoded(bytes)),
     }
+}
+
+/// A page of AsciiDoc as its reader sees it: without the marks of what is slanted, bold or code, with one word for `_color_~0~`, which is `color_0`, and nothing for `{times}` and `[[id]]`. A
+/// reference `<<id,words>>` has its words, and a formula, `latexmath:[\mathit{R}\times 8]`, its names and numbers. The lines stay as they are.
+fn of_asciidoc(text: &str) -> String {
+    let is_of_a_name = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.' | ':');
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(c) = rest.chars().next() {
+        let between = |open: &str, close: &str| -> Option<(&str, &str)> {
+            rest.strip_prefix(open)?.split_once(close).filter(|(inside, _)| !inside.contains('\n'))
+        };
+        // The words of a reference can go on in the next line, and `v0 << 4` in code is none.
+        let reference = rest.strip_prefix("<<").and_then(|inside| inside.split_once(">>"));
+        let is_one = |inside: &str| {
+            let id = inside.split_once(',').map_or(inside, |(id, _)| id);
+            !id.is_empty() && id.chars().all(is_of_a_name) && !inside.contains("\n\n")
+        };
+        if let Some((inside, behind)) = reference.filter(|(inside, _)| is_one(inside)) {
+            out.push_str(inside.split_once(',').map_or(inside, |(_, shown)| shown));
+            rest = behind;
+        } else if let Some((_, behind)) = between("[[", "]]") {
+            rest = behind;
+        } else if let Some(behind) = rest.strip_prefix("latexmath:[") {
+            rest = behind;
+        } else if let Some(behind) = rest.strip_prefix('\\') {
+            let behind = behind.trim_start_matches(|c: char| c.is_ascii_alphabetic());
+            rest = behind.strip_prefix('{').unwrap_or(behind);
+            out.push(' ');
+        } else if let Some((_, behind)) = between("{", "}").filter(|(name, _)| name.chars().all(is_of_a_name))
+        {
+            out.push(' ');
+            rest = behind;
+        } else if matches!(c, '_' | '~' | '^' | '*' | '`' | '+') {
+            rest = rest.trim_start_matches(['_', '~', '^', '*', '`', '+']);
+            if out.ends_with(char::is_alphanumeric) && rest.starts_with(char::is_alphanumeric) {
+                out.push('_');
+            }
+        } else {
+            out.push(c);
+            rest = &rest[c.len_utf8()..];
+        }
+    }
+    of_page(&out)
 }
 
 /// UTF-8, or Latin-1, in which any bytes are a text; nothing where one is a zero, which no text has.
@@ -250,6 +295,19 @@ mod tests {
             Some("lamp\none\n")
         );
         assert_eq!(text("a.json", b"// one\n{}").as_deref(), Some("// one\n{}"));
+        assert_eq!(
+            text(
+                "a.adoc",
+                b"[[ids]] *One* _lamp_~0~ of 4{times}4 &ndash; `lit`, by <<ids,the table>>,\n<<ids>>"
+            )
+            .as_deref(),
+            Some(" One lamp_0 of 4 4   lit, by the table,\nids")
+        );
+        // The words of a reference go on in the next line, and what shifts a number is none.
+        let shown = text("a.adoc", b"by <<ids,the table\nof lamps>>, (a << 4, b >> 2)");
+        assert_eq!(shown.as_deref(), Some("by the table\nof lamps, (a << 4, b >> 2)"));
+        let formula = text("a.adoc", b"latexmath:[\\mathit{lamp1}\\times 8 + \\mathrm{light}]");
+        assert_eq!(formula.as_deref(), Some(" lamp1}  8   light}]"));
         assert_eq!(text("a.txt", b"caf\xE9").as_deref(), Some("café"));
         assert_eq!(text("a.txt", b"one\0lamp"), None);
         assert_eq!(text("a.png", b"one lamp"), None);
