@@ -398,12 +398,14 @@ def const_expressions_have_their_values : Bool := truths.all fun text => isModul
 
 #guard const_expressions_have_their_values
 
-/-- spec 067 FR1, FR15: the four rules that WebGPU's conformance suite contradicts, by the text: a literal beyond the greatest `f32` (`docs/spec-issues/wgsl-greatest-literal.md`), a pointer that is written and has
+/-- spec 067 FR1, FR15: a literal that is as near beyond the greatest `f32` as JavaScript writes it is that number, as in WebGPU's conformance suite (`docs/spec-issues/wgsl-greatest-literal.md`), and the three rules that the suite contradicts are by the text: a pointer that is written and has
 the root of another argument, used or not (`docs/spec-issues/wgsl-unused-aliases.md`), an abstract number that becomes an `f32` beside an `i32` (`docs/spec-issues/wgsl-ldexp-of-abstract-numbers.md`), and 0 to the
 power of 0 (`docs/spec-issues/wgsl-power-of-zero.md`). -/
 def suites_are_told_from_the_text : Bool :=
   let calling (body : String) : String := s!"fn g(a: ptr<function, i32>, b: ptr<function, i32>) \{ {body} } fn f() \{ var x = 0; g(&x, &x); }"
-  refusal "const a = 3.4028234663852886e+38f;" = some (some (.fault .notRepresentable)) ∧
+  isModule "const a = 3.4028234663852886e+38f; const_assert a == 0x1.fffffep+127f;" ∧ refusal "const a = 3.4028235e+38f;" = some (some (.fault .notRepresentable)) ∧
+  isModule "const a = 1.7976931348623158e308;" ∧ refusal "const a = 1.7976931348623159e308;" = some (some (.fault .notRepresentable)) ∧
+  isModule "enable f16; const a = 65504.000000000001h;" ∧ refusal "enable f16; const a = 65504.00000001h;" = some (some (.fault .notRepresentable)) ∧
   isModule "const a = 3.40282346638528859812e+38f; const b: f32 = 3.4028234663852886e+38; const_assert a == 0x1.fffffep+127f; const_assert b == 0x1.fffffep+127f;" ∧
   refusal (calling "*a = 1;") = some (some (.aliased "g")) ∧ refusal (calling "*b = 1;") = some (some (.aliased "g")) ∧ isModule (calling "_ = *a;") ∧ isModule (calling "") ∧
   refusal "const a = ldexp(1.0, 1023i);" = some (some (.fault (.argumentsOf "ldexp"))) ∧ isModule "const a = ldexp(1.0, 1023); const b = ldexp(1.0, 127i);" ∧

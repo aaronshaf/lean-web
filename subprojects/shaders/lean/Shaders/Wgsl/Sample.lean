@@ -239,10 +239,39 @@ def Detail.ofDerivatives (size : List Nat) (dx dy : List Dyadic) (bias : Dyadic 
     | none => -1000
   { value := value + bias, range := ⟨-1000, 1000⟩ }
 
-/-- A level of detail between the limits of a sampler, and among the levels that are there: “Specifies the minimum and maximum levels of detail, respectively, used internally when sampling a texture.”
-(WebGPU §7.1.1) -/
+/-- How a pixel lies in a texture, for a filter that is anisotropic: how many samples are taken along its longer side, and how far that goes in the coordinates of the texture. WebGPU §7.1.1 leaves it open: “The
+precise filtering behavior is implementation-dependent.” Taken is what `EXT_texture_filter_anisotropic` has in its change of OpenGL's §3.8.5, which WebGL offers: a pixel whose longer side has `long` texels and
+whose shorter one has `short` gets the mean of N samples, N the least whole number that is not below `long / short`, and the sampler's limit at most. Their level is the logarithm of `long / N`, and the i-th of them
+is i / (N + 1) of the way along the longer side. -/
+structure Footprint where
+  samples : Nat := 1
+  way : List Dyadic := []
+deriving Repr, Inhabited
+
+/-- The level of detail and the footprint for the derivatives of a coordinate, with at most so many samples. -/
+def Footprint.ofDerivatives (size : List Nat) (dx dy : List Dyadic) (most : Nat) (bias : Dyadic := 0) : Detail × Footprint :=
+  let square (d : List Dyadic) : Dyadic := ((d.zip size).map fun (x, n) => x * (n : Dyadic) * (x * (n : Dyadic))).foldl (· + ·) 0
+  let (x, y) := (square dx, square dy)
+  let (long, short, way) := if y < x then (x, y, dx) else (y, x, dy)
+  -- The least N whose square times the shorter side's is not below the longer one's.
+  let samples := ((List.range most).find? fun n => long ≤ short * (((n + 1) * (n + 1) : Nat) : Dyadic)).elim most (· + 1)
+  if long = 0 then (.ofDerivatives size dx dy bias, {})
+  else
+    let detail := Detail.ofDerivatives size dx dy bias
+    let less := match log2 40 (samples : Dyadic) with
+      | some i => i.middle.roundDown 20
+      | none => 0
+    ({ detail with value := detail.value - less }, { samples, way })
+
+/-- A level of detail between the limits of a sampler: “Specifies the minimum and maximum levels of detail, respectively, used internally when sampling a texture.” (WebGPU §7.1.1) -/
+def Detail.limited (d : Detail) (s : SamplerState) : Detail :=
+  let of (x : Dyadic) : Dyadic := greatest s.leastLevel (least s.greatestLevel x)
+  { value := of d.value, range := d.range.rising of }
+
+/-- One among the levels that are there, too. -/
 def Detail.held (d : Detail) (s : SamplerState) (count : Nat) : Detail :=
-  let of (x : Dyadic) : Dyadic := greatest 0 (least ((count - 1 : Nat) : Dyadic) (greatest s.leastLevel (least s.greatestLevel x)))
+  let d := d.limited s
+  let of (x : Dyadic) : Dyadic := greatest 0 (least ((count - 1 : Nat) : Dyadic) x)
   { value := of d.value, range := d.range.rising of }
 
 /-- The mip levels that are read for a level of detail, each with its share, and all that can be: the nearest one, or the two that it is between. -/
@@ -260,30 +289,40 @@ def levels (mipmap : FilterMode) (count : Nat) (d : Detail) : List (Nat × Dyadi
 /-! ## The whole -/
 
 /-- Sample a texture at a coordinate. `read` is what each texel gives, `count` how many numbers that is, and `layer` the grid, or the cube. Without a level of detail it is mip level 0, whatever the limits
-of the sampler are. -/
-def run (t : Image) (s : SamplerState) (coordinates : List Coordinate) (layer : Int) (offset : List Int) (detail : Option Detail) (count : Nat) (read : Address → List Approx) : List Approx :=
+of the sampler are. With a footprint of several samples the result is their mean. -/
+def run (t : Image) (s : SamplerState) (coordinates : List Coordinate) (layer : Int) (offset : List Int) (detail : Option Detail) (count : Nat) (read : Address → List Approx) (footprint : Footprint := {}) :
+    List Approx :=
   let held := detail.map (·.held s t.levels.size)
   let (own, all) := (held.map (levels s.mipmap t.levels.size)).getD ([(0, 1)], [0])
   -- “Specifies the sampling behavior when the sampled area is smaller than or equal to one texel.” “Specifies the sampling behavior when the sampled area is larger than one texel.” Whether that is
-  -- asked before or after the limits of the sampler is not said.
-  let filter := if held.all (·.value ≤ 0) then s.magnify else s.minify
-  let isSmall := [detail, held].any (·.all (·.range.low ≤ 0))
-  let isLarge := [detail, held].any (·.all (0 < ·.range.high))
+  -- asked before or after the limits of the sampler is not said. How many levels there are has nothing to do with it: a texture with one level can be sampled where it's small.
+  let limited := detail.map (·.limited s)
+  let filter := if limited.all (·.value ≤ 0) then s.magnify else s.minify
+  let isSmall := [detail, limited].any (·.all (·.range.low ≤ 0))
+  let isLarge := [detail, limited].any (·.all (0 < ·.range.high))
   let filters := ((if isSmall then [s.magnify] else []) ++ if isLarge then [s.minify] else []).eraseDups
-  let at_ (filter : FilterMode) (level : Nat) : Selection :=
+  let at_ (filter : FilterMode) (level : Nat) (coordinates : List Coordinate := coordinates) : Selection :=
     let size := t.size level
     if t.dimension = .cube then selectOnCube filter size.1 coordinates level layer else select filter s.addressModes size coordinates offset level layer
+  -- The middle of the pixel is half of the way.
+  let places : List (List Coordinate) :=
+    if footprint.samples ≤ 1 then [coordinates]
+    else (List.range footprint.samples).map fun i =>
+      let part := (quotient 40 ((2 * (i + 1) : Nat) - (footprint.samples + 1 : Nat) : Int) ((2 * (footprint.samples + 1) : Nat) : Dyadic)).middle
+      (coordinates.zip footprint.way).map fun (c, d) => (c.1 + d * part, c.2)
+  let share : Dyadic := (quotient 60 1 (places.length : Dyadic)).middle
   let everywhere (level : Nat) : List Address :=
     let (w, h, d) := t.size level
     let layers := if t.dimension = .cube then numbersFrom (layer * 6) 6 else [layer]
     layers.flatMap fun layer => (grid d).flatMap fun z => (grid h).flatMap fun y => (grid w).map fun x => { level, x, y, z, layer }
-  let picks := own.flatMap fun (level, w) => (at_ filter level).picks.map fun p => { p with weight := p.weight * w }
+  let picks := places.flatMap fun place => own.flatMap fun (level, w) => (at_ filter level place).picks.map fun p => { p with weight := p.weight * w * share }
   -- “Anisotropic filtering is enabled when maxAnisotropy is > 1 and the implementation supports it.” “The precise filtering behavior is implementation-dependent.” So any texel can be among them.
   let others := all.flatMap fun level => if s.mostAnisotropy > 1 then everywhere level else filters.flatMap fun f => (at_ f level).others
   { picks := match picks.filter (·.weight ≠ 0) with
       | [] => picks.take 1
       | shares => shares
-    others := others.eraseDups : Selection }.blend count read
+    -- Two filters select some texels twice, and one none.
+    others := if filters.length > 1 then others.eraseDups else others : Selection }.blend count read
 
 /-- The four texels of a gather, in the order of the components of its result: “Find the four texels that would be used in a sampling operation with linear filtering, from mip level 0”, and “arranging scalars
 produced by the previous step into components according to the relative coordinates of the texels”: “x: (u_min, v_max)”, “y: (u_max, v_max)”, “z: (u_max, v_min)”, “w: (u_min, v_min)”. “The texels are

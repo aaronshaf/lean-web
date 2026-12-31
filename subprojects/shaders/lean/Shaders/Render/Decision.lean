@@ -49,9 +49,12 @@ namespace Number
 
 def exact (x : Dyadic) : Number := ⟨x, .point x⟩
 
-/-- A floating point number that is finite and has bounds. -/
+/-- Bounds that every finite number of `f32` lies between, for a number that can be any. -/
+def anywhere : Interval := ⟨-twoTo 128, twoTo 128⟩
+
+/-- A floating point number that is finite. One without bounds can be any, and is taken as it is. -/
 def of? : Approx → Option Number
-  | .float (.finite x) (some i) _ => some ⟨x, i⟩
+  | .float (.finite x) range _ => some ⟨x, range.getD anywhere⟩
   | _ => none
 
 def neg (a : Number) : Number := ⟨-a.value, a.range.neg⟩
@@ -61,9 +64,9 @@ def mul (a b : Number) : Number := ⟨a.value * b.value, a.range.mul b.range⟩
 def times (k : Dyadic) (a : Number) : Number := (exact k).mul a
 def sum (all : List Number) : Number := all.foldl add (exact 0)
 
-/-- A quotient to 64 binary digits, if the divisor cannot be 0. -/
+/-- A quotient to 64 binary digits, if the divisor is not 0. If it could be, the quotient can be any number. -/
 def div? (a b : Number) : Option Number :=
-  if b.range.has 0 ∨ b.value = 0 then none else some ⟨(quotient 64 a.value b.value).middle, a.range.div 64 b.range⟩
+  if b.value = 0 then none else some ⟨(quotient 64 a.value b.value).middle, if b.range.has 0 then anywhere else a.range.div 64 b.range⟩
 
 /-- The same number with these bounds too. -/
 def hull (a : Number) (more : Interval) : Number := ⟨a.value, a.range.hull more⟩

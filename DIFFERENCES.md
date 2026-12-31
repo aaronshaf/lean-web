@@ -2142,6 +2142,15 @@ The reference is the W3C Candidate Recommendation Draft of Nov 28 2026. A correc
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". The decisions inbox applied it to the browsers' profiles the same day (at the top of this page). Coordinator's decision that it covers this case for the profiles of the browsers, Dec 30 2026.
 - **Tests**: `Shaders.Test.Wgsl.Parse.comments_have_ends`, `Shaders.Test.Wgsl.Parse.profiles_do_as_browsers`.
 
+### The greatest `f32` can be written as JavaScript writes it (§3.5.2, §15.7.6)
+
+- **The reference**: `3.4028234663852886e+38f` is an error, for the number is more than the greatest `f32`, by 1.9 × 10²⁰.
+- **Here** ([wgsl-greatest-literal](docs/spec-issues/wgsl-greatest-literal.md)): it is the greatest `f32`, with every profile, and so is each literal whose nearest binary64 number is that one. The same goes for the greatest number of abstract floats and of `f16`. Any other one that is greater is an error.
+- **Why**: the conformance suite of WebGPU writes the greatest `f32` so, and expects 6,895 modules with it to be valid.
+- **Who does so**: Chromium and Firefox, run on Dec 30 and 31 2026 on SwiftShader, for `f32` and for abstract floats: `1.7976931348623158e308` is taken. Neither has `f16` there; what Chromium says without it fits the same rule. Firefox also takes numbers up to 3.40282356e38, which are an error here with every profile.
+- **Approval**: the rule for the web at the top of this page: "the standards profile does what WPT asserts, and follows the text where WPT is silent". Coordinator's decision that the conformance suite of WebGPU is what counts here, Dec 30 2026.
+- **Tests**: `Shaders.Test.Wgsl.Check.suites_are_told_from_the_text`; the suite `shaders/profiles`, `greatest-literal`.
+
 ### `mix` and `acosh` can be as accurate as another formula (§15.7.4.1)
 
 - **The reference**: a result of `mix(x, y, z)` is as accurate as `x * (1.0 - z) + y * z`, and one of `acosh(x)` as `log(x + sqrt(x * x - 1.0))`.
@@ -2318,3 +2327,16 @@ The reference is the text's sources at commit abe23d00, of Dec 29 2026. A correc
 - **Who does so**: Chromium 159.0.8154.112 and Firefox 162.0.2, run on Dec 30 2026 with 2,048 random blocks of each format, for the anchors, the signed endpoints, the 6 bits and the number of values. For the endpoint mode nobody that we know of was asked: neither browser decodes it.
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_of_formats_have_a_page_and_an_entry`; `Shaders.Test.DataFormat.planar_blocks_are_decoded`, `Shaders.Test.DataFormat.eac_blocks_are_decoded` and `Shaders.Test.DataFormat.bc7_reads_its_indices` (examples of the text); `cargo xtask gen --check` (the partitions have the anchors of the tables, and the code prints back).
+
+## WebGPU
+
+The reference is the W3C Candidate Recommendation Draft of Nov 16 2026.
+
+### A depth is not written where the stencil test fails (§23.2.7)
+
+- **The reference**: the depth is written where the depth test passes, whatever the stencil test says.
+- **Here** ([webgpu-rasterization](docs/spec-issues/webgpu-rasterization.md)): it is written where both tests pass, with every profile.
+- **Why**: the conformance suite of WebGPU expects it (`sampling_while_testing` in `api/operation/memory_sync/texture/readonly_depth_stencil.spec.ts`, gpuweb/cts of Dec 30 2026).
+- **Who does so**: Chromium and Firefox, run on Dec 31 2026 on SwiftShader. WebKit's build for Linux has no WebGPU.
+- **Approval**: the rule for the web at the top of this page: "the standards profile does what WPT asserts, and follows the text where WPT is silent". Coordinator's decision that the conformance suite of WebGPU is what counts here, Dec 30 2026.
+- **Tests**: `Shaders.Test.Render.tests_decide_what_is_written`.

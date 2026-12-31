@@ -151,6 +151,8 @@ structure Input where
   located : List (Nat × Value) := []
   /-- §15.4: “fragment processing will create a helper invocation for each unpopulated position in the quad.” -/
   isHelper : Bool := false
+  /-- Whether only another rasterizer has the invocation, for a sample on an edge that two triangles share: its output is one of those that are allowed, and what it would write is not there. -/
+  isElsewhere : Bool := false
 
 /-- Run the invocations of a vertex shader, or those of a fragment shader, where four that follow each other are a quad: “ID 0 is the upper-left invocation. ID 1 is the
 upper-right invocation. ID 2 is the lower-left invocation. ID 3 is the lower-right invocation.” Each quad is a subgroup here. -/
@@ -162,7 +164,7 @@ def invoke (stage : ShaderStage) (inputs : List Input) (buffers : List (String �
     let builtins : Inputs := (.subgroup_invocation_id, u32 (i % width)) :: (.subgroup_size, u32 4) :: input.builtins
     let status : Status := match argumentsOf stage.types stage.entry builtins input.located with
       | some arguments => .running ((callFunction shared.world stage.functions stage.entry.name arguments).run
-          { privates := .ofList privates, isHelper := input.isHelper })
+          { privates := .ofList privates, isHelper := input.isHelper, isElsewhere := input.isElsewhere })
       | none => .stopped "an input"
     ({ group := i / width, «local» := i % width, subgroup := i / width, inSubgroup := i % width, status } : Invocation)
   let groups := (List.range ((inputs.length + width - 1) / width)).map fun g =>

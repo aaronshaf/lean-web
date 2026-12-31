@@ -647,6 +647,20 @@ Where the file format leaves a reader without an answer (spec 066 FR5, spec 068 
 |---|---|---|---|
 | §8.6.6.4, how long an edit lasts whose duration is 0 | An example that begins with the first frame has one, and shows a whole movie by it. The words for it are about movies with fragments (§8.6.6.1): it is the duration of all samples | All three show all samples (files 312 to 314). They show them for every edit | The duration of all samples, for the last edit of any movie, if it is no pause (`Track.lasting`). In front of another edit it lasts no time |
 
+## WebGPU
+
+Where WebGPU's Candidate Recommendation Draft of Nov 16 2026 leaves something to the implementation, and what is done here (spec 067). What the shading language leaves open is in the chapter before. What browsers do was *seen* in Chromium 159.0.8154.112 and Firefox 162.0.2 on SwiftShader, Dec 30 and 31 2026.
+
+| Section | What it leaves open | The browsers | Here |
+|---|---|---|---|
+| §6.2.1 GPUTextureViewDescriptor, `swizzle` | Whether a comparison with a texture is of the depth itself or of what the swizzle makes of it | Of the depth: the swizzle is one of (result, 0, 0, 1). So does WebGPU's suite (`texture_component_swizzle.spec.ts`) (*seen* in Chromium; Firefox has no such feature) | Of the depth |
+| §7.1.1 GPUSamplerDescriptor, anisotropic filtering | “The precise filtering behavior is implementation-dependent.” | ? | The mean of several samples along the longer side of the pixel, as `EXT_texture_filter_anisotropic` has it, which WebGL offers (`Shaders.Wgsl.Sampling.Footprint`); every texel of the levels is allowed |
+| §7.1.1 GPUSamplerDescriptor, `magFilter` and `minFilter` | Whether a level of detail is compared with 0 before or after the limits of the sampler hold it | ? | After; either is allowed |
+| §23.2.5 Rasterization, the position of an invocation for one sample | The destination of a fragment is “the 2D pixel position using framebuffer coordinates”, and nothing says what an invocation for one sample gets | The middle of the pixel, but the place of the sample where the shader uses `sample_index` (*seen*) | The middle of the pixel; the place of the sample is allowed |
+| §23.2.5.2 Line Rasterization | “The exact algorithm used for line rasterization is not defined, and may differ between implementations.” | ? | The pixels whose middle is not further than half a pixel from the line, and of two that are as near the upper or the left one, which WebGPU's suite asks for; every pixel that a line up to two pixels wide has a part of is allowed |
+| §26.1.2.1 Reading and Sampling Depth/Stencil Textures | Without the feature `"texture-component-swizzle"` a depth or a stencil value is read as (V, X, X, X), “where each X is an implementation-defined unspecified value” | (V, 0, 0, 1), with and without the feature (*seen*, for `depth32float`, `depth16unorm` and both formats with a stencil) | (V, 0, 0, 1), which the section asks for “wherever possible” |
+| §23.2.5.4 Polygon Rasterization, the grid | “Note: this becomes a subject of precision for the rasterizer.” | ? | A corner lies on a grid of 1/256 of a pixel; any place up to 1/16 of a pixel away is allowed |
+
 ## Khronos Data Format Specification
 
 Where the Khronos Data Format Specification, whose sources at commit abe23d00 are read, leaves a choice to whoever decodes a block (spec 067 FR8). A run goes on with the first answer and keeps the bounds of all that are allowed (`Shaders.DataFormat.Component.either`). What browsers do was *seen* in Chromium 159.0.8154.112 and Firefox 162.0.2 with WebGPU on SwiftShader, Dec 30 2026, with 2,048 random blocks of each format.

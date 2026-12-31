@@ -231,7 +231,11 @@ def outputsOf (stage : ShaderStage) (result : Value) : List (IoAttributes × Val
 /-- A vertex from the result of the shader. -/
 def vertexOf (stage : ShaderStage) (result : Value) : Vertex :=
   let all := outputsOf stage result
-  let builtin (b : BuiltinValue) : List Approx := ((all.find? (·.1.builtin = some b)).map fun (_, v) => v.scalars.map (·.2)).getD []
+  let numbers : Value → List Approx
+    -- `clip_distances` is “array<f32, N>”.
+    | .array elements => elements.flatMap fun v => v.scalars.map (·.2)
+    | v => v.scalars.map (·.2)
+  let builtin (b : BuiltinValue) : List Approx := ((all.find? (·.1.builtin = some b)).map fun (_, v) => numbers v).getD []
   { isInvariant := all.any fun (io, _) => io.builtin = some .position ∧ io.invariant, position := builtin .position, clipDistances := builtin .clip_distances, outputs := all.filterMap fun (io, v) => io.location.map (·, v) }
 
 /-- `process vertices`: what the shader is given for a vertex. “Set the vertex_index builtin, if any, to vertexIndex. Set the instance_index builtin, if any, to instanceIndex.” For WGSL §13.3.1.1.14 the first is

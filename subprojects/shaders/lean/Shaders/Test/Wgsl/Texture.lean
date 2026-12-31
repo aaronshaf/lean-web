@@ -83,6 +83,31 @@ def gathers_have_their_order : Bool :=
 
 #guard gathers_have_their_order
 
+/-- spec 067 FR9: a comparison is of the texture's own depth, and the swizzle of the view is one of its result (`docs/open-points.md`, WebGPU §6.2.1). -/
+def comparisons_come_before_the_swizzle : Bool :=
+  let deep (swizzle : List ViewChannel) : Image := { image (1, 1, 1) [[1 / 4]] with swizzle }
+  let less : SamplerState := { compare := some .less }
+  let greater : SamplerState := { compare := some .greater }
+  let of (swizzle : List ViewChannel) (s : SamplerState) : Option Rat := (first "texture_depth_2d" "textureSampleCompareLevel(t, s, p, 0.5)" (deep swizzle) s (1 / 2, 1 / 2)).map (·.1)
+  let same := [.component 0, .component 1, .component 2, .component 3]
+  of same less = some 0 ∧ of same greater = some 1 ∧ of (.replicate 4 (.constant 0)) greater = some 0 ∧ of (.replicate 4 (.constant 1)) less = some 1 ∧
+  of (.replicate 4 (.component 1)) greater = some 0 ∧ of (.replicate 4 (.component 3)) less = some 1
+
+#guard comparisons_come_before_the_swizzle
+
+/-- spec 067 FR9: a pixel that is four texels wide and one high has four samples at level 0 with an anisotropy of 4, two at level 1 with 2, and one at level 2 without (`EXT_texture_filter_anisotropic`). -/
+def pixels_have_a_footprint : Bool :=
+  let of (most : Nat) : Int × Nat :=
+    let (detail, footprint) := Sampling.Footprint.ofDerivatives [16, 16] [twoTo (-2), 0] [0, twoTo (-4)] most
+    (roundEven (detail.value * 16), footprint.samples)
+  of 1 = (32, 1) ∧ of 2 = (16, 2) ∧ of 4 = (0, 4) ∧ of 16 = (0, 4) ∧
+  -- The mean of the four texels beside each other, where one sample alone has the third one.
+  let row : Image := image (4, 1, 1) [[0, 10, 20, 90]]
+  let wide (most : Nat) : Option Rat := (first "texture_2d<f32>" "textureSampleGrad(t, s, p, vec2f(1, 0), vec2f(0, 0.25))" row { mostAnisotropy := most } (1 / 2, 1 / 2)).map (·.1)
+  wide 4 = some 30 ∧ wide 1 = some 20
+
+#guard pixels_have_a_footprint
+
 /-- spec 067 FR9: a direction selects a face of a cube, and an array index one of the layers, held to those that are there. -/
 def cubes_and_arrays_are_sampled : Bool :=
   let cube := image (1, 1, 1) [[0, 1, 2, 3, 4, 5]] .cube 6

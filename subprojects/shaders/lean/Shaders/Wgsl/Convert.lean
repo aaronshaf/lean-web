@@ -132,8 +132,11 @@ def literalValue (token : Token) (text : String) : Evaluated (Scalar × Approx) 
   | .decimal_float_literal_1 | .decimal_float_literal_2 | .decimal_float_literal_3 | .decimal_float_literal_4 | .decimal_float_literal_5 =>
     let (s, digits) := if last = 'f' then (Scalar.f32, own) else if last = 'h' then (.f16, own) else (.abstractFloat, all)
     match literalBounds digits, s.format? with
-    -- “A decimal floating point literal with a f or h suffix overflows the target type.”
-    | some i, some f => (toFloat f true (.between i) (some i)).map (s, ·)
+    -- “A decimal floating point literal with a f or h suffix overflows the target type.” But one whose nearest `f64` is the greatest number of the type is that number: WebGPU's suite writes the
+    -- greatest `f32` as JavaScript does, `3.4028234663852886e+38f` (`docs/spec-issues/wgsl-greatest-literal.md`).
+    | some i, some f =>
+      let i : Interval := if f.greatest < i.low ∧ roundNearest binary64 i.middle = .finite f.greatest then .point f.greatest else i
+      (toFloat f true (.between i) (some i)).map (s, ·)
     | _, _ => .error .notRepresentable
   | .hex_float_literal_1 | .hex_float_literal_2 | .hex_float_literal_3 =>
     -- An `f` is a digit where there is no exponent.

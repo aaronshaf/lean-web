@@ -96,18 +96,19 @@ position of the fragment rasterization point. Then schematically: fp.xy = rp.des
 current fragment rasterization point in the framebuffer. The framebuffer is a two-dimensional grid of pixels with the top-left at (0.0,0.0) and the bottom right at (vp.width, vp.height). Each pixel has an extent of 1.0 unit in each
 of the x and y dimensions, and pixel centers are at (0.5,0.5) offset from integer coordinates. fp.z is the interpolated depth of the current fragment rasterization point. For example: depth 0 in normalized device coordinates maps to
 fp.z = vp.minDepth, depth 1 in normalized device coordinates maps to fp.z = vp.maxDepth. fp.w is the perspective divisor for the fragment rasterization point, which is the interpolation of 1.0 ÷ vertex_w, where vertex_w is the w
-component of the position output of the vertex shader. See WebGPU § 3.3 Coordinate Systems and WebGPU § 23.2.5 Rasterization.” An invocation for one sample has the place of the sample, or that of the pixel. -/
-def fragmentInput (stage : ShaderStage) (p : Primitive) (vp : Viewport) (c : Covered) (sample : Option Nat) (isHelper : Bool) : Input :=
+component of the position output of the vertex shader. See WebGPU § 3.3 Coordinate Systems and WebGPU § 23.2.5 Rasterization.” The position of a FragmentDestination is “the 2D pixel position using framebuffer
+coordinates” (§23.2.5), so an invocation for one sample has the middle of its pixel, too. The place of the sample is allowed: Chromium and Firefox give it to a shader that uses `sample_index` (docs/open-points.md). -/
+def fragmentInput (stage : ShaderStage) (p : Primitive) (vp : Viewport) (c : Covered) (sample : Option Nat) (isCovered : Decision) : Input :=
   let half := twoTo (-1)
   let center : Dyadic × Dyadic := ((c.pixel.1 : Dyadic) + half, (c.pixel.2 : Dyadic) + half)
   let own : Dyadic × Dyadic := match sample.bind fun i => (samplePositions c.samples.length)[i]? with
     | some (x, y) => ((c.pixel.1 : Dyadic) + x, (c.pixel.2 : Dyadic) + y)
     | none => center
   let coordinate (a b : Dyadic) : Approx := .float (.finite a) (some ((Interval.point a).hull (.point b))) none
-  let number (n : Option Number) : Approx := match n with
-    | some n => n.toApprox
-    | none => .any .f32
-  let position : List Approx := [coordinate own.1 center.1, coordinate own.2 center.2, number (p.depth vp own.1 own.2), number (p.shape.divisor own.1 own.2)]
+  let number (f : Dyadic → Dyadic → Option Number) : Approx := match f center.1 center.2, f own.1 own.2 with
+    | some n, some other => (n.hull other.range).toApprox
+    | _, _ => .any .f32
+  let position : List Approx := [coordinate center.1 own.1, coordinate center.2 own.2, number (p.depth vp), number p.shape.divisor]
   -- “There are two possible values for the bitmask: The bitmask has a 1 bit set for every sample covered by the fragment.” “The bitmask has only 1 bit set, corresponding to the sample being processed by the current fragment shader invocation.
   -- That is, the bitmask is (1 << sample_index), as if using the sample_index built-in input.” “A bit will be set to 1 only if the sample is covered by the primitive being rendered. Bits with index sampleCount and above are always set to zero.”
   let mask : Approx := match sample, maskOf c.samples with
@@ -117,7 +118,7 @@ def fragmentInput (stage : ShaderStage) (p : Primitive) (vp : Viewport) (c : Cov
     (.sample_mask, .scalar .u32 mask), (.primitive_index, .scalar .u32 (.ofInt p.index))]
   let located := (stage.entry.parameters.flatMap fun x => dataOf stage.types x.name x.type x.io).filterMap fun d => d.io.location.map fun location =>
     (location, p.input d.io (p.vertices.filterMap fun v => v.outputs.lookup location) c.pixel c.samples sample)
-  { builtins, located, isHelper }
+  { builtins, located, isHelper := !isCovered.isPossible, isElsewhere := isCovered.isPossible && !isCovered.holds }
 
 /-! ## Quads -/
 

@@ -18,8 +18,9 @@ structure Latitude where
   /-- How far a vertex can be off, in pixels. “Note: this becomes a subject of precision for the rasterizer.” (§23.2.5.4) WebGPU has no number for it; four binary digits are the fewest that OpenGL ES 3.0 lets an
   implementation have. -/
   subpixel : Dyadic := twoTo (-4)
-  /-- Whether a depth is only written where the stencil test passes too. By the words of §23.2.7 it is written where the depth test passes. -/
-  depthNeedsStencil : Bool := false
+  /-- Whether a depth is only written where the stencil test passes too. By the words of §23.2.7 it is written where the depth test passes; Chromium and Firefox ask for both, and WebGPU's suite does
+  (`docs/spec-issues/webgpu-rasterization.md`, row 5). -/
+  depthNeedsStencil : Bool := true
 deriving Repr, Inhabited
 
 /-- `state.[[viewport]]` (§17): where the normalized device coordinates go in the framebuffer, and the range of depths. -/
@@ -134,6 +135,39 @@ def Corner.place? (c : Corner) (vp : Viewport) : Option (Dyadic × Dyadic) := do
   let y ← c.y.div? c.w
   return (vp.x + half * (x.value + 1) * vp.width, vp.y + half * (1 - y.value) * vp.height)
 
+/-- The place of a corner in front of the eye, to 8 binary digits of a pixel. “Note: this becomes a subject of precision for the rasterizer.” (§23.2.5.4) The corners of an edge are numbers that a
+shader has rounded. On a grid an edge that is meant to go through the middle of pixels goes through them. -/
+def Corner.onTheGrid? (c : Corner) (vp : Viewport) : Option (Number × Number) := do
+  if c.w.range.low ≤ 0 then none
+  let half := twoTo (-1)
+  let x ← c.x.div? c.w
+  let y ← c.y.div? c.w
+  let rounded (n : Number) : Number :=
+    let v := scaled (roundEven (n.value * 256)) (-8)
+    ⟨v, n.range.hull (.point v)⟩
+  return (rounded ((x.times (half * vp.width)).add (.exact (vp.x + half * vp.width))), rounded ((y.times (-(half * vp.height))).add (.exact (vp.y + half * vp.height))))
+
+/-- The line through two corners, times the width and the height of the viewport, so that nothing is divided. It is above 0 on the inner side of a triangle whose corners are seen counter-clockwise. -/
+def edgeOf (vp : Viewport) (j k : Corner) : Plane :=
+  let a := (j.y.mul k.w).sub (k.y.mul j.w)
+  let b := (k.x.mul j.w).sub (j.x.mul k.w)
+  let c := (j.x.mul k.y).sub (k.x.mul j.y)
+  { a := a.times (2 * vp.height)
+    b := b.times (-2 * vp.width)
+    c := .sum [a.times (-(vp.height * (2 * vp.x + vp.width))), b.times (vp.width * (vp.height + 2 * vp.y)), c.times (vp.width * vp.height)] }
+
+/-- The same line as it is rasterized: that through the places which the two corners have on the grid, if both are in front of the eye. It depends on nothing else, so that the two triangles beside an edge have the same line. -/
+def sideOf (vp : Viewport) (j k : Corner) : Plane := match j.onTheGrid? vp, k.onTheGrid? vp with
+  | some j, some k => ⟨k.2.sub j.2, j.1.sub k.1, (k.1.mul j.2).sub (j.1.mul k.2)⟩
+  | _, _ => edgeOf vp j k
+
+/-- A number that is above 0 where a triangle is seen counter-clockwise: “area > 0” by the formula of the text (§23.2.5.4), whose y goes down, with the places of the corners as they are rasterized. A thin triangle can turn
+over on the grid. It is seen from behind then, and where two triangles beside it both have a sample, it has that one too: there is still one more in front than behind. A triangle that has no area there covers
+nothing, and one with a corner behind the eye is asked in clip space, by `determinant`. -/
+def orientationOf (vp : Viewport) (p q r : Corner) (determinant : Number) : Number := match p.onTheGrid? vp, q.onTheGrid? vp, r.onTheGrid? vp with
+  | some a, some b, some c => ((c.2.sub b.2).mul a.1).add (((b.1.sub c.1).mul a.2).add ((c.1.mul b.2).sub (b.1.mul c.2)))
+  | _, _, _ => determinant
+
 /-- The pixels of a primitive: all of the viewport if a corner is not in front of the eye. -/
 private def boxOf (all : List Corner) (vp : Viewport) : (Int × Int) × (Int × Int) :=
   let whole := ((floor vp.x, floor vp.y), (ceil (vp.x + vp.width), ceil (vp.y + vp.height)))
@@ -156,17 +190,12 @@ def triangle (corners : List Corner) (vp : Viewport) (l : Latitude) (unclippedDe
   let [p, q, r] := corners | none
   let w := vp.width
   let h := vp.height
-  -- An edge for two corners, times the width and the height of the viewport, so that nothing is divided.
-  let edge (j k : Corner) : Plane :=
-    let a := (j.y.mul k.w).sub (k.y.mul j.w)
-    let b := (k.x.mul j.w).sub (j.x.mul k.w)
-    let c := (j.x.mul k.y).sub (k.x.mul j.y)
-    { a := a.times (2 * h), b := b.times (-2 * w), c := .sum [a.times (-(h * (2 * vp.x + w))), b.times (w * (h + 2 * vp.y)), c.times (w * h)] }
-  let edges := [edge q r, edge r p, edge p q]
+  let edges := [edgeOf vp q r, edgeOf vp r p, edgeOf vp p q]
   let determinant : Number := (Number.sum [p.w.mul ((q.x.mul r.y).sub (r.x.mul q.y)), q.w.mul ((r.x.mul p.y).sub (p.x.mul r.y)), r.w.mul ((p.x.mul q.y).sub (q.x.mul p.y))]).times (w * h)
-  -- Counter-clockwise as it is seen: “area > 0” by the formula of the text, whose y goes down.
-  let isCounter : Decision := { holds := 0 < determinant.value, isSure := 0 < determinant.range.low ∨ determinant.range.high < 0 }
+  let area := orientationOf vp p q r determinant
+  let isCounter : Decision := { holds := 0 < area.value, isSure := 0 < area.range.low ∨ area.range.high < 0 }
   let sign : Number := .exact (if determinant.value < 0 then -1 else 1)
+  let side : Number := .exact (if area.value < 0 then -1 else 1)
   let edges := edges.map (·.scale sign)
   let determinant := determinant.mul sign
   let sum := Plane.blend edges [.exact 1, .exact 1, .exact 1]
@@ -175,6 +204,7 @@ def triangle (corners : List Corner) (vp : Viewport) (l : Latitude) (unclippedDe
   let bounds := if unclippedDepth then [] else [depths, Plane.blend edges [p.w.sub p.z, q.w.sub q.z, r.w.sub r.z]]
   -- “Each value in the clip_distances array will be linearly interpolated across the primitive, and the portion of the primitive with interpolated distances less than 0 will be clipped.”
   let distances := (List.range p.distances.length).map fun i => Plane.blend edges (corners.map fun c => c.distances.getD i (.exact 0))
+  let sides := [sideOf vp q r, sideOf vp r p, sideOf vp p q].map (·.scale side)
   let slope := (depths.a.div? determinant).bind fun a => (depths.b.div? determinant).map fun b =>
     let x := a.range.abs
     let y := b.range.abs
@@ -187,7 +217,7 @@ def triangle (corners : List Corner) (vp : Viewport) (l : Latitude) (unclippedDe
     box := boxOf corners vp
     isFront := isCounter
     isPolygon := true
-    covers := fun _ x y => .all (isInViewport vp l x y :: edges.map (·.isInside l x y) ++ (bounds ++ distances).map (·.isPositive l x y))
+    covers := fun _ x y => .all (isInViewport vp l x y :: sides.map (·.isInside l x y) ++ (bounds ++ distances).map (·.isPositive l x y))
     -- “depth = ∑ (b_i × d_i)” with the coordinates bᵢ·wᵢ/w of the place in the framebuffer: the wᵢ go out.
     depth := fun x y => near l x y fun x y => (depths.at_ x y).div? determinant
     divisor := fun x y => near l x y fun x y => (sum.at_ x y).div? determinant
@@ -223,7 +253,8 @@ def point (c : Corner) (vp : Viewport) (l : Latitude) (unclippedDepth : Bool) : 
     interpolate := fun _ values _ _ => values.head? }
 
 /-- §23.2.5.2, a line: “The exact algorithm used for line rasterization is not defined, and may differ between implementations.” Taken are the pixels whose middle is not further than half a pixel from the line across the
-way that it mostly goes, as “using Bresenham's line algorithm”. Every pixel that has a part of a line that is up to two pixels wide can be another one. -/
+way that it mostly goes, as “using Bresenham's line algorithm”; of two whose middles are as near it is the upper or the left one, as those edges of a “1px-width rectangle around the line segment” would have it. Every
+pixel that has a part of a line that is up to two pixels wide can be another one. -/
 def line (a b : Corner) (vp : Viewport) (unclippedDepth : Bool) : Option Shape := do
   -- The part of the line in the clip volume, from `first` to `last` of its way from `a` to `b`: “c.p = t × a.p + (1 − t) × b.p”.
   let sides (c : Corner) : List Dyadic :=
@@ -261,7 +292,7 @@ def line (a b : Corner) (vp : Viewport) (unclippedDepth : Bool) : Option Shape :
   let (y, y') := around [y0, y1]
   return {
     box := ((x, y), (x', y'))
-    covers := fun _ x y => { holds := ends x y 0 ∧ -half < beside x y ∧ beside x y ≤ half, isSure := !(ends x y 1 ∧ abs (beside x y) ≤ 1 + half) }
+    covers := fun _ x y => { holds := ends x y 0 ∧ -half ≤ beside x y ∧ beside x y < half, isSure := !(ends x y 1 ∧ abs (beside x y) ≤ 1 + half) }
     depth := fun x y => some (between depths.1 depths.2 (held (along x y)))
     divisor := fun x y => some (between divisors.1 divisors.2 (held (along x y)))
     interpolate := fun isLinear values x y => match values with

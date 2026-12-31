@@ -4,6 +4,7 @@ import Shaders.DataFormat.Bptc
 import Shaders.DataFormat.Etc
 import Shaders.DataFormat.Pvrtc
 import Shaders.DataFormat.SharedExponent
+import Shaders.Once
 import Shaders.Wgsl.Texel
 
 /-!
@@ -114,10 +115,17 @@ def blocksIn (size : Nat) (bytes : ByteArray) : Array Nat :=
 
 /-- The texels of an image of `width`×`height` texels, whose blocks stand along the rows with `columns` in each. “The values of padding texels are irrelevant” (§22). -/
 def Blocks.image (b : Blocks) (columns width height : Nat) (blocks : Array Nat) : Array Texel :=
-  let all := blocks.map b.texels
+  -- Each block that is there is decoded once: a texture that nothing has written has the same one everywhere (`blocks_are_decoded`).
+  let all := mapOnce some b.texels blocks
   .ofFn fun (i : Fin (width * height)) =>
     let x := i.val % width
     let y := i.val / width
     ((all[y / b.height * columns + x / b.width]?).bind (·[y % b.height * b.width + x % b.width]?)).getD (.numbers [])
+
+/-- spec 067 FR8: a texel of an image is the one of its block, though each different block is decoded only once. -/
+theorem blocks_are_decoded (b : Blocks) (columns width height : Nat) (blocks : Array Nat) : b.image columns width height blocks = .ofFn fun (i : Fin (width * height)) =>
+    (((blocks[i.val / width / b.height * columns + i.val % width / b.width]?).map b.texels).bind (·[i.val / width % b.height * b.width + i.val % width % b.width]?)).getD (.numbers []) := by
+  have h : mapOnce some b.texels blocks = blocks.map b.texels := mapOnce_eq_map _ _ (fun x y n hx hy => by rw [Option.some.inj hx, Option.some.inj hy]) _
+  simp [Blocks.image, h]
 
 end Shaders.Wgsl

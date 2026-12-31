@@ -87,6 +87,37 @@ def triangles_cover_their_pixels : Bool :=
 
 #guard triangles_cover_their_pixels
 
+/-- spec 067 FR6: a thin triangle whose third corner goes to the other side on the grid is seen from behind. The two beside it that have the sample both, and it from behind, are one: in 256ths of a pixel the corners are
+(0, 0.4), (2560, 1280.4) and (1280.49, 640.51), and the sample is at (961, 481), between the lines from (0, 0) to (2560, 1280) and to (1280, 641). -/
+def triangles_can_turn_over : Bool :=
+  let corner (x y : Dyadic) : Corner :=
+    let at_ (n : Dyadic) : Dyadic := n * twoTo (-11) - 1
+    { x := .exact (at_ x), y := .exact (-at_ y), z := .exact 0, w := .exact 1, distances := [] }
+  let part (n : Int) : Dyadic := scaled n (-8)
+  let (u, v, a) := (corner 0 (part 102), corner 2560 (1280 + part 102), corner (1280 + part 125) (640 + part 131))
+  let (below, above) := (corner 1000 3000, corner 1280 100)
+  let shape (corners : List Corner) : Option Shape := triangle corners { width := 16, height := 16 } {} false
+  let seen (corners : List Corner) : Option Int := (shape corners).map fun s => if !(s.covers (3, 1) (part 961) (part 481)).holds then 0 else if s.isFront.holds then 1 else -1
+  [[u, v, a], [v, u, below], [a, v, above], [u, a, above]].map seen = [some (-1), some 1, some 0, some 1]
+
+#guard triangles_can_turn_over
+
+/-- spec 067 FR5, FR6: where a clip distance that goes evenly over a square is below 0, nothing is drawn (WebGPU §23.2.4); it is −1 in the upper left corner and 1 in the lower right one. -/
+def distances_clip : Bool :=
+  let io := "enable clip_distances; struct Out { @builtin(position) p: vec4f, @builtin(clip_distances) d: array<f32, 2> }
+    @vertex fn v(@builtin(vertex_index) i: u32) -> Out { let p = array(vec3f(-1, 1, -1), vec3f(-1, -1, 0), vec3f(1, 1, 0), vec3f(1, -1, 1))[i]; return Out(vec4f(p.xy, 0, 1), array(1, p.z)); }"
+  colorOf (drawn io one 4 fun p => { p with topology := .triangleStrip }) = some [0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1]
+
+#guard distances_clip
+
+/-- spec 067 FR6: a line along the upper end of the framebuffer lies between two rows, and the one that is outside has it, as if it were a rectangle whose upper edge belongs to it. A line down the middle of a column has it. -/
+def lines_have_one_side : Bool :=
+  let lines := "vec4f(-0.75, -1, 0, 1), vec4f(-0.75, 1, 0, 1), vec4f(0.75, 1, 0, 1), vec4f(0.75, 0, 0, 1), vec4f(-0.75, 0, 0, 1)"
+  let which := "enable primitive_index; @fragment fn f(@builtin(primitive_index) i: u32) -> @location(0) u32 { return i + 1; }"
+  colorOf (drawn lines which 5 fun p => { p with topology := .lineStrip }) = some [1, 0, 0, 3, 4, 4, 4, 3, 1, 0, 0, 0, 1, 0, 0, 0]
+
+#guard lines_have_one_side
+
 /-- spec 067 FR6: the front is where the corners go counter-clockwise, and the other side is culled if asked. -/
 def sides_are_told : Bool :=
   let side := "@fragment fn f(@builtin(front_facing) is: bool) -> @location(0) u32 { return select(2u, 1u, is); }"
@@ -127,9 +158,22 @@ def tests_decide_what_is_written : Bool :=
     some [some (1 / 8), some (3 / 8), some (1 / 2), some (1 / 2)] ∧
   ((run { depthCompare := .less, front := { compare := .equal, pass := .incrementClamp, depthFail := .zero } }).bind (·.attachments.depthStencil.stencil)).map (fun a => (bitsIn a).take 4) = some [4, 4, 0, 0] ∧
   ((run { front := { compare := .less, fail := .invert } }).bind (·.attachments.depthStencil.stencil)).map (fun a => (bitsIn a).take 2) = some [252, 252] ∧
-  colorOf (run { front := { compare := .less } }) = some (List.replicate 16 0)
+  colorOf (run { front := { compare := .less } }) = some (List.replicate 16 0) ∧
+  -- Where the stencil test fails, no depth is written either (`docs/spec-issues/webgpu-rasterization.md`, row 5).
+  ((run { depthWrites := true, front := { compare := .less } }).bind (·.attachments.depthStencil.depth)).map (fun a => (bitsIn a).take 4 |>.map fun n => (binary32.ofBits n).map (·.toRat)) =
+    some [some (1 / 2), some (1 / 2), some (1 / 2), some (1 / 2)]
 
 #guard tests_decide_what_is_written
+
+/-- spec 067 FR6: of two triangles beside each other every pixel runs the shader once, also where both could have it: what only another rasterizer has writes nothing. -/
+def edges_run_once : Bool :=
+  let count := "@group(0) @binding(0) var<storage, read_write> n: atomic<u32>; @fragment fn f() -> @location(0) u32 { atomicAdd(&n, 1u); return 1; }"
+  let o := drawn square count 4 (fun p => { p with topology := .triangleStrip }) (state := fun s => { s with bindings := [((0, 0), .buffer (.zero 4))] })
+  o.any fun o => match o.bindings with
+    | [(_, .buffer b)] => (b.bitsAt 0).value = 16
+    | _ => false
+
+#guard edges_run_once
 
 /-- spec 067 FR7: a depth bias is as large as the greatest depth of the primitive asks, of what clipping leaves of it (§10.3.6, §23.2.4): two corners are at depth ¼, and the third would be at 8. -/
 def biases_go_by_the_clipped_primitive : Bool :=

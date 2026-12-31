@@ -185,24 +185,36 @@ def sample (name : String) (t : Image) (s : SamplerState) (types : List (Option 
     | some (.scalar _ x) => x
     | _ => .any .f32
   let read (address : Address) : List Approx :=
-    let all := (t.read? address).getD (List.replicate 4 (.any t.layout.value.1))
-    if isCompared then [(s.compare.getD .always).test reference (all.headD (.any .f32))] else all
+    if isCompared then
+      -- What is compared is the depth of the texture, and the swizzle of the view is one of (result, 0, 0, 1). Neither text says which of the two comes first; Chromium and WebGPU's suite have it so
+      -- (`docs/open-points.md`, WebGPU §6.2.1).
+      let depth := ((t.texel? address).bind fun texel => (t.layout.read texel).head?).getD (.any .f32)
+      (t.swizzled [(s.compare.getD .always).test reference depth, .ofFloat 0, .ofFloat 0, .ofFloat 1]).take 1
+    else (t.read? address).getD (List.replicate 4 (.any t.layout.value.1))
   if name.startsWith "textureGather" then
     -- “For non-depth textures, a zero-based component parameter specifies the channel to use.” “Yield scalar value v[component] when the texel value is v.” A format without the channel has 0 or 1 there.
     let component := if depth ∨ isCompared then 0 else ((a.rest.getLast?.map fun v => (integerOf v).1).getD 0).toNat
     let type := if isCompared then Scalar.f32 else t.layout.value.1
     .vec type (overLayers type a.layers fun layer => Sampling.gather t s coordinates layer a.offset fun address => (read address).getD component (.any type))
   else
-    let detail : Option Sampling.Detail := match name with
-      | "textureSampleLevel" => a.rest.head?.map (explicitDetail t)
+    let ofDerivatives (dx dy : List Dyadic) (bias : Dyadic) : Sampling.Detail × Sampling.Footprint :=
+      Sampling.Footprint.ofDerivatives (sizesOf t) dx dy (if t.dimension = .cube then 1 else max s.mostAnisotropy 1) bias
+    let (detail, footprint) : Option Sampling.Detail × Sampling.Footprint := match name with
+      | "textureSampleLevel" => (a.rest.head?.map (explicitDetail t), {})
       -- “textureSampleCompareLevel always samples texels from mip level 0.”
-      | "textureSampleCompareLevel" => none
+      | "textureSampleCompareLevel" => (none, {})
       | "textureSampleGrad" => match a.rest with
-        | [dx, dy] => some (.ofDerivatives (sizesOf t) ((Sampling.coordinatesOf dx).map (·.1)) ((Sampling.coordinatesOf dy).map (·.1)))
-        | _ => none
-      | _ => gradients.map fun (dx, dy) => .ofDerivatives (sizesOf t) dx dy (biasOf (if name = "textureSampleBias" then a.rest.head? else none))
+        | [dx, dy] =>
+          let (d, f) := ofDerivatives ((Sampling.coordinatesOf dx).map (·.1)) ((Sampling.coordinatesOf dy).map (·.1)) 0
+          (some d, f)
+        | _ => (none, {})
+      | _ => match gradients with
+        | some (dx, dy) =>
+          let (d, f) := ofDerivatives dx dy (biasOf (if name = "textureSampleBias" then a.rest.head? else none))
+          (some d, f)
+        | none => (none, {})
     let count := if isCompared ∨ depth then 1 else 4
-    let result := overLayers .f32 a.layers fun layer => Sampling.run t s coordinates layer a.offset detail count read
+    let result := overLayers .f32 a.layers fun layer => Sampling.run t s coordinates layer a.offset detail count read footprint
     -- “Filtering should behave as usual, however it may be computed with lower precision or not mix results at all.” (WebGPU §7.1.1) What texels give 0 or 1 have a blend between them.
     ofResult .f32 (isCompared || depth) result
 

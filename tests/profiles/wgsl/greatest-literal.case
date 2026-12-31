@@ -1,10 +1,7 @@
-# not yet: chromium, firefox
-# JavaScript writes the greatest `f32` with these digits, and they are a little more (§3.5.2, §15.7.6, docs/spec-issues/wgsl-greatest-literal.md). WebGPU's
-# conformance suite takes the module. Chromium 159.0.8154.112 and Firefox 162.0.2 were run with WebGPU on SwiftShader (Dec 30 2026); WebKit was not looked at.
+# JavaScript writes the greatest `f32` with these digits, and they are a little more, so by the words of §3.5.2 and §15.7.6 this is an error (docs/spec-issues/wgsl-greatest-literal.md).
+# WebGPU's conformance suite takes the module, and so do Chromium 159.0.8154.112 and Firefox 162.0.2, run with WebGPU on SwiftShader (Dec 30 2026); WebKit was not looked at.
 
 const a = 3.4028234663852886e+38f;
 
-standard:
-an error
-chromium, firefox:
+standard, chromium, firefox:
 a module

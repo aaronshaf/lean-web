@@ -155,7 +155,7 @@ def draw (p : RenderPipeline) (s : RenderState) (call : DrawCall) (attachments :
       let places := pixels.flatMap fun (i, one, all) => quadsOf i one.shape p.samples (isPerSample stage) all
       -- “If the rasterization fragment is near the boundary of the primitive, then additional helper invocations may also be created.”
       let inputs := places.map fun place => match primitives[place.primitive]? with
-        | some one => fragmentInput stage one s.viewport place.covered place.sample (!place.isCovered.isPossible)
+        | some one => fragmentInput stage one s.viewport place.covered place.sample place.isCovered
         | none => {}
       let (buffers, handles) := resourcesOf stage bindings s.immediates
       let second := invoke stage inputs buffers choices handles

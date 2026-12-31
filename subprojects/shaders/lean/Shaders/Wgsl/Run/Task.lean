@@ -93,9 +93,14 @@ structure Private where
   next : Nat := 0
   /-- A helper invocation (§15.4), which a `discard` makes of any other. -/
   isHelper : Bool := false
+  /-- An invocation that another rasterizer can have and this one has not (`Input.isElsewhere`): what others see of it is nothing. -/
+  isElsewhere : Bool := false
   errors : List DynamicError := []
   /-- Whether control flow went a way where another one was allowed, for a condition or an index could have had another value. -/
   isUnsure : Bool := false
+
+/-- “No write accesses (see also § 14.5.1 Memory Operation) will be performed on the storage or handle address spaces.”, of a helper invocation. -/
+def Private.writesNothing (s : Private) : Bool := s.isHelper || s.isElsewhere
 
 /-- Running a part of an invocation. -/
 abbrev Run := StateT Private Task

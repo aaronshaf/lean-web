@@ -72,7 +72,7 @@ def storeTo (w : World) (r : Reference) (t : Ty) (v : Value) : Run Unit := do
   | .«private» name => modify fun s => { s with privates := s.privates.modify name change }
   | .shared _ =>
     -- “No write accesses (see also § 14.5.1 Memory Operation) will be performed on the storage or handle address spaces.”, of a helper invocation.
-    if r.isValid ∧ !(← get).isHelper then
+    if r.isValid ∧ !(← get).writesNothing then
       let _ ← Run.ask (.store r t v)
 
 /-- A reference to a part of what another one is to. The way and the bytes are both kept, for only one of them is used. -/
@@ -194,13 +194,13 @@ def runBuiltin (w : World) (name : String) (template : List TemplateArgument) (t
       if !p.isValid then Run.error .outOfBounds
       if !p.isSure then modify fun s => { s with isUnsure := true }
       -- “Atomic built-in functions will return indeterminate results.”, of a helper invocation.
-      if !p.isValid ∨ (← get).isHelper then return result.map fun t => .value (indeterminate Γ t)
+      if !p.isValid ∨ (← get).writesNothing then return result.map fun t => .value (indeterminate Γ t)
       let answer ← Run.ask (.atomic name p type values)
       return result.map fun _ => answer
     else Run.stop s!"the function {name}"
   | _, _ =>
     if name.startsWith "texture" then
-      if name = "textureStore" ∧ (← get).isHelper then return none
+      if name = "textureStore" ∧ (← get).writesNothing then return none
       -- “No write accesses (see also § 14.5.1 Memory Operation) will be performed on the storage or handle address spaces.”, of a helper invocation.
       let answer ← Run.ask (.texture name types arguments)
       return result.map fun _ => answer
