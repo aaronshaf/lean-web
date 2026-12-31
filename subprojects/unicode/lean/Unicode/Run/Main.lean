@@ -1,6 +1,8 @@
 import Protocol.Batch
 import Unicode.Casing.Mappings
 import Unicode.Collation.Keys
+import Unicode.Idna.Derivation
+import Unicode.Idna.Idna2008
 
 /-!
 # The program for the suites (spec 061 FR17)
@@ -10,7 +12,8 @@ says what is asked. Values are written as the files of the Character Database wr
 
 * `property`, with its `"name"`: `{"runs": [[0, "Cc"], [32, "Zs"], …]}`, from which code point on it has which value. A code
   point that a mapping has as itself is `#`, and where there is no value it is empty;
-* `domains`: the same for the status, the mapping and the note of `IdnaMappingTable.txt`, with semicolons between them;
+* `domains`: the same for the status, the mapping and the note of `IdnaMappingTable.txt`, with semicolons between them, and `derivedDomains`: the same rows as other properties make
+  them (UTS #46 §6, RFC 5892 §3);
 * `collation`, `emoji` and `variations`, each with `"strings"`: `{"of": […], "strings": […], "count": …}`: what every code
   point has by itself, then each of the strings, and how many strings are in the tree;
 * `names`: every property with its names, and those of its values;
@@ -22,7 +25,9 @@ says what is asked. Values are written as the files of the Character Database wr
 * `sortKeys`, with `"texts"` and `"variables"` that is `shifted` or `non-ignorable`: `{"keys": […], "orders": "<=>…"}`, the
   key of each text by the default table with four levels and the text itself, and how each one after the first compares with
   the one before it;
-* `convert`, with `"texts"` and `"to"` that is `upper` or `lower`, and a `"language"`: `{"texts": […]}` in that case.
+* `convert`, with `"texts"` and `"to"` that is `upper` or `lower`, and a `"language"`: `{"texts": […]}` in that case;
+* `domainNames`, with `"domains"`, `"to"` that is `ascii` or `text`, and `"transitional"`: `{"results": [{"domain", "errors"}, …]}`, each domain with all other flags of UTS #46 as
+  `IdnaTestV2.txt` has them, and what is wrong with it by the names of that file.
 -/
 
 namespace Unicode.Run
@@ -75,10 +80,19 @@ def nameOfStatus : IdnaStatus → String
   | .deviation => "deviation"
   | .disallowed => "disallowed"
 
+def shownDomain (status : IdnaStatus) (mapping : Option (List Nat)) (note : Idna2008) : String :=
+  ";".intercalate [nameOfStatus status, spaced ((mapping.getD []).map hex), match note with | .allowed => "" | .nv8 => "NV8" | .xv8 => "XV8"]
+
 def ofDomains (db : Database) : Json :=
-  runs (fun c => (db.idnaStatus c, db.idnaMapping c, db.idna2008 c)) fun (status, mapping, note) =>
-    ";".intercalate [nameOfStatus status, spaced ((mapping.getD []).map hex),
-      match note with | .allowed => "" | .nv8 => "NV8" | .xv8 => "XV8"]
+  runs (fun c => (db.idnaStatus c, db.idnaMapping c, db.idna2008 c)) fun (status, mapping, note) => shownDomain status mapping note
+
+/-- The table for domain names, made of other properties. What is valid and not in IDNA2008 has a note: `XV8` when only a later version of Unicode has taken it away there, which has happened to U+19DA
+alone (RFC 6452 §2), and `NV8` else. The full stop is in no label, and the file has no note for it. -/
+def ofDerivedDomains (db : Database) : Json :=
+  let note (c : Nat) (status : IdnaStatus) : Idna2008 := match status, Idna.Idna2008.status db c with
+    | .valid, .disallowed | .valid, .unassigned => if c = 0x2E then .allowed else if c = 0x19DA then .xv8 else .nv8
+    | _, _ => .allowed
+  runs (fun c => let (status, mapping) := Idna.derived db c; (status, mapping, note c status)) fun (status, mapping, note) => shownDomain status mapping note
 
 /-- `[.1C47.0020.0002]`, and a star for a variable element. -/
 def shownElement (e : CollationElement) : String :=
@@ -156,6 +170,15 @@ def ofSortKeys (db : Database) (variables : Collation.VariableWeighting) (texts 
     | .gt => '>'
   .obj [("keys", .arr (texts.map key)), ("orders", .str (.ofList (List.zipWith sign (texts.drop 1) texts)))]
 
+/-- What some domains become by UTS #46. ToUnicode has the note of the test file on empty labels, which is no step (`Idna.emptyLabelErrors`). -/
+def ofDomainNames (db : Database) (isAscii isTransitional : Bool) (domains : List (List Nat)) : Json :=
+  let flags : Idna.Flags := { transitionalProcessing := isTransitional }
+  let result (domain : List Nat) : Json :=
+    let r := if isAscii then Idna.toAsciiWithErrors db flags domain else Idna.toUnicode db flags domain
+    let errors := r.errors ++ if isAscii then [] else Idna.emptyLabelErrors r.domain
+    .obj [("domain", .arr (r.domain.map fun (c : Nat) => .num c)), ("errors", .arr (errors.map fun e => .str e.name))]
+  .obj [("results", .arr (domains.map result))]
+
 /-- The answer to a request. -/
 def respond (request : Json) : Except String (IO Json) := do
   let version ← request.get "version" Json.str?
@@ -170,6 +193,7 @@ def respond (request : Json) : Except String (IO Json) := do
     let some p := property? name | .error s!"no property {name}"
     pure (pure (ofProperty db p))
   | "domains" => pure (pure (ofDomains db))
+  | "derivedDomains" => pure (pure (ofDerivedDomains db))
   | "names" => pure (pure ofNames)
   | "collation" =>
     let entry (s : List Nat) := (db.collationEntry? s).map fun elements => String.join (elements.map shownElement)
@@ -200,6 +224,13 @@ def respond (request : Json) : Except String (IO Json) := do
     | "upper" => return convert (db.toUppercase · language)
     | "lower" => return convert (db.toLowercase · language)
     | _ => .error s!"no case `{to}`"
+  | "domainNames" =>
+    let domains ← strings "domains"
+    let isTransitional ← request.get "transitional" Json.bool?
+    match ← request.get "to" Json.str? with
+    | "ascii" => return pure (ofDomainNames db true isTransitional domains)
+    | "text" => return pure (ofDomainNames db false isTransitional domains)
+    | other => .error s!"no form of domains `{other}`"
   | other => return pure (Protocol.unsupported other)
 
 end Unicode.Run

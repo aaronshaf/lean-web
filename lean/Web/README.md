@@ -71,30 +71,30 @@ def broken (fragment : String) : String := match definitions (fragment.toList.ma
 
 `Rules.criteria` has the seventy requirements by their names. Each is a definition with the standard's sentence above it (`Idl/Rules.lean`, `Idl/Collections.lean`, `Idl/Attributes.lean`).
 
-**Bring a domain into ASCII**, as URLs do. This one is written by hand and knows ASCII domains only; the whole operation will come from its own text:
+**Bring a domain into ASCII**, as URLs do. The operation is Unicode's (UTS #46), and the [sub-project `unicode`](../../subprojects/unicode/README.md) has it with all its flags and errors; here it is on Strings as the steps of the URL Standard have them, lists of code units:
 
 ```lean
 import Web.Domains
 
 open Web
 
-/-- A domain in ASCII, or why there is none. -/
-def ascii (domain : String) : String :=
-  match Domains.toASCII false false false (domain.toList.map Char.toNat) with
-  | .domain d => String.ofList (d.map Char.ofNat)
-  | .failure => "no domain"
-  | .unsupported => "not there yet"
+/-- The host that a page gets for a domain in a URL, or why there is none. The flags are those of the URL Standard (§3.3) without its _beStrict_. -/
+def host (domain : String) : String :=
+  match Domains.toAscii { checkHyphens := false, useStd3AsciiRules := false, verifyDnsLength := false } (Domains.unitsOf (domain.toList.map Char.toNat)) with
+  | some d => String.ofList (d.map Char.ofNat)
+  | none => "no domain"
 
-#eval ascii "EXAMPLE.Com"
+#eval host "EXAMPLE.Com"
 -- "example.com"
-#eval ascii "bücher.example"
--- "not there yet"
+#eval host "bücher.example"
+-- "xn--bcher-kva.example"
+#eval host "xn--0.example"
+-- "no domain"
 ```
 
 **Not there yet:**
 
 - A page: `document`, events, `fetch`, and every other object of the web.
 - Of the Infra Standard, what makes a JavaScript object from a JSON text, or reads one: that runs once pages do. The Encoding and URL Standards are written, and no program runs them yet.
-- A domain with letters beyond ASCII, as you can see above.
 
 How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `lake build Web`. `cargo xtask coverage` says how much of each web standard is written.

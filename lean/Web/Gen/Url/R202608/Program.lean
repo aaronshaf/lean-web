@@ -30,7 +30,7 @@ open Ecma Ecma.Notation
 
 /-- The algorithms, by id. -/
 def algs : NameMap Alg :=
-  .node n%"ValuesOfAllTuples" «ValuesOfAllTuples»
+  .node n%"UTF8PercentEncode" «UTF8PercentEncode»
     (.node n%"ByteSequenceOf" «ByteSequenceOf»
       (.node n%"OriginOfURL" «OriginOfURL»
         (.node n%"NextBytes" «NextBytes»
@@ -71,142 +71,144 @@ def algs : NameMap Alg :=
               (.node n%"URLSerializer" «URLSerializer»
                 (.node n%"TuplesWithout" «TuplesWithout» .leaf .leaf) .leaf)
               (.node n%"BasicURLParser" «BasicURLParser» .leaf .leaf)))))
-      (.node n%"OriginOfAFileURL" «OriginOfAFileURL»
-        (.node n%"HostPortAndPath" «HostPortAndPath»
+      (.node n%"OpaqueHostParser" «OpaqueHostParser»
+        (.node n%"HasAnOpaquePath" «HasAnOpaquePath»
           (.node n%"SetTheUsername" «SetTheUsername»
             (.node n%"IPv6Serializer" «IPv6Serializer»
               (.node n%"IPv4Serializer" «IPv4Serializer»
                 (.node n%"HostSerializer" «HostSerializer» .leaf .leaf) .leaf)
               (.node n%"SetThePassword" «SetThePassword»
                 (.node n%"IsAnOpaqueHost" «IsAnOpaqueHost» .leaf .leaf) .leaf))
-            (.node n%"set URL.search" «set URL.search»
-              (.node n%"get URL.search" «get URL.search»
-                (.node n%"get URL.origin" «get URL.origin» .leaf .leaf) .leaf)
-              (.node n%"HasAnOpaquePath" «HasAnOpaquePath»
-                (.node n%"DomainToUnicode" «DomainToUnicode» .leaf .leaf) .leaf)))
-          (.node n%"ValidationError" «ValidationError»
-            (.node n%"IsAnIPv6Address" «IsAnIPv6Address»
-              (.node n%"IsAnIPv4Address" «IsAnIPv4Address»
-                (.node n%"IsAURLCodePoint" «IsAURLCodePoint» .leaf .leaf) .leaf)
-              (.node n%"SplitAtEachByte" «SplitAtEachByte»
-                (.node n%"IsTupleLessThan" «IsTupleLessThan» .leaf .leaf) .leaf))
-            (.node n%"IsAURLPortString" «IsAURLPortString»
-              (.node n%"IsASpecialScheme" «IsASpecialScheme»
-                (.node n%"IPv4NumberParser" «IPv4NumberParser» .leaf .leaf) .leaf)
-              (.node n%"OpaqueHostParser" «OpaqueHostParser» .leaf .leaf))))
-        (.node n%"set URL.protocol" «set URL.protocol»
-          (.node n%"get URL.protocol" «get URL.protocol»
-            (.node n%"get URL.hostname" «get URL.hostname»
-              (.node n%"ShortenAUrlSPath" «ShortenAUrlSPath»
-                (.node n%"SetTheFirstTuple" «SetTheFirstTuple» .leaf .leaf) .leaf)
-              (.node n%"get URL.pathname" «get URL.pathname»
-                (.node n%"get URL.password" «get URL.password» .leaf .leaf) .leaf))
-            (.node n%"set URL.password" «set URL.password»
-              (.node n%"set URL.hostname" «set URL.hostname»
-                (.node n%"get URL.username" «get URL.username» .leaf .leaf) .leaf)
-              (.node n%"set URL.pathname" «set URL.pathname» .leaf .leaf)))
-          (.node n%"IsAValidURLString" «IsAValidURLString»
-            (.node n%"IsAShortestNumber" «IsAShortestNumber»
-              (.node n%"static URL.parse" «static URL.parse»
-                (.node n%"set URL.username" «set URL.username» .leaf .leaf) .leaf)
-              (.node n%"IsAURLQueryString" «IsAURLQueryString»
-                (.node n%"IsAURLPathSegment" «IsAURLPathSegment» .leaf .leaf) .leaf))
-            (.node n%"URLPathSerializer" «URLPathSerializer»
-              (.node n%"TwoUpperHexDigits" «TwoUpperHexDigits»
-                (.node n%"RegistrableDomain" «RegistrableDomain» .leaf .leaf) .leaf)
-              (.node n%"UTF8PercentEncode" «UTF8PercentEncode» .leaf .leaf))))))
-    (.node n%"EveryNonASCIICodePointIsIn" «EveryNonASCIICodePointIsIn»
-      (.node n%"URLSearchParams.sort" «URLSearchParams.sort»
-        (.node n%"URLSearchParams.has" «URLSearchParams.has»
-          (.node n%"PercentEncodeAByte" «PercentEncodeAByte»
-            (.node n%"ConsistsOfURLUnits" «ConsistsOfURLUnits»
-              (.node n%"CodePointAtPointer" «CodePointAtPointer»
-                (.node n%"BytesAfterTheFirst" «BytesAfterTheFirst» .leaf .leaf) .leaf)
-              (.node n%"IsAValidHostString" «IsAValidHostString»
-                (.node n%"IsAURLSchemeString" «IsAURLSchemeString» .leaf .leaf) .leaf))
-            (.node n%"DomainParserToASCII" «DomainParserToASCII»
-              (.node n%"BytesBeforeTheFirst" «BytesBeforeTheFirst»
-                (.node n%"SerializeAnInteger" «SerializeAnInteger» .leaf .leaf) .leaf)
-              (.node n%"URLSearchParams.get" «URLSearchParams.get»
-                (.node n%"IncludesCredentials" «IncludesCredentials» .leaf .leaf) .leaf)))
-          (.node n%"InitializeAURLObject" «InitializeAURLObject»
-            (.node n%"static URL.canParse" «static URL.canParse»
-              (.node n%"new URLSearchParams" «new URLSearchParams»
-                (.node n%"URLSearchParams.set" «URLSearchParams.set» .leaf .leaf) .leaf)
-              (.node n%"EndsInANumberChecker" «EndsInANumberChecker»
-                (.node n%"EffectivePieceLength" «EffectivePieceLength» .leaf .leaf) .leaf))
-            (.node n%"IsAURLFragmentString" «IsAURLFragmentString»
-              (.node n%"IsARelativeURLString" «IsARelativeURLString»
-                (.node n%"IntegerRepresentedBy" «IntegerRepresentedBy» .leaf .leaf) .leaf)
-              (.node n%"IsAValidDomainString" «IsAValidDomainString» .leaf .leaf))))
-        (.node n%"URLSearchParams.getAll" «URLSearchParams.getAll»
-          (.node n%"IsAnAbsoluteURLString" «IsAnAbsoluteURLString»
-            (.node n%"get URL.searchParams" «get URL.searchParams»
-              (.node n%"WithEachByteReplaced" «WithEachByteReplaced»
-                (.node n%"ValueOfTheFirstTuple" «ValueOfTheFirstTuple» .leaf .leaf) .leaf)
-              (.node n%"IsAWindowsDriveLetter" «IsAWindowsDriveLetter»
-                (.node n%"EachIsAValidIPv6Piece" «EachIsAValidIPv6Piece» .leaf .leaf) .leaf))
-            (.node n%"WithoutTheOtherTuples" «WithoutTheOtherTuples»
-              (.node n%"RemainingAfterPointer" «RemainingAfterPointer»
-                (.node n%"PlaceOfTheDoubleColon" «PlaceOfTheDoubleColon» .leaf .leaf) .leaf)
-              (.node n%"URLSearchParams.delete" «URLSearchParams.delete»
-                (.node n%"URLSearchParams.append" «URLSearchParams.append» .leaf .leaf) .leaf)))
-          (.node n%"IsAValidOpaqueHostString" «IsAValidOpaqueHostString»
-            (.node n%"IsAPathAbsoluteURLString" «IsAPathAbsoluteURLString»
-              (.node n%"IsAnOpaquePathURLString" «IsAnOpaquePathURLString»
-                (.node n%"IsAURLPathSegmentString" «IsAURLPathSegmentString» .leaf .leaf) .leaf)
-              (.node n%"IsAValidIPv6PiecesString" «IsAValidIPv6PiecesString»
-                (.node n%"IsAPathRelativeURLString" «IsAPathRelativeURLString» .leaf .leaf) .leaf))
-            (.node n%"IsAValidIPv4AddressString" «IsAValidIPv4AddressString»
-              (.node n%"IsAForbiddenHostCodePoint" «IsAForbiddenHostCodePoint»
-                (.node n%"get URLSearchParams.size" «get URLSearchParams.size» .leaf .leaf) .leaf)
-              (.node n%"IsAValidIPv6AddressString" «IsAValidIPv6AddressString» .leaf .leaf)))))
-      (.node n%"IsAValidIPv6PiecesAndIPv4String" «IsAValidIPv6PiecesAndIPv4String»
-        (.node n%"IsInTheQueryPercentEncodeSet" «IsInTheQueryPercentEncodeSet»
-          (.node n%"ContainsAPercentEncodedByte" «ContainsAPercentEncodedByte»
-            (.node n%"IsASingleDotURLPathSegment" «IsASingleDotURLPathSegment»
-              (.node n%"IsASchemeRelativeURLString" «IsASchemeRelativeURLString»
-                (.node n%"IsADoubleDotURLPathSegment" «IsADoubleDotURLPathSegment» .leaf .leaf)
+            (.node n%"get URL.search" «get URL.search»
+              (.node n%"get URL.origin" «get URL.origin»
+                (.node n%"UnicodeToASCII" «UnicodeToASCII» .leaf .leaf) .leaf)
+              (.node n%"DomainToUnicode" «DomainToUnicode»
+                (.node n%"set URL.search" «set URL.search» .leaf .leaf) .leaf)))
+          (.node n%"SplitAtEachByte" «SplitAtEachByte»
+            (.node n%"IsAnIPv4Address" «IsAnIPv4Address»
+              (.node n%"IsAURLCodePoint" «IsAURLCodePoint»
+                (.node n%"HostPortAndPath" «HostPortAndPath» .leaf .leaf) .leaf)
+              (.node n%"IsTupleLessThan" «IsTupleLessThan»
+                (.node n%"IsAnIPv6Address" «IsAnIPv6Address» .leaf .leaf) .leaf))
+            (.node n%"IsASpecialScheme" «IsASpecialScheme»
+              (.node n%"IPv4NumberParser" «IPv4NumberParser»
+                (.node n%"ValidationError" «ValidationError» .leaf .leaf) .leaf)
+              (.node n%"IsAURLPortString" «IsAURLPortString» .leaf .leaf))))
+        (.node n%"set URL.pathname" «set URL.pathname»
+          (.node n%"get URL.password" «get URL.password»
+            (.node n%"ShortenAUrlSPath" «ShortenAUrlSPath»
+              (.node n%"SetTheFirstTuple" «SetTheFirstTuple»
+                (.node n%"OriginOfAFileURL" «OriginOfAFileURL» .leaf .leaf) .leaf)
+              (.node n%"get URL.hostname" «get URL.hostname»
+                (.node n%"UnicodeToUnicode" «UnicodeToUnicode» .leaf .leaf) .leaf))
+            (.node n%"get URL.username" «get URL.username»
+              (.node n%"get URL.protocol" «get URL.protocol»
+                (.node n%"get URL.pathname" «get URL.pathname» .leaf .leaf) .leaf)
+              (.node n%"set URL.password" «set URL.password»
+                (.node n%"set URL.hostname" «set URL.hostname» .leaf .leaf) .leaf)))
+          (.node n%"IsAURLQueryString" «IsAURLQueryString»
+            (.node n%"static URL.parse" «static URL.parse»
+              (.node n%"set URL.username" «set URL.username»
+                (.node n%"set URL.protocol" «set URL.protocol» .leaf .leaf) .leaf)
+              (.node n%"IsAURLPathSegment" «IsAURLPathSegment»
+                (.node n%"IsAShortestNumber" «IsAShortestNumber» .leaf .leaf) .leaf))
+            (.node n%"TwoUpperHexDigits" «TwoUpperHexDigits»
+              (.node n%"RegistrableDomain" «RegistrableDomain»
+                (.node n%"IsAValidURLString" «IsAValidURLString» .leaf .leaf) .leaf)
+              (.node n%"URLPathSerializer" «URLPathSerializer» .leaf .leaf))))))
+    (.node n%"IsAValidIPv6AddressString" «IsAValidIPv6AddressString»
+      (.node n%"IsAValidDomainString" «IsAValidDomainString»
+        (.node n%"URLSearchParams.get" «URLSearchParams.get»
+          (.node n%"IsAValidHostString" «IsAValidHostString»
+            (.node n%"CodePointAtPointer" «CodePointAtPointer»
+              (.node n%"BytesAfterTheFirst" «BytesAfterTheFirst»
+                (.node n%"ValuesOfAllTuples" «ValuesOfAllTuples» .leaf .leaf) .leaf)
+              (.node n%"IsAURLSchemeString" «IsAURLSchemeString»
+                (.node n%"ConsistsOfURLUnits" «ConsistsOfURLUnits» .leaf .leaf) .leaf))
+            (.node n%"BytesBeforeTheFirst" «BytesBeforeTheFirst»
+              (.node n%"SerializeAnInteger" «SerializeAnInteger»
+                (.node n%"PercentEncodeAByte" «PercentEncodeAByte» .leaf .leaf) .leaf)
+              (.node n%"IncludesCredentials" «IncludesCredentials»
+                (.node n%"DomainParserToASCII" «DomainParserToASCII» .leaf .leaf) .leaf)))
+          (.node n%"EndsInANumberChecker" «EndsInANumberChecker»
+            (.node n%"new URLSearchParams" «new URLSearchParams»
+              (.node n%"URLSearchParams.set" «URLSearchParams.set»
+                (.node n%"URLSearchParams.has" «URLSearchParams.has» .leaf .leaf) .leaf)
+              (.node n%"EffectivePieceLength" «EffectivePieceLength»
+                (.node n%"static URL.canParse" «static URL.canParse» .leaf .leaf) .leaf))
+            (.node n%"IsARelativeURLString" «IsARelativeURLString»
+              (.node n%"IntegerRepresentedBy" «IntegerRepresentedBy»
+                (.node n%"InitializeAURLObject" «InitializeAURLObject» .leaf .leaf) .leaf)
+              (.node n%"IsAURLFragmentString" «IsAURLFragmentString» .leaf .leaf))))
+        (.node n%"URLSearchParams.delete" «URLSearchParams.delete»
+          (.node n%"IsAWindowsDriveLetter" «IsAWindowsDriveLetter»
+            (.node n%"WithEachByteReplaced" «WithEachByteReplaced»
+              (.node n%"ValueOfTheFirstTuple" «ValueOfTheFirstTuple»
+                (.node n%"URLSearchParams.sort" «URLSearchParams.sort» .leaf .leaf) .leaf)
+              (.node n%"EachIsAValidIPv6Piece" «EachIsAValidIPv6Piece»
+                (.node n%"get URL.searchParams" «get URL.searchParams» .leaf .leaf) .leaf))
+            (.node n%"RemainingAfterPointer" «RemainingAfterPointer»
+              (.node n%"PlaceOfTheDoubleColon" «PlaceOfTheDoubleColon»
+                (.node n%"IsAnAbsoluteURLString" «IsAnAbsoluteURLString» .leaf .leaf) .leaf)
+              (.node n%"URLSearchParams.append" «URLSearchParams.append»
+                (.node n%"WithoutTheOtherTuples" «WithoutTheOtherTuples» .leaf .leaf) .leaf)))
+          (.node n%"IsAValidIPv6PiecesString" «IsAValidIPv6PiecesString»
+            (.node n%"IsAnOpaquePathURLString" «IsAnOpaquePathURLString»
+              (.node n%"IsAURLPathSegmentString" «IsAURLPathSegmentString»
+                (.node n%"URLSearchParams.getAll" «URLSearchParams.getAll» .leaf .leaf) .leaf)
+              (.node n%"IsAPathRelativeURLString" «IsAPathRelativeURLString»
+                (.node n%"IsAPathAbsoluteURLString" «IsAPathAbsoluteURLString» .leaf .leaf) .leaf))
+            (.node n%"IsAForbiddenHostCodePoint" «IsAForbiddenHostCodePoint»
+              (.node n%"get URLSearchParams.size" «get URLSearchParams.size»
+                (.node n%"IsAValidOpaqueHostString" «IsAValidOpaqueHostString» .leaf .leaf) .leaf)
+              (.node n%"IsAValidIPv4AddressString" «IsAValidIPv4AddressString» .leaf .leaf)))))
+      (.node n%"IsARelativeURLStringOfTheScheme" «IsARelativeURLStringOfTheScheme»
+        (.node n%"StartsWithTwoASCIIHexDigits" «StartsWithTwoASCIIHexDigits»
+          (.node n%"PercentEncodeAfterEncoding" «PercentEncodeAfterEncoding»
+            (.node n%"IsASchemeRelativeURLString" «IsASchemeRelativeURLString»
+              (.node n%"IsADoubleDotURLPathSegment" «IsADoubleDotURLPathSegment»
+                (.node n%"EveryNonASCIICodePointIsIn" «EveryNonASCIICodePointIsIn» .leaf .leaf)
                 .leaf)
-              (.node n%"PercentEncodeAfterEncoding" «PercentEncodeAfterEncoding»
-                (.node n%"PercentDecodeAByteSequence" «PercentDecodeAByteSequence» .leaf .leaf)
+              (.node n%"PercentDecodeAByteSequence" «PercentDecodeAByteSequence»
+                (.node n%"IsASingleDotURLPathSegment" «IsASingleDotURLPathSegment» .leaf .leaf)
                 .leaf))
-            (.node n%"IsAnOpaqueHostAndPortString" «IsAnOpaqueHostAndPortString»
-              (.node n%"IsAForbiddenDomainCodePoint" «IsAForbiddenDomainCodePoint»
-                (.node n%"EachIsAURLPathSegmentString" «EachIsAURLPathSegmentString» .leaf .leaf)
+            (.node n%"IsAForbiddenDomainCodePoint" «IsAForbiddenDomainCodePoint»
+              (.node n%"EachIsAURLPathSegmentString" «EachIsAURLPathSegmentString»
+                (.node n%"ContainsAPercentEncodedByte" «ContainsAPercentEncodedByte» .leaf .leaf)
                 .leaf)
-              (.node n%"StartsWithTwoASCIIHexDigits" «StartsWithTwoASCIIHexDigits»
-                (.node n%"IsInThePathPercentEncodeSet" «IsInThePathPercentEncodeSet» .leaf .leaf)
+              (.node n%"IsInThePathPercentEncodeSet" «IsInThePathPercentEncodeSet»
+                (.node n%"IsAnOpaqueHostAndPortString" «IsAnOpaqueHostAndPortString» .leaf .leaf)
                 .leaf)))
-          (.node n%"extract an origin steps of URL" «extract an origin steps of URL»
-            (.node n%"StartsWithAWindowsDriveLetter" «StartsWithAWindowsDriveLetter»
-              (.node n%"WithoutItsLeadingAndTrailing" «WithoutItsLeadingAndTrailing»
-                (.node n%"UpdateAURLSearchParamsObject" «UpdateAURLSearchParamsObject» .leaf .leaf)
+          (.node n%"IsASchemeRelativeFileURLString" «IsASchemeRelativeFileURLString»
+            (.node n%"WithoutItsLeadingAndTrailing" «WithoutItsLeadingAndTrailing»
+              (.node n%"UpdateAURLSearchParamsObject" «UpdateAURLSearchParamsObject»
+                (.node n%"IsInTheQueryPercentEncodeSet" «IsInTheQueryPercentEncodeSet» .leaf .leaf)
                 .leaf)
-              (.node n%"IsASchemeRelativeFileURLString" «IsASchemeRelativeFileURLString»
-                (.node n%"UTF8PercentEncodeAScalarValue" «UTF8PercentEncodeAScalarValue» .leaf .leaf)
+              (.node n%"UTF8PercentEncodeAScalarValue" «UTF8PercentEncodeAScalarValue»
+                (.node n%"StartsWithAWindowsDriveLetter" «StartsWithAWindowsDriveLetter» .leaf .leaf)
                 .leaf))
-            (.node n%"IsANormalizedWindowsDriveLetter" «IsANormalizedWindowsDriveLetter»
-              (.node n%"HasAPercentSignWithoutHexDigits" «HasAPercentSignWithoutHexDigits»
-                (.node n%"CannotHaveAUsernamePasswordPort" «CannotHaveAUsernamePasswordPort» .leaf
+            (.node n%"HasAPercentSignWithoutHexDigits" «HasAPercentSignWithoutHexDigits»
+              (.node n%"CannotHaveAUsernamePasswordPort" «CannotHaveAUsernamePasswordPort»
+                (.node n%"extract an origin steps of URL" «extract an origin steps of URL» .leaf
                   .leaf) .leaf)
-              (.node n%"IsARelativeURLStringOfTheScheme" «IsARelativeURLStringOfTheScheme» .leaf
+              (.node n%"IsANormalizedWindowsDriveLetter" «IsANormalizedWindowsDriveLetter» .leaf
                 .leaf))))
         (.node n%"IsAPathRelativeSchemeLessURLString" «IsAPathRelativeSchemeLessURLString»
-          (.node n%"IsInTheC0ControlPercentEncodeSet" «IsInTheC0ControlPercentEncodeSet»
-            (.node n%"PercentDecodeAScalarValueString" «PercentDecodeAScalarValueString»
-              (.node n%"IsInTheUserinfoPercentEncodeSet" «IsInTheUserinfoPercentEncodeSet»
-                (.node n%"IsInTheFragmentPercentEncodeSet" «IsInTheFragmentPercentEncodeSet» .leaf
+          (.node n%"IsARelativeURLWithFragmentString" «IsARelativeURLWithFragmentString»
+            (.node n%"IsInTheUserinfoPercentEncodeSet" «IsInTheUserinfoPercentEncodeSet»
+              (.node n%"IsInTheFragmentPercentEncodeSet" «IsInTheFragmentPercentEncodeSet»
+                (.node n%"IsAValidIPv6PiecesAndIPv4String" «IsAValidIPv6PiecesAndIPv4String» .leaf
                   .leaf) .leaf)
-              (.node n%"IsARelativeURLWithFragmentString" «IsARelativeURLWithFragmentString»
-                (.node n%"InitializeAURLSearchParamsObject" «InitializeAURLSearchParamsObject» .leaf
+              (.node n%"InitializeAURLSearchParamsObject" «InitializeAURLSearchParamsObject»
+                (.node n%"PercentDecodeAScalarValueString" «PercentDecodeAScalarValueString» .leaf
                   .leaf) .leaf))
-            (.node n%"IsAnAbsoluteURLWithFragmentString" «IsAnAbsoluteURLWithFragmentString»
-              (.node n%"IsASchemeRelativeSpecialURLString" «IsASchemeRelativeSpecialURLString»
-                (.node n%"IsInTheComponentPercentEncodeSet" «IsInTheComponentPercentEncodeSet» .leaf
+            (.node n%"IsASchemeRelativeSpecialURLString" «IsASchemeRelativeSpecialURLString»
+              (.node n%"IsInTheComponentPercentEncodeSet" «IsInTheComponentPercentEncodeSet»
+                (.node n%"IsInTheC0ControlPercentEncodeSet" «IsInTheC0ControlPercentEncodeSet» .leaf
                   .leaf) .leaf)
-              (.node n%"the first list of URLSearchParams" «the first list of URLSearchParams» .leaf
-                .leaf)))
+              (.node n%"the first list of URLSearchParams" «the first list of URLSearchParams»
+                (.node n%"IsAnAbsoluteURLWithFragmentString" «IsAnAbsoluteURLWithFragmentString»
+                  .leaf .leaf) .leaf)))
           (.node n%"ApplicationXWwwFormUrlencodedSerializer"
             «ApplicationXWwwFormUrlencodedSerializer»
             (.node n%"IsInTheSpecialQueryPercentEncodeSet" «IsInTheSpecialQueryPercentEncodeSet»

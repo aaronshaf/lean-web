@@ -483,13 +483,17 @@ def collectGarbageBetweenTasks : Op M (State M) := fun _ σ s => .call n%"#colle
 
 /-! ## Domains -/
 
-/-- `UnicodeToASCII ( domain_name, CheckHyphens, CheckBidi, CheckJoiners, UseSTD3ASCIIRules, Transitional_Processing, VerifyDnsLength,
-IgnoreInvalidPunycode )` (UTS #46 §4.2), as far as it needs no tables of Unicode (`Web.Domains`): a String, or ~failure~. -/
-def unicodeToASCII (domain : M.Str) (checkHyphens useStd3 verifyDnsLength : Bool) : Op M (State M) := fun _ σ s =>
-  match Domains.toASCII checkHyphens useStd3 verifyDnsLength (M.strUnits domain) with
-  | .domain d => .value (.str (M.strOfUnits d)) σ s
-  | .failure => .value (.enum n%"failure") σ s
-  | .unsupported => .stop (.unsupported n%"ToASCII of UTS #46 beyond ASCII")
+/-- What comes of a domain: a String, or ~failure~. -/
+def domainOrFailure (domain : Option (List Nat)) : Value M := match domain with
+  | some units => .str (M.strOfUnits units)
+  | none => .enum n%"failure"
+
+/-- `UnicodeToASCII ( domain_name, CheckHyphens, CheckBidi, CheckJoiners, UseSTD3ASCIIRules, Transitional_Processing, VerifyDnsLength, IgnoreInvalidPunycode )` (UTS #46 §4.2). -/
+def unicodeToASCII (domain : M.Str) (flags : Unicode.Idna.Flags) : Op M (State M) := fun _ σ s => .value (domainOrFailure (Domains.toAscii flags (M.strUnits domain))) σ s
+
+/-- `UnicodeToUnicode ( domain_name, CheckHyphens, CheckBidi, CheckJoiners, UseSTD3ASCIIRules, Transitional_Processing, IgnoreInvalidPunycode )` (UTS #46 §4.3): ~failure~ when an error was recorded,
+which is all that its caller asks. -/
+def unicodeToUnicode (domain : M.Str) (flags : Unicode.Idna.Flags) : Op M (State M) := fun _ σ s => .value (domainOrFailure (Domains.toUnicode flags (M.strUnits domain))) σ s
 
 /-! ## The page -/
 
@@ -573,8 +577,10 @@ def own (alg : AlgId) (args : List (Value M)) : Option (Op M (State M)) :=
   | [method, .str url, steps] => named alg [(n%"WaitForAnAnswer", waitForAnAnswer method url steps)]
   | [.math (.int (.ofNat key)), .str ordering, .math (.int (.ofNat n)), steps] =>
     named alg [(n%"StartATimer", startATimer key ordering n steps)]
-  | [.str domain, .bool checkHyphens, .bool _, .bool _, .bool useStd3, .bool _, .bool verifyDnsLength, .bool _] =>
-    named alg [(n%"UnicodeToASCII", unicodeToASCII domain checkHyphens useStd3 verifyDnsLength)]
+  | [.str domain, .bool checkHyphens, .bool checkBidi, .bool checkJoiners, .bool useStd3AsciiRules, .bool transitionalProcessing, .bool verifyDnsLength, .bool ignoreInvalidPunycode] =>
+    named alg [(n%"UnicodeToASCII", unicodeToASCII domain { checkHyphens, checkBidi, checkJoiners, useStd3AsciiRules, transitionalProcessing, verifyDnsLength, ignoreInvalidPunycode })]
+  | [.str domain, .bool checkHyphens, .bool checkBidi, .bool checkJoiners, .bool useStd3AsciiRules, .bool transitionalProcessing, .bool ignoreInvalidPunycode] =>
+    named alg [(n%"UnicodeToUnicode", unicodeToUnicode domain { checkHyphens, checkBidi, checkJoiners, useStd3AsciiRules, transitionalProcessing, ignoreInvalidPunycode })]
   | _ => none
 
 /-! ## Choices -/

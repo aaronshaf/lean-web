@@ -1,0 +1,304 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  [IDNA] describes an architecture for supporting internationalized domain
+1/2 reader
+  Labels containing non-ASCII characters can be represented by ACE labels,
+1/3 reader
+  The remainder of the label after the prefix is a Punycode encoding of a
+1/4 reader
+  For the details of the prefix and constraints, see [IDNA] and [NAMEPREP].
+1/5 reader
+  Punycode is an instance of a more general algorithm called Bootstring,
+1/6 reader
+  Punycode is Bootstring with particular parameter values appropriate for
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2/2 reader
+  A code point is an integral value associated with a character in a coded
+2/3 reader
+  As in the Unicode Standard [UNICODE], Unicode code points are denoted by
+2/4 reader
+  The operators div and mod perform integer division; (x div y) is the
+2/5 reader
+  The break statement jumps out of the innermost loop (as in C).
+2/6 reader
+  An overflow is an attempt to compute a value that exceeds the maximum
+3/1 Unicode.Idna.Punycode.decode, Unicode.Idna.Punycode.encode
+  Bootstring represents an arbitrary sequence of code points (the "extended
+3/2 reader
+  This section describes the representation.
+3/3 reader
+  Section 6 "Bootstring algorithms" presents the algorithms as pseudocode.
+3/4 reader
+  Sections 7.1 "Decoding traces" and 7.2 "Encoding traces" trace the
+3/5 reader
+  The following sections describe the four techniques used in Bootstring.
+3/6 reader
+  "Basic code point segregation" is a very simple and efficient encoding
+3/7 reader
+  "Insertion unsort coding" encodes the non-basic code points as deltas,
+3/8 reader
+  The deltas are represented as "generalized variable-length integers",
+3/9 reader
+  The parameters of this integer representation are dynamically adjusted
+3.1/1 Unicode.Idna.Punycode.encode, Unicode.Idna.Punycode.parts
+  All basic code points appearing in the extended string are represented
+3.1/2 Unicode.Idna.Punycode.encode, Unicode.Idna.Punycode.parts
+  The delimiter is a particular basic code point, which never appears in
+3.1/3 Unicode.Idna.Punycode.encode, Unicode.Idna.Punycode.parts
+  The decoder can therefore find the end of the literal portion (if there
+3.2/1 Unicode.Idna.Punycode.decode, Unicode.Idna.Punycode.encode
+  The remainder of the basic string (after the last delimiter if there is
+3.2/2 Unicode.Idna.Punycode.readAll
+  The meaning of the deltas is best understood in terms of the decoder.
+3.2/3 Unicode.Idna.Punycode.readAll
+  The decoder builds the extended string incrementally.
+3.2/4 Unicode.Idna.Punycode.readAll
+  Initially, the extended string is a copy of the literal portion of the
+3.2/5 Unicode.Idna.Punycode.readAll
+  The decoder inserts non-basic code points, one for each delta, into the
+3.2/6 reader
+  At the heart of this process is a state machine with two state variables:
+3.2/7 reader
+  If the current state is <n,i>, the next state is <n,i+1> if i is less
+3.2/8 reader
+  In other words, each state change causes i to increment, wrapping around
+3.2/9 reader
+  Notice that the state always advances monotonically (there is no way for
+3.2/10 reader
+  At each state, an insertion is either performed or not performed.
+3.2/11 reader
+  At most one insertion is performed in a given state.
+3.2/12 Unicode.Idna.Punycode.insertAt
+  An insertion inserts the value of n at position i in the extended string.
+3.2/13 reader
+  The deltas are a run-length encoding of this sequence of events: they are
+3.2/14 reader
+  Hence, for each delta, the decoder performs delta state changes, then an
+3.2/15 reader
+  (An implementation need not perform each state change individually, but
+3.2/16 Unicode.Idna.Punycode.readAll
+  It is an error if the inserted code point is a basic code point (because
+3.2/17 Unicode.Idna.Punycode.writeAll
+  The encoder's main task is to derive the sequence of deltas that will
+3.2/18 Unicode.Idna.Punycode.writeAll
+  It can do this by repeatedly scanning the extended string for the next
+3.2/19 Unicode.Idna.Punycode.writeAll
+  Section 6.3 "Encoding procedure" gives a precise algorithm.
+3.3/1 reader
+  In a conventional integer representation the base is the number of
+3.3/2 reader
+  Let digit_0 denote the least significant digit, digit_1 the next least
+3.3/3 reader
+  The value represented is the sum over j of digit_j * w(j), where w(j) =
+3.3/4 reader
+  This representation has two disadvantages: First, there are multiple
+3.3/5 reader
+  Second, the integer is not self- delimiting, so if multiple integers are
+3.3/6 reader
+  The generalized variable-length representation solves these two problems.
+3.3/7 reader
+  The digit values are still 0 through base-1, but now the integer is
+3.3/8 reader
+  Exactly one digit, the most significant, satisfies digit_j < t(j).
+3.3/9 reader
+  Therefore, if several integers are concatenated, it is easy to separate
+3.3/10 Unicode.Idna.Punycode.readDelta
+  As before, the value is the sum over j of digit_j * w(j), but the weights
+3.3/11 Unicode.Idna.Punycode.readDelta
+  w(0) = 1 w(j) = w(j-1) * (base - t(j-1)) for j > 0
+3.3/12 reader
+  For example, consider the little-endian sequence of base 8 digits
+3.3/13 reader
+  Suppose the thresholds are 2, 3, 5, 5, 5, 5...
+3.3/14 reader
+  This implies that the weights are 1, 1*(8-2) = 6, 6*(8-3) = 30, 30*(8-5)
+3.3/15 reader
+  7 is not less than 2, and 3 is not less than 3, but 4 is less than 5, so
+3.3/16 reader
+  The value of 734 is 7*1 + 3*6 + 4*30 = 145.
+3.3/17 reader
+  The next integer is 251, with value 2*1 + 5*6 + 1*30 = 62.
+3.3/18 Unicode.Idna.Punycode.readDelta
+  Decoding this representation is very similar to decoding a conventional
+3.3/19 Unicode.Idna.Punycode.readDelta
+  Fetch the next digit d and increase N by d * w. If d is less than the
+3.3/20 Unicode.Idna.Punycode.writeDelta
+  Encoding this representation is similar to encoding a conventional
+3.3/21 reader
+  For any particular set of values of t(j), there is exactly one
+3.3/22 reader
+  Bootstring uses little-endian ordering so that the deltas can be
+3.3/23 Unicode.Idna.Punycode.threshold
+  The t(j) values are defined in terms of the constants base, tmin, and
+3.3/24 Unicode.Idna.Punycode.threshold
+  t(j) = base * (j + 1) - bias, clamped to the range tmin through tmax
+3.3/25 Unicode.Idna.Punycode.threshold
+  The clamping means that if the formula yields a value less than tmin or
+3.3/26 reader
+  (In the pseudocode in section 6 "Bootstring algorithms", the expression
+3.3/27 reader
+  These t(j) values cause the representation to favor integers within a
+3.4/1 Unicode.Idna.Punycode.adapt
+  After each delta is encoded or decoded, bias is set for the next delta as
+3.4/3 Unicode.Idna.Punycode.adapt
+  Delta is scaled in order to avoid overflow in the next step:
+3.4/4 Unicode.Idna.Punycode.adapt
+  let delta = delta div 2
+3.4/5 Unicode.Idna.Punycode.adapt
+  But when this is the very first delta, the divisor is not 2, but instead
+3.4/6 reader
+  This compensates for the fact that the second delta is usually much
+3.4/8 Unicode.Idna.Punycode.adapt
+  Delta is increased to compensate for the fact that the next delta will be
+3.4/9 Unicode.Idna.Punycode.adapt
+  let delta = delta + (delta div numpoints)
+3.4/10 Unicode.Idna.Punycode.adapt
+  numpoints is the total number of code points encoded/decoded so far
+3.4/12 Unicode.Idna.Punycode.adapt
+  Delta is repeatedly divided until it falls within a threshold, to predict
+3.4/13 Unicode.Idna.Punycode.adapt
+  while delta > ((base - tmin) * tmax) div 2 do let delta = delta div (base
+3.4/15 Unicode.Idna.Punycode.adapt
+  The bias is set:
+3.4/16 Unicode.Idna.Punycode.adapt
+  let bias = (base * the number of divisions performed in step 3) + (((base
+3.4/17 reader
+  The motivation for this procedure is that the current delta provides a
+4/1 reader
+  Given a set of basic code points, one needs to be designated as the
+4/2 reader
+  The base cannot be greater than the number of distinguishable basic code
+4/3 reader
+  The digit-values in the range 0 through base-1 need to be associated with
+4/4 reader
+  In some cases multiple code points need to have the same digit-value; for
+4/5 reader
+  The initial value of n cannot be greater than the minimum non-basic code
+4/6 reader
+  The remaining five parameters (tmin, tmax, skew, damp, and the initial
+4/7 reader
+  0 <= tmin <= tmax <= base-1 skew >= 1 damp >= 2 initial_bias mod base <=
+4/8 reader
+  Provided the constraints are satisfied, these five parameters affect
+4/9 reader
+  They are best chosen empirically.
+4/10 reader
+  If support for mixed-case annotation is desired (see appendix A), make
+5/1 head
+  Punycode uses the following Bootstring parameter values:
+5/3 reader
+  Although the only restriction Punycode imposes on the input integers is
+5/4 Unicode.Idna.Punycode.delimiter, Unicode.Idna.Punycode.digit?
+  The basic code points are the ASCII [ASCII] code points (0..7F), of which
+5/6 reader
+  Using hyphen-minus as the delimiter implies that the encoded string can
+5/7 reader
+  The encoded string can begin with a hyphen-minus, but IDNA prepends a
+5/8 reader
+  Therefore IDNA using Punycode conforms to the RFC 952 rule that host name
+5/9 Unicode.Idna.Punycode.digit?, Unicode.IdnaTest.punycode_samples
+  A decoder MUST recognize the letters in both uppercase and lowercase
+5/10 Unicode.Idna.Punycode.ofDigit
+  An encoder SHOULD output only uppercase forms or only lowercase forms,
+5/11 reader
+  Presumably most users will not manually write or type encoded strings (as
+5/13 reader
+  Such ambiguities are usually resolved by context, but in a Punycode
+6/1 reader
+  Some parts of the pseudocode can be omitted if the parameters satisfy
+6/2 reader
+  These parts are enclosed in {braces}, and notes immediately following the
+6/3 reader
+  Formally, code points are integers, and hence the pseudocode assumes that
+6/4 reader
+  In some programming languages, explicit conversion between code points
+6.1/2 reader
+  It does not matter whether the modifications to delta and k inside
+6.2/2 reader
+  The full statement enclosed in braces (checking whether n is a basic code
+6.2/3 reader
+  In the assignment of t, where t is clamped to the range tmin through
+6.2/4 reader
+  This makes the clamping calculation incorrect when bias < k < bias +
+6.2/5 reader
+  Because the decoder state can only advance monotonically, and there is
+6.2/6 Unicode.Idna.Punycode.decode, Unicode.IdnaTest.wrong_punycode
+  The only error conditions are invalid code points, unexpected end-of-
+6.2/7 reader
+  If the decoder fails on these errors as shown above, then it cannot
+6.2/8 reader
+  Without this property it would have been necessary to re- encode the
+6.3/2 reader
+  The full statement enclosed in braces (checking whether the input
+6.3/3 reader
+  The brace-enclosed conditions "non-basic" and "or c is basic" can be
+6.3/4 reader
+  In the assignment of t, where t is clamped to the range tmin through
+6.3/5 reader
+  This makes the clamping calculation incorrect when bias < k < bias +
+6.3/6 reader
+  The checks for overflow are necessary to avoid producing invalid output
+6.3/7 reader
+  The increment of delta at the bottom of the outer loop cannot overflow
+6.3/8 reader
+  The increment of n could overflow, but only if h == length(input), in
+6.4/1 reader
+  For IDNA, 26-bit unsigned integers are sufficient to handle all valid
+6.4/2 reader
+  However, overflow handling is necessary because the inputs are not
+6.4/3 reader
+  If the programming language does not provide overflow detection, the
+6.4/4 reader
+  Suppose A, B, and C are representable nonnegative integers and C is
+6.4/5 reader
+  Then A + B overflows if and only if B > maxint - A, and A + (B * C)
+6.4/6 reader
+  Refer to appendix C "Punycode sample implementation" for demonstrations
+6.4/7 reader
+  The decoding and encoding algorithms shown in sections 6.2 and 6.3 handle
+6.4/8 reader
+  Another approach is to enforce limits on the inputs that prevent overflow
+6.4/9 reader
+  For example, if the encoder were to verify that no input code points
+6.4/10 reader
+  This prevention approach would impose more restrictions on the input than
+6.4/11 reader
+  In theory, the decoder could use an analogous approach, limiting the
+6.4/12 reader
+  However, the number of digits that suffice to represent a given delta can
+6.4/13 reader
+  Yet another approach for the decoder is to allow overflow to occur, but
+6.4/14 reader
+  If and only if they do not match (using a case-insensitive ASCII
+6.4/15 reader
+  This delayed-detection approach would not impose any more restrictions on
+6.4/16 reader
+  In fact, if the decoder is used only inside the IDNA ToUnicode operation
+7.2/1 reader
+  In the following traces, the evolving state of the decoder is shown as a
+7.2/2 reader
+  An asterisk appears just after the most recently inserted code point,
+7.2/3 reader
+  Other numerical values are decimal.
+7.2/4 reader
+  Decoding trace of example B from section 7.1:
+7.2/5 Unicode.IdnaTest.punycode_samples
+  n is 128, i is 0, bias is 72 input is "ihqwcrb4cv8a8dqg056pqjye" there is
+7.2/6 Unicode.IdnaTest.punycode_samples
+  n is 128, i is 0, bias is 72 input is "3B-ww4c5e180e575a65lsy2b" literal
+7.3/1 reader
+  In the following traces, code point values are hexadecimal, while other
+7.3/2 reader
+  Encoding trace of example B from section 7.1:
+7.3/3 Unicode.IdnaTest.punycode_samples
+  bias is 72 input is: 4ED6 4EEC 4E3A 4EC0 4E48 4E0D 8BF4 4E2D 6587 there
+7.3/4 Unicode.IdnaTest.punycode_samples
+  bias is 72 input is: 0033 5E74 0042 7D44 91D1 516B 5148 751F basic code
+C/2 reader
+  This is ANSI C code (C89) implementing Punycode (RFC 3492).
+C/71 reader
+  if (case_flags) { memmove(case_flags + i + 1, case_flags + i, out - i);
+erratum_265 reader
+erratum_3026 Unicode.IdnaTest.punycode_samples

@@ -319,3 +319,9 @@ empty-host: condition IsAnEmptyHost(host)
 forbidden-host-code-point: condition IsAForbiddenHostCodePoint(c)
 forbidden-domain-code-point: condition IsAForbiddenDomainCodePoint(c)
 utf-8-percent-encode: operation UTF8PercentEncodeAScalarValue(scalarValue, percentEncodeSet)
+
+# Unicode's operations on domain names, UTS #46 §4.2 and §4.3 (`Web.Domains`, on what the sub-project `unicode` has).
+
+[host]
+domain-parser-toascii: host operation UnicodeToASCII(domain, checkHyphens, checkBidi, checkJoiners, useSTD3ASCIIRules, transitionalProcessing, verifyDnsLength, ignoreInvalidPunycode)
+concept-domain-to-unicode: host operation UnicodeToUnicode(domain, checkHyphens, checkBidi, checkJoiners, useSTD3ASCIIRules, transitionalProcessing, ignoreInvalidPunycode)

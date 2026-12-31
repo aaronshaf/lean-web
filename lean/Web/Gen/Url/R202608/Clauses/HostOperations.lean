@@ -7,6 +7,33 @@ namespace Web.Gen.Url.R202608
 
 open Ecma Ecma.Notation
 
+def «UnicodeToASCII» : Alg :=
+  { id := n%"UnicodeToASCII",
+    clause := n%"domain-parser-toascii",
+    params := [
+      { name := n%"domain" },
+      { name := n%"checkHyphens" },
+      { name := n%"checkBidi" },
+      { name := n%"checkJoiners" },
+      { name := n%"useSTD3ASCIIRules" },
+      { name := n%"transitionalProcessing" },
+      { name := n%"verifyDnsLength" },
+      { name := n%"ignoreInvalidPunycode" }],
+    body := .hostDefined }
+
+def «UnicodeToUnicode» : Alg :=
+  { id := n%"UnicodeToUnicode",
+    clause := n%"concept-domain-to-unicode",
+    params := [
+      { name := n%"domain" },
+      { name := n%"checkHyphens" },
+      { name := n%"checkBidi" },
+      { name := n%"checkJoiners" },
+      { name := n%"useSTD3ASCIIRules" },
+      { name := n%"transitionalProcessing" },
+      { name := n%"ignoreInvalidPunycode" }],
+    body := .hostDefined }
+
 def «BytesOf» : Alg :=
   { id := n%"BytesOf",
     clause := n%"byte-sequence",

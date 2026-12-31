@@ -163,13 +163,50 @@ example (c : Collator) (a b d : List Nat) (h : c.le a b) (h' : c.le b d) : c.le 
 example (s : String) : s.collate (s.normalize .nfd) = .eq := collate_normalize reference_mem s .nfd {} rfl
 ```
 
-**What isn't here yet:** the division of texts into clusters, words and sentences, line breaks, the order of bidirectional texts, the orders of single languages and domain names; [the plan](specs/061-unicode/plan.md) has their order. The data for them are here already, as `reference.wordBreak` and `reference.bidiClass`. The names of characters, such as LATIN SMALL LETTER E, are left out on purpose, because nothing in a browser reads them ([spec 061](specs/061-unicode/spec.md) FR18).
+**Domain names** with characters of any language, as the network has them and as people read them (UTS #46):
+
+```lean
+import Unicode.Idna.Idna2008
+import Unicode.Idna.Laws
+import Unicode.Text
+open Unicode Idna
+
+/-- A domain for the network, or what is wrong with it. -/
+def forNetwork (domain : String) (flags : Flags := {}) : String := match toAscii reference flags (String.codePoints domain) with
+  | .ok d => ofCodePoints d
+  | .error errors => " ".intercalate (errors.map Error.name)
+
+#eval forNetwork "Bücher.example"
+-- "xn--bcher-kva.example"
+
+-- the names of what is wrong are those of Unicode's own test file: an underscore, and a label of 70 letters
+#eval forNetwork "a_b.example"
+-- "U1"
+#eval forNetwork "a_b.example" { useStd3AsciiRules := false }
+-- "a_b.example"
+
+#eval ofCodePoints (toUnicode reference {} (String.codePoints "xn--bcher-kva.example")).domain
+-- "bücher.example"
+
+-- IDNA2008 maps nothing, and has fewer characters
+#eval match Idna2008.lookup reference (String.codePoints "☃.example") with
+  | .ok d => ofCodePoints d
+  | .error why => reprStr why
+-- "Unicode.Idna.Idna2008.Refusal.character 9731"
+
+-- What ToASCII gives is ASCII, whatever it was asked.
+example {flags : Flags} {domain d : List Nat} (h : toAscii reference flags domain = .ok d) : d.all isAscii = true := toAscii_isAscii h
+```
+
+A browser takes a host with the flags of the URL Standard, `{ checkHyphens := false, useStd3AsciiRules := false, verifyDnsLength := false }`; those without a name here are what registries and DNS ask for.
+
+**What isn't here yet:** the division of texts into clusters, words and sentences, line breaks, the order of bidirectional texts and the orders of single languages; [the plan](specs/061-unicode/plan.md) has their order. The data for them are here already, as `reference.wordBreak` and `reference.bidiClass`. The names of characters, such as LATIN SMALL LETTER E, are left out on purpose, because nothing in a browser reads them ([spec 061](specs/061-unicode/spec.md) FR18).
 
 ## What is in this folder
 
 - [Spec 061](specs/061-unicode/spec.md) says what it has to do, and which tests hold it to that.
 - Its [plan](specs/061-unicode/plan.md) says in which order, and what is done.
-- `lean/Unicode/` is its library, `Unicode`. It imports nothing but Lean's own library. The Character Database, normalization, case and collation are there, in versions 17.0.0 and 18.0.0; the other algorithms come next.
+- `lean/Unicode/` is its library, `Unicode`. It imports nothing but Lean's own library. The Character Database, normalization, case, collation and domain names are there, in versions 17.0.0 and 18.0.0; the other algorithms come next.
 - `crates/unicode-tables` generates the database's tables from the files that Unicode publishes, and `crates/unicode-tests` has the suites, which read them once more.
 - `tests/` has what the suites are expected to do. The annexes are cited by the numbers of their sections and definitions, and none of their words are here ([spec 003](../../specs/003-repository-and-tooling/spec.md) FR14).
 

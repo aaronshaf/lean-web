@@ -82,6 +82,7 @@ rfc4013 without 4, 5: it only introduces, compares or registers
 
 # RFC 3492, Punycode
 rfc3492 without 1.1, 1.2, 8, B: it only introduces, compares or registers
+rfc3492 without C: it only introduces, compares or registers: a program that comes with the text and does what section 6 says
 rfc3492 without A: nothing that a browser or Node does reaches it: upper case letters as a note about case; all give lower case, whatever the case of a label is
 
 # RFC 5891, 5892 and 5893, domain names again: RFC 6797 asks for what is looked up, and RFC 9549 for how a label becomes one in ASCII

@@ -619,13 +619,9 @@ theorem good_hostReferences {need : M.Store → Need} (isRequested : Value M) : 
     · split <;> exact .inr ⟨_, _, rfl⟩
     · exact .inl ⟨_, rfl⟩
 
-theorem good_unicodeToASCII (domain : M.Str) (checkHyphens useStd3 verifyDnsLength : Bool) :
-    Good (unicodeToASCII domain checkHyphens useStd3 verifyDnsLength) := .same fun _ _ _ => by
-  unfold unicodeToASCII
-  split
-  · exact .inr ⟨_, _, rfl⟩
-  · exact .inr ⟨_, _, rfl⟩
-  · exact .inl ⟨_, rfl⟩
+theorem good_unicodeToASCII (domain : M.Str) (flags : Unicode.Idna.Flags) : Good (unicodeToASCII domain flags) := .same fun _ _ _ => .inr ⟨_, _, rfl⟩
+
+theorem good_unicodeToUnicode (domain : M.Str) (flags : Unicode.Idna.Flags) : Good (unicodeToUnicode domain flags) := .same fun _ _ _ => .inr ⟨_, _, rfl⟩
 
 theorem good_collectGarbageBetweenTasks {need : M.Store → Need} : Good (M := M) collectGarbageBetweenTasks need where
   keeps hl := by cases hl; exact .refl _
@@ -708,7 +704,11 @@ theorem good_own {alg : AlgId} {args : List (Value M)} {f : Op M (State M)} (h :
   · refine good_named ?_ h
     simp only [List.mem_cons, List.not_mem_nil, or_false]
     rintro p rfl
-    exact good_unicodeToASCII _ _ _ _
+    exact good_unicodeToASCII _ _
+  · refine good_named ?_ h
+    simp only [List.mem_cons, List.not_mem_nil, or_false]
+    rintro p rfl
+    exact good_unicodeToUnicode _ _
   · cases h
 
 /-- An operation on the store changes nothing of the page, and takes no choice. -/

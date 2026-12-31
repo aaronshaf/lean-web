@@ -1,0 +1,9 @@
+# UTS #46 has no operations in the sense of the texts of the web: what looks like a list of steps is told item by item in `marks.txt`.
+
+[definitions]
+4/1: no steps
+4.1/1: no steps
+4.2/1: no steps
+heading-28/1: no steps
+heading-33/1: no steps
+heading-34/1: no steps

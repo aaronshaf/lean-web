@@ -79,6 +79,16 @@ lean = ["Unicode"]
 [uts10.comparisons]
 "unicode/collator" = "strings in Node's `Intl.Collator`, with and without `ignorePunctuation`: by CLDR's root, for no engine sorts by the default table"
 
+[domain-names]
+texts = ["uts46", "rfc3492", "rfc5891", "rfc5892", "rfc5893"]
+lean = ["Unicode.Idna"]
+
+[domain-names.suites]
+"unicode/idna" = "38,361 questions in 384 cases: 6,391 domains of `IdnaTestV2.txt` of 17.0.0 and 6,396 of 18.0.0, each with ToUnicode, ToASCII and transitional ToASCII; and the mapping table of both versions, derived"
+
+[domain-names.comparisons]
+"unicode/hosts" = "domains that a program writes of labels with joiners, marks, digits and letters of both directions, in Punycode and not, in Node's `domainToASCII` and `domainToUnicode`, which are ICU's"
+
 [webidl]
 lean = ["Web"]
 

@@ -116,7 +116,7 @@ fn of_strings(
 }
 
 /// `IdnaMappingTable.txt`: the status, the mapping, and what is said of IDNA2008.
-fn domains(files: &Files) -> Result<Runs> {
+pub fn domains(files: &Files) -> Result<Runs> {
     let (mut found, mut next) = (Runs::new(), 0);
     for fields in files.lines("IdnaMappingTable.txt")? {
         let (first, last) = range(&fields[0])?;
@@ -313,12 +313,12 @@ fn names_are_right(expected: &Value, answer: &Value) -> Verdict {
     Verdict::pass()
 }
 
-fn runs(value: &Value) -> Option<Runs> {
+pub fn runs(value: &Value) -> Option<Runs> {
     serde_json::from_value(value["runs"].clone()).ok()
 }
 
 /// The first code point whose value is another one.
-fn first_difference(right: &Runs, given: &Runs) -> String {
+pub fn first_difference(right: &Runs, given: &Runs) -> String {
     let at = |runs: &Runs, c: u32| {
         let after = runs.partition_point(|(first, _)| *first <= c);
         after.checked_sub(1).map_or("nothing".to_string(), |i| runs[i].1.clone())

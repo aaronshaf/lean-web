@@ -1,0 +1,160 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  This document supplies the protocol definition for Internationalized
+1/2 reader
+  Essential definitions and terminology for understanding this document and
+1/3 reader
+  Appendix A discusses the relationship between this specification and the
+1/4 reader
+  The rationale for these changes, along with considerable explanatory
+1/5 reader
+  IDNA works by allowing applications to use certain ASCII [ASCII] string
+1/6 reader
+  Lower-layer protocols need not be aware of this; therefore, IDNA does not
+1/7 reader
+  In particular, IDNA does not depend on any changes to DNS servers,
+1/8 reader
+  IDNA applies only to a specific subset of DNS labels.
+1/9 reader
+  The base DNS standards [RFC1034] [RFC1035] and their various updates
+1/10 reader
+  This document describes two separate protocols, one for IDN registration
+1/11 reader
+  These two protocols share some terminology, reference data, and
+2/1 reader
+  As mentioned above, terminology used as part of the definition of IDNA
+2/2 reader
+  It is worth noting that some of this terminology overlaps with, and is
+2/3 reader
+  Readers of this document are assumed to be familiar with the associated
+2/4 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3.1/1 head
+  IDNA makes the following requirements:
+3.1/3 Unicode.Idna.toAscii_isAscii
+  Whenever a domain name is put into a domain name slot that is not
+3.1/5 reader
+  Labels MUST be compared using equivalent forms: either both A-label forms
+3.1/6 reader
+  Because A-labels and U-labels can be transformed into each other without
+3.1/7 reader
+  A pair of A-labels MUST be compared as case-insensitive ASCII (as with
+3.1/8 reader
+  U-labels MUST be compared as-is, without case folding or other
+3.1/9 reader
+  While it is not necessary to validate labels in order to compare them,
+3.1/10 reader
+  In many cases, not limited to comparison, validation may be important for
+3.1/12 out it is for whoever writes a file, and a reader takes any
+  Labels being registered MUST conform to the requirements of Section 4.
+3.1/13 Unicode.Idna.Idna2008.lookup
+  Labels being looked up and the lookup process MUST conform to the
+3.2/1 reader
+  IDNA applies to all domain names in all domain name slots in protocols
+3.2/2 reader
+  It does not apply to domain name slots that do not use the LDH syntax
+3.2/3 reader
+  Because it uses the DNS, IDNA applies to many protocols that were
+3.2/4 Unicode.Idna.toAscii_isAscii
+  IDNs occupying domain name slots in those older protocols MUST be in
+3.2/5 Unicode.Idna.toAscii_isAscii
+  IDNs actually appearing in DNS queries or responses MUST be A-labels.
+3.2/6 reader
+  IDNA-aware protocols and implementations MAY accept U-labels, A-labels,
+3.2/7 reader
+  IDNA is not defined for extended label types (see RFC 2671 [RFC2671],
+3.2.1/1 reader
+  IDNA applies only to domain names in the NAME and RDATA fields of DNS
+3.2.1/2 reader
+  See the DNS specification [RFC1035] for precise definitions of these
+3.2.1/3 reader
+  The application of IDNA to DNS resource records depends entirely on the
+3.2.1/4 reader
+  This will remain true, even as new TYPEs are defined, unless a new TYPE
+3.2.1/5 reader
+  Special naming conventions for SRV records (and "underscore labels" more
+3.2.1/6 reader
+  Of course, underscore labels may be part of a domain that uses IDN labels
+5/1 reader
+  Lookup is different from registration and different tests are applied on
+5/2 reader
+  Although some validity checks are necessary to avoid serious problems
+5/3 reader
+  That assumption is, however, a weak one because the presence of wildcards
+5.1/1 reader
+  The user supplies a string in the local character set, for example, by
+5.1/2 reader
+  Alternately, some process not directly involving the user may read the
+5.1/3 reader
+  Processing in this step and the one specified in Section 5.2 are local
+5.2/1 reader
+  The string is converted from the local character set into Unicode, if it
+5.2/2 reader
+  Depending on local needs, this conversion may involve mapping some
+5.2/3 reader
+  Those issues are discussed in the mapping-related sections (Sections 4.2,
+5.2/4 Unicode.Idna.Idna2008.lookup
+  The result MUST be a Unicode string in NFC form.
+5.3/1 Unicode.Idna.Idna2008.lookupLabel
+  If the input to this procedure appears to be an A-label (i.e., it starts
+5.3/2 Unicode.Idna.Idna2008.lookupLabel
+  If the label is converted to Unicode (i.e., to U-label form) using the
+5.3/3 reader
+  See Section 8.1 of the Rationale document [RFC5894] for additional
+5.3/4 Unicode.Idna.Idna2008.lookupLabel
+  Conversion from the A-label and testing that the result is a U-label
+5.3/5 Unicode.Idna.Idna2008.lookupLabel
+  If those steps are not performed, the lookup process SHOULD at least test
+5.3/6 reader
+  Applications that are not IDNA-aware will obviously omit that testing;
+5.4/1 reader
+  As with the registration procedure described in Section 4, the Unicode
+5.4/2 reader
+  As discussed above and in the Rationale document [RFC5894], the lookup
+5.4/3 reader
+  Labels that have not been fully evaluated for conformance to the
+5.4/4 head
+  Putative U-labels with any of the following characteristics MUST be
+5.4/5 Unicode.Idna.Idna2008.refusal?
+  o Labels that are not in NFC [Unicode-UAX15].
+5.4/6 Unicode.Idna.Idna2008.refusal?
+  o Labels containing "--" (two consecutive hyphens) in the third and
+5.4/7 Unicode.Idna.Idna2008.refusal?
+  o Labels whose first character is a combining mark (see The Unicode
+5.4/8 Unicode.Idna.Idna2008.isCharacterAllowed
+  o Labels containing prohibited code points, i.e., those that are assigned
+5.4/9 Unicode.Idna.Idna2008.isCharacterAllowed
+  o Labels containing code points that are identified in the Tables
+5.4/10 Unicode.Idna.Idna2008.isCharacterAllowed
+  Note that this implies that a rule must be defined, not null: a character
+5.4/11 Unicode.Idna.Idna2008.isCharacterAllowed
+  o Labels containing code points that are identified in the Tables
+5.4/12 Unicode.Idna.Idna2008.isCharacterAllowed
+  Applications resolving DNS names or carrying out equivalent operations
+5.4/13 Unicode.Idna.Idna2008.isCharacterAllowed
+  o Labels containing code points that are unassigned in the version of
+5.4/14 Unicode.Idna.Idna2008.isCharacterAllowed
+  This requirement means that the application must use a list of unassigned
+5.4/15 reader
+  It is not required that the application know which version of Unicode is
+5.4/16 head
+  In addition, the application SHOULD apply the following test.
+5.4/17 Unicode.Idna.Idna2008.refusal?
+  o Verification that the string is compliant with the requirements for
+5.4/18 reader
+  This test may be omitted in special circumstances, such as when the
+5.4/19 reader
+  However, applying the test is likely to give much better information
+5.4/20 reader
+  For all other strings, the lookup application MUST rely on the presence
+5.4/21 reader
+  If they are registered, they are presumed to be valid; if they are not,
+5.4/22 reader
+  While a lookup application may reasonably issue warnings about strings it
+5.5/1 Unicode.Idna.Idna2008.lookupLabel
+  The string that has now been validated for lookup is converted to ACE
+5.6/1 Unicode.Idna.Idna2008.lookup
+  The A-label resulting from the conversion in Section 5.5 or supplied
+5.6/2 reader
+  The lookup can obviously either succeed (returning information) or fail.

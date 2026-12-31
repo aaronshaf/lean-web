@@ -7,6 +7,7 @@ mod casing;
 mod collation;
 mod database;
 mod files;
+mod idna;
 mod normalization;
 mod xml;
 
@@ -18,5 +19,6 @@ fn main() -> ExitCode {
         &normalization::Normalization,
         &casing::Casing,
         &collation::Collation,
+        &idna::Idna,
     ])
 }

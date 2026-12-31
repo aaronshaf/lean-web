@@ -23,6 +23,10 @@ inputs = ["unicode"]
 runner = "lean-web-unicode"
 inputs = ["unicode-tests"]
 
+[package.metadata.suites.idna]
+runner = "lean-web-unicode"
+inputs = ["unicode", "unicode-tests"]
+
 [dependencies]
 anyhow.workspace = true
 conformance.workspace = true

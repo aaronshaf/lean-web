@@ -10,5 +10,3 @@ RegistrableDomainByTheList: RegistrableDomain
 ResolveABlobURL: URLParser
 SerializationOfAnOrigin: get URL.origin
 TheInterface: InitializeAURLObject, static URL.parse
-UnicodeToASCII: DomainParserToASCII
-UnicodeToUnicode: DomainToUnicode

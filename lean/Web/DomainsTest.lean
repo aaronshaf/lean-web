@@ -1,47 +1,33 @@
 import Web.Domains
 
 /-!
-# Tests of ToASCII
+# Tests of ToASCII and ToUnicode on Strings
 
-Named domains, computed by the kernel.
+`suite unicode/idna` has the operations themselves. Here is what the URL Standard gives them: Strings, whose characters beyond U+FFFF are two code units, and the flags of its two callers.
 -/
 
 namespace Web.DomainsTest
 
-open Domains
+open Domains Unicode.Idna
 
-/-- The code points of an ASCII string. -/
-def codes (s : String) : List Nat := s.toList.map (·.toNat)
+/-- The code units of a text. -/
+def units (s : String) : List Nat := unitsOf (s.toList.map (·.toNat))
 
-def isDomain : Result → Bool
-  | .domain _ => true
-  | _ => false
+/-- The flags of “domain parser ToASCII” with _beStrict_ (URL §3.3). -/
+def ofParser (beStrict : Bool) : Flags := { checkHyphens := beStrict, useStd3AsciiRules := beStrict, verifyDnsLength := beStrict }
 
-/-- A domain of three labels of 63 letters and one of `n`: 192 code points and `n`. -/
-def long (n : Nat) : String :=
-  let label (n : Nat) := String.ofList (.replicate n 'a')
-  ".".intercalate [label 63, label 63, label 63, label n]
+/-- spec 020 FR10: a domain with characters beyond ASCII and beyond U+FFFF becomes one in ASCII, and back. -/
+theorem domains_are_strings :
+    toAscii (ofParser false) (units "K\u00F6ln.😀.de") = some (units "xn--kln-sna.xn--e28h.de") ∧
+      toUnicode (ofParser false) (units "xn--kln-sna.xn--e28h.de") = some (units "k\u00F6ln.😀.de") ∧ (units "😀").length = 2 ∧
+      -- A lone surrogate is no text, so there is no domain.
+      toAscii (ofParser false) [0xD83D] = none := by
+  decide +kernel
 
-/-- spec 020 FR10: ToASCII with all three flags, as Unicode's IdnaTestV2.txt has it (version 17.0.0): every row with a domain in ASCII
-without “xn--”, but for six that are about the length of a domain (`length_of_domains`). -/
-theorem strict_domains :
-    let strict (s : String) := toASCII true true true (codes s)
-    ["fass.de", "ab", "a1.com", "ascii", "unicode.org", "j", "1.2h", "f"].all (fun s => strict s = .domain (codes s)) = true ∧
-      [("www.eXample.cOm", "www.example.com"), ("A0", "a0"), ("0A", "0a")].all
-        (fun (s, t) => strict s = .domain (codes t)) = true ∧
-      ["", ".", "a.b.c.d.", "a.b..-q--a-.e", "a..c", "a.-b.", "a.b-.c", "a.-.c", "a.bc--de.f", "a..b", "$", "(4).four",
-        "-.", ".j", "..", "-..", ".f"].all (fun s => strict s = .failure) = true := by decide +kernel
-
-/-- spec 020 FR10: the longest label and the longest domain that VerifyDnsLength allows, and each with one code point more (UTS #46 §4.2,
-step 4). -/
-theorem length_of_domains :
-    let strict (s : String) := toASCII true true true (codes s)
-    isDomain (strict (String.ofList (.replicate 63 'a'))) = true ∧ strict (String.ofList (.replicate 64 'a')) = .failure ∧
-      isDomain (strict (long 61)) = true ∧ strict (long 62) = .failure := by decide +kernel
-
-/-- spec 020 FR10: what needs Unicode's tables or Punycode is not answered, whatever the flags are. -/
-theorem other_domains_stop :
-    ["köln.de", "xn--kln-sna.de", "a.XN--b"].all (fun s => [true, false].all fun f =>
-      toASCII f f f (codes s) = .unsupported) = true := by decide +kernel
+/-- spec 020 FR10: what a page can write as a host is taken with the lenient flags, and refused with the strict ones, which only give a validation error (URL §3.3, domain parser, steps 1 to 3). -/
+theorem strict_and_lenient_domains :
+    ["a_b.c", "ab--c", "r3---sn-apo3", "-a.b-", "a..b", "a."].all (fun s =>
+      toAscii (ofParser false) (units s) == some (units s) && toAscii (ofParser true) (units s) == none) = true := by
+  decide +kernel
 
 end Web.DomainsTest

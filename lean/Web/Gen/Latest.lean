@@ -17,6 +17,7 @@ import Web.Gen.Svg11.R20110816.Program
 import Web.Gen.Svg2.R20261006.Program
 import Web.Gen.Uts10.R1800.Program
 import Web.Gen.Uts35.R49.Program
+import Web.Gen.Uts46.R1800.Program
 import Web.Gen.Woff.R20121213.Program
 import Web.Gen.Woff2.R20240808.Program
 
@@ -47,6 +48,7 @@ def programs : List Program :=
     Web.Gen.Svg2.R20261006.program,
     Web.Gen.Uts10.R1800.program,
     Web.Gen.Uts35.R49.program,
+    Web.Gen.Uts46.R1800.program,
     Web.Gen.Woff.R20121213.program,
     Web.Gen.Woff2.R20240808.program]
 

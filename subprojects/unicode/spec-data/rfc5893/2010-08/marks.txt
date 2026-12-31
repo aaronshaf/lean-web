@@ -1,0 +1,96 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1.4/1 reader
+  The terminology used to describe IDNA concepts is defined in the
+1.4/2 reader
+  The terminology used for the Bidi properties of Unicode characters is
+1.4/3 reader
+  The Unicode Standard specifies a Bidi property for each character.
+1.4/4 reader
+  That property controls the character's behavior in the Unicode
+1.4/5 reader
+  For reference, here are the values that the Unicode Bidi property can
+1.4/6 reader
+  o L - Left to right - most letters in LTR scripts
+1.4/7 reader
+  o R - Right to left - most letters in non-Arabic RTL scripts
+1.4/8 reader
+  o AL - Arabic letters - most letters in the Arabic script
+1.4/9 reader
+  o EN - European Number (0-9, and Extended Arabic-Indic numbers)
+1.4/10 reader
+  o ES - European Number Separator (+ and -)
+1.4/11 reader
+  o ET - European Number Terminator (currency symbols, the hash sign, the
+1.4/12 reader
+  o AN - Arabic Number; this encompasses the Arabic-Indic numbers, but not
+1.4/13 reader
+  o CS - Common Number Separator (.
+1.4/14 reader
+  , / : et al)
+1.4/15 reader
+  o NSM - Nonspacing Mark - most combining accents
+1.4/16 reader
+  o BN - Boundary Neutral - control characters (ZWNJ, ZWJ, and others)
+1.4/17 reader
+  o B - Paragraph Separator
+1.4/18 reader
+  o S - Segment Separator
+1.4/19 reader
+  o WS - Whitespace, including the SPACE character
+1.4/20 reader
+  o ON - Other Neutrals, including @, &, parentheses, MIDDLE DOT
+1.4/21 reader
+  o LRE, LRO, RLE, RLO, PDF - these are "directional control characters"
+1.4/22 reader
+  In this memo, we use "network order" to describe the sequence of
+1.4/23 reader
+  We use "display order" to talk about the sequence of characters as imaged
+1.4/24 reader
+  Most of the time, the examples use the abbreviations for the Unicode Bidi
+1.4/25 reader
+  The directionality of such examples is determined by context -- for
+1.4/26 reader
+  The term "paragraph" is used in the sense of the Unicode Bidi
+1.4/27 reader
+  It means "a block of text that has an overall direction, either left to
+1.4/28 reader
+  "RTL" and "LTR" are abbreviations for "right to left" and "left to
+1.4/29 Unicode.Idna.isBidiDomain
+  An RTL label is a label that contains at least one character of type R,
+1.4/30 Unicode.Idna.isBidiDomain
+  An LTR label is any label that is not an RTL label.
+1.4/31 Unicode.Idna.isBidiDomain
+  A "Bidi domain name" is a domain name that contains at least one RTL
+1.4/32 Unicode.Idna.isBidiDomain
+  (Note: This definition includes domain names containing only dots and
+1.4/33 Unicode.Idna.isBidiDomain
+  Providing a separate category of "RTL domain names" would not make this
+2/1 Unicode.Idna.criteria
+  The following rule, consisting of six conditions, applies to labels in
+2/2 reader
+  The requirements that this rule satisfies are described in Section 3.
+2/3 Unicode.Idna.bidiErrors
+  All of the conditions must be satisfied for the rule to be satisfied.
+2/5 Unicode.Idna.bidiErrors
+  The first character must be a character with Bidi property L, R, or AL.
+2/7 Unicode.Idna.bidiErrors
+  In an RTL label, only characters with the Bidi properties R, AL, AN, EN,
+2/9 Unicode.Idna.bidiErrors
+  In an RTL label, the end of the label must be a character with Bidi
+2/11 Unicode.Idna.bidiErrors
+  In an RTL label, if an EN is present, no AN may be present, and vice
+2/13 Unicode.Idna.bidiErrors
+  In an LTR label, only characters with the Bidi properties L, EN, ES, CS,
+2/15 Unicode.Idna.bidiErrors
+  In an LTR label, the end of the label must be a character with Bidi
+2/16 reader
+  The following guarantees can be made based on the above:
+2/17 reader
+  o In a domain name consisting of only labels that satisfy the rule, the
+2/18 Unicode.Idna.criteria
+  Note that even LTR labels and pure ASCII labels have to be tested.
+2/19 reader
+  o In a domain name consisting of only LDH labels (as defined in the
+2/20 reader
+  No guarantee is given for other combinations.

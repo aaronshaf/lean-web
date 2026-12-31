@@ -1,0 +1,478 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  RFC 4690 [RFC4690] suggests an inclusion-based approach for selecting the
+1/2 reader
+  Specifically, RFC 4690 [RFC4690] says the following:
+1/3 reader
+  The IAB has concluded that there is a consensus within the broader
+1/4 reader
+  That conclusion should be reviewed by the IETF community and action taken
+1/5 reader
+  This document reviews and classifies the collections of code points in
+1/6 reader
+  It then defines an algorithm for determining a derived property value.
+1/7 reader
+  It specifies a procedure, and not a table, of code points so that the
+1/8 reader
+  This document is not intended to specify precisely how these property
+1/9 reader
+  That information appears in the Protocol document [RFC5891], but it is
+1/10 reader
+  In particular, some combinations of allowed code points are not advisable
+1/11 reader
+  The requirement for such rules is linked to the operations in the
+1/12 head
+  The value of the property is to be interpreted as follows.
+1/13 Unicode.Idna.Idna2008.Status
+  o PROTOCOL VALID: Those that are allowed to be used in IDNs.
+1/14 Unicode.Idna.Idna2008.Status
+  Code points with this property value are permitted for general use in
+1/15 reader
+  However, that a label consists only of code points that have this
+1/16 reader
+  See the Protocol document for algorithms to make decisions about labels
+1/17 Unicode.Idna.Idna2008.Status
+  The abbreviated term PVALID is used to refer to this value in the rest of
+1/18 Unicode.Idna.Idna2008.Status
+  o CONTEXTUAL RULE REQUIRED: Some characteristics of the character, such
+1/19 Unicode.Idna.Idna2008.Status
+  The abbreviated term CONTEXT is used to refer to this value in the rest
+1/20 Unicode.Idna.Idna2008.Status
+  There are two subdivisions of CONTEXTUAL RULE REQUIRED, one for
+1/21 reader
+  These are discussed in more detail below and in the Protocol document.
+1/22 Unicode.Idna.Idna2008.Status
+  o DISALLOWED: Those that should clearly not be included in IDNs.
+1/23 Unicode.Idna.Idna2008.Status
+  Code points with this property value are not permitted in IDNs.
+1/24 Unicode.Idna.Idna2008.Status
+  o UNASSIGNED: Those code points that are not designated (i.e., are
+1/25 reader
+  The mechanisms described here allow determination of the value of the
+1/26 reader
+  Changes in Unicode properties that do not affect the outcome of this
+1/27 reader
+  For example, a character can have its Unicode General_Category value (see
+1/28 reader
+  Moreover, even if such changes were the result, the BackwardCompatible
+1/29 reader
+  Some code points need to be allowed in exceptional circumstances but
+1/30 reader
+  The most notable of these are the Join Control characters, U+200D ZERO
+1/31 Unicode.Idna.Idna2008.status
+  Both of them have the derived property value CONTEXTJ.
+1/32 Unicode.Idna.Idna2008.isCharacterAllowed
+  A character with the derived property value CONTEXTJ or CONTEXTO
+1/33 Unicode.Idna.Idna2008.isCharacterAllowed
+  It is invalid to either register a string containing these characters or
+1/34 reader
+  Please see Appendix A, "The Contextual Rules Registry", for more
+1/35 reader
+  This document is part of a series that, together, constitute a proposal
+1/36 reader
+  See the Rationale document [RFC5894] for a broader discussion.
+1/37 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2/1 Unicode.Idna.Idna2008.status
+  The derived property obtains its value based on a two-step procedure.
+2/2 Unicode.Idna.Idna2008.status
+  First, characters are placed in one or more character categories based on
+2/3 reader
+  These categories are not mutually exclusive.
+2/4 Unicode.Idna.Idna2008.status
+  In the second step, set operations are used with these categories to
+2/5 reader
+  Those operations are specified in Section 3.
+2/6 reader
+  Unicode property names and property value names may have short
+2/7 reader
+  In the following specification of categories, the operation that returns
+2/8 reader
+  For example, the value of the General_Category property for a code point
+2.1/1 Unicode.Idna.Idna2008.isLetterOrDigit
+  A: General_Category(cp) is in {Ll, Lu, Lo, Nd, Lm, Mn, Mc}
+2.1/2 reader
+  These rules identify characters commonly used in mnemonics and often
+2.1/3 reader
+  In general, only code points assigned to this category are suitable for
+2.1/4 reader
+  For more information, see Section 4.5 of The Unicode Standard [Unicode].
+2.1/5 reader
+  The categories used in this rule are:
+2.1/6 Unicode.Idna.Idna2008.isLetterOrDigit
+  o Ll - Lowercase_Letter
+2.1/7 Unicode.Idna.Idna2008.isLetterOrDigit
+  o Lu - Uppercase_Letter
+2.1/8 Unicode.Idna.Idna2008.isLetterOrDigit
+  o Lo - Other_Letter
+2.1/9 Unicode.Idna.Idna2008.isLetterOrDigit
+  o Nd - Decimal_Number
+2.1/10 Unicode.Idna.Idna2008.isLetterOrDigit
+  o Lm - Modifier_Letter
+2.1/11 Unicode.Idna.Idna2008.isLetterOrDigit
+  o Mn - Nonspacing_Mark
+2.1/12 Unicode.Idna.Idna2008.isLetterOrDigit
+  o Mc - Spacing_Mark
+2.2/1 Unicode.Idna.Idna2008.isUnstable
+  B: toNFKC(toCaseFold(toNFKC(cp))) != cp
+2.2/2 reader
+  This category is used to group the characters that are not stable under
+2.2/3 reader
+  In general, these code points are not suitable for use for IDN.
+2.2/4 reader
+  The toCaseFold() operation is defined in Section 3.13 of The Unicode
+2.2/5 reader
+  The toNFKC() operation returns the code point in normalization form KC.
+2.2/6 reader
+  For more information, see Section 5 of Unicode Standard Annex #15 [TR15].
+2.2/7 reader
+  It should be noted that NFKC is used, although Normalization Form C (NFC)
+2.3/1 Unicode.Idna.Idna2008.isIgnorable
+  C: Default_Ignorable_Code_Point(cp) = True or White_Space(cp) = True or
+2.3/2 reader
+  This category is used to group code points that are not recommended for
+2.3/3 reader
+  In general, these code points are not suitable for use in an IDN.
+2.3/4 reader
+  The definition for Default_Ignorable_Code_Point can be found in
+2.3/5 reader
+  Other_Default_Ignorable_Code_Point + Cf (Format characters)
+2.3/6 reader
+  + Variation_Selector - White_Space - FFF9..FFFB (Annotation Characters) -
+2.4/1 Unicode.Idna.Idna2008.isInIgnorableBlock
+  D: Block(cp) is in {Combining Diacritical Marks for Symbols, Musical
+2.4/2 reader
+  This category is used to identify code points that are not useful in
+2.4/3 reader
+  In general, these code points are not suitable for use for IDN.
+2.4/4 reader
+  The definition of blocks can be found in Blocks.txt [BlockNames].
+2.5/1 Unicode.Idna.isStd3
+  E: cp is in {002D, 0030..0039, 0061..007A}
+2.5/2 reader
+  This category is used in the second step to preserve the traditional
+2.5/3 reader
+  In general, these code points are suitable for use for IDN.
+2.5/4 reader
+  Note that there are other rules regarding the code point U+002D
+2.6/1 Unicode.Idna.Idna2008.exception?
+  F: cp is in {00B7, 00DF, 0375, 03C2, 05F3, 05F4, 0640, 0660, 0661, 0662,
+2.6/2 reader
+  This category explicitly lists code points for which the category cannot
+2.6/3 head
+  The values are according to the table below:
+2.6/4 Unicode.Idna.Idna2008.exception?
+  PVALID -- Would otherwise have been DISALLOWED
+2.6/5 Unicode.Idna.Idna2008.exception?
+  00DF; PVALID # LATIN SMALL LETTER SHARP S 03C2; PVALID # GREEK SMALL
+2.6/6 Unicode.Idna.Idna2008.exception?
+  00B7; CONTEXTO # MIDDLE DOT 0375; CONTEXTO # GREEK LOWER NUMERAL SIGN
+2.6/7 Unicode.Idna.Idna2008.exception?
+  CONTEXTO -- Would otherwise have been PVALID
+2.6/8 Unicode.Idna.Idna2008.exception?
+  0660; CONTEXTO # ARABIC-INDIC DIGIT ZERO 0661; CONTEXTO # ARABIC-INDIC
+2.6/9 Unicode.Idna.Idna2008.exception?
+  DISALLOWED -- Would otherwise have been PVALID
+2.6/10 Unicode.Idna.Idna2008.exception?
+  0640; DISALLOWED # ARABIC TATWEEL 07FA; DISALLOWED # NKO LAJANYALAN 302E;
+2.7/1 Unicode.Idna.Idna2008.backwardCompatible?
+  G: cp is in {}
+2.7/2 reader
+  This category includes the code points that property values in versions
+2.7/3 reader
+  If changes are made to future versions of Unicode so that code points
+2.8/1 Unicode.Idna.Idna2008.status
+  H: Join_Control(cp) = True
+2.8/2 reader
+  This category consists of Join Control characters (i.e., they are not in
+2.9/1 Unicode.Idna.Idna2008.isOldHangulJamo
+  I: Hangul_Syllable_Type(cp) is in {L, V, T}
+2.9/2 reader
+  This category consists of all conjoining Hangul Jamo (Leading Jamo, Vowel
+2.9/3 reader
+  Elimination of conjoining Hangul Jamo from the set of PVALID characters
+2.9/4 reader
+  Old Hangul syllables, which must be spelled with sequences of conjoining
+2.10/1 Unicode.Idna.Idna2008.isUnassigned
+  J: General_Category(cp) is in {Cn} and Noncharacter_Code_Point(cp) =
+2.10/2 reader
+  This category consists of code points in the Unicode character set that
+2.10/3 reader
+  It should be noted that Unicode distinguishes between "unassigned code
+2.10/4 reader
+  The unassigned code points are all but (Cn - Noncharacters), while the
+3/1 head
+  As described above (Section 1) and in more detail in the IDNA Protocol
+3/7 head
+  The algorithm to calculate the value of the derived property is as
+3/8 reader
+  If the name of a rule (such as Exception) is used, that implies the set
+3/9 Unicode.Idna.Idna2008.status
+  If .cp.
+3/10 Unicode.Idna.Idna2008.status
+  .in.
+3/11 Unicode.Idna.Idna2008.status
+  Exceptions Then Exceptions(cp); Else If .cp.
+3/12 Unicode.Idna.Idna2008.status
+  .in.
+3/13 Unicode.Idna.Idna2008.status
+  BackwardCompatible Then BackwardCompatible(cp); Else If .cp.
+3/14 Unicode.Idna.Idna2008.status
+  .in.
+3/15 Unicode.Idna.Idna2008.status
+  Unassigned Then UNASSIGNED; Else If .cp.
+3/16 Unicode.Idna.Idna2008.status
+  .in.
+3/17 Unicode.Idna.Idna2008.status
+  LDH Then PVALID; Else If .cp.
+3/18 Unicode.Idna.Idna2008.status
+  .in.
+3/19 Unicode.Idna.Idna2008.status
+  JoinControl Then CONTEXTJ; Else If .cp.
+3/20 Unicode.Idna.Idna2008.status
+  .in.
+3/21 Unicode.Idna.Idna2008.status
+  Unstable Then DISALLOWED; Else If .cp.
+3/22 Unicode.Idna.Idna2008.status
+  .in.
+3/23 Unicode.Idna.Idna2008.status
+  IgnorableProperties Then DISALLOWED; Else If .cp.
+3/24 Unicode.Idna.Idna2008.status
+  .in.
+3/25 Unicode.Idna.Idna2008.status
+  IgnorableBlocks Then DISALLOWED; Else If .cp.
+3/26 Unicode.Idna.Idna2008.status
+  .in.
+3/27 Unicode.Idna.Idna2008.status
+  OldHangulJamo Then DISALLOWED; Else If .cp.
+3/28 Unicode.Idna.Idna2008.status
+  .in.
+3/29 Unicode.Idna.Idna2008.status
+  LetterDigits Then PVALID; Else DISALLOWED;
+4/1 Unicode.Idna.Idna2008.status
+  The categories and rules defined in Sections 2 and 3 apply to all Unicode
+4/2 reader
+  The table in Appendix B shows, for illustrative purposes, the
+4/3 reader
+  The list of code points that can be found in Appendix B is non-normative.
+4/4 reader
+  Sections 2 and 3 are normative.
+A/1 Unicode.Idna.Idna2008.rule?
+  As discussed in Section 5.2 and in the IANA Considerations section of the
+A/2 Unicode.Idna.Idna2008.rule?
+  These rules are expressed as tests on the label in which the characters
+A/3 reader
+  The grammatical rules are expressed in pseudo-code.
+A/4 reader
+  The conventions used for that pseudo-code are explained here.
+A/5 reader
+  Each rule is constructed as a Boolean expression that evaluates to either
+A/6 Unicode.Idna.Idna2008.rule?
+  A simple "True;" or "False;" rule sets the default result value for the
+A/7 Unicode.Idna.Idna2008.rule?
+  Subsequent conditional rules that evaluate to True or False may re-set
+A/8 Unicode.Idna.Idna2008.rule?
+  A special value "Undefined" is used to deal with any error conditions,
+A/9 Unicode.Idna.Idna2008.rule?
+  If any term of a rule evaluates to Undefined, further evaluation of the
+A/10 reader
+  cp represents the code point to be tested.
+A/11 reader
+  FirstChar is a special term that denotes the first code point in a label.
+A/12 reader
+  LastChar is a special term that denotes the last code point in a label.
+A/13 reader
+  .eq. represents the equality relation.
+A/14 reader
+  A .eq.
+A/15 reader
+  B evaluates to True if A equals B.
+A/16 reader
+  .is. represents checking the position in a label.
+A/17 reader
+  A .is.
+A/18 reader
+  B evaluates to True if A and B have same position in the same label.
+A/19 reader
+  .ne. represents the non-equality relation.
+A/20 reader
+  A .ne.
+A/21 reader
+  B evaluates to True if A is not equal to B.
+A/22 reader
+  .in. represents the set inclusion relation.
+A/23 reader
+  A .in.
+A/24 reader
+  B evaluates to True if A is a member of the set B.
+A/25 reader
+  A functional notation, Function_Name(cp), is used to express either
+A/26 reader
+  When such function names refer to Boolean character property tests, the
+A/27 reader
+  When such function names refer to string positions within a label, "cp"
+A/28 reader
+  RegExpMatch(X) takes as its parameter X a schematic regular expression
+A/29 reader
+  Script(cp) returns the value of the Unicode Script property, as defined
+A/30 reader
+  Canonical_Combining_Class(cp) returns the value of the Unicode
+A/31 Unicode.Idna.Idna2008.rule?
+  Before(cp) returns the code point of the character immediately preceding
+A/32 Unicode.Idna.Idna2008.rule?
+  Before(FirstChar) evaluates to Undefined.
+A/33 Unicode.Idna.Idna2008.rule?
+  After(cp) returns the code point of the character immediately following
+A/34 Unicode.Idna.Idna2008.rule?
+  After(LastChar) evaluates to Undefined.
+A/35 reader
+  Note that "Before" and "After" do not refer to the visual display order
+A/36 reader
+  Instead, "Before" and "After" refer to the network order of the character
+A/37 reader
+  The clauses "Then True" and "Then False" imply exit from the pseudo-code
+A/38 reader
+  Repeated evaluation for all characters in a label makes use of the
+A/39 reader
+  For All Characters:
+A/42 reader
+  This construct requires repeated evaluation of "Expression" for each code
+A/43 reader
+  The different fields in the rules are to be interpreted as follows:
+A/44 reader
+  Code point: The code point, or code points, to which this rule is to be
+A/45 reader
+  Normally, this implies that if any of the code points in a label is as
+A/46 Unicode.Idna.Idna2008.rule?
+  If evaluated to True, the code point is OK as used; if evaluated to
+A/47 reader
+  Overview: A description of the goal with the rule, in plain English.
+A/48 Unicode.Idna.Idna2008.isCharacterAllowed
+  Lookup: True if application of this rule is recommended at lookup time;
+A/49 reader
+  Rule Set: The rule set itself, as described above.
+A.1/2 reader
+  Overview: This may occur in a formally cursive script (such as Arabic) in
+A.1/3 reader
+  It also may occur in Indic scripts in a consonant-conjunct context
+A.1/7 Unicode.Idna.isNonJoinerAllowed, Unicode.IdnaTest.joiners_in_their_contexts
+  If Canonical_Combining_Class(Before(cp)) .eq.
+A.1/8 Unicode.Idna.isNonJoinerAllowed, Unicode.IdnaTest.joiners_in_their_contexts
+  Virama Then True;
+A.1/10 Unicode.Idna.isNonJoinerAllowed, Unicode.IdnaTest.joiners_in_their_contexts
+  (Joining_Type:T)*(Joining_Type:{R,D})) Then True;
+A.2/2 reader
+  Overview: This may occur in Indic scripts in a consonant-conjunct context
+A.2/6 Unicode.Idna.isBehindVirama, Unicode.IdnaTest.joiners_in_their_contexts
+  If Canonical_Combining_Class(Before(cp)) .eq.
+A.2/7 Unicode.Idna.isBehindVirama, Unicode.IdnaTest.joiners_in_their_contexts
+  Virama Then True;
+A.3/1 Unicode.Idna.Idna2008.rule?
+  Code point: U+00B7
+A.3/2 reader
+  Overview: Between 'l' (U+006C) characters only, used to permit the
+A.3/3 Unicode.Idna.Idna2008.isCharacterAllowed
+  Lookup: False
+A.3/4 head
+  Rule Set:
+A.3/5 Unicode.Idna.Idna2008.rule?
+  False;
+A.3/6 Unicode.Idna.Idna2008.rule?
+  If Before(cp) .eq. U+006C And
+A.3/7 Unicode.Idna.Idna2008.rule?
+  After(cp) .eq. U+006C Then True;
+A.4/1 Unicode.Idna.Idna2008.rule?
+  Code point: U+0375
+A.4/2 Unicode.Idna.Idna2008.rule?
+  Overview: The script of the following character MUST be Greek.
+A.4/3 Unicode.Idna.Idna2008.isCharacterAllowed
+  Lookup: False
+A.4/4 head
+  Rule Set:
+A.4/5 Unicode.Idna.Idna2008.rule?
+  False;
+A.4/6 Unicode.Idna.Idna2008.rule?
+  If Script(After(cp)) .eq.
+A.4/7 Unicode.Idna.Idna2008.rule?
+  Greek Then True;
+A.5/1 Unicode.Idna.Idna2008.rule?
+  Code point: U+05F3
+A.5/2 Unicode.Idna.Idna2008.rule?
+  Overview: The script of the preceding character MUST be Hebrew.
+A.5/3 Unicode.Idna.Idna2008.isCharacterAllowed
+  Lookup: False
+A.5/4 head
+  Rule Set:
+A.5/5 Unicode.Idna.Idna2008.rule?
+  False;
+A.5/6 Unicode.Idna.Idna2008.rule?
+  If Script(Before(cp)) .eq.
+A.5/7 Unicode.Idna.Idna2008.rule?
+  Hebrew Then True;
+A.6/1 Unicode.Idna.Idna2008.rule?
+  Code point: U+05F4
+A.6/2 Unicode.Idna.Idna2008.rule?
+  Overview: The script of the preceding character MUST be Hebrew.
+A.6/3 Unicode.Idna.Idna2008.isCharacterAllowed
+  Lookup: False
+A.6/4 head
+  Rule Set:
+A.6/5 Unicode.Idna.Idna2008.rule?
+  False;
+A.6/6 Unicode.Idna.Idna2008.rule?
+  If Script(Before(cp)) .eq.
+A.6/7 Unicode.Idna.Idna2008.rule?
+  Hebrew Then True;
+A.7/1 Unicode.Idna.Idna2008.rule?
+  Code point: U+30FB
+A.7/2 reader
+  Overview: Note that the Script of Katakana Middle Dot is not any of
+A.7/3 reader
+  The effect of this rule is to require at least one character in the label
+A.7/4 Unicode.Idna.Idna2008.isCharacterAllowed
+  Lookup: False
+A.7/5 head
+  Rule Set:
+A.7/6 Unicode.Idna.Idna2008.rule?
+  False;
+A.7/7 Unicode.Idna.Idna2008.rule?
+  For All Characters:
+A.7/8 Unicode.Idna.Idna2008.rule?
+  If Script(cp) .in.
+A.7/9 Unicode.Idna.Idna2008.rule?
+  {Hiragana, Katakana, Han} Then True;
+A.7/10 Unicode.Idna.Idna2008.rule?
+  End For;
+A.8/1 Unicode.Idna.Idna2008.rule?
+  Code point: 0660..0669
+A.8/2 Unicode.Idna.Idna2008.rule?
+  Overview: Can not be mixed with Extended Arabic-Indic Digits.
+A.8/3 Unicode.Idna.Idna2008.isCharacterAllowed
+  Lookup: False
+A.8/4 head
+  Rule Set:
+A.8/5 Unicode.Idna.Idna2008.rule?
+  True;
+A.8/6 Unicode.Idna.Idna2008.rule?
+  For All Characters:
+A.8/7 Unicode.Idna.Idna2008.rule?
+  If cp .in. 06F0..06F9 Then False;
+A.8/8 Unicode.Idna.Idna2008.rule?
+  End For;
+A.9/1 Unicode.Idna.Idna2008.rule?
+  Code point: 06F0..06F9
+A.9/2 Unicode.Idna.Idna2008.rule?
+  Overview: Can not be mixed with Arabic-Indic Digits.
+A.9/3 Unicode.Idna.Idna2008.isCharacterAllowed
+  Lookup: False
+A.9/4 head
+  Rule Set:
+A.9/5 Unicode.Idna.Idna2008.rule?
+  True;
+A.9/6 Unicode.Idna.Idna2008.rule?
+  For All Characters:
+A.9/7 Unicode.Idna.Idna2008.rule?
+  If cp .in. 0660..0669 Then False;
+A.9/8 Unicode.Idna.Idna2008.rule?
+  End For;

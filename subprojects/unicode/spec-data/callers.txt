@@ -1,0 +1,4 @@
+# What a later text uses (spec 006 FR17): `<definition>: a caller: <text>#<unit>`.
+
+# HSTS brings a host into one form by RFC 5891 §5.3 to §5.5 before it looks for it among the hosts that it knows. The URL Standard asks for UTS #46 instead, which has its programs.
+Unicode.Idna.Idna2008.*: a caller: rfc6797#10/6
