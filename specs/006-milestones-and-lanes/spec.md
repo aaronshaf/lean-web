@@ -150,7 +150,7 @@ Every subsystem of spec 001 FR10's items 1 to 4, who works on it now, and where 
 | Intl | 017 | intl | M15 |
 | Temporal | 010 FR10, 013 (shipped by all three engines; its calendars and time zones with 017) | parser | M2 |
 | Web platform | 020 | check (every text of its list but HTML, by construct, with Infra, Web IDL, Encoding, URL, DOM and Fetch closed first); parser, once Temporal is written (HTML; DEC-14) | M3, M9 |
-| Node | 021 | node (from Node's source, spec 021 DEC-6) | M4 |
+| Node | 021 | node (from Node's source for what no standard describes, spec 021 DEC-6, DEC-12) | M4 |
 | CSS, layout and rendering | 022 | notation, once ECMA-262 is complete (DEC-9, DEC-14); its reader has read every text once | M11, M12 |
 | Canvas, SVG and frames | 023 | raster-images (all of it, to complete, with Compositing 1 and CSS Color 4: DEC-20) | M18 |
 | Workers, storage and devices | 024 | intl, after the security policies (DEC-14, DEC-17) | M10, M13 |
