@@ -26,6 +26,8 @@ dataCache.setStore({ load: async (name) => new Uint8Array(await fs.promises.read
 // Every subcase is over before the next one begins, as each question waits for its answer.
 globalTestConfig.maxSubcasesInFlight = 1;
 globalTestConfig.subcasesBetweenAttemptingGC = Infinity;
+// Each case has a device of its own. The suite keeps pipelines with a device, and those of a case before are gone with what the Lean program knew.
+globalTestConfig.casesBetweenReplacingDevice = 1;
 // Nothing here takes longer than it needs: what stops a question is whoever answers it.
 globalTestConfig.noRaceWithRejectOnTimeout = true;
 

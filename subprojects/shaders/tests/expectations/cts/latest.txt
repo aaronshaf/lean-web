@@ -20,48 +20,6 @@ fail (docs/disagreements.md, wgsl/ldexp-of-an-abstract-number): 16 times refused
   shader/validation/expression/call/builtin/ldexp/values/stage="constant";typeA="vec3%3Cabstract-float%3E";typeB="vec3%3Ci32%3E"
   shader/validation/expression/call/builtin/ldexp/values/stage="constant";typeA="vec4%3Cabstract-float%3E";typeB="vec4%3Ci32%3E"
 
-fail (docs/disagreements.md, wgsl/power-of-zero): 16 times refused: Rejection.fault (Fault.notRepresentable); 8 times taken, and an error is expected
-  shader/validation/expression/call/builtin/pow/values/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/pow/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/pow/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/pow/values/stage="constant";type="vec4%3Cf32%3E"
-
-fail (docs/disagreements.md, wgsl/greatest-literal): 2 times refused: Rejection.fault (Fault.notRepresentable)
-  shader/validation/expression/call/builtin/acosh/values/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/acosh/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/acosh/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/acosh/values/stage="constant";type="vec4%3Cf32%3E"
-  shader/validation/expression/call/builtin/inverseSqrt/values/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/inverseSqrt/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/inverseSqrt/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/inverseSqrt/values/stage="constant";type="vec4%3Cf32%3E"
-  shader/validation/expression/call/builtin/log/values/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/log/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/log/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/log/values/stage="constant";type="vec4%3Cf32%3E"
-  shader/validation/expression/call/builtin/log2/values/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/log2/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/log2/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/log2/values/stage="constant";type="vec4%3Cf32%3E"
-  shader/validation/expression/call/builtin/sqrt/values/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/sqrt/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/sqrt/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/sqrt/values/stage="constant";type="vec4%3Cf32%3E"
-
-fail (docs/disagreements.md, wgsl/greatest-literal): 21 times refused: Rejection.fault (Fault.notRepresentable)
-  shader/validation/expression/call/builtin/reflect/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/reflect/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/reflect/values/stage="constant";type="vec4%3Cf32%3E"
-
-fail (docs/disagreements.md, wgsl/greatest-literal): 29 times refused: Rejection.fault (Fault.notRepresentable)
-  shader/validation/expression/call/builtin/cross/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/dot/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/dot/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/dot/values/stage="constant";type="vec4%3Cf32%3E"
-  shader/validation/expression/call/builtin/refract/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/refract/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/refract/values/stage="constant";type="vec4%3Cf32%3E"
-
 fail (docs/disagreements.md, wgsl/unused-aliases): 3 times refused: Rejection.aliased "callee"
   shader/validation/functions/alias_analysis/member_accessors/address_space="private";aliased=true
   shader/validation/functions/alias_analysis/member_accessors/address_space="storage";aliased=true
@@ -69,92 +27,6 @@ fail (docs/disagreements.md, wgsl/unused-aliases): 3 times refused: Rejection.al
   shader/validation/functions/alias_analysis/subcalls/address_space="private";aliased=true
   shader/validation/functions/alias_analysis/subcalls/address_space="storage";aliased=true
   shader/validation/functions/alias_analysis/subcalls/address_space="workgroup";aliased=true
-
-fail (docs/disagreements.md, wgsl/greatest-literal): 3 times refused: Rejection.fault (Fault.notRepresentable)
-  shader/validation/expression/call/builtin/abs/values/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/abs/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/abs/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/abs/values/stage="constant";type="vec4%3Cf32%3E"
-  shader/validation/expression/call/builtin/asinh/values/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/asinh/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/asinh/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/asinh/values/stage="constant";type="vec4%3Cf32%3E"
-  shader/validation/expression/call/builtin/atan/values/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/atan/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/atan/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/atan/values/stage="constant";type="vec4%3Cf32%3E"
-  shader/validation/expression/call/builtin/ceil/values/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/ceil/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/ceil/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/ceil/values/stage="constant";type="vec4%3Cf32%3E"
-  shader/validation/expression/call/builtin/cos/values/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/cos/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/cos/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/cos/values/stage="constant";type="vec4%3Cf32%3E"
-  shader/validation/expression/call/builtin/floor/values/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/floor/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/floor/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/floor/values/stage="constant";type="vec4%3Cf32%3E"
-  shader/validation/expression/call/builtin/fract/values/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/fract/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/fract/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/fract/values/stage="constant";type="vec4%3Cf32%3E"
-  shader/validation/expression/call/builtin/frexp/values/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/frexp/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/frexp/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/frexp/values/stage="constant";type="vec4%3Cf32%3E"
-  shader/validation/expression/call/builtin/length/scalar/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/modf/values/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/modf/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/modf/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/modf/values/stage="constant";type="vec4%3Cf32%3E"
-  shader/validation/expression/call/builtin/radians/values/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/radians/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/radians/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/radians/values/stage="constant";type="vec4%3Cf32%3E"
-  shader/validation/expression/call/builtin/round/values/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/round/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/round/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/round/values/stage="constant";type="vec4%3Cf32%3E"
-  shader/validation/expression/call/builtin/saturate/values/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/saturate/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/saturate/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/saturate/values/stage="constant";type="vec4%3Cf32%3E"
-  shader/validation/expression/call/builtin/sign/values/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/sign/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/sign/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/sign/values/stage="constant";type="vec4%3Cf32%3E"
-  shader/validation/expression/call/builtin/sin/values/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/sin/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/sin/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/sin/values/stage="constant";type="vec4%3Cf32%3E"
-  shader/validation/expression/call/builtin/tan/values/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/tan/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/tan/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/tan/values/stage="constant";type="vec4%3Cf32%3E"
-  shader/validation/expression/call/builtin/tanh/values/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/tanh/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/tanh/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/tanh/values/stage="constant";type="vec4%3Cf32%3E"
-  shader/validation/expression/call/builtin/transpose/values/stage="constant";type="mat2x2%3Cf32%3E"
-  shader/validation/expression/call/builtin/transpose/values/stage="constant";type="mat2x3%3Cf32%3E"
-  shader/validation/expression/call/builtin/transpose/values/stage="constant";type="mat2x4%3Cf32%3E"
-  shader/validation/expression/call/builtin/transpose/values/stage="constant";type="mat3x2%3Cf32%3E"
-  shader/validation/expression/call/builtin/transpose/values/stage="constant";type="mat3x3%3Cf32%3E"
-  shader/validation/expression/call/builtin/transpose/values/stage="constant";type="mat3x4%3Cf32%3E"
-  shader/validation/expression/call/builtin/transpose/values/stage="constant";type="mat4x2%3Cf32%3E"
-  shader/validation/expression/call/builtin/transpose/values/stage="constant";type="mat4x3%3Cf32%3E"
-  shader/validation/expression/call/builtin/transpose/values/stage="constant";type="mat4x4%3Cf32%3E"
-  shader/validation/expression/call/builtin/trunc/values/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/trunc/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/trunc/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/trunc/values/stage="constant";type="vec4%3Cf32%3E"
-
-fail (docs/disagreements.md, wgsl/greatest-literal): 343 times refused: Rejection.fault (Fault.notRepresentable)
-  shader/validation/expression/call/builtin/clamp/values/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/clamp/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/clamp/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/clamp/values/stage="constant";type="vec4%3Cf32%3E"
 
 fail (docs/disagreements.md, wgsl/power-of-zero): 4 times taken, and an error is expected
   shader/validation/expression/call/builtin/pow/values/stage="override";type="f16"
@@ -165,33 +37,6 @@ fail (docs/disagreements.md, wgsl/power-of-zero): 4 times taken, and an error is
   shader/validation/expression/call/builtin/pow/values/stage="override";type="vec3%3Cf32%3E"
   shader/validation/expression/call/builtin/pow/values/stage="override";type="vec4%3Cf16%3E"
   shader/validation/expression/call/builtin/pow/values/stage="override";type="vec4%3Cf32%3E"
-
-fail (docs/disagreements.md, wgsl/greatest-literal): 43 times refused: Rejection.fault (Fault.notRepresentable)
-  shader/validation/expression/call/builtin/distance/values/stage="constant";type="f32"
-
-fail (docs/disagreements.md, wgsl/greatest-literal): 45 times refused: Rejection.fault (Fault.notRepresentable)
-  shader/validation/expression/call/builtin/max/values/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/max/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/max/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/max/values/stage="constant";type="vec4%3Cf32%3E"
-  shader/validation/expression/call/builtin/min/values/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/min/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/min/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/min/values/stage="constant";type="vec4%3Cf32%3E"
-  shader/validation/expression/call/builtin/step/values/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/step/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/step/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/step/values/stage="constant";type="vec4%3Cf32%3E"
-
-fail (docs/disagreements.md, wgsl/greatest-literal): 528 times refused: Rejection.fault (Fault.notRepresentable)
-  shader/validation/expression/call/builtin/fma/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/fma/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/fma/values/stage="constant";type="vec4%3Cf32%3E"
-
-fail (docs/disagreements.md, wgsl/greatest-literal): 537 times refused: Rejection.fault (Fault.notRepresentable)
-  shader/validation/expression/call/builtin/faceForward/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/faceForward/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/faceForward/values/stage="constant";type="vec4%3Cf32%3E"
 
 fail (docs/disagreements.md, wgsl/unused-aliases): 7 times refused: Rejection.aliased "access"
   shader/validation/functions/alias_analysis/two_pointers_to_struct_members_indirect/address_space="function";member="a";aliased=true
@@ -242,6 +87,12 @@ fail (docs/disagreements.md, wgsl/ldexp-of-an-abstract-number): 7 times refused:
   shader/validation/expression/call/builtin/ldexp/values/stage="constant";typeA="vec4%3Cabstract-int%3E";typeB="vec4%3Ci32%3E"
 
 fail (docs/disagreements.md, wgsl/power-of-zero): 8 times taken, and an error is expected
+  shader/validation/expression/call/builtin/pow/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/pow/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/pow/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/pow/values/stage="constant";type="vec4%3Cf32%3E"
+
+fail (docs/disagreements.md, wgsl/power-of-zero): 8 times taken, and an error is expected
   shader/validation/expression/call/builtin/pow/values/stage="constant";type="abstract-float"
   shader/validation/expression/call/builtin/pow/values/stage="constant";type="f16"
   shader/validation/expression/call/builtin/pow/values/stage="constant";type="vec2%3Cabstract-float%3E"
@@ -250,27 +101,6 @@ fail (docs/disagreements.md, wgsl/power-of-zero): 8 times taken, and an error is
   shader/validation/expression/call/builtin/pow/values/stage="constant";type="vec3%3Cf16%3E"
   shader/validation/expression/call/builtin/pow/values/stage="constant";type="vec4%3Cabstract-float%3E"
   shader/validation/expression/call/builtin/pow/values/stage="constant";type="vec4%3Cf16%3E"
-
-fail (docs/disagreements.md, wgsl/greatest-literal): 809 times refused: Rejection.fault (Fault.notRepresentable)
-  shader/validation/expression/call/builtin/mix/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/mix/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/mix/values/stage="constant";type="vec4%3Cf32%3E"
-
-fail (docs/disagreements.md, wgsl/greatest-literal): 89 times refused: Rejection.fault (Fault.notRepresentable)
-  shader/validation/expression/call/builtin/atan2/values/stage="constant";type="f32"
-  shader/validation/expression/call/builtin/atan2/values/stage="constant";type="vec2%3Cf32%3E"
-  shader/validation/expression/call/builtin/atan2/values/stage="constant";type="vec3%3Cf32%3E"
-  shader/validation/expression/call/builtin/atan2/values/stage="constant";type="vec4%3Cf32%3E"
-
-fail (docs/disagreements.md, wgsl/greatest-literal): 9 times refused: Rejection.fault (Fault.notRepresentable)
-  shader/validation/expression/call/builtin/ldexp/values/stage="constant";typeA="f32";typeB="abstract-int"
-  shader/validation/expression/call/builtin/ldexp/values/stage="constant";typeA="f32";typeB="i32"
-  shader/validation/expression/call/builtin/ldexp/values/stage="constant";typeA="vec2%3Cf32%3E";typeB="vec2%3Cabstract-int%3E"
-  shader/validation/expression/call/builtin/ldexp/values/stage="constant";typeA="vec2%3Cf32%3E";typeB="vec2%3Ci32%3E"
-  shader/validation/expression/call/builtin/ldexp/values/stage="constant";typeA="vec3%3Cf32%3E";typeB="vec3%3Cabstract-int%3E"
-  shader/validation/expression/call/builtin/ldexp/values/stage="constant";typeA="vec3%3Cf32%3E";typeB="vec3%3Ci32%3E"
-  shader/validation/expression/call/builtin/ldexp/values/stage="constant";typeA="vec4%3Cf32%3E";typeB="vec4%3Cabstract-int%3E"
-  shader/validation/expression/call/builtin/ldexp/values/stage="constant";typeA="vec4%3Cf32%3E";typeB="vec4%3Ci32%3E"
 
 fail (spec 004 FR16): EXCEPTION: Error:
   shader/validation/parse/requires/have_all_language_features/feature="unrestricted_aliasing"
@@ -300,6 +130,11 @@ skip (spec 067 DEC-15): a part of a case that passes: 1344 times the suite does 
   shader/validation/expression/call/builtin/refract/values/stage="override";type="vec3%3Cf16%3E"
   shader/validation/expression/call/builtin/refract/values/stage="override";type="vec4%3Cf16%3E"
 
+skip: a part of a case that passes: 1422 times the suite does not say why
+  shader/validation/expression/call/builtin/refract/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/refract/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/refract/values/stage="constant";type="vec4%3Cf32%3E"
+
 skip (spec 067 DEC-15): a part of a case that passes: 1422 times the suite does not say why
   shader/validation/expression/call/builtin/refract/values/stage="override";type="vec2%3Cf32%3E"
   shader/validation/expression/call/builtin/refract/values/stage="override";type="vec3%3Cf32%3E"
@@ -316,6 +151,11 @@ skip (spec 067 DEC-15): a part of a case that passes: 166 times Checked value, �
   shader/validation/expression/call/builtin/mix/values/stage="override";type="vec2%3Cf16%3E"
   shader/validation/expression/call/builtin/mix/values/stage="override";type="vec3%3Cf16%3E"
   shader/validation/expression/call/builtin/mix/values/stage="override";type="vec4%3Cf16%3E"
+
+skip: a part of a case that passes: 2 times Checked value, …, was within the ambiguous overflow rounding range.
+  shader/validation/expression/call/builtin/mix/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/mix/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/mix/values/stage="constant";type="vec4%3Cf32%3E"
 
 skip (spec 067 DEC-15): a part of a case that passes: 2 times Checked value, …, was within the ambiguous overflow rounding range.
   shader/validation/expression/call/builtin/mix/values/stage="override";type="vec2%3Cf32%3E"
@@ -503,6 +343,11 @@ skip (spec 067 DEC-15): a part of a case that passes: 69 times Checked value, �
   shader/validation/expression/call/builtin/fma/values/stage="override";type="vec2%3Cf16%3E"
   shader/validation/expression/call/builtin/fma/values/stage="override";type="vec3%3Cf16%3E"
   shader/validation/expression/call/builtin/fma/values/stage="override";type="vec4%3Cf16%3E"
+
+skip: a part of a case that passes: 9 times Checked value, …, was within the ambiguous overflow rounding range.
+  shader/validation/expression/call/builtin/fma/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/fma/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/fma/values/stage="constant";type="vec4%3Cf32%3E"
 
 skip (spec 067 DEC-15): a part of a case that passes: 9 times Checked value, …, was within the ambiguous overflow rounding range.
   shader/validation/expression/call/builtin/fma/values/stage="override";type="vec2%3Cf32%3E"

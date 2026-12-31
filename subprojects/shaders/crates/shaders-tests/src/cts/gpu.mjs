@@ -1,6 +1,7 @@
 // A GPU for the tests of WebGPU's conformance suite: its shaders are checked and run by the Lean program (spec 067 FR15). The interface is spec 026's, and this stands for it until its Lean is
 // there. It has what the tests of shaders use, and of WebGPU's own rules only what they look at.
 import { ask, hex } from "./ask.mjs";
+import { blockOf, formatOf, isFilterable } from "./formats.mjs";
 
 let last = 0;
 /** The number that the Lean program knows something by. */
@@ -9,11 +10,17 @@ const number = () => ++last;
 /** What a map has, whatever its key is. */
 const orElse = (value, other) => (value === undefined ? other : value);
 
-/** `GPUExtent3D` and `GPUOrigin3D`: a list or an object. */
+/** `GPUExtent3D`: a list or an object. */
 const extent = (size) =>
   Symbol.iterator in size
     ? [size[0], orElse(size[1], 1), orElse(size[2], 1)]
     : [size.width, orElse(size.height, 1), orElse(size.depthOrArrayLayers, 1)];
+
+/** `GPUOrigin3D`. */
+const place = (origin = [0, 0, 0]) => (Symbol.iterator in origin ? [0, 1, 2].map((i) => orElse([...origin][i], 0)) : [origin.x ?? 0, origin.y ?? 0, origin.z ?? 0]);
+
+/** The bytes that a buffer or a view of one has. */
+const bytesOf = (data) => (ArrayBuffer.isView(data) ? Buffer.from(data.buffer, data.byteOffset, data.byteLength) : Buffer.from(data));
 
 // ## Errors
 
@@ -98,6 +105,11 @@ const FEATURES = {
   "indirect-first-instance": null,
   "rg11b10ufloat-renderable": null,
   "texture-component-swizzle": null,
+  "texture-compression-astc": null,
+  "texture-compression-astc-sliced-3d": null,
+  "texture-compression-bc": null,
+  "texture-compression-bc-sliced-3d": null,
+  "texture-compression-etc2": null,
   "texture-formats-tier1": null,
   "texture-formats-tier2": null,
 };
@@ -221,8 +233,23 @@ export class GPUDevice extends EventTarget {
   createComputePipelineAsync(descriptor) {
     return this.#promised(this.#pipeline(() => new GPUComputePipeline(this, descriptor)));
   }
+  createRenderPipeline(descriptor) {
+    return this.#raised(this.#pipeline(() => new GPURenderPipeline(this, descriptor)));
+  }
+  createRenderPipelineAsync(descriptor) {
+    return this.#promised(this.#pipeline(() => new GPURenderPipeline(this, descriptor)));
+  }
   createBuffer(descriptor) {
     return new GPUBuffer(descriptor);
+  }
+  createTexture(descriptor) {
+    return new GPUTexture(this, descriptor);
+  }
+  createSampler(descriptor = {}) {
+    return new GPUSampler(descriptor);
+  }
+  createQuerySet({ count }) {
+    return new GPUQuerySet(count);
   }
   createBindGroupLayout({ entries }) {
     return new GPUBindGroupLayout([...entries]);
@@ -235,6 +262,9 @@ export class GPUDevice extends EventTarget {
   }
   createCommandEncoder() {
     return new GPUCommandEncoder();
+  }
+  createRenderBundleEncoder() {
+    return new GPURenderBundleEncoder([]);
   }
 }
 
@@ -291,6 +321,30 @@ export class GPUComputePipeline extends Pipeline {
   }
 }
 
+/** Members whose numbers are of the type `float`, as their bits. */
+const doubles = (object, names) => ({ ...object, ...Object.fromEntries(names.filter((name) => object[name] !== undefined).map((name) => [name, double(object[name])])) });
+
+export class GPURenderPipeline extends Pipeline {
+  constructor(device, { layout, vertex, fragment, primitive = {}, multisample = {}, depthStencil }) {
+    super(layout);
+    const face = (own) => own && { ...own };
+    this.refused = ask({
+      ask: "render pipeline",
+      id: this.id,
+      vertex: stageOf(vertex),
+      buffers: [...(vertex.buffers ?? [])].map((buffer) => (buffer == null ? null : { ...buffer, attributes: [...buffer.attributes] })),
+      fragment: fragment === undefined ? null : stageOf(fragment),
+      targets: [...(fragment?.targets ?? [])].map((target) => target ?? null),
+      primitive,
+      multisample: { ...multisample, ...(multisample.mask !== undefined && { mask: multisample.mask >>> 0 }) },
+      depthStencil:
+        depthStencil === undefined
+          ? null
+          : { ...doubles(depthStencil, ["depthBiasSlopeScale", "depthBiasClamp"]), stencilFront: face(depthStencil.stencilFront) ?? null, stencilBack: face(depthStencil.stencilBack) ?? null },
+    }).refused;
+  }
+}
+
 // ## Buffers and bindings
 
 export class GPUBuffer {
@@ -331,6 +385,95 @@ export class GPUBuffer {
   }
 }
 
+// ## Textures and samplers
+
+/** The numbers of levels and layers that a view has if its descriptor doesn't say them (WebGPU §6.2.1). */
+const rest = (texture, { baseMipLevel, baseArrayLayer, dimension }) => ({
+  mipLevelCount: texture.mipLevelCount - baseMipLevel,
+  arrayLayerCount: dimension === "cube" ? 6 : dimension === "cube-array" || dimension === "2d-array" ? texture.depthOrArrayLayers - baseArrayLayer : 1,
+});
+
+export class GPUTextureView {
+  constructor(texture, descriptor = {}) {
+    const { format = texture.viewFormatOf(descriptor.aspect ?? "all"), aspect = "all", baseMipLevel = 0, baseArrayLayer = 0, swizzle = "rgba", label = "" } = descriptor;
+    const dimension = descriptor.dimension ?? (texture.dimension === "2d" && texture.depthOrArrayLayers > 1 ? "2d-array" : texture.dimension);
+    const { mipLevelCount, arrayLayerCount } = rest(texture, { baseMipLevel, baseArrayLayer, dimension });
+    Object.assign(this, { texture, label });
+    this.said = {
+      texture: texture.id, format, dimension, aspect, baseMipLevel, baseArrayLayer, swizzle,
+      mipLevelCount: descriptor.mipLevelCount ?? mipLevelCount, arrayLayerCount: descriptor.arrayLayerCount ?? arrayLayerCount,
+      isFilterable: isFilterable(format, texture.device.features),
+    };
+  }
+}
+
+export class GPUTexture {
+  constructor(device, { size, format, usage, dimension = "2d", mipLevelCount = 1, sampleCount = 1, label = "" }) {
+    const [width, height, depthOrArrayLayers] = extent(size);
+    Object.assign(this, { id: number(), device, width, height, depthOrArrayLayers, format, usage, dimension, mipLevelCount, sampleCount, label });
+    ask({ ask: "texture", id: this.id, format, size: [width, height, depthOrArrayLayers], volume: dimension === "3d", levels: mipLevelCount, samples: sampleCount });
+  }
+  viewFormatOf(aspect) {
+    return aspect === "all" ? this.format : formatOf(this.format, aspect);
+  }
+  createView(descriptor) {
+    return new GPUTextureView(this, descriptor);
+  }
+  destroy() {}
+
+  /** Rows of texel blocks to a place of the texture, or from it: `each` is called for every one with where its bytes are in the buffer that is laid out so. */
+  #slices({ mipLevel = 0, origin, aspect = "all" }, { offset = 0, bytesPerRow, rowsPerImage }, size, each) {
+    const { width, height, bytes } = blockOf(formatOf(this.format, aspect));
+    const [x, y, z] = place(origin);
+    const [w, h, d] = extent(size);
+    const [columns, rows] = [Math.ceil(w / width), Math.ceil(h / height)];
+    const stride = bytesPerRow ?? columns * bytes;
+    const isVolume = this.dimension === "3d";
+    for (let slice = 0; slice < d; slice++) {
+      const part = {
+        texture: this.id, level: mipLevel, layer: isVolume ? 0 : z + slice, aspect,
+        first: [x / width, y / height, isVolume ? z + slice : 0], count: [columns * this.sampleCount, rows, 1],
+      };
+      const start = offset + slice * stride * (rowsPerImage ?? rows);
+      if (columns > 0 && rows > 0) each(part, Array.from({ length: rows }, (_, row) => [start + row * stride, columns * bytes * this.sampleCount]));
+    }
+  }
+  write(place, bytes, layout, size) {
+    this.#slices(place, layout, size, (part, rows) => ask({ ask: "write texels", ...part, data: Buffer.concat(rows.map(([at, count]) => bytes.subarray(at, at + count))).toString("hex") }));
+  }
+  read(place, buffer, layout, size) {
+    this.#slices(place, layout, size, (part, rows) => {
+      const bytes = Buffer.from(ask({ ask: "read texels", ...part }).data, "hex");
+      rows.forEach(([at, count], i) => buffer.write(at, bytes.subarray(i * count, (i + 1) * count)));
+    });
+  }
+  /** Copy texels to another texture. */
+  copy(from, to, size) {
+    const all = [];
+    this.#slices(from, {}, size, (part) => all.push(ask({ ask: "read texels", ...part }).data));
+    to.texture.#slices(to, {}, size, (part) => ask({ ask: "write texels", ...part, data: all.shift() }));
+  }
+}
+
+export class GPUSampler {
+  constructor(descriptor) {
+    this.id = number();
+    const { addressModeU = "clamp-to-edge", addressModeV = "clamp-to-edge", addressModeW = "clamp-to-edge", magFilter = "nearest", minFilter = "nearest" } = descriptor;
+    const { mipmapFilter = "nearest", lodMinClamp = 0, lodMaxClamp = 32, compare, maxAnisotropy = 1 } = descriptor;
+    ask({
+      ask: "sampler", id: this.id, addressModeU, addressModeV, addressModeW, magFilter, minFilter, mipmapFilter, maxAnisotropy,
+      lodMinClamp: double(lodMinClamp), lodMaxClamp: double(lodMaxClamp), ...(compare !== undefined && { compare }),
+    });
+  }
+}
+
+export class GPUQuerySet {
+  constructor(count) {
+    this.values = Array(count).fill(0);
+  }
+  destroy() {}
+}
+
 export class GPUBindGroupLayout {
   constructor(entries) {
     this.entries = entries;
@@ -342,12 +485,17 @@ export class GPUPipelineLayout {
   }
 }
 
+/** A frame of a video or a picture for a shader (WebGPU §6.4). There are none here: what asks for one stops. */
+export class GPUExternalTexture {}
+
 export class GPUBindGroup {
   #entries;
   constructor(layout, entries) {
     this.#entries = entries.map(({ binding, resource }) => {
+      if (resource instanceof GPUTexture) return { binding, view: resource.createView().said };
+      if (resource instanceof GPUTextureView) return { binding, view: resource.said };
+      if (resource instanceof GPUSampler) return { binding, sampler: resource.id };
       const { buffer, offset = 0, size = buffer?.size - offset } = resource instanceof GPUBuffer ? { buffer: resource } : resource;
-      if (!(buffer instanceof GPUBuffer)) return { binding, resource };
       return { binding, buffer: buffer.id, offset, size };
     });
     const isDynamic = ({ buffer }) => buffer?.hasDynamicOffset;
@@ -390,6 +538,10 @@ class Pass extends Encoder {
     super();
     this.commands = commands;
   }
+  /** What is set and bound now, for a bundle that begins or ends here. */
+  forget() {
+    this.#groups = [];
+  }
   setPipeline(pipeline) {
     this.pipeline = pipeline;
   }
@@ -423,10 +575,131 @@ export class GPUComputePassEncoder extends Pass {
   }
 }
 
+/** The arguments of a draw, from a buffer: four or five numbers (WebGPU §17.2.1). */
+const indirect = (buffer, offset, isIndexed) => {
+  const [count, instances, first, ...others] = new Uint32Array(buffer.read(offset, isIndexed ? 20 : 16));
+  return isIndexed ? { indexed: true, count, instances, first, baseVertex: others[0] | 0, firstInstance: others[1] } : { count, instances, first, firstInstance: others[0] };
+};
+
+/** What draws: a pass, or a bundle. Each command is a function of the state that a pass gives. */
+class Drawing extends Pass {
+  #vertexBuffers = [];
+  #indexBuffer = null;
+  setVertexBuffer(slot, buffer, offset = 0, size) {
+    this.#vertexBuffers = [...this.#vertexBuffers];
+    this.#vertexBuffers[slot] = buffer == null ? null : { buffer: buffer.id, offset, size: size ?? buffer.size - offset };
+  }
+  setIndexBuffer(buffer, format, offset = 0, size = buffer.size - offset) {
+    this.#indexBuffer = { buffer: buffer.id, format, offset, size };
+  }
+  #draw(call) {
+    const vertexBuffers = Array.from(this.#vertexBuffers, (one) => one ?? null);
+    const request = { ask: "draw", pipeline: this.pipeline.id, "buffers of vertices": vertexBuffers, "buffer of indices": this.#indexBuffer, ...this.bound() };
+    this.issue((device, state) => run(device, { ...request, ...state, call: call() }));
+  }
+  draw(count, instances = 1, first = 0, firstInstance = 0) {
+    this.#draw(() => ({ count, instances, first, firstInstance }));
+  }
+  drawIndexed(count, instances = 1, first = 0, baseVertex = 0, firstInstance = 0) {
+    this.#draw(() => ({ indexed: true, count, instances, first, baseVertex, firstInstance }));
+  }
+  drawIndirect(buffer, offset) {
+    this.#draw(() => indirect(buffer, offset, false));
+  }
+  drawIndexedIndirect(buffer, offset) {
+    this.#draw(() => indirect(buffer, offset, true));
+  }
+  forget() {
+    super.forget();
+    this.#vertexBuffers = [];
+    this.#indexBuffer = null;
+    this.pipeline = undefined;
+  }
+}
+
+export class GPURenderBundleEncoder extends Drawing {
+  #all = [];
+  issue(command) {
+    this.#all.push(command);
+  }
+  finish() {
+    return new GPURenderBundle(this.#all);
+  }
+}
+export class GPURenderBundle {
+  constructor(commands) {
+    this.commands = commands;
+  }
+}
+
+/** What is drawn into, as the Lean program knows it. */
+const targetOf = (own, slice = 0) => ({ view: (own instanceof GPUTexture ? own.createView() : own).said, slice });
+
+export class GPURenderPassEncoder extends Drawing {
+  #state;
+  #ends = [];
+  constructor(commands, { colorAttachments, depthStencilAttachment }) {
+    super(commands);
+    const colors = [...colorAttachments].map((own) => (own == null ? null : targetOf(own.view, own.depthSlice)));
+    const depthStencil = depthStencilAttachment === undefined ? null : targetOf(depthStencilAttachment.view);
+    const { view } = colors.find((own) => own !== null) ?? depthStencil;
+    const { texture } = [...colorAttachments, depthStencilAttachment].map((own) => own?.view).map((own) => (own instanceof GPUTexture ? own.createView() : own)).find((own) => own?.said.texture === view.texture);
+    const [width, height] = [texture.width, texture.height].map((size) => Math.max(1, size >> view.baseMipLevel));
+    this.#state = { colors, depthStencil, viewport: [0, 0, width, height, 0, 1].map(double), scissor: [0, 0, width, height], "constant for blending": [0, 0, 0, 0].map(double), "reference for the stencil": 0 };
+    [...colorAttachments].forEach((own, i) => {
+      if (own == null) return;
+      const { r = 0, g = 0, b = 0, a = 0 } = Symbol.iterator in (own.clearValue ?? {}) ? Object.fromEntries([...own.clearValue].map((x, i) => ["rgba"[i], x])) : (own.clearValue ?? {});
+      if (own.loadOp === "clear") commands.push(() => ask({ ask: "clear", ...colors[i], color: [r, g, b, a].map(double) }));
+      if (own.resolveTarget !== undefined) this.#ends.push(() => ask({ ask: "resolve", from: colors[i], to: targetOf(own.resolveTarget) }));
+    });
+    const { depthLoadOp, depthClearValue = 0, stencilLoadOp, stencilClearValue = 0 } = depthStencilAttachment ?? {};
+    const cleared = { ...(depthLoadOp === "clear" && { depth: [double(depthClearValue)] }), ...(stencilLoadOp === "clear" && { stencil: [double(stencilClearValue)] }) };
+    if (Object.keys(cleared).length > 0) commands.push(() => ask({ ask: "clear", ...depthStencil, ...cleared }));
+  }
+  issue(command) {
+    const state = this.#state;
+    this.commands.push((device) => command(device, state));
+  }
+  #set(more) {
+    this.#state = { ...this.#state, ...more };
+  }
+  setViewport(...numbers) {
+    this.#set({ viewport: numbers.map(double) });
+  }
+  setScissorRect(x, y, width, height) {
+    this.#set({ scissor: [x, y, x + width, y + height] });
+  }
+  setBlendConstant(color) {
+    this.#set({ "constant for blending": (Symbol.iterator in color ? [...color] : [color.r, color.g, color.b, color.a]).map(double) });
+  }
+  setStencilReference(stencilReference) {
+    this.#set({ "reference for the stencil": stencilReference });
+  }
+  executeBundles(bundles) {
+    for (const { commands } of bundles) commands.forEach((command) => this.issue(command));
+    this.forget();
+  }
+  end() {
+    this.commands.push(...this.#ends);
+  }
+}
+
 export class GPUCommandEncoder extends Encoder {
   #commands = [];
   beginComputePass() {
     return new GPUComputePassEncoder(this.#commands);
+  }
+  beginRenderPass(descriptor) {
+    return new GPURenderPassEncoder(this.#commands, descriptor);
+  }
+  copyBufferToTexture({ buffer, ...layout }, to, size) {
+    this.#commands.push(() => to.texture.write(to, Buffer.from(buffer.read(0, buffer.size)), layout, size));
+  }
+  copyTextureToBuffer(from, { buffer, ...layout }, size) {
+    this.#commands.push(() => from.texture.read(from, buffer, layout, size));
+  }
+  copyTextureToTexture(from, to, size) {
+    this.#commands.push(() => from.texture.copy(from, to, size));
   }
   copyBufferToBuffer(from, ...rest) {
     const [fromOffset, to, toOffset, size] = rest[0] instanceof GPUBuffer ? [0, rest[0], 0, rest[1]] : rest;
@@ -449,6 +722,9 @@ export class GPUQueue {
     for (const { commands } of buffers) for (const command of commands) command(this.device);
   }
   async onSubmittedWorkDone() {}
+  writeTexture(to, data, layout, size) {
+    to.texture.write(to, bytesOf(data), layout, size);
+  }
   writeBuffer(buffer, offset, data, dataOffset = 0, size) {
     const width = ArrayBuffer.isView(data) ? (data.BYTES_PER_ELEMENT ?? 1) : 1;
     const bytes = ArrayBuffer.isView(data) ? Buffer.from(data.buffer, data.byteOffset, data.byteLength) : Buffer.from(data);

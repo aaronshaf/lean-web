@@ -1,15 +1,16 @@
-//! The program that Node runs for the suite, in four modules. They import each other, so Node gets them in a directory of their own, which is gone when nobody needs it any more.
+//! The program that Node runs for the suite, in five modules. They import each other, so Node gets them in a directory of their own, which is gone when nobody needs it any more.
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use anyhow::{Context as _, Result};
 
-const MODULES: [(&str, &str); 4] = [
+const MODULES: [(&str, &str); 5] = [
     ("run.mjs", include_str!("run.mjs")),
     ("gpu.mjs", include_str!("gpu.mjs")),
     ("loader.mjs", include_str!("loader.mjs")),
     ("ask.mjs", include_str!("ask.mjs")),
+    ("formats.mjs", include_str!("formats.mjs")),
 ];
 
 /// How many directories this process has made.
