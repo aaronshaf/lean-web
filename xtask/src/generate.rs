@@ -1271,6 +1271,7 @@ mod tests {
         assert_eq!(
             inputs(&["Run"]).unwrap(),
             set(&[
+                "cldr",
                 "ecma262",
                 "ecma262-draft",
                 "ecma402",
@@ -1284,7 +1285,9 @@ mod tests {
                 "tc39-intl-era-monthcode",
                 "tc39-regexp-buffer-boundaries",
                 "tc39-temporal",
+                "tzdb",
                 "unicode",
+                "uts35",
                 "webidl"
             ])
         );

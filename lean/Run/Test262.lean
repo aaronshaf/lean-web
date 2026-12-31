@@ -3,6 +3,7 @@ import EcmaEngine.Profile
 import EcmaParse.Es2026.AnnexB.Parser
 import Ecma.Lower.Program
 import Host.Test.Program
+import Intl.Zones.Profiles
 import Protocol.Batch
 import Run.Turns
 
@@ -39,7 +40,13 @@ open EcmaEngine (Profile)
 variable {p : Profile}
 
 /-- The model: ECMA-262's data, with the answers of a profile (spec 012 FR8). -/
-abbrev M (p : Profile) : Model := EcmaEngine.model p
+abbrev M (p : Profile) : Model := EcmaEngine.withAnswers p (Intl.Zones.answers p)
+
+/-- What a text gives where the implementation has more time zones than UTC, or that one alone: with more it answers itself where the text has the steps for UTC. -/
+def inZones (zones : EcmaEngine.TimeZones) (es : Notation.Program) : Notation.Program :=
+  match zones with
+  | .utc => es
+  | _ => Intl.Zones.withZones es
 
 /-- A program of the language and the test host's algorithms, ready to run with its parser. -/
 def withHost (es : Notation.Program) (parser : ParserOps) (host := Host.Test.program) : Except String Machine.Program :=
@@ -52,8 +59,8 @@ def withHost (es : Notation.Program) (parser : ParserOps) (host := Host.Test.pro
 ones with the annex. The texts that came after ES2026 are not in it: `Run.Later.program?` has them. -/
 def program? (p : Profile) : Except String Machine.Program :=
   match p.annexB with
-  | true => withHost Ecma.Gen.Es2026.AnnexB.program EcmaParse.Es2026.AnnexB.edition.ops
-  | false => withHost Ecma.Gen.Es2026.program EcmaParse.Es2026.edition.ops
+  | true => withHost (inZones p.timeZones Ecma.Gen.Es2026.AnnexB.program) EcmaParse.Es2026.AnnexB.edition.ops
+  | false => withHost (inZones p.timeZones Ecma.Gen.Es2026.program) EcmaParse.Es2026.edition.ops
 
 /-! ## Answers -/
 

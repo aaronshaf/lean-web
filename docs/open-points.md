@@ -73,11 +73,11 @@ The standard sets no limits; engines have them (spec 011 FR8).
 
 | Clause | What the standard allows | `v8` | `spidermonkey` | `javascriptcore` | Run |
 |---|---|---|---|---|---|
-| §21.4.1.19 to §21.4.1.24 The local time zone | Any zone, with rules that change over time | The machine's | The machine's | The machine's | UTC in every run so far: the operations have the steps that the standard gives to an implementation with UTC only. A choice of the zone needs the time zone database |
+| §21.4.1.19 to §21.4.1.24 The local time zone | Any zone, with rules that change over time | The machine's | The machine's | The machine's | profile (`timeZones`): the zones of the version that each engine brings (2026e in `v8`, 2026f in `spidermonkey`, 2025c in `javascriptcore`), and of the newest one, 2026f, in `test262`; UTC alone in `strict-spec`. The local one is UTC in every run (`timeZone`), and what a zone is called in words is not known: a run that asks for it stops |
 | §21.4.1.28 MakeDay | An argument can be "out of range" | A year beyond ±1,000,000 or a month beyond ±10,000,000, even where the day leads back into the range of dates (*seen*) | ? | ? | profile (`dayLimits`): V8's in `v8`, none in the others |
 | §21.4.3.1 Date.now | The current time | | | | choice, in every profile |
 | §21.4.3.2 Date.parse | Any answer for a String that is not in the standard's format. What `toString` and `toUTCString` write "should" be read back, for a Date without milliseconds | Reads `Jan 5 2020`, `1/2/70`, `5 March 1999 5:30 PM EST` and more; a text without an offset is local time (*seen*: 1,300,000 random Strings). It reads back what the two write, but not a year before 0: `Fri Jan 01 -0001 00:00:00 GMT+0000` is *NaN* (*seen*) | Reads what the two write, but a year from -99 to -1 as one with two digits: -1 as -2001 (*seen*) | Reads what the two write, those years too (*seen*) | profile (`otherDates`): `v8` and `test262` as V8 (`EcmaEngine.V8.dateOf`). Unsupported in the other two |
-| §21.4.4.41.3 TimeZoneString | A time zone name in parentheses, or none | `(Coordinated Universal Time)` for UTC (*seen*) | ? | ? | profile (`utcName`): V8's in the three engine profiles, none in `test262` |
+| §21.4.4.41.3 TimeZoneString | A time zone name in parentheses, or none | `(Coordinated Universal Time)` for UTC (*seen*) | the same (*seen*) | the same (*seen*) | profile (`utcName`): V8's in the three engine profiles, none in `test262` |
 | §21.4.4.38, §21.4.4.39, §21.4.4.40 toLocaleDateString, toLocaleString and toLocaleTimeString | Any locale's format | ECMA-402's in English: `12/28/2026, 1:05:00 PM` (*seen*). The years before 1 are those of BC, without a sign | The same (*seen*) | The same (*seen*) | same everywhere, for the default locale (*seen*: 150 dates, the same in all three engines and here); unsupported with a locale or options (spec 017) |
 
 ## Error Stack Accessor
@@ -111,7 +111,7 @@ By the ids of the sections of the proposal (spec 010 FR10). All three engines ha
 | Section | What the text leaves open | All three engines | Run |
 |---|---|---|---|
 | `sec-availablecalendars` | Which calendars there are besides that of ISO 8601 | The same fifteen of Unicode's CLDR, and two of them by an older name, too (*seen*: `tests/profiles/temporal-calendars.js`) | same everywhere: these fifteen, `EcmaEngine.Calendars.ruleOf`, as the proposal "Intl era and monthCode" lists them |
-| `sec-time-zone-identifiers` | Any zones, with rules that change over time, as for Date (§21.4.1.19) | Those of the time zone database (*seen*: `tests/profiles/temporal-time-zones.js`) | UTC and offsets alone yet, in every profile |
+| `sec-time-zone-identifiers` | Any zones, with rules that change over time, as for Date (§21.4.1.19) | Those of the time zone database, each engine of its own version (*seen*: `tests/profiles/time-zone-offsets.js` and the others beside it) | profile (`timeZones`), as for Date |
 | `sec-hostsystemutcepochnanoseconds` | The current time, and how precise it is | ? | choice, in every profile, to the nanosecond |
 
 ## Intl era and monthCode
@@ -141,7 +141,7 @@ By the sections of its 13th edition. What an answer has to be like is `Intl.Lawf
 | §5 | The behaviour of the older constructors, which only browsers must have | They have it for Intl.NumberFormat and Intl.DateTimeFormat (*seen*) | same everywhere |
 | §6.2.3 | The locale of the host environment | that of the machine, or of an environment variable | host |
 | §6.4, §6.7.1, §6.8.1, §6.9.1 | Which currencies, numbering systems, collations and calendars there are | those of ICU's data | profile |
-| §6.5, §6.5.1 | Which version of the time zone database there is, when a new name becomes the primary one, and whether the rules can change while an agent runs | ICU's, or its own copy; a run has one version | profile |
+| §6.5, §6.5.1 | Which version of the time zone database there is, when a new name becomes the primary one, and whether the rules can change while an agent runs | ICU's, or its own copy: 2026e, 2026f and 2025c. `EST5EDT`, `CST6CDT`, `MST7MDT` and `PST8PDT` are zones of their own in 2026e and 2026f, and links before: V8 has their own clocks and calls them by the names of the cities, and for SpiderMonkey they are links still (*seen*) | profile (`timeZones`): a run has one version, and no name waits for another one |
 | §9.1, §9.2.4 | Which locales there are, their data, and which one is taken when none is asked for exactly | those of ICU; the longest one with which a request begins, in all three, and with `best fit`, too (*seen*, for 15 requests) | profile |
 | §10.3.3.2 | The order of strings, and the numbers that say it | ICU's collation, the root of CLDR with the tailoring of the locale (UTS #10, UTS #35 Part 5); -1, 0 and 1 (*seen*) | profile |
 | §11.5.3 | How the best format is found | ICU's generator of patterns | profile |

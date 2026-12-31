@@ -43,12 +43,33 @@ theorem of_parts {P : Machine.Program} {later : Bool} (h : partsOf P = partsOf E
 
 set_option maxRecDepth 100000
 
+open Test262 (inZones)
+open Intl.Zones (withZones)
+
+/-- A program is the one of its text, or what an implementation with more time zones than UTC leaves of it. -/
+theorem in_zones (es : Notation.Program) (zones : TimeZones) : inZones zones es = es ∨ inZones zones es = withZones es := by
+  cases zones <;> simp [inZones]
+
+/-- What is true of the parts of both is true of a program with any time zones. -/
+theorem in_all_zones {es host : Notation.Program} {parser : ParserOps} {true_ : Option (_ × _) → Prop} (alone : true_ (linkedParts es parser host))
+    (more : true_ (linkedParts (withZones es) parser host)) (zones : TimeZones) : true_ (linkedParts (inZones zones es) parser host) := by
+  rcases in_zones es zones with h | h <;> rw [h] <;> assumption
+
 theorem published (parser : ParserOps) : (linkedParts Ecma.Gen.Es2026.program parser).map (fun p => (p.1, p.2.head?)) = some (partsOf Es2026, some none) := rfl
+
+theorem published_with_zones (parser : ParserOps) :
+    (linkedParts (withZones Ecma.Gen.Es2026.program) parser).map (fun p => (p.1, p.2.head?)) = some (partsOf Es2026, some none) := rfl
 
 theorem withAnnexB (parser : ParserOps) : (linkedParts Ecma.Gen.Es2026.AnnexB.program parser).map (fun p => (p.1, p.2.head?)) = some (partsOf Es2026, some none) := rfl
 
+theorem withAnnexB_with_zones (parser : ParserOps) :
+    (linkedParts (withZones Ecma.Gen.Es2026.AnnexB.program) parser).map (fun p => (p.1, p.2.head?)) = some (partsOf Es2026, some none) := rfl
+
 theorem withLaterTexts (parser : ParserOps) :
     linkedParts Ecma.Gen.Es2026.AnnexB.Next.Later.program parser Host.Test.programWithText = some (partsOf Es2026, datesOf Later) := rfl
+
+theorem withLaterTexts_with_zones (parser : ParserOps) :
+    linkedParts (withZones Ecma.Gen.Es2026.AnnexB.Next.Later.program) parser Host.Test.programWithText = some (partsOf Es2026, datesOf Later) := rfl
 
 theorem of_linked {es : Notation.Program} {parser : ParserOps} {P : Machine.Program} (h : (linkedParts es parser).map (fun p => (p.1, p.2.head?)) = some (partsOf Es2026, some none))
     (hp : Test262.withHost es parser = .ok P) : HasThem P ∧ HasShortcuts P := by
@@ -65,12 +86,12 @@ theorem what_runs_has_the_steps (x : Profile) (P : Machine.Program) (h : Later.p
     intro h
     unfold Test262.program? at h
     split at h
-    · exact of_linked (withAnnexB _) h
-    · exact of_linked (published _) h
+    · exact of_linked (in_all_zones (true_ := fun parts => parts.map (fun p => (p.1, p.2.head?)) = _) (withAnnexB _) (withAnnexB_with_zones _) _) h
+    · exact of_linked (in_all_zones (true_ := fun parts => parts.map (fun p => (p.1, p.2.head?)) = _) (published _) (published_with_zones _) _) h
   rcases h with h | h
   · unfold Later.program? at h
     split at h
-    · have parts := withLaterTexts EcmaParse.Es2026.AnnexB.Next.Later.edition.ops
+    · have parts := in_all_zones (true_ := fun parts => parts = _) (withLaterTexts EcmaParse.Es2026.AnnexB.Next.Later.edition.ops) (withLaterTexts_with_zones _) x.timeZones
       unfold linkedParts at parts
       rw [h] at parts
       have parts := Option.some.inj parts

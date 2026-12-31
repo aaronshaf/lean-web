@@ -408,7 +408,7 @@ sec-cyclic-module-records/table-3/cell-2-3 ccc0f70c169817d5 machine
 sec-cyclic-module-records/table-3/cell-3-3 e29ba796fef4d6d2 machine
 sec-cyclic-module-records/table-3/cell-4-3 ee5c5f99212140be machine
 sec-cyclic-module-records/table-3/cell-5-3 3467e46a80172319 machine
-sec-data-blocks/definition-1 b88eaa925caf5252 coordinator
+sec-data-blocks/definition-1 1ba3fd51d1718551 machine
 sec-data-blocks/definition-2 ef6df9f8230d6f57 machine
 sec-data-blocks/prose-1 db419c66516abed9 machine
 sec-data-blocks/prose-2 211bba51c5e86d8b machine
@@ -835,14 +835,14 @@ sec-hostresizearraybuffer/prose-3 6ac8d3b88793f363 machine
 sec-hostresizearraybuffer/prose-4 e5e95feca5d07db5 machine
 sec-hostresizearraybuffer/requirement-1 1c64b7a5b4dcd82e machine
 sec-hostresizearraybuffer/requirement-2 99aa5bc584073b6d machine
-sec-hosts-and-implementations/definition-1 6e048b588950e126 notation
+sec-hosts-and-implementations/definition-1 cae34d240dfec913 machine
 sec-hosts-and-implementations/definition-2 eae26c0667f530a0 machine
 sec-hosts-and-implementations/definition-3 f8f009414a46b48a machine
 sec-hosts-and-implementations/definition-4 eba58fce078b9317 machine
 sec-hosts-and-implementations/definition-5 e428ec23228e5a0a machine
 sec-hosts-and-implementations/definition-6 76a0a8296b9dd5d1 machine
 sec-hosts-and-implementations/prose-1 b0787a99765266af machine
-sec-hosts-and-implementations/prose-2 f55a526474e3669f notation
+sec-hosts-and-implementations/prose-2 7efd19b23e561daa machine
 sec-hosts-and-implementations/requirement-1 da09a4c22eedf09c machine
 sec-hosts-and-implementations/requirement-2 ee80466fae07edb1 machine
 sec-hosts-and-implementations/requirement-3 df405cdfb26044c7 machine
@@ -851,7 +851,7 @@ sec-html-like-comments/prose-1 005961b44bf32865 parser
 sec-identifier-names/prose-1 480689263913386d parser
 sec-identifier-names/requirement-1 89d6e008a3b8db6c parser
 sec-identifier-reference/prose-1 16e50ad38e5980d1 parser
-sec-identity/definition-1 af6d04fef6119501 machine
+sec-identity/definition-1 30a8af0d8c861151 machine
 sec-identity/prose-1 2d40533707bfaf10 machine
 sec-identity/prose-2 521b1207fa957b0f machine
 sec-identity/prose-3 33735e6ffa61cad1 machine
@@ -1400,7 +1400,7 @@ sec-preparefortailcall/requirement-1 573599d18677143d notation
 sec-primary-expression-regular-expression-literals/prose-1 61315b7cc7d88381 parser
 sec-primary-expression/prose-1 8ca2afd018a82c71 parser
 sec-primitive-value/prose-1 2d9747c77fc9375a machine
-sec-private-names/definition-1 7eca214fe3a14c20 machine
+sec-private-names/definition-1 e1916e444c83d71c machine
 sec-privateelement-specification-type/definition-1 60504c116d0d36e5 machine
 sec-privateelement-specification-type/prose-1 a572cec289cbd62d machine
 sec-privateelement-specification-type/table-1/cell-1-4 86ec14c2db10ae03 machine
@@ -1865,7 +1865,7 @@ sec-terms-and-definitions-boolean-value/prose-1 e48d31fe9d3d02c2 machine
 sec-terms-and-definitions-function/requirement-1 1a0e818c689c1c6d machine
 sec-terms-and-definitions-host-defined/prose-1 8676b7d7f71dc95b machine
 sec-terms-and-definitions-implementation-approximated/requirement-1 5ef355d00e8447d9 machine
-sec-terms-and-definitions-implementation-defined/prose-1 5d988712e7802393 notation
+sec-terms-and-definitions-implementation-defined/prose-1 2201e8d29307d9b0 machine
 sec-terms-and-definitions-infinity/prose-1 90a5dddff45ed811 machine
 sec-terms-and-definitions-nan/prose-1 af46c5635ddacc51 machine
 sec-terms-and-definitions-null-type/prose-1 bf73f088fddcfc48 machine
