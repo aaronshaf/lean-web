@@ -7,7 +7,11 @@
 //! asked for is proved to say what that does, and counts too.
 //!
 //! A library whose callers come with a later text says so in `spec-data/callers.txt` of its part of the project, a line for a definition or for all below a name:
-//! `Web.Idl.toJs.*: a caller: html#…`. Such a line is wrong as soon as something asks for all that it names, or when that unit is written and does not.
+//! `Web.Idl.toJs.*: a caller: html#…`. Such a line is wrong as soon as something asks for all that it names, or when that unit is written and does not. For a relation it can name the
+//! requirement whose theorem is still to be proved: `Wasm.Spec.Step.*: a theorem: spec 016 FR16`.
+//!
+//! What nothing asks for is not written (spec 006 DEC-21): `coverage`, `progress`, `next` and `units-first` say of such a unit that nothing uses it yet (`State::Unused`), and a landing refuses
+//! new ones without such a line.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -18,13 +22,15 @@ use processors::in_parallel;
 use serde::{Deserialize, Serialize};
 use units::marks::{Mark, marks};
 
+use crate::citations::{Citation, Item, citations};
 use crate::cli::{Args, Verdict};
-use crate::coverage::{self, Listed, State, Texts, grouped};
+use crate::coverage::{self, Listed, State, THEOREM, Texts, USER, grouped};
 use crate::modules::Module;
 use crate::repo::{self, Repo};
+use crate::specs::{self, Entry};
 use crate::stock::Stock;
 use crate::tree::{self, Finding, Tree};
-use crate::{answers, axioms, counts, deps, fetch, lake, layout, modules, processes};
+use crate::{answers, axioms, commits, counts, deps, fetch, lake, layout, modules, processes};
 
 /// The Lean program.
 const PROGRAM: &str = "Callers";
@@ -38,7 +44,7 @@ const KEPT: &str = "target/coverage/callers/answers";
 const COUNTED: &str = "target/coverage/callers/commits";
 
 /// The list of what is called later, in `spec-data/` of a part of the project.
-const LATER: &str = "callers.txt";
+pub const LATER: &str = "callers.txt";
 
 /// The marks of AV1's text, which have a form of their own.
 const OF_AV1: &str = "subprojects/codecs/crates/codecs-notation/src/marks.txt";
@@ -130,13 +136,15 @@ impl Judged {
         found
     }
 
-    /// What asks for the Lean that a comment is about: the declaration that it stands in front of or in, the innermost one, such as a constructor. One at the head of a module or
+    /// The Lean that a comment is about: the declaration that it stands in front of or in, the innermost one, such as a constructor. One at the head of a module or
     /// between two declarations is about all that follows it as far as nobody can tell here, and something asks for that when it asks for any of the module.
-    fn at(&self, module: &str, line: usize) -> Option<Asks> {
-        let own = self.0.get(module)?;
+    fn at(&self, module: &str, line: usize) -> Vec<&Declared> {
+        let own = self.0.get(module).map_or(&[][..], Vec::as_slice);
         let inside = own.iter().filter(|own| own.first <= line && line <= own.last);
-        let inside = inside.max_by_key(|own| (own.first, std::cmp::Reverse(own.last)));
-        inside.map(|own| own.asks).or_else(|| own.iter().map(|own| own.asks).min())
+        match inside.max_by_key(|own| (own.first, std::cmp::Reverse(own.last))) {
+            Some(one) => vec![one],
+            None => own.iter().collect(),
+        }
     }
 }
 
@@ -280,9 +288,50 @@ fn is_written(unit: &Listed) -> bool {
     matches!(unit.state, State::Done | State::ReadOnce)
 }
 
-/// What is called later, by the names, each with the text and the unit that has to, `html#…`, and with the file and the number of the line.
+/// A line of a list: what makes a definition, or all below a name, do something later.
+#[derive(Clone, Debug)]
+struct Line {
+    name: String,
+    by: By,
+    path: String,
+    line: usize,
+}
+
+/// Who asks for something later.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum By {
+    /// A unit of a text, `html#…`.
+    Unit(String),
+    /// A requirement of a spec, whose theorem says of a relation that what runs keeps to it.
+    Theorem(u16, u16),
+}
+
+impl std::fmt::Display for By {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            By::Unit(unit) => write!(f, "{unit}"),
+            By::Theorem(spec, requirement) => write!(f, "spec {spec:03} FR{requirement}"),
+        }
+    }
+}
+
+impl By {
+    fn read(what: &str) -> Option<By> {
+        if let Some(unit) = what.strip_prefix(coverage::CALLER) {
+            return unit.contains('#').then(|| By::Unit(unit.to_string()));
+        }
+        let of = what.strip_prefix(THEOREM)?.strip_prefix(": ")?;
+        match citations(of)[..] {
+            [Citation { spec, item: Some(Item::Requirement(requirement)), .. }] => {
+                Some(By::Theorem(spec, requirement))
+            }
+            _ => None,
+        }
+    }
+}
+
 #[derive(Debug, Default)]
-struct Later(Vec<(String, String, String, usize)>);
+struct Later(Vec<Line>);
 
 impl Later {
     /// The lists of the project, and what is no line of one.
@@ -294,42 +343,84 @@ impl Later {
             for (i, line) in
                 text.lines().enumerate().filter(|(_, line)| !line.is_empty() && !line.starts_with('#'))
             {
-                match line.split_once(": a caller: ").filter(|(_, unit)| unit.contains('#')) {
-                    Some((name, unit)) => found.0.push((name.into(), unit.into(), path.clone(), i + 1)),
-                    None => wrong.push(Finding::new(path, i + 1, "a line is `<definition>: a caller: <text>#<unit>`, and `<name>.*` stands for all below it")),
+                match line.split_once(": ").and_then(|(name, what)| Some((name, By::read(what)?))) {
+                    Some((name, by)) => found.0.push(Line { name: name.into(), by, path: path.clone(), line: i + 1 }),
+                    None => wrong.push(Finding::new(
+                        path,
+                        i + 1,
+                        "a line is `<definition>: a caller: <text>#<unit>`, or `<relation>: a theorem: spec NNN FRn`, and `<name>.*` stands for all below it",
+                    )),
                 }
             }
         }
         (found, wrong)
     }
 
-    /// Who calls a definition later, by the first line that names it.
-    fn caller(&self, name: &str) -> Option<&str> {
-        self.0.iter().find(|(own, ..)| is_named(own, name)).map(|(_, unit, ..)| unit.as_str())
+    /// What asks for a definition later, by the first line that names it.
+    fn by(&self, name: &str) -> Option<&By> {
+        self.0.iter().find(|line| is_named(&line.name, name)).map(|line| &line.by)
     }
 
-    /// The lines that say nothing that is so.
-    fn wrong(&self, judged: &Judged, units: &[Listed]) -> Vec<Finding> {
+    /// The texts whose units lines name.
+    fn texts(&self) -> BTreeSet<&str> {
+        let units =
+            self.0.iter().filter_map(|line| if let By::Unit(unit) = &line.by { Some(unit) } else { None });
+        units.filter_map(|unit| Some(unit.split_once('#')?.0)).collect()
+    }
+
+    /// The lines that say nothing that is so. `is_to_come` says of a requirement whether a theorem of it is still to be proved.
+    fn wrong(
+        &self,
+        judged: &Judged,
+        units: &[Listed],
+        is_to_come: &dyn Fn(u16, u16) -> bool,
+    ) -> Vec<Finding> {
         let names = judged.by_name();
-        let of = |(name, unit, path, line): &(String, String, String, usize)| {
-            let mut own = names.iter().filter(|(own, _)| is_named(name, own)).peekable();
-            let (text, id) = unit.split_once('#')?;
-            let caller = units.iter().find(|unit| unit.text == text && unit.unit == id);
-            let why = if own.peek().is_none() {
+        let of = |Line { name, by, path, line }: &Line| {
+            let own: Vec<Asks> =
+                names.iter().filter(|(own, _)| is_named(name, own)).map(|(_, asks)| *asks).collect();
+            let why = if own.is_empty() {
                 format!("no `{name}` is written here")
-            } else if own.all(|(_, asks)| *asks <= Asks::Proved) {
+            } else if own.iter().all(|asks| *asks <= Asks::Proved) {
                 format!("something asks for `{name}` now: the line goes")
-            } else if caller.is_none() {
-                format!("{text} has no unit `{id}`")
-            } else if caller.is_some_and(is_written) {
-                format!("{unit} is written and does not ask for `{name}`")
             } else {
-                return None;
+                match by {
+                    By::Unit(unit) => {
+                        let (text, id) = unit.split_once('#')?;
+                        let caller = units.iter().find(|unit| unit.text == text && unit.unit == id);
+                        match caller {
+                            None => format!("{text} has no unit `{id}`"),
+                            Some(caller) if is_written(caller) => {
+                                format!("{unit} is written and does not ask for `{name}`")
+                            }
+                            Some(_) => return None,
+                        }
+                    }
+                    By::Theorem(..) if !own.contains(&Asks::Unproved) => {
+                        format!("`{name}` is no relation, and waits for `{USER}` and not for a theorem")
+                    }
+                    By::Theorem(spec, requirement) if !is_to_come(*spec, *requirement) => {
+                        format!(
+                            "{by} has no theorem that is still to be proved, a `TODO theorem` in its verification plan"
+                        )
+                    }
+                    By::Theorem(..) => return None,
+                }
             };
             Some(Finding::new(path, *line, why))
         };
         self.0.iter().filter_map(of).collect()
     }
+}
+
+/// The requirements that have a theorem still to be proved, by the verification plans of the specs.
+fn to_be_proved(tree: &Tree) -> BTreeSet<(u16, u16)> {
+    let is_one = |entry: &Entry| matches!(entry, Entry::Todo(what) if what.starts_with("theorem "));
+    let specs = specs::read(tree).0;
+    let rows = specs.values().flat_map(|spec| spec.rows.iter().map(|row| (spec.number, row)));
+    rows.filter(|(_, row)| row.entries.iter().chain(&row.explained).any(is_one))
+        .map(|(spec, row)| (spec, row.requirement))
+        .collect()
 }
 
 /// Whether a line of the list is about a definition: `Web.Idl.*` about all below `Web.Idl`.
@@ -350,6 +441,26 @@ pub enum Lacks {
     Theorem,
     /// What asks for it is a unit of another text that is still to be written, `html#…`.
     Later(String),
+    /// The theorem of a relation is still to be proved: `spec 016 FR16`.
+    ToBeProved(String),
+}
+
+impl Lacks {
+    /// Whether nobody has said what is to come.
+    fn is_open(&self) -> bool {
+        matches!(self, Lacks::Caller | Lacks::Theorem)
+    }
+}
+
+impl std::fmt::Display for Lacks {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Lacks::Caller => write!(f, "{USER}"),
+            Lacks::Theorem => write!(f, "{THEOREM}"),
+            Lacks::Later(unit) => write!(f, "{USER}: {unit}"),
+            Lacks::ToBeProved(requirement) => write!(f, "{THEOREM}: {requirement}"),
+        }
+    }
 }
 
 /// A unit that somebody has written, whose Lean nothing asks for.
@@ -370,6 +481,9 @@ pub struct Unasked {
 pub struct Found {
     /// The commit.
     pub commit: String,
+    /// A number for what decides that something is asked for: two lists with other ones cannot be compared.
+    #[serde(default)]
+    rule: String,
     pub unasked: Vec<Unasked>,
     /// How many are written of each subsystem, and of these, how many have no Lean that anybody could ask about: generated steps, data and tables.
     written: BTreeMap<String, [usize; 2]>,
@@ -390,38 +504,160 @@ fn found(units: &[Listed], has: &Has, judged: &Judged, later: &Later) -> Found {
         let (known, unknown): (Vec<&String>, Vec<&String>) =
             lean.names.iter().partition(|name| names.contains_key(name.as_str()));
         found.unknown.extend(unknown.into_iter().cloned());
-        let mut open: Vec<(Asks, String)> =
-            known.iter().map(|name| (names[name.as_str()], name.to_string())).collect();
-        open.retain(|(asks, _)| *asks > Asks::Proved);
+        // What is not asked for, with what a list says of it: every name of a mark has to be.
+        let mut open: Vec<(Asks, Option<&By>)> = Vec::new();
+        let mut what: Vec<String> = Vec::new();
+        for name in known {
+            let asks = names[name.as_str()];
+            if asks > Asks::Proved {
+                open.push((asks, later.by(name)));
+                what.push(name.clone());
+            }
+        }
         // Of several comments that cite a place, one whose Lean is asked for is enough: the others say more about it.
         let of_comment = |at: &String| {
             let (path, line) = at.rsplit_once(':')?;
-            judged.at(&Module::new(path, "").name, line.parse().ok()?)
+            Some(judged.at(&Module::new(path, "").name, line.parse().ok()?))
         };
-        let comments: Vec<Asks> = lean.comments.iter().filter_map(of_comment).collect();
-        if let Some(least) = comments.iter().min().filter(|least| **least > Asks::Proved) {
-            open.extend(lean.comments.iter().map(|at| (*least, at.clone())));
+        let of_comments: Vec<&Declared> = lean.comments.iter().filter_map(of_comment).flatten().collect();
+        if let Some(least) =
+            of_comments.iter().map(|own| own.asks).min().filter(|least| *least > Asks::Proved)
+        {
+            open.push((least, of_comments.iter().find_map(|own| later.by(&own.name))));
+            what.extend(lean.comments.iter().cloned());
         }
-        let Some((most, _)) = open.iter().max() else { continue };
-        let callers = open.iter().map(|(_, name)| later.caller(name)).collect::<Option<BTreeSet<&str>>>();
-        let lacks = match callers {
-            Some(callers) => Lacks::Later(callers.into_iter().collect::<Vec<_>>().join(", ")),
-            None if *most == Asks::Unproved => Lacks::Theorem,
-            None => Lacks::Caller,
+        if open.is_empty() {
+            continue;
+        }
+        let lacks = match open.iter().filter(|(_, by)| by.is_none()).map(|(asks, _)| asks).max() {
+            Some(Asks::Unproved) => Lacks::Theorem,
+            Some(_) => Lacks::Caller,
+            None => {
+                let by: BTreeSet<&By> = open.iter().filter_map(|(_, by)| *by).collect();
+                let is_unit = |by: &&&By| matches!(by, By::Unit(_));
+                let shown = |by: &mut dyn Iterator<Item = &&By>| {
+                    by.map(ToString::to_string).collect::<Vec<_>>().join(", ")
+                };
+                match by.iter().any(|by| is_unit(&by)) {
+                    true => Lacks::Later(shown(&mut by.iter().filter(is_unit))),
+                    false => Lacks::ToBeProved(shown(&mut by.iter())),
+                }
+            }
         };
         let Listed { text, unit, subsystem, .. } = unit.clone();
-        found.unasked.push(Unasked {
-            text,
-            unit,
-            subsystem,
-            lacks,
-            what: open.into_iter().map(|(_, name)| name).collect(),
-        });
+        found.unasked.push(Unasked { text, unit, subsystem, lacks, what });
     }
     found
 }
 
-/// `cargo xtask callers [<text>…]`: how many units of each subsystem have Lean that nothing asks for; of texts that are named, each such unit with it. It keeps what a whole commit has.
+/// What is written and does nothing at some commit, for who shows or judges how far units are.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Unused {
+    pub commit: String,
+    /// As in `Found`.
+    pub rule: String,
+    /// The units by their texts, and by what they lack: `a caller`, `a theorem: spec 016 FR16`.
+    units: BTreeMap<String, BTreeMap<String, BTreeSet<String>>>,
+}
+
+impl Unused {
+    fn of(found: &Found) -> Unused {
+        let mut units: BTreeMap<String, BTreeMap<String, BTreeSet<String>>> = BTreeMap::new();
+        for own in &found.unasked {
+            let of_text = units.entry(own.text.clone()).or_default();
+            of_text.entry(own.lacks.to_string()).or_default().insert(own.unit.clone());
+        }
+        Unused { commit: found.commit.clone(), rule: found.rule.clone(), units }
+    }
+
+    /// What the newest commit has of those before this one of which it is known, `last`.
+    pub fn at(repo: &Repo, commit: &str) -> Result<Option<Unused>> {
+        Ok(last(repo, commit)?.as_ref().map(Unused::of))
+    }
+
+    /// What two commits have, by one rule for what is asked for: where the older one is known by another one, it goes by what the newer one says, and nothing has got its first use between them
+    /// then.
+    pub fn between(repo: &Repo, old: &str, new: &str) -> Result<[Option<Unused>; 2]> {
+        let (old, new) = (Unused::at(repo, old)?, Unused::at(repo, new)?);
+        let is_same = old.as_ref().map(|own| &own.rule) == new.as_ref().map(|own| &own.rule);
+        Ok(if is_same { [old, new] } else { [new.clone(), new] })
+    }
+
+    /// Each unit with what it lacks.
+    pub fn by_unit(&self) -> BTreeMap<(&str, &str), &str> {
+        let all = self
+            .units
+            .iter()
+            .flat_map(|(text, own)| own.iter().map(move |(lacks, units)| (text, lacks, units)));
+        all.flat_map(|(text, lacks, units)| {
+            units.iter().map(move |unit| ((text.as_str(), unit.as_str()), lacks.as_str()))
+        })
+        .collect()
+    }
+
+    /// Say it of units: of those that are written, for one that is to be written again lacks more than that.
+    pub fn say_of(&self, units: &mut [Listed]) {
+        let all = self.by_unit();
+        for unit in units.iter_mut().filter(|unit| is_written(unit)) {
+            if let Some(lacks) = all.get(&(unit.text.as_str(), unit.unit.as_str())) {
+                unit.state = State::Unused { lacks: lacks.to_string(), is_read: unit.state == State::Done };
+            }
+        }
+    }
+}
+
+/// How many of the units that a change may not bring are named for each text.
+const NAMED: usize = 5;
+
+/// What a change may not bring (spec 006 FR17): units that were not written where it starts and whose Lean nothing uses, without a line that says what will; and those that something
+/// used there. `before` is what nothing used there, where that is known by the same rule. A text that is counted in another way has other units, and nobody has written these.
+fn refused(
+    found: &Found,
+    was_written: &BTreeSet<(&str, &str)>,
+    before: Option<&Unused>,
+    is_recounted: &dyn Fn(&str) -> bool,
+) -> Vec<Finding> {
+    let before = before.map(Unused::by_unit);
+    let mut all: BTreeMap<(&str, &str), Vec<&Unasked>> = BTreeMap::new();
+    for own in found.unasked.iter().filter(|own| own.lacks.is_open() && !is_recounted(&own.text)) {
+        let name = (own.text.as_str(), own.unit.as_str());
+        let why = match (was_written.contains(&name), &before, &own.lacks) {
+            (false, _, Lacks::Theorem) => {
+                "are written here, and are relations that no theorem ties to what runs"
+            }
+            (false, ..) => "are written here, and nothing uses their Lean",
+            (true, Some(before), _) if !before.contains_key(&name) => {
+                "were used where this change starts, and nothing uses their Lean any more"
+            }
+            (true, ..) => continue,
+        };
+        all.entry((name.0, why)).or_default().push(own);
+    }
+    let say = |((text, why), units): ((&str, &str), Vec<&Unasked>)| {
+        let named = units.iter().take(NAMED).map(|own| format!("{} ({})", own.unit, own.what.join(", ")));
+        let more = units.len().saturating_sub(NAMED);
+        let more = if more > 0 { format!(" and {} more", grouped(more)) } else { String::new() };
+        let what = format!(
+            "{} units {why}: {}{more}. A unit is written when a program of its library or an algorithm of a text comes to its Lean. What comes later has a line in `spec-data/{LATER}` of its part \
+             of the project: `<definition>: {USER}: <text>#<unit>`, or `<relation>: {THEOREM}: spec NNN FRn`. `cargo xtask callers {text}` names all of them (spec 006 FR17)",
+            grouped(units.len()),
+            named.collect::<Vec<_>>().join("; ")
+        );
+        Finding::new(text, 0, what)
+    };
+    all.into_iter().map(say).collect()
+}
+
+/// A number for what decides that something is asked for: this file, and the program that it starts.
+fn rule() -> String {
+    let parts = [(PROGRAM, include_str!("../lean/Callers.lean")), ("callers", include_str!("callers.rs"))];
+    let parts = parts.map(|(name, text)| (name.to_string(), text.to_string()));
+    answers::number_of_parts(&parts).chars().take(16).collect()
+}
+
+/// `cargo xtask callers [--base <rev>] [<text>…]`: how many units of each subsystem have Lean that nothing asks for; of texts that are named, each such unit with it. It keeps what a whole
+/// commit has. With a base it refuses what a change since then may not bring.
 pub fn callers(repo: &Repo, args: &Args) -> Result<Verdict> {
     let named = &args.positional;
     let texts = Texts::of(repo)?;
@@ -431,24 +667,54 @@ pub fn callers(repo: &Repo, args: &Args) -> Result<Verdict> {
     let tree = Tree::load(repo)?;
     let (later, mut wrong) = Later::of(&tree);
     // The units that lines of the lists name are asked for too, so that they can be held to them.
-    let of_callers: BTreeSet<&str> =
-        later.0.iter().filter_map(|(_, unit, ..)| Some(unit.split_once('#')?.0)).collect();
+    let of_callers = later.texts();
     let is_named = |text: &str| named.is_empty() || named.iter().any(|name| name == text);
     let mut units =
         coverage::listed_here(repo, &texts, &|text, _| is_named(text) || of_callers.contains(text))?.units;
     let judged = Judged::of(repo)?;
-    wrong.extend(later.wrong(&judged, &units));
+    let to_be_proved = to_be_proved(&tree);
+    wrong.extend(
+        later.wrong(&judged, &units, &|spec, requirement| to_be_proved.contains(&(spec, requirement))),
+    );
     units.retain(|unit| is_named(&unit.text));
     let has = Has::of(repo, &tree, &units)?;
     let commit = repo::output(repo.command("git").args(["rev-parse", "HEAD"]))?.trim().to_string();
-    let found = Found { commit, ..found(&units, &has, &judged, &later) };
+    let found = Found { commit, rule: rule(), ..found(&units, &has, &judged, &later) };
     ensure!(!found.written.is_empty(), "nothing of it is written");
-    let verdict = tree::report("callers", &mut wrong);
-    print!("{}", show(&found, !named.is_empty()));
-    if named.is_empty() && verdict == Verdict::Pass && repo.is_clean()? {
+    // What a commit has is known also when a change may not bring it.
+    if named.is_empty() && wrong.is_empty() && repo.is_clean()? {
         answers::keep(&repo.path(COUNTED), &repo.tree_of("HEAD")?, &serde_json::to_string(&found)?)?;
     }
+    if let Some(base) = args.value("base") {
+        wrong.extend(refused_since(repo, base, &found)?);
+    }
+    let verdict = tree::report("callers", &mut wrong);
+    print!("{}", show(&found, !named.is_empty()));
     Ok(verdict)
+}
+
+/// What the commits since a base may not bring.
+fn refused_since(repo: &Repo, base: &str, found: &Found) -> Result<Vec<Finding>> {
+    let Some(listing) = coverage::listed_at(repo, base)? else {
+        println!("without the counts of {base}: its own program does not say yet how far each unit is");
+        return Ok(Vec::new());
+    };
+    let was_written = listing.units.iter().filter(|unit| is_written(unit));
+    let was_written: BTreeSet<(&str, &str)> =
+        was_written.map(|unit| (unit.text.as_str(), unit.unit.as_str())).collect();
+    let before = known(repo, &repo.tree_of(base)?)?.filter(|before| before.rule == found.rule);
+    if before.is_none() {
+        println!(
+            "without what nothing used at {base}: nobody has found that by the same rule, so what has lost its caller since is not looked for"
+        );
+    }
+    let messages = commits::since(repo, base)?.into_iter().map(|commit| commit.message);
+    let recounted: Vec<String> =
+        messages.flat_map(|message| commits::labelled(&message, "Recounted:")).collect();
+    let is_recounted = |text: &str| {
+        recounted.iter().filter_map(|line| line.split_once(':')).any(|(own, _)| own == text || own == "*")
+    };
+    Ok(refused(found, &was_written, before.as_ref().map(Unused::of).as_ref(), &is_recounted))
 }
 
 /// Where what a commit has is kept, by its tree.
@@ -456,83 +722,59 @@ pub fn place(repo: &Repo, tree: &str) -> PathBuf {
     repo.path(COUNTED).join(tree)
 }
 
-/// What the newest commit has of which somebody has counted it, here or on a machine that lands: which Lean is asked for is known only when all of it is built.
-pub fn last(repo: &Repo) -> Result<Option<Found>> {
-    let trees = repo::output(repo.command("git").args(["log", "-200", "--format=%T", "HEAD"]))?;
-    let shared = counts::with_callers(repo)?;
-    for tree in trees.lines() {
-        let text = match std::fs::read_to_string(place(repo, tree)) {
-            Ok(text) => text,
-            Err(_) => match shared.get(tree) {
-                Some(blob) => repo::output(repo.command("git").args(["cat-file", "blob", blob]))?,
-                None => continue,
-            },
-        };
-        return Ok(Some(
-            serde_json::from_str(&text).with_context(|| format!("reading the callers of {tree}"))?,
-        ));
-    }
-    Ok(None)
-}
-
-/// What `next` says of the units of a lane: how many of them are written, and nothing asks for their Lean.
-pub fn of_units(repo: &Repo, units: &[&Listed]) -> Result<String> {
-    let Some(last) = last(repo)? else { return Ok(String::new()) };
-    let own: BTreeSet<(&str, &str)> =
-        units.iter().map(|unit| (unit.text.as_str(), unit.unit.as_str())).collect();
-    let mut open = last.unasked;
-    open.retain(|unit| own.contains(&(unit.text.as_str(), unit.unit.as_str())));
-    Ok(in_words(&open, &last.commit))
-}
-
-fn in_words(open: &[Unasked], commit: &str) -> String {
-    let texts = |lacks: &dyn Fn(&Lacks) -> bool| {
-        let own: Vec<&Unasked> = open.iter().filter(|unit| lacks(&unit.lacks)).collect();
-        let texts: BTreeSet<&str> = own.iter().map(|unit| unit.text.as_str()).collect();
-        (own.len(), texts.into_iter().collect::<Vec<_>>().join(" "))
+/// What a commit has, by its tree, when somebody has found that, here or on a machine that lands: which Lean is asked for is known only when all of it is built.
+fn known(repo: &Repo, tree: &str) -> Result<Option<Found>> {
+    let text = match std::fs::read_to_string(place(repo, tree)) {
+        Ok(text) => text,
+        Err(_) => match counts::with_callers(repo)?.get(tree) {
+            Some(blob) => repo::output(repo.command("git").args(["cat-file", "blob", blob]))?,
+            None => return Ok(None),
+        },
     };
-    let mut out = String::new();
-    let at = &commit[..commit.len().min(9)];
-    for (lacks, what) in [
-        (Lacks::Caller, "nothing asks for their Lean"),
-        (Lacks::Theorem, "no theorem says that what runs does what their Lean says"),
-    ] {
-        let (count, texts) = texts(&|own| *own == lacks);
-        if count > 0 {
-            out += &format!(
-                "{} are written, and {what} (spec 006 FR17, at {at}): `cargo xtask callers {texts}` names them.\n",
-                grouped(count)
-            );
-        }
-    }
-    out
+    Ok(Some(serde_json::from_str(&text).with_context(|| format!("reading the callers of {tree}"))?))
 }
 
-/// What `coverage` shows of these subsystems, or of all.
-pub fn of_subsystems(repo: &Repo, named: &[String]) -> Result<String> {
-    let Some(mut last) = last(repo)? else { return Ok(String::new()) };
-    let is_named = |subsystem: &String| named.is_empty() || named.contains(subsystem);
-    last.written.retain(|subsystem, _| is_named(subsystem));
-    last.unasked.retain(|unit| is_named(&unit.subsystem));
-    if last.unasked.is_empty() {
-        return Ok(String::new());
+/// The newest commit from this one back of which that is known.
+pub fn last(repo: &Repo, commit: &str) -> Result<Option<Found>> {
+    let trees = repo::output(repo.command("git").args(["log", "-200", "--format=%T", commit]))?;
+    let shared = counts::with_callers(repo)?;
+    let tree = trees.lines().find(|tree| place(repo, tree).is_file() || shared.contains_key(*tree));
+    tree.map_or(Ok(None), |tree| known(repo, tree))
+}
+
+impl Unused {
+    /// What `next` says of units that do nothing, each with the command that names them.
+    pub fn in_words(&self, units: &[&Listed]) -> String {
+        let mut out = String::new();
+        for (is_of_a_relation, what) in [
+            (false, "nothing uses their Lean yet"),
+            (true, "no theorem says that what runs does what their Lean says"),
+        ] {
+            let is_one = |unit: &&&Listed| matches!(&unit.state, State::Unused { lacks, .. } if lacks.starts_with(THEOREM) == is_of_a_relation);
+            let texts: Vec<&str> = units.iter().filter(is_one).map(|unit| unit.text.as_str()).collect();
+            if !texts.is_empty() {
+                let names: BTreeSet<&str> = texts.iter().copied().collect();
+                let names = names.into_iter().collect::<Vec<_>>().join(" ");
+                let count = grouped(texts.len());
+                out += &format!(
+                    "{count} are written, and {what} (spec 006 FR17, at {}): `cargo xtask callers {names}` names them.\n",
+                    self.commit()
+                );
+            }
+        }
+        out
     }
-    let at = &last.commit[..last.commit.len().min(9)];
-    Ok(format!(
-        "\nWhat is written and runs nowhere (spec 006 FR17), at {at}; `cargo xtask callers <text>` names each of them:\n\n{}",
-        show(&last, false)
-    ))
+
+    /// The first digits of the commit.
+    pub fn commit(&self) -> &str {
+        &self.commit[..self.commit.len().min(9)]
+    }
 }
 
 fn show(found: &Found, is_each: bool) -> String {
     let mut out = String::new();
     if is_each {
         for Unasked { text, unit, lacks, what, .. } in &found.unasked {
-            let lacks = match lacks {
-                Lacks::Caller => "a caller".to_string(),
-                Lacks::Theorem => "a theorem".to_string(),
-                Lacks::Later(caller) => format!("a caller: {caller}"),
-            };
             out += &format!("{text}:{unit}\t{lacks}\t{}\n", what.join(", "));
         }
         out += "\n";
@@ -542,7 +784,7 @@ fn show(found: &Found, is_each: bool) -> String {
     for unit in &found.unasked {
         let kind = match unit.lacks {
             Lacks::Caller => 0,
-            Lacks::Theorem => 1,
+            Lacks::Theorem | Lacks::ToBeProved(_) => 1,
             Lacks::Later(_) => 2,
         };
         open.entry(&unit.subsystem).or_default()[kind] += 1;
@@ -634,29 +876,37 @@ mod tests {
             files: BTreeMap::from([
                 (
                     "spec-data/callers.txt".to_string(),
-                    "# Later.\n\nA.alone: a caller: one#9\nA.gone.*: a caller: one#9\n".to_string(),
+                    "# Later.\n\nA.alone: a caller: one#9\nA.gone.*: a caller: one#9\nA.Rule: a theorem: spec 016 FR16\n"
+                        .to_string(),
                 ),
                 (
                     "subprojects/a/spec-data/callers.txt".to_string(),
-                    "A.used: a caller: one#9\nA.dead: a caller: one#1\nA.alone: one#9\n".to_string(),
+                    "A.used: a caller: one#9\nA.dead: a caller: one#1\nA.alone: one#9\nA.dead: a theorem: spec 016 FR16\n\
+                     A.Rule: a theorem: spec 016 FR1\nA.Rule: a theorem: spec 016\n"
+                        .to_string(),
                 ),
             ]),
             ..Tree::default()
         };
         let (later, wrong) = Later::of(&tree);
-        let wrong: Vec<String> =
-            wrong.into_iter().chain(later.wrong(&judged, &units)).map(|own| own.to_string()).collect();
+        let is_to_come = |spec: u16, requirement: u16| (spec, requirement) == (16, 16);
+        let wrong = wrong.into_iter().chain(later.wrong(&judged, &units, &is_to_come));
+        let wrong: Vec<String> = wrong.map(|own| own.to_string()).collect();
         let expected = [
             "subprojects/a/spec-data/callers.txt:3: a line is ",
+            "subprojects/a/spec-data/callers.txt:6: a line is ",
             "spec-data/callers.txt:4: no `A.gone.*` is written here",
             "subprojects/a/spec-data/callers.txt:1: something asks for `A.used` now",
             "subprojects/a/spec-data/callers.txt:2: one#1 is written and does not ask for `A.dead`",
+            "subprojects/a/spec-data/callers.txt:4: `A.dead` is no relation, and waits for `a caller` and not for a theorem",
+            "subprojects/a/spec-data/callers.txt:5: spec 016 FR1 has no theorem that is still to be proved",
         ];
         assert_eq!(wrong.len(), expected.len(), "{wrong:#?}");
         assert!(
             expected.iter().zip(&wrong).all(|(expected, wrong)| wrong.starts_with(expected)),
             "{wrong:#?}"
         );
+        assert_eq!(later.texts(), ["one"].into());
         let later = Later(vec![later.0[0].clone()]);
         let found = found(&units, &has, &judged, &later);
         let open = found
@@ -672,7 +922,8 @@ mod tests {
             ("one:12", Lacks::Later("one#9".into()), "A.alone"),
             ("one:13", Lacks::Caller, "A.alone A.dead"),
             ("two:2", Lacks::Caller, "lean/A/One.lean:7"),
-            ("two:6", Lacks::Caller, "lean/A/Two.lean:1"),
+            // Of what follows the head of a module, one is enough here too.
+            ("two:6", Lacks::Later("one#9".into()), "lean/A/Two.lean:1"),
         ];
         let expected = expected.map(|(unit, lacks, what)| (unit.to_string(), lacks, what.to_string()));
         assert_eq!(open.collect::<Vec<_>>(), expected);
@@ -681,13 +932,115 @@ mod tests {
         let shown = show(&found, true);
         assert!(shown.starts_with("one:2\ta caller\tA.dead\n"), "{shown}");
         assert!(shown.contains("one:12\ta caller: one#9\tA.alone\n"), "{shown}");
-        assert!(shown.contains("| **All** | 20 | 7 | 1 | 1 | 2 |"), "{shown}");
-        let said = in_words(&found.unasked, "0123456789abcdef");
-        assert!(said.starts_with("7 are written, and nothing asks for their Lean (spec 006 FR17, at 012345678): `cargo xtask callers one two`"), "{said}");
-        assert!(said.lines().count() == 2 && in_words(&[], "0123456789").is_empty(), "{said}");
+        assert!(shown.contains("| **All** | 20 | 6 | 1 | 2 | 2 |"), "{shown}");
         assert!(Judged::read("declared\tA\t1\t2\tA.b\tperhaps").is_err());
         let kept: Found = serde_json::from_str(&serde_json::to_string(&found).unwrap()).unwrap();
         assert_eq!(kept, found);
+    }
+
+    fn unasked(place: &str, lacks: Lacks) -> Unasked {
+        let Listed { text, unit, subsystem, .. } = unit(place, State::Done);
+        Unasked { text, unit, subsystem, lacks, what: vec!["A.dead".to_string()] }
+    }
+
+    /// spec 006 FR17: what nothing uses is no written unit, for whoever shows or judges how far units are; whether somebody has read it is kept, and one that lacks more than that is said to.
+    #[test]
+    fn what_nothing_uses_is_not_written() {
+        let of_requirement = || Lacks::ToBeProved("spec 016 FR16".into());
+        let found = Found {
+            commit: "0123456789abcdef".into(),
+            unasked: vec![
+                unasked("one:1", Lacks::Caller),
+                unasked("one:2", Lacks::Theorem),
+                unasked("one:3", Lacks::Later("html#a".into())),
+                unasked("two:1", of_requirement()),
+                unasked("two:2", Lacks::Caller),
+            ],
+            ..Found::default()
+        };
+        let unused = Unused::of(&found);
+        let open = State::ToWrite(["a table".to_string()].into());
+        let mut units = vec![
+            unit("one:1", State::Done),
+            unit("one:2", State::ReadOnce),
+            unit("one:3", State::ReadOnce),
+            unit("one:4", State::Done),
+            unit("two:1", State::Done),
+            unit("two:2", open.clone()),
+        ];
+        unused.say_of(&mut units);
+        let is = |lacks: &str, is_read: bool| State::Unused { lacks: lacks.into(), is_read };
+        let states: Vec<State> = units.iter().map(|unit| unit.state.clone()).collect();
+        let expected = [
+            is("a caller", true),
+            is("a theorem", false),
+            is("a caller: html#a", false),
+            State::Done,
+            is("a theorem: spec 016 FR16", true),
+            open,
+        ];
+        assert_eq!(states, expected);
+        // A lane has to do what is to be written and what nobody has said more about; what is to come holds nobody.
+        let of = |is_it: fn(&State) -> bool| {
+            states.iter().map(|state| usize::from(is_it(state))).collect::<Vec<_>>()
+        };
+        assert_eq!(of(State::is_to_do), [1, 1, 0, 0, 0, 1]);
+        assert_eq!(of(State::is_to_come), [0, 0, 1, 0, 1, 0]);
+        assert_eq!(of(State::is_unread), [0, 1, 1, 0, 0, 0]);
+        let said = unused.in_words(&units.iter().collect::<Vec<_>>());
+        let lines: Vec<&str> = said.lines().collect();
+        assert!(lines[0].starts_with("2 are written, and nothing uses their Lean yet (spec 006 FR17, at 012345678): `cargo xtask callers one`"), "{said}");
+        assert!(
+            lines[1]
+                .starts_with("2 are written, and no theorem says that what runs does what their Lean says"),
+            "{said}"
+        );
+        assert!(lines.len() == 2 && unused.in_words(&[&units[3]]).is_empty(), "{said}");
+    }
+
+    /// spec 006 FR17: a change brings no unit whose Lean nothing uses, unless a line says what will, and takes the caller of none; what was so where it starts stays, and so does all of a
+    /// text that it counts in another way.
+    #[test]
+    fn a_change_brings_nothing_that_nothing_uses() {
+        let found = Found {
+            unasked: vec![
+                unasked("one:1", Lacks::Caller),
+                unasked("one:2", Lacks::Caller),
+                unasked("one:3", Lacks::Later("html#a".into())),
+                unasked("one:4", Lacks::Theorem),
+                unasked("one:5", Lacks::ToBeProved("spec 016 FR16".into())),
+                unasked("one:6", Lacks::Caller),
+                unasked("two:1", Lacks::Caller),
+            ],
+            ..Found::default()
+        };
+        // Units 1 and 6 were written before, and nothing used 1 then.
+        let was_written = [("one", "1"), ("one", "6")].into();
+        let before =
+            Unused::of(&Found { unasked: vec![unasked("one:1", Lacks::Caller)], ..Found::default() });
+        let of = |before: Option<&Unused>, recounted: &str| -> Vec<String> {
+            let found = refused(&found, &was_written, before, &|text| text == recounted);
+            found.into_iter().map(|own| format!("{}: {}", own.path, own.message)).collect()
+        };
+        let found = of(Some(&before), "");
+        let expected = [
+            "one: 1 units are written here, and are relations that no theorem ties to what runs: 4 (A.dead). ",
+            "one: 1 units are written here, and nothing uses their Lean: 2 (A.dead). ",
+            "one: 1 units were used where this change starts, and nothing uses their Lean any more: 6 (A.dead). ",
+            "two: 1 units are written here, and nothing uses their Lean: 1 (A.dead). ",
+        ];
+        assert_eq!(found.len(), expected.len(), "{found:#?}");
+        assert!(expected.iter().zip(&found).all(|(expected, own)| own.starts_with(expected)), "{found:#?}");
+        // Where nobody knows what nothing used, only what is new is refused.
+        assert_eq!(of(None, "two").len(), 2);
+        assert_eq!(of(Some(&before), "one").len(), 1);
+        let many: Vec<Unasked> = (1..=8).map(|i| unasked(&format!("one:{i}"), Lacks::Caller)).collect();
+        let found = refused(&Found { unasked: many, ..Found::default() }, &BTreeSet::new(), None, &|_| false);
+        assert!(
+            found[0].message.contains("5 (A.dead) and 3 more. A unit is written when"),
+            "{}",
+            found[0].message
+        );
     }
 
     /// spec 006 FR17: the marks of AV1's text name several units in a line.
@@ -784,7 +1137,10 @@ mod tests {
             assert_eq!(names.get(name), Some(&asks), "{name}");
         }
         // With its lines, by which a comment is known to be about it.
-        assert_eq!(judged.at("Net.Http", 4), Some(Asks::Asked));
-        assert_eq!(judged.at("Net.Http", 8), Some(Asks::Nothing));
+        let at = |line: usize| {
+            judged.at("Net.Http", line).iter().map(|own| (own.name.as_str(), own.asks)).collect::<Vec<_>>()
+        };
+        assert_eq!(at(4), [("Net.loop", Asks::Asked)]);
+        assert_eq!(at(8), [("Net.dead", Asks::Nothing)]);
     }
 }

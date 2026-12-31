@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::Result;
 
+use crate::callers::Unused;
 use crate::cli::{Args, Verdict};
 use crate::commits::{self, Commit};
 use crate::coverage::{self, Explains, Listed, Listing, State, Texts, grouped};
@@ -43,7 +44,10 @@ pub fn units_first(repo: &Repo, args: &Args) -> Result<Verdict> {
         println!("without the counts of {base}: its own program does not say yet how far each unit is");
         return Ok(tree::report("units first", &mut findings));
     };
-    let before = coverage::listed_as_here(repo, &base, before)?;
+    let mut before = coverage::listed_as_here(repo, &base, before)?;
+    // What nothing uses is not written (spec 006 FR17). In a landing `callers` has just said it of this commit.
+    let [unused_before, unused_now] = Unused::between(repo, &base, "HEAD")?;
+    unused_before.iter().for_each(|unused| unused.say_of(&mut before.units));
     let texts = Texts::of(repo)?;
     let mut subsystems: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
     texts.names().for_each(|(text, subsystem)| subsystems.entry(text).or_default().push(subsystem));
@@ -81,7 +85,8 @@ pub fn units_first(repo: &Repo, args: &Args) -> Result<Verdict> {
             || work.0.contains_key(text)
             || steps.iter().chain(&later).any(|step| step.is_for(text, subsystem))
     };
-    let now = coverage::listed_here(repo, &texts, &is_asked)?;
+    let mut now = coverage::listed_here(repo, &texts, &is_asked)?;
+    unused_now.iter().for_each(|unused| unused.say_of(&mut now.units));
     findings.extend(ahead_of_its_lane(&work, &commits, &lanes, &before, &now));
     if let Some(names) = of_one_text(&of_texts, &lanes, &before) {
         println!("{names} write the same: what one of them wrote counts for each");
@@ -347,15 +352,16 @@ fn is_repair(line: &str) -> bool {
     parts().is_some_and(|parts| parts.iter().all(|part| !part.is_empty() && !part.starts_with('<')))
 }
 
-/// How many commits a step carries that has moved so. A unit that was written carries one, and so does each that waits for less or that somebody has looked at. What
+/// How many commits a step carries that has moved so. A unit that was written carries one, and so does each that something uses now, that waits for less or that somebody has looked at. What
 /// a new reader brings, whose units have other names, carries all that came with it; and what a reader takes by itself carries nothing.
 fn carries(moved: &Moved) -> usize {
-    let Moved { written, left_out, marked, waits_less, seen, has_reader, .. } = *moved;
-    if has_reader > 0 { usize::MAX } else { written + left_out + marked + waits_less + seen }
+    let Moved { written, used, left_out, marked, waits_less, seen, has_reader, .. } = *moved;
+    if has_reader > 0 { usize::MAX } else { written + used + left_out + marked + waits_less + seen }
 }
 
 fn show(moved: &Moved) -> String {
-    let Moved { written, left_out, marked, waits_less, seen, taken, new, back, has_reader, left } = *moved;
+    let Moved { written, used, left_out, marked, waits_less, seen, taken, new, back, has_reader, left } =
+        *moved;
     let mut said = vec![
         format!("{} units written", grouped(written)),
         format!("{} said to ask for nothing", grouped(marked)),
@@ -364,6 +370,7 @@ fn show(moved: &Moved) -> String {
         format!("{} paragraphs looked at", grouped(seen)),
     ];
     let others = [
+        (used, "were written before, and something uses them now"),
         (taken, "are taken by the reader itself since something of their text is transcribed"),
         (new, "are found written under names that were not there"),
         (back, "are open again or gone"),
@@ -703,7 +710,7 @@ impl Judge<'_> {
             let is_written = match &unit.state {
                 State::Done | State::ReadOnce | State::NothingYet => true,
                 State::LeftOut(why) => !coverage::is_apart(why),
-                State::ToWrite(_) | State::Undecided(_) => false,
+                State::ToWrite(_) | State::Undecided(_) | State::Unused { .. } => false,
             };
             if is_written && open.contains(&(unit.text.as_str(), unit.unit.as_str())) {
                 let own = format!("spec-data/{}/", unit.text);
@@ -771,8 +778,7 @@ impl Judge<'_> {
             }
             Way::SecondReading(text) => {
                 let of = |all: &Listing| -> BTreeSet<String> {
-                    let is_unread = |unit: &Listed| matches!(unit.state, State::ReadOnce | State::NothingYet);
-                    let own = all.units.iter().filter(|unit| unit.text == *text && is_unread(unit));
+                    let own = all.units.iter().filter(|unit| unit.text == *text && unit.state.is_unread());
                     own.map(|unit| unit.unit.clone()).collect()
                 };
                 let (old, new) = (of(self.before), of(self.now));

@@ -676,10 +676,11 @@ fn compared(repo: &Repo, tree: &Tree, measure: &Measure, name: &str, inputs: &[S
 /// How far each text is, by its name and a subsystem.
 struct Stands<'a>(BTreeMap<(&'a str, &'a str), Stand>);
 
-/// Whether a text has no unit left that somebody can write, and none that waits for a second reader or a decision either.
+/// Whether a text has no unit left that somebody can write, none that nothing uses (spec 006 FR17), and none that waits for a second reader or a decision either.
 #[derive(Clone, Copy)]
 struct Stand {
     is_written: bool,
+    is_used: bool,
     is_read: bool,
 }
 
@@ -687,11 +688,15 @@ impl Stands<'_> {
     fn of(units: &[Listed]) -> Stands<'_> {
         let mut all: BTreeMap<(&str, &str), Stand> = BTreeMap::new();
         for Listed { text, subsystem, state, .. } in units {
-            let stand = all.entry((text, subsystem)).or_insert(Stand { is_written: true, is_read: true });
+            let stand = all.entry((text, subsystem)).or_insert(Stand {
+                is_written: true,
+                is_used: true,
+                is_read: true,
+            });
             let is_written = !matches!(state, State::ToWrite(_));
             stand.is_written &= is_written;
-            stand.is_read &=
-                is_written && !matches!(state, State::ReadOnce | State::NothingYet | State::Undecided(_));
+            stand.is_used &= !state.is_unused();
+            stand.is_read &= is_written && !state.is_unread() && !matches!(state, State::Undecided(_));
         }
         Stands(all)
     }
@@ -788,7 +793,7 @@ impl Gate {
         let stands = Stands::of(units);
         let is_asked = |subsystem: &str| named.is_empty() || named.iter().any(|name| name == subsystem);
         let mut out = String::from(
-            "\nWhich texts are through (spec 006 FR16): written and read, their suites run, compared, and each mutation noticed:\n\n",
+            "\nWhich texts are through (spec 006 FR16): written, used and read, their suites run, compared, and each mutation noticed:\n\n",
         );
         out.push_str("| Subsystem | Texts | Written | Read | Through |\n|---|---|---|---|---|\n");
         let mut by_subsystem: BTreeMap<&str, [usize; 4]> = BTreeMap::new();
@@ -796,9 +801,11 @@ impl Gate {
         for (&(text, subsystem), stand) in stands.0.iter().filter(|((_, subsystem), _)| is_asked(subsystem)) {
             let measured = self.measured((text, subsystem), &|text| stands.is_written(text));
             let Measured { entry, lacks, again, later: waits, none: nothing, whose } = &measured;
-            let is_through = stand.is_read && lacks.is_empty() && again.is_empty() && waits.is_empty();
+            let is_used = stand.is_written && stand.is_used;
+            let is_read = stand.is_read && is_used;
+            let is_through = is_read && lacks.is_empty() && again.is_empty() && waits.is_empty();
             let counts = by_subsystem.entry(subsystem).or_default();
-            for (count, is_so) in counts.iter_mut().zip([true, stand.is_written, stand.is_read, is_through]) {
+            for (count, is_so) in counts.iter_mut().zip([true, is_used, is_read, is_through]) {
                 *count += usize::from(is_so);
             }
             if stand.is_written {

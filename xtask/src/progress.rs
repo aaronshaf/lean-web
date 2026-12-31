@@ -16,8 +16,9 @@ use sha2::{Digest as _, Sha256};
 
 use units::scope;
 
+use crate::callers::Unused;
 use crate::cli::{Args, Verdict};
-use crate::coverage::{self, AllStates, Listed, State, Texts, UNSEEN, grouped};
+use crate::coverage::{self, AllStates, Listed, State, THEOREM, Texts, UNSEEN, grouped, what_does_nothing};
 use crate::lanes::{self, Lanes, Part, Step};
 use crate::repo::{self, Repo};
 use crate::tree::Tree;
@@ -210,6 +211,9 @@ struct Numbers {
     left: usize,
     /// Those of them that are paragraphs which nobody has looked at.
     unseen: usize,
+    /// Those that are written and that nothing uses, whoever is to come, and the relations that no theorem ties to what runs (spec 006 FR17).
+    unused: usize,
+    untied: usize,
 }
 
 impl Numbers {
@@ -222,7 +226,10 @@ impl Numbers {
                 State::NothingYet => all.nothing_yet += 1,
                 State::LeftOut(why) if coverage::is_apart(why) => all.apart += 1,
                 State::LeftOut(_) => all.nothing += 1,
+                State::Undecided(_) if unit.state.is_to_come() => all.unused += 1,
                 State::Undecided(_) => all.left += 1,
+                State::Unused { lacks, .. } if lacks.starts_with(THEOREM) => all.untied += 1,
+                State::Unused { .. } => all.unused += 1,
                 State::ToWrite(waits) => {
                     all.left += 1;
                     all.unseen += usize::from(waits.contains(UNSEEN));
@@ -234,19 +241,20 @@ impl Numbers {
 
     /// What somebody has looked at: how many of these ask for nothing says how much of the rest will.
     fn shown(&self) -> String {
-        let Numbers { done, read_once, nothing, nothing_yet, apart, left, unseen } = *self;
+        let Numbers { done, read_once, nothing, nothing_yet, apart, left, unseen, unused, untied } = *self;
         let share = |part: usize, all: usize| {
             let share = part * 1000 / all.max(1);
             format!("{}.{} %", share / 10, share % 10)
         };
         let (written, nothing) = (done + read_once, nothing + nothing_yet);
-        let seen = written + nothing + left - unseen;
-        let all = written + nothing + apart + left;
-        let cells = [all, written, read_once, nothing, nothing_yet, apart, left, unseen];
+        let to_do = unused + untied + left;
+        let seen = written + nothing + to_do - unseen;
+        let all = written + nothing + apart + to_do;
+        let cells = [all, written, read_once, unused, untied, nothing, nothing_yet, apart, left, unseen];
         format!(
             "{} | {} | {} |",
             cells.map(grouped).join(" | "),
-            share(written, written + left),
+            share(written, written + to_do),
             share(nothing, seen)
         )
     }
@@ -264,11 +272,12 @@ fn not_taken_apart(units: &[Listed]) -> BTreeSet<&str> {
     texts.into_iter().filter(|(_, units)| is_one(units)).map(|(text, _)| text).collect()
 }
 
-/// A row for each subsystem of the map, those without a unit too, and one for all of them; and the texts that are in none.
-fn table(subsystems: &[String], units: &[Listed]) -> String {
+/// A row for each subsystem of the map, those without a unit too, and one for all of them; of which commit it is known what nothing uses; and the texts that are in no row.
+fn table(subsystems: &[String], units: &[Listed], unused: Option<&Unused>) -> String {
     let mut out = String::from(
-        "| Subsystem | Units | Written | Of these read once | Ask for nothing | Of these read once | Do not count | To be written | Of these not looked at | Written of what counts | Of what was looked at, asks for nothing |\n\
-         |---|---|---|---|---|---|---|---|---|---|---|\n",
+        "| Subsystem | Units | Written | Of these read once | Written, and nothing uses it yet | Written, and no theorem ties it to what runs | Ask for nothing | Of these read once | \
+         Do not count | To be written | Of these not looked at | Written of what counts | Of what was looked at, asks for nothing |\n\
+         |---|---|---|---|---|---|---|---|---|---|---|---|---|\n",
     );
     let apart = not_taken_apart(units);
     let counted = || units.iter().filter(|unit| !apart.contains(unit.text.as_str()));
@@ -277,6 +286,7 @@ fn table(subsystems: &[String], units: &[Listed]) -> String {
         let _ = writeln!(out, "| {subsystem} | {}", Numbers::of(own).shown());
     }
     let _ = writeln!(out, "| **All** | {}", Numbers::of(counted()).shown());
+    let _ = writeln!(out, "\n{}", what_does_nothing(unused));
     if !apart.is_empty() {
         let mut of_each: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
         for unit in units.iter().filter(|unit| apart.contains(unit.text.as_str())) {
@@ -509,6 +519,9 @@ struct Count {
     /// The texts of the part that each lane has to finish before anything else (spec 006 FR1), so that whoever looks at what an agent does between two pushes knows them.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     parts: BTreeMap<String, BTreeSet<String>>,
+    /// What is written on main and does nothing, which `states` does not say: no branch is built for a count.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    unused: Option<Unused>,
 }
 
 /// Whose branch has each unit, as it is written: the units by text and lane.
@@ -652,6 +665,7 @@ impl Count {
         }
         let mut count =
             Count { time, is_by_sentences: true, main: main.to_string(), uncounted, by, ..Count::default() };
+        count.unused = Unused::at(repo, main)?;
         count.states = coverage::states_of(&units);
         // Of a text that is not on this machine, what a lane has counted itself, or else what the last count had.
         let given = coverage::given_by_lanes(repo, &|lane| lanes.is_writing(lane))?;
@@ -688,9 +702,38 @@ impl Count {
         Ok(count)
     }
 
+    /// Every unit, with what main's Lean does not use.
     fn units(&self) -> Vec<Listed> {
-        coverage::units_of(&self.states)
+        let mut units = coverage::units_of(&self.states);
+        self.unused.iter().for_each(|unused| unused.say_of(&mut units));
+        units
     }
+
+    /// Hold an earlier count to a later one by one rule for what does nothing. Where nobody had found that yet, or had by another one, the earlier goes by what the later one says: nothing has
+    /// got its first use between them then, as far as anybody can tell.
+    fn by_the_rule_of(self, now: &Count) -> (Count, bool) {
+        let rule = |count: &'_ Count| count.unused.as_ref().map(|unused| unused.rule.clone());
+        if rule(&self) == rule(now) {
+            return (self, true);
+        }
+        (Count { unused: now.unused.clone(), ..self }, false)
+    }
+}
+
+/// The name of what is on main, among what somebody has worked on.
+const LANDED: &str = "main";
+
+/// Whether a changed program has found a unit of a text that nobody has touched, or the Lean of another text says of it that it is written: that is nobody's work, and nobody's pace. By the branches
+/// of the lane whose branch has the unit, for what another one does there is not this one's; and by what has landed where main has it.
+fn is_along(worked_on: &[Worked], count: &Count, unit: &Listed) -> bool {
+    let lane = count.by.get(&(unit.text.clone(), unit.unit.clone()));
+    let is_own = |own: &&Worked| match lane {
+        Some(lane) => own.lane.as_ref() == Some(lane),
+        None => own.branch == LANDED,
+    };
+    let own: Vec<&Worked> = worked_on.iter().filter(is_own).collect();
+    own.iter().any(|own| own.has_new_code || own.cited.contains(&unit.text))
+        && !own.iter().any(|own| own.texts.contains(&unit.text))
 }
 
 /// Where the counts are, here, and as a fetch from another repository names it: a file `<time>.json` for each. What could not be counted stands in one of its own, which
@@ -772,8 +815,15 @@ fn time_of(repo: &Repo, when: &str, clock: u64) -> Result<u64> {
     Ok(time)
 }
 
-/// What has become of the units of each lane from one count to another, over the texts that both have, and an hour of that.
-fn rate(then: &Count, now: &Count, lanes: &Lanes, asked: u64) -> String {
+/// What has become of the units of each lane from one count to another, over the texts that both have, and an hour of that. `is_known` says whether both know by one rule what does nothing.
+fn rate(
+    then: &Count,
+    now: &Count,
+    lanes: &Lanes,
+    worked_on: &[Worked],
+    asked: u64,
+    is_known: bool,
+) -> String {
     let minutes = now.time.saturating_sub(then.time) / 60;
     let (old, new) = (then.units(), now.units());
     let is_in_both = |unit: &&Listed| {
@@ -788,7 +838,20 @@ fn rate(then: &Count, now: &Count, lanes: &Lanes, asked: u64) -> String {
         of(now).or_else(|| of(then)).unwrap_or_else(|| owners.lanes(unit).join(", "))
     };
     let mut of_lane: BTreeMap<String, [Vec<&Listed>; 2]> = BTreeMap::new();
+    let was_open: BTreeSet<Name<'_>> = old.iter().filter(|unit| is_open(&unit.state)).map(name).collect();
+    let mut found: BTreeMap<String, usize> = BTreeMap::new();
+    let mut texts: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut is_found = |unit: &Listed| {
+        let is_one =
+            !is_open(&unit.state) && was_open.contains(&name(unit)) && is_along(worked_on, now, unit);
+        if is_one {
+            *found.entry(whose(unit)).or_default() += 1;
+        }
+        is_one
+    };
     let new: Vec<&Listed> = new.iter().filter(is_in_both).collect();
+    let (along, new): (Vec<&Listed>, Vec<&Listed>) = new.into_iter().partition(|unit| is_found(unit));
+    along.iter().for_each(|unit| *texts.entry(&unit.text).or_default() += 1);
     let lane_of: BTreeMap<Name<'_>, String> = new.iter().map(|unit| (name(unit), whose(unit))).collect();
     for unit in old.iter().filter(is_in_both) {
         let lane = lane_of.get(&name(unit)).cloned().unwrap_or_else(|| owners.lanes(unit).join(", "));
@@ -806,20 +869,21 @@ fn rate(then: &Count, now: &Count, lanes: &Lanes, asked: u64) -> String {
         minutes,
         if then.time.abs_diff(asked) > 600 { ", the nearest count that was kept" } else { "" }
     );
-    out.push_str("| Lane | Written | Said to ask for nothing | Left out | Looked at | Found by a reader | Open again | Signed for others |\n|---|---|---|---|---|---|---|---|\n");
-    let mut sums = [0; 7];
+    out.push_str("| Lane | Written | Now used | Said to ask for nothing | Left out | Looked at | Found by a reader | Open again | Signed for others |\n|---|---|---|---|---|---|---|---|---|\n");
+    let mut sums = [0; 8];
     let names: BTreeSet<&str> =
-        of_lane.keys().map(String::as_str).chain(now.signed.keys().map(String::as_str)).collect();
+        of_lane.keys().chain(now.signed.keys()).chain(found.keys()).map(String::as_str).collect();
     // What a lane had done before the first count and that count did not see is no work of the time between them.
     let was_not_seen: BTreeMap<&str, &Uncounted> =
         then.uncounted.iter().map(|own| (own.lane.as_str(), own)).collect();
     for lane in names {
         let [then, now] = of_lane.get(lane).cloned().unwrap_or_default();
         let moved = Moved::of(&by_name(then), &by_name(now));
-        let Moved { written, left_out, marked, seen, taken, new, back, .. } = moved;
-        let cells = [written, marked, left_out, seen, taken + new, back, signed(lane)];
+        let Moved { written, used, left_out, marked, seen, taken, new, back, .. } = moved;
+        let found = found.get(lane).copied().unwrap_or_default();
+        let cells = [written, used, marked, left_out, seen, taken + new + found, back, signed(lane)];
         let is_seen = !was_not_seen.contains_key(lane);
-        if cells != [0; 7] {
+        if cells != [0; 8] {
             let shown = match (lane, is_seen) {
                 ("", _) => "nobody's".to_string(),
                 (lane, true) => lane.to_string(),
@@ -832,8 +896,27 @@ fn rate(then: &Count, now: &Count, lanes: &Lanes, asked: u64) -> String {
         }
     }
     let _ = writeln!(out, "| **All** | {} |", sums.map(grouped).join(" | "));
-    let an_hour = sums.map(|sum| grouped(sum * 60 / (minutes.max(1) as usize)));
+    let mut an_hour = sums.map(|sum| grouped(sum * 60 / (minutes.max(1) as usize)));
+    // Their Lean was written before, and one program can bring a thousand of them at once.
+    an_hour[1] = "-".to_string();
     let _ = writeln!(out, "| **An hour** | {} |", an_hour.join(" | "));
+    if !along.is_empty() {
+        let mut texts: Vec<(&str, usize)> = texts.into_iter().collect();
+        texts.sort_by_key(|(_, units)| std::cmp::Reverse(*units));
+        let shown = texts.iter().take(5).map(|(text, units)| format!("{} of {text}", grouped(*units)));
+        let _ = writeln!(
+            out,
+            "\n{} of what a reader has found is in texts that whoever changed the program has not touched, so it is nobody's work: {}{}.",
+            grouped(along.len()),
+            shown.collect::<Vec<_>>().join(", "),
+            if texts.len() > 5 { format!(" and more in {} texts", texts.len() - 5) } else { String::new() }
+        );
+    }
+    if !is_known {
+        out.push_str(
+            "\nWhat nothing used then is not known by the rule of now, so both counts go by what nothing uses now, and `Now used` says nothing.\n",
+        );
+    }
     for own in was_not_seen.values() {
         let _ = writeln!(
             out,
@@ -966,7 +1049,7 @@ fn worked_on(
     let is_here = |commit: &str| git(repo, &["cat-file", "-e", &format!("{commit}^{{commit}}")]).is_ok();
     let mut found = Vec::new();
     if let Some(old) = then.map(|then| then.main.as_str()).filter(|old| *old != main && is_here(old)) {
-        found.push(Worked { branch: "main".to_string(), ..between(old, old, main)? });
+        found.push(Worked { branch: LANDED.to_string(), ..between(old, old, main)? });
     }
     for (name, commit, time) in tips {
         // The branch with the counts comes from no commit of main's.
@@ -1022,10 +1105,6 @@ fn outside(
     now: &Count,
     worked_on: &[Worked],
 ) -> Vec<String> {
-    let is_along = |text: &str| {
-        worked_on.iter().any(|own| own.has_new_code || own.cited.contains(text))
-            && !worked_on.iter().any(|own| own.texts.contains(text))
-    };
     let (old, new) = (then.units(), now.units());
     let was_open: BTreeSet<Name<'_>> = old.iter().filter(|unit| is_open(&unit.state)).map(name).collect();
     let owners = Owners::of(lanes, new.iter());
@@ -1036,7 +1115,7 @@ fn outside(
     let mut written: BTreeMap<&str, BTreeMap<&str, usize>> = BTreeMap::new();
     for unit in &new {
         let is_written = matches!(unit.state, State::Done | State::ReadOnce | State::NothingYet);
-        if !is_written || !was_open.contains(&name(unit)) || is_along(&unit.text) {
+        if !is_written || !was_open.contains(&name(unit)) || is_along(worked_on, now, unit) {
             continue;
         }
         let of = |count: &'_ Count| count.by.get(&(unit.text.clone(), unit.unit.clone())).cloned();
@@ -1131,6 +1210,13 @@ pub fn progress(repo: &Repo, args: &Args) -> Result<Verdict> {
             break;
         }
     }
+    let (then, is_known) = match then {
+        Some(then) => {
+            let (then, is_known) = then.by_the_rule_of(&now);
+            (Some(then), is_known)
+        }
+        None => (None, true),
+    };
     let measured = lanes::gate_of(repo, &Texts::of(repo)?, &lanes)?.all(&units);
     let parts: BTreeMap<&str, Part<'_>> = lanes
         .writing()
@@ -1143,7 +1229,7 @@ pub fn progress(repo: &Repo, args: &Args) -> Result<Verdict> {
     let tips = tips(repo, args.value("refs").unwrap_or(REFS))?;
     let worked_on = worked_on(repo, &lanes, &Homes::of(repo)?, then.as_ref(), &now.main, &tips)?;
     now.tips = tips.into_iter().map(|(name, commit, _)| (name, commit)).collect();
-    let nothing = Count { states: now.states.clone(), ..Count::default() };
+    let nothing = Count { states: now.states.clone(), unused: now.unused.clone(), ..Count::default() };
     let outside = outside(&lanes, &parts, then.as_ref().unwrap_or(&nothing), &now, &worked_on);
     match &outside[..] {
         [] => println!("Everybody is at the part that they have to finish (spec 006 FR1, DEC-19).\n"),
@@ -1152,10 +1238,10 @@ pub fn progress(repo: &Repo, args: &Args) -> Result<Verdict> {
             all.join("\n- ")
         ),
     }
-    print!("{}{}", table(&subsystems, &units), sources(&now));
+    print!("{}{}", table(&subsystems, &units, now.unused.as_ref()), sources(&now));
     if let Some(asked) = since {
         match then {
-            Some(then) => print!("\n{}", rate(&then, &now, &lanes, asked)),
+            Some(then) => print!("\n{}", rate(&then, &now, &lanes, &worked_on, asked, is_known)),
             None => {
                 println!(
                     "\nNo count of these units was kept before this one, so nobody can say what has been done since."
@@ -1224,6 +1310,7 @@ mod tests {
                 State::NothingYet => "nothing".to_string(),
                 State::LeftOut(_) => "out".to_string(),
                 State::Undecided(_) => "asked".to_string(),
+                State::Unused { lacks, .. } => lacks.clone(),
                 State::ToWrite(waits) => waits.iter().cloned().collect::<Vec<_>>().join(", "),
             };
             let by = by.map_or("main", |i| branches[i].lane.as_str());
@@ -1342,16 +1429,26 @@ mod tests {
         all[11].unit = "9".into();
         all[2].state = State::LeftOut("it explains, and asks for nothing".into());
         let rows = ["Codecs", "Web", "Nothing"].map(str::to_string);
-        let out = table(&rows, &all);
+        // What is written and does nothing has columns of its own: a unit that waits for its caller, one whose caller is to come, and a relation without its theorem.
+        for (place, state) in [
+            ("html:3", State::Undecided("a caller: dom#a".into())),
+            ("html:4", State::Unused { lacks: "a caller".into(), is_read: true }),
+            ("html:5", State::Unused { lacks: "a theorem: spec 016 FR16".into(), is_read: false }),
+        ] {
+            all.push(Listed { state, ..units(&[&format!("{place} done")]).remove(0) });
+        }
+        let out = table(&rows, &all, None);
         let lines: Vec<&str> = out.lines().skip(2).collect();
         // One unit stands for all of a text that no program can take apart: it is no number, and is named. What one agent says to ask for nothing is not written.
         assert_eq!(
             lines,
             [
-                "| Codecs | 9 | 2 | 1 | 2 | 1 | 1 | 4 | 1 | 33.3 % | 28.5 % |",
-                "| Web | 2 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 50.0 % | 0.0 % |",
-                "| Nothing | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0 % | 0.0 % |",
-                "| **All** | 11 | 3 | 1 | 2 | 1 | 1 | 5 | 1 | 37.5 % | 22.2 % |",
+                "| Codecs | 9 | 2 | 1 | 0 | 0 | 2 | 1 | 1 | 4 | 1 | 33.3 % | 28.5 % |",
+                "| Web | 5 | 1 | 0 | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 20.0 % | 0.0 % |",
+                "| Nothing | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0 % | 0.0 % |",
+                "| **All** | 14 | 3 | 1 | 2 | 1 | 2 | 1 | 1 | 5 | 1 | 27.2 % | 16.6 % |",
+                "",
+                &what_does_nothing(None),
                 "",
                 "In no number, for no program reads them yet, so that nobody knows how much they say: 1 texts.",
                 "- Codecs: h264",
@@ -1361,10 +1458,10 @@ mod tests {
             ]
         );
         // What is kept of a count says the same.
-        assert_eq!(table(&rows, &all.iter().map(plain).collect::<Vec<_>>()), out);
+        assert_eq!(table(&rows, &all.iter().map(plain).collect::<Vec<_>>(), None), out);
         // One whose lines are none, though a decision leaves a section out, owes them; the largest comes first.
         all[11].state = State::LeftOut("spec 001 DEC-3".into());
-        let out = table(&rows, &all);
+        let out = table(&rows, &all, None);
         assert!(
             out.ends_with(
                 "written.\n- Codecs: 4, 1 of them not looked at\n- Web: 1, 0 of them not looked at\n"
@@ -1520,6 +1617,16 @@ mod tests {
         assert_eq!(of(&count(&half, &[]), &nobodys[1..]), [""; 0]);
         // What a changed program finds in a text that nobody has touched is nobody's work, and neither is what another text's Lean says of it.
         assert_eq!(of_code(&count(&now, &by), &[("media", "av1")], true), [""; 0]);
+        // Whether somebody has touched it, that lane's own branches say, and no other one: a reader of media's that learned something finds two units of HTML, while net marks something there,
+        // for which HTML is no text at all, or a lane whose part it is.
+        assert_eq!(of_code(&count(&now, &by), &[("media", "av1"), ("net", "html")], true), [""; 0]);
+        assert_eq!(
+            of_code(&count(&now, &by), &[("media", "av1"), ("", "html")], true),
+            [format!("{part} files of html on wip/a")]
+        );
+        // The one who has touched it is named where it is a later part of theirs, whoever else has changed a program.
+        let by_media = of_code(&count(&now, &by), &[("net", "rfc1"), ("media", "html")], true);
+        assert_eq!(by_media, [format!("{part} 2 units of html")]);
         let cited = |texts: &[&str]| {
             let (now, measured) = (count(&now, &[]), crate::measures::All::new());
             let own = now.units();
@@ -1725,18 +1832,46 @@ mod tests {
             &[("net", "b c d"), ("media", "e")],
         );
         now.by = [(("rfc1".to_string(), "1".to_string()), "media".to_string())].into();
-        let said = rate(&then, &now, &lanes, 3600);
+        let of = |then: &Count, now: &Count, worked_on: &[Worked], asked: u64| {
+            rate(then, now, &lanes, worked_on, asked, true)
+        };
+        let said = of(&then, &now, &[], 3600);
         for line in [
             "From 60 minutes ago, by what is on all branches:",
             // What somebody says to ask for nothing is not written.
-            "| media | 2 | 1 | 1 | 1 | 0 | 1 | 1 |",
-            "| net | 0 | 0 | 0 | 0 | 0 | 0 | 2 |",
-            "| **All** | 2 | 1 | 1 | 1 | 0 | 1 | 3 |",
-            "| **An hour** | 2 | 1 | 1 | 1 | 0 | 1 | 3 |",
+            "| media | 2 | 0 | 1 | 1 | 1 | 0 | 1 | 1 |",
+            "| net | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 |",
+            "| **All** | 2 | 0 | 1 | 1 | 1 | 0 | 1 | 3 |",
+            "| **An hour** | 2 | - | 1 | 1 | 1 | 0 | 1 | 3 |",
         ] {
             assert!(said.contains(line), "{line}\n{said}");
         }
-        assert!(rate(&then, &now, &lanes, 1200).contains("the nearest count that was kept"));
+        assert!(
+            !said.contains("nobody's work") && !said.contains("is not known by the rule of now"),
+            "{said}"
+        );
+        assert!(of(&then, &now, &[], 1200).contains("the nearest count that was kept"));
+        // What a changed program has found in a text that its lane has not touched is nobody's pace, whoever else has touched it.
+        let changed = |lane: Option<&str>, branch: &str, text: &str| Worked {
+            lane: lane.map(str::to_string),
+            branch: branch.into(),
+            texts: [text.to_string()].into(),
+            has_new_code: true,
+            ..Worked::default()
+        };
+        let work = [
+            changed(Some("media"), "state/media", "h264"),
+            changed(Some("net"), "state/net", "rfc1"),
+            changed(None, LANDED, "av1"),
+        ];
+        let said = of(&then, &now, &work, 3600);
+        for line in [
+            "| media | 1 | 0 | 1 | 1 | 1 | 1 | 1 | 1 |",
+            "| **An hour** | 1 | - | 1 | 1 | 1 | 1 | 1 | 3 |",
+            "\n1 of what a reader has found is in texts that whoever changed the program has not touched, so it is nobody's work: 1 of rfc1.\n",
+        ] {
+            assert!(said.contains(line), "{line}\n{said}");
+        }
         // A lane whose branch could not be counted then may have done all of this before: it is said, and in no sum.
         let not = |lane: &str| Uncounted {
             lane: lane.into(),
@@ -1748,15 +1883,54 @@ mod tests {
         };
         let before = Count { uncounted: vec![not("media")], ..then };
         now.uncounted = vec![not("media"), not("net")];
-        let said = rate(&before, &now, &lanes, 3600);
+        let said = of(&before, &now, &[], 3600);
         for line in [
-            "| media, and more than in this time | 2 | 1 | 1 | 1 | 0 | 1 | 1 |",
-            "| **An hour** | 0 | 0 | 0 | 0 | 0 | 0 | 2 |",
+            "| media, and more than in this time | 2 | 0 | 1 | 1 | 1 | 0 | 1 | 1 |",
+            "| **An hour** | 0 | - | 0 | 0 | 0 | 0 | 0 | 2 |",
             "media is in neither of the last two rows: state/media could not be counted then",
             "net has done more than that: state/net does not count now.",
         ] {
             assert!(said.contains(line), "{line}\n{said}");
         }
+    }
+
+    /// spec 006 FR17: a unit that something uses now was written before, so it is in the total and in nobody's pace. Two counts are only compared by one rule for what does nothing: an earlier one
+    /// that knows none goes by what the later one says.
+    #[test]
+    fn what_gets_a_caller_is_nobodys_pace() {
+        let count = |time: u64, lines: &[&str], unused: Option<&str>| Count {
+            time,
+            states: coverage::states_of(&units(lines).iter().map(plain).collect::<Vec<_>>()),
+            unused: unused.map(|json| serde_json::from_str(json).unwrap()),
+            ..Count::default()
+        };
+        let lanes = Lanes::read(LANES).unwrap();
+        let lines = ["av1:1 done", "av1:2 once", "av1:3 a table", "av1:4 done"];
+        let of = |rule: &str, units: &str| {
+            format!(
+                r#"{{"commit": "0123456789ab", "rule": "{rule}", "units": {{"av1": {{"a caller": [{units}]}}}}}}"#
+            )
+        };
+        let then = || count(3600, &lines, Some(&of("one", r#""1", "2", "4""#)));
+        let written = ["av1:1 done", "av1:2 once", "av1:3 once", "av1:4 done"];
+        let now = count(7200, &written, Some(&of("one", r#""4""#)));
+        let (before, is_known) = then().by_the_rule_of(&now);
+        assert!(is_known && before == then());
+        assert_eq!(before.units().iter().filter(|unit| unit.state.is_unused()).count(), 3);
+        let said = rate(&before, &now, &lanes, &[], 3600, is_known);
+        assert!(said.contains("| media | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |"), "{said}");
+        assert!(said.contains("| **An hour** | 1 | - | 0 |"), "{said}");
+        // By another rule, or before there was one.
+        for old in [count(3600, &lines, Some(&of("another", r#""1", "2""#))), count(3600, &lines, None)] {
+            let (before, is_known) = old.by_the_rule_of(&now);
+            assert!(!is_known && before.unused == now.unused);
+            let said = rate(&before, &now, &lanes, &[], 3600, is_known);
+            assert!(said.contains("| media | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |"), "{said}");
+            assert!(said.contains("What nothing used then is not known by the rule of now"), "{said}");
+        }
+        // One that waits is neither written nor to be written in the table.
+        let row = Numbers::of(&now.units());
+        assert_eq!((row.done, row.read_once, row.unused, row.left), (1, 2, 1, 0));
     }
 
     /// spec 006 FR15: a signature is a line of a file of readings, by whoever has read the unit as it was then.

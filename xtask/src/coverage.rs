@@ -19,6 +19,7 @@ use units::marked::SECOND_OF_NOTHING;
 use units::scope::{self, Line, Scope, Why};
 use versions::{DEFAULT_SET, VersionSet, Versions};
 
+use crate::callers::Unused;
 use crate::citations::{Citation, citations};
 use crate::cli::{Args, Verdict};
 use crate::layout::{self, Counts, Crate};
@@ -371,6 +372,38 @@ pub enum State {
     /// Nobody can write it before somebody has decided something, with where the question stands; or it is written and waits for a caller in another text, `a caller: …`. It is
     /// open, and its lane can do nothing for it.
     Undecided(String),
+    /// It is written and does nothing (spec 006 FR17): nothing uses its Lean, `a caller`, or it is a relation that no theorem ties to what runs, `a theorem`, or
+    /// `a theorem: spec 016 FR16` where a list says which requirement brings it. No reader can say so, for that is known only when all is built: `callers.rs` does. With
+    /// whether somebody else has read it.
+    Unused {
+        lacks: String,
+        is_read: bool,
+    },
+}
+
+impl State {
+    /// Whether its lane has something to do for it: nobody has written it, or it does nothing and nobody has said when it will.
+    pub fn is_to_do(&self) -> bool {
+        matches!(self, State::ToWrite(_)) || self.is_unused() && !self.is_to_come()
+    }
+
+    pub fn is_unused(&self) -> bool {
+        matches!(self, State::Unused { .. })
+    }
+
+    /// Whether it is written, and what makes it do something has its place: a unit of another text, or a theorem that is still to be proved.
+    pub fn is_to_come(&self) -> bool {
+        match self {
+            State::Undecided(what) => what.starts_with(CALLER),
+            State::Unused { lacks, .. } => lacks.contains(": "),
+            _ => false,
+        }
+    }
+
+    /// Whether nobody but the one who has written it, or marked it, has read it.
+    pub fn is_unread(&self) -> bool {
+        matches!(self, State::ReadOnce | State::NothingYet | State::Unused { is_read: false, .. })
+    }
 }
 
 impl Unit {
@@ -402,6 +435,10 @@ impl Unit {
 /// What an operation waits for that no algorithm calls yet, and of which its text says who has to: `a caller: html#update-the-rendering`.
 pub const CALLER: &str = "a caller: ";
 
+/// What its Lean waits for that nothing uses, and a relation that no theorem ties to what runs (`State::Unused`).
+pub const USER: &str = "a caller";
+pub const THEOREM: &str = "a theorem";
+
 /// What an operation waits for that the steps of one text call and that another one of ours defines: `a definition of another text: dom#in-a-document`.
 pub const DEFINITION: &str = "a definition of another text: ";
 
@@ -420,6 +457,9 @@ struct Count {
     left_out: usize,
     /// Sections of texts that no crate reads.
     unread: usize,
+    /// Those that are written and that nothing uses, and the relations that no theorem ties to what runs. They are neither read once nor transcribed.
+    unused: usize,
+    untied: usize,
     /// Paragraphs that nobody has looked at. They are in none of the others.
     prose: usize,
 }
@@ -433,6 +473,8 @@ impl Count {
         self.unknown += other.unknown;
         self.left_out += other.left_out;
         self.unread += other.unread;
+        self.unused += other.unused;
+        self.untied += other.untied;
         self.prose += other.prose;
     }
 
@@ -446,10 +488,12 @@ impl Count {
             (closed, unknown) => format!("{}, {} not known", grouped(closed), grouped(unknown)),
         };
         format!(
-            "{} | {} | {} ({percent:.1} %) | {closed} | {} | {} | {}",
+            "{} | {} | {} ({percent:.1} %) | {closed} | {} | {} | {} | {} | {}",
             grouped(self.units),
             grouped(self.read_once),
             grouped(self.transcribed),
+            grouped(self.unused),
+            grouped(self.untied),
             grouped(self.left_out),
             grouped(self.unread),
             grouped(self.prose)
@@ -484,6 +528,8 @@ struct Counted {
     left_out: BTreeSet<String>,
     /// What is wrong with the lines that say which sections do not count.
     wrong: Vec<Finding>,
+    /// What is written and does nothing, as somebody has found it who had everything built (`callers.rs`). `coverage --check` goes without it: that is no unit that was lost.
+    unused: Option<Unused>,
 }
 
 pub fn coverage(repo: &Repo, args: &Args) -> Result<Verdict> {
@@ -523,6 +569,7 @@ pub fn coverage(repo: &Repo, args: &Args) -> Result<Verdict> {
     let programs = Programs::build(repo)?;
     let (counted, mut wrong) =
         known.count(repo, &readers_in(&known.tree)?, &|package| programs.command(package))?;
+    let counted = Counted { unused: Unused::at(repo, "HEAD")?, ..counted };
     let verdict = tree::report("coverage", &mut wrong);
     print!("{}", counted.show(&args.positional, &known.there));
     let set = known.versions.set(DEFAULT_SET)?;
@@ -536,9 +583,10 @@ pub fn coverage(repo: &Repo, args: &Args) -> Result<Verdict> {
         .collect();
     print!("{}", what_is_left(left, !args.positional.is_empty()));
     let gate = Gate::of(repo, &known.tree, &explains)?;
-    let units: Vec<Listed> = counted.listed().collect();
+    let mut units: Vec<Listed> = counted.listed().collect();
+    counted.unused.iter().for_each(|unused| unused.say_of(&mut units));
     print!("{}", gate.show(&units, &args.positional));
-    print!("{}", callers::of_subsystems(repo, &args.positional)?);
+    println!("\n{}", what_does_nothing(counted.unused.as_ref()));
     for row in known.rows.iter().filter(|row| args.positional.contains(&row.subsystem)) {
         print!("{}", as_meant(&row.subsystem, &not_passing(row, &known.whose, &explains, &suites, true)));
     }
@@ -555,6 +603,19 @@ pub fn coverage(repo: &Repo, args: &Args) -> Result<Verdict> {
         println!("\n{}", of_suites(&suites));
     }
     Ok(verdict)
+}
+
+/// The line under a table that has what nothing uses and what no theorem ties to what runs in columns of their own (spec 006 DEC-21): of which commit that is, and why less counts as
+/// written than before Dec 31 2026.
+pub fn what_does_nothing(unused: Option<&Unused>) -> String {
+    match unused {
+        Some(unused) => format!(
+            "What is written and does nothing yet is as it was at {}, for that takes all of the Lean built: no branch is counted so. Until Dec 31 2026 it counted as written, and nobody has lost anything \
+             since: it is to be done, by a program that uses it, or a theorem that ties it to what runs (spec 006 FR17). `cargo xtask callers <text>` names each such unit.",
+            unused.commit()
+        ),
+        None => "Nobody has found here what is written and does nothing: `cargo xtask callers` does, where all of the Lean is built (spec 006 FR17). It is among what is written.".to_string(),
+    }
 }
 
 /// What a checkout says of its texts, before anybody reads them.
@@ -1213,6 +1274,9 @@ pub struct States {
     /// By where the question stands that they wait for.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     undecided: BTreeMap<String, BTreeSet<String>>,
+    /// By what their Lean lacks: those that somebody else has read, and those that nobody has.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    unused: BTreeMap<String, [BTreeSet<String>; 2]>,
 }
 
 impl States {
@@ -1223,6 +1287,9 @@ impl States {
             State::NothingYet => drop(self.nothing_yet.insert(name)),
             State::LeftOut(why) => drop(self.left_out.entry(why).or_default().insert(name)),
             State::Undecided(asked) => drop(self.undecided.entry(asked).or_default().insert(name)),
+            State::Unused { lacks, is_read } => {
+                self.unused.entry(lacks).or_default()[usize::from(!is_read)].insert(name);
+            }
             State::ToWrite(waits) => {
                 for what in waits {
                     self.to_write.entry(what).or_default().insert(name.clone());
@@ -1241,6 +1308,12 @@ impl States {
         }
         for (asked, units) in &self.undecided {
             found.extend(units.iter().map(|unit| (unit.as_str(), State::Undecided(asked.clone()))));
+        }
+        for (lacks, [read, unread]) in &self.unused {
+            for (units, is_read) in [(read, true), (unread, false)] {
+                let state = || State::Unused { lacks: lacks.clone(), is_read };
+                found.extend(units.iter().map(|unit| (unit.as_str(), state())));
+            }
         }
         for (what, units) in &self.to_write {
             for unit in units {
@@ -2801,7 +2874,7 @@ impl Counted {
         }
         let is_closed = closed(&found);
         let left_out = whose.left_out.keys().cloned().collect();
-        Ok(Counted { rows, units: found, is_closed, unread, without_calls, left_out, wrong })
+        Ok(Counted { rows, units: found, is_closed, unread, without_calls, left_out, wrong, unused: None })
     }
 
     /// What is done, by text and version. A part of an input has the version of the input.
@@ -2852,6 +2925,7 @@ impl Counted {
             without_calls: self.without_calls.clone(),
             left_out: self.left_out.clone(),
             wrong: Vec::new(),
+            unused: self.unused.clone(),
         }
     }
 
@@ -2868,6 +2942,7 @@ impl Counted {
     /// The counts of the units that this is true of.
     fn count(&self, is_in: impl Fn(&str, &Unit) -> bool) -> Count {
         let mut count = Count::default();
+        let unused = self.unused.as_ref().map(Unused::by_unit).unwrap_or_default();
         for ((subsystem, unit), is_closed) in self.units.iter().zip(&self.is_closed) {
             // A paragraph that turned out to ask for nothing is shown with why, and is no unit.
             let is_none = unit.kind == Some(Kind::Prose) && unit.excluded.is_some();
@@ -2875,6 +2950,15 @@ impl Counted {
                 count.prose += 1;
             } else if is_in(subsystem, unit) && !is_none {
                 let is_known = !self.without_calls.contains(&unit.text);
+                // What is written and does nothing is to be done, whoever has read it.
+                let lacks = unused
+                    .get(&(unit.text.as_str(), unit.unit.as_str()))
+                    .filter(|_| unit.is_transcribed() || unit.is_read_once());
+                if let Some(lacks) = lacks {
+                    let untied = usize::from(lacks.starts_with(THEOREM));
+                    count.add(Count { units: 1, unused: 1 - untied, untied, ..Count::default() });
+                    continue;
+                }
                 count.add(Count {
                     units: 1,
                     read_once: usize::from(unit.is_read_once() || unit.is_nothing_yet()),
@@ -2883,7 +2967,7 @@ impl Counted {
                     unknown: usize::from(unit.is_transcribed() && !is_known),
                     left_out: usize::from(unit.excluded.is_some()),
                     unread: usize::from(unit.kind.is_none() && unit.excluded.is_none()),
-                    prose: 0,
+                    ..Count::default()
                 });
             }
         }
@@ -2902,9 +2986,9 @@ impl Counted {
 
     /// Every subsystem, or the texts of the named ones, and the constructs that hold the most back.
     fn show(&self, named: &[String], texts: &[Text]) -> String {
-        let head = "Units | Read once | Transcribed | Closed | Left out | In texts without a reader | \
-                    Paragraphs not looked at";
-        let line = "|---|---|---|---|---|---|---|---|";
+        let head = "Units | Read once | Transcribed | Closed | Written, and nothing uses it yet | Written, and no theorem ties it to what runs | Left out | \
+                    In texts without a reader | Paragraphs not looked at";
+        let line = "|---|---|---|---|---|---|---|---|---|---|";
         let mut out = String::new();
         if named.is_empty() {
             let _ = writeln!(out, "| Subsystem | {head} |\n{line}");
@@ -3693,8 +3777,8 @@ mod tests {
         assert_eq!(seen(r#""waits":["a second reader","a table"]"#), Count { units: 4, ..two });
         assert_eq!(seen(r#""waits":[]"#), Count { units: 4, transcribed: 2, unknown: 2, ..two });
         assert_eq!(seen(r#""excluded":"it only tells what the section is about""#), two);
-        assert_eq!(of("Shapes").cells(), "6 | 1 | 4 (80.0 %) | 1 | 1 | 0 | 0");
-        assert_eq!(of("Words").cells(), "3 | 0 | 1 (33.3 %) | not known | 0 | 0 | 1");
+        assert_eq!(of("Shapes").cells(), "6 | 1 | 4 (80.0 %) | 1 | 0 | 0 | 1 | 0 | 0");
+        assert_eq!(of("Words").cells(), "3 | 0 | 1 (33.3 %) | not known | 0 | 0 | 0 | 0 | 1");
         assert_eq!(grouped(1_234_567) + &grouped(999), "1,234,567999");
         let refused = |lines: &str| {
             let texts = [text("one", "Shapes")];
@@ -4156,9 +4240,46 @@ mod tests {
         assert_eq!(counted.constructs(|_| true), [("a table", 2), ("a formula", 1), (SECOND_READER, 1)]);
         assert_eq!(counted.constructs(|name| name == "Shapes"), [(SECOND_READER, 1)]);
         let shown = counted.show(&["Words".to_string()], &[text("two", "Words")]);
-        assert!(shown.contains("| two | 2 | 0 | 1 (50.0 %) | not known | 0 | 0 | 1 |"), "{shown}");
+        assert!(shown.contains("| two | 2 | 0 | 1 (50.0 %) | not known | 0 | 0 | 0 | 0 | 1 |"), "{shown}");
         assert!(!shown.contains("somebody to look at it"), "{shown}");
         assert!(!shown.contains(SECOND_READER), "{shown}");
+    }
+
+    /// spec 004 FR25, spec 006 FR17: a unit that is written and does nothing is in a column of its own, whoever has read it, and neither transcribed nor read once. `coverage --check` knows nothing of
+    /// that: whoever takes a caller away has lost no unit, and is told by `callers`.
+    #[test]
+    fn what_does_nothing_is_not_transcribed() {
+        let counted = counted();
+        let shapes = |counted: &Counted| counted.count(|name, _| name == "Shapes").cells();
+        assert_eq!(shapes(&counted), "6 | 1 | 4 (80.0 %) | 1 | 0 | 0 | 1 | 0 | 0");
+        let (mut done, mut once) = (Vec::new(), Vec::new());
+        for unit in counted.units.iter().filter(|(name, _)| name == "Shapes").map(|(_, unit)| unit) {
+            if unit.is_transcribed() {
+                done.push(format!("\"{}\"", unit.unit));
+            } else if unit.is_read_once() {
+                once.push(format!("\"{}\"", unit.unit));
+            }
+        }
+        let own = &counted.units.iter().find(|(name, _)| name == "Shapes").unwrap().1.text;
+        let unused = format!(
+            r#"{{"commit": "0123456789ab", "rule": "1", "units": {{"{own}": {{"a caller": [{}], "a theorem: spec 016 FR16": [{}]}}}}}}"#,
+            done[0], once[0]
+        );
+        let counted = Counted { unused: Some(serde_json::from_str(&unused).unwrap()), ..counted };
+        assert_eq!(
+            shapes(&counted).split(" | ").nth(4).zip(shapes(&counted).split(" | ").nth(5)),
+            Some(("1", "1"))
+        );
+        assert!(shapes(&counted).starts_with("6 | 0 | 3 ("), "{}", shapes(&counted));
+        let shown = counted.show(&["Shapes".to_string()], &[text("one", "Shapes")]);
+        assert!(
+            shown.contains(
+                "| Written, and nothing uses it yet | Written, and no theorem ties it to what runs |"
+            ),
+            "{shown}"
+        );
+        assert!(what_does_nothing(counted.unused.as_ref()).contains("as it was at 012345678, for"));
+        assert!(what_does_nothing(None).contains("Nobody has found here what is written and does nothing"));
     }
 
     /// spec 006 FR13: every subsystem of the map is there, also one that has no unit.
@@ -4168,7 +4289,7 @@ mod tests {
         for row in rows() {
             assert!(shown.contains(&format!("\n| {} | ", row.subsystem)), "{}: {shown}", row.subsystem);
         }
-        assert!(shown.contains("\n| Nothing yet | 0 | 0 | 0 (0.0 %) | 0 | 0 | 0 | 0 |\n"), "{shown}");
+        assert!(shown.contains("\n| Nothing yet | 0 | 0 | 0 (0.0 %) | 0 | 0 | 0 | 0 | 0 | 0 |\n"), "{shown}");
         assert!(shown.contains("\n       1  spec 001 DEC-3\n"), "{shown}");
     }
 

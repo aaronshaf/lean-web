@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use anyhow::{Context as _, Result};
 use versions::Versions;
 
+use crate::callers;
 use crate::citations;
 use crate::cli::{Args, Verdict};
 use crate::coverage;
@@ -329,8 +330,8 @@ fn check_spec_data(tree: &Tree) -> (Vec<Finding>, usize) {
     for (path, inside) in layout::under(tree, "spec-data/") {
         match inside.split('/').collect::<Vec<_>>()[..] {
             [_, _, WITHOUT_WORDS] => {}
-            // What does not count, of every text of the part.
-            [units::scope::FILE] => {}
+            // What does not count, and what is used later, of every text of the part.
+            [units::scope::FILE | callers::LATER] => {}
             [standard, version, file]
                 if WITH_THESE.contains(&file)
                     && tree.files.contains_key(&format!(
@@ -550,6 +551,7 @@ mod tests {
             ("spec-data/b/1/LICENSE.md", " "),
             ("spec-data/README.md", ""),
             ("spec-data/scope.txt", "a only 1: people do it"),
+            ("spec-data/callers.txt", "A.b: a caller: a#1"),
             // The numbers of a text's sentences are none of its words.
             ("spec-data/c/1/rules.txt", "1\t1\t5\t0"),
             ("spec-data/c/1/marks.txt", "1/1 reader"),

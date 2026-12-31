@@ -237,6 +237,9 @@ const BUILDS: &str = "lean: both Leans build";
 /// The step that counts the units of the texts, here and at the base.
 const COUNTS: &str = "coverage --check";
 
+/// The step that finds what is written and does nothing, once everything is built.
+const CALLERS: &str = "lean: callers";
+
 /// Whether the steps of a landing run beside each other: where there are processors and memory for the builds or `replay` with the tests and the suites beside
 /// them. On a smaller machine they run one after the other, each with all processors.
 fn has_room(all: Share) -> bool {
@@ -318,7 +321,15 @@ impl Jobs<'_> {
         let is_counting = units_first::needs_counts(repo, base, is_counted)?;
         let (processors, memory) = if is_counting { (12, takes::COUNTS) } else { (1, takes::LITTLE) };
         let units_first = self.xtask(&["units-first", "--base", base])?;
-        jobs.push(job("units first", units_first, &[], processors, memory).behind(COUNTS));
+        // What nothing uses is not written, and `callers` finds that.
+        let first = if is_counted { CALLERS } else { COUNTS };
+        jobs.push(job("units first", units_first, &[], processors, memory).behind(first));
+        if is_counted {
+            // Of all libraries, whichever are built anew, also when no module is another one: a program that is another one can ask for less of any of them, and a mark can name Lean that was
+            // there before.
+            let callers = self.xtask(&["callers", "--base", base])?;
+            jobs.push(job(CALLERS, callers, &[BUILDS], 16, takes::CALLERS).behind(COUNTS));
+        }
         for (package, command) in plan
             .generators()
             .map(|these| generate::checks(repo, programs, these))
@@ -345,11 +356,6 @@ impl Jobs<'_> {
         if plan.has_lean() {
             let axioms = self.xtask(&[&["axioms", "--summary"], &libraries[..]].concat())?;
             jobs.push(job("lean: axioms", axioms, &[BUILDS], 2, takes::ENGINES));
-            if is_counted {
-                // Of all libraries, whichever are built anew: a program that is another one can ask for less of any of them.
-                let callers = self.xtask(&["callers"])?;
-                jobs.push(job("lean: callers", callers, &[BUILDS], 16, takes::CALLERS).behind(COUNTS));
-            }
             let mut replay = self.xtask(&["replay"])?;
             let modules = modules::present(repo)?.into_iter().map(|module| module.name);
             let reached: Vec<String> = modules.filter(|module| plan.reaches(module)).collect();

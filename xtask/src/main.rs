@@ -452,13 +452,20 @@ pub const COMMANDS: &[Command] = &[
         name: "callers",
         summary: "Say which units have Lean that no program and no algorithm of a text asks for: with names of texts each of them, without one how many.",
         serves: &[Req(6, 17)],
-        args: &[Arg::Positional {
-            name: "text",
-            help: "texts whose units are named, each with its Lean that nothing asks for",
-            min: 0,
-            max: usize::MAX,
-            one_of: &[],
-        }],
+        args: &[
+            Arg::Value {
+                name: "base",
+                value: "rev",
+                help: "refuse those that are written since this commit, and those that something asked for there",
+            },
+            Arg::Positional {
+                name: "text",
+                help: "texts whose units are named, each with its Lean that nothing asks for",
+                min: 0,
+                max: usize::MAX,
+                one_of: &[],
+            },
+        ],
         run: callers::callers,
     },
     Command {

@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::Result;
 
-use crate::coverage::{CALLER, Listed, State, Texts, UNSEEN};
+use crate::coverage::{Listed, State, Texts, UNSEEN};
 use crate::measures::Measures;
 use crate::modules::Module;
 use crate::repo::Repo;
@@ -110,6 +110,8 @@ impl Homes {
 pub struct Moved {
     /// They were to be written, and are written now; or their whole text was not there, and came with them.
     pub written: usize,
+    /// They were written and did nothing, and something uses them now, or a theorem ties them to what runs (spec 006 FR17). Their Lean is no work of now.
+    pub used: usize,
     /// They were to be written, and are left out now with their reasons.
     pub left_out: usize,
     /// They were to be written, and somebody says now that they ask for nothing, which nobody else has read yet.
@@ -126,7 +128,7 @@ pub struct Moved {
     pub back: usize,
     /// Texts whose units all waited for somebody to read their kind of text, and that are read now.
     pub has_reader: usize,
-    /// How many are to be written now.
+    /// How many are to be written now, or do nothing yet.
     pub left: usize,
 }
 
@@ -140,14 +142,20 @@ impl Moved {
                     let is_taken = old.len() == 1 && old.contains(FIRST_ENTRY);
                     *(if is_taken { &mut moved.taken } else { &mut moved.written }) += 1;
                 }
-                // One that waits only for a caller in another text is written.
-                (Some(State::ToWrite(_)), State::Undecided(what)) if what.starts_with(CALLER) => {
-                    moved.written += 1;
-                }
+                // One that waits only for a caller in another text, or for a theorem that is to come, is written.
+                (Some(State::ToWrite(_)), new) if new.is_to_come() => moved.written += 1,
                 (Some(State::ToWrite(_)), State::LeftOut(_) | State::Undecided(_)) => moved.left_out += 1,
-                (Some(State::ToWrite(_)), State::NothingYet) => moved.marked += 1,
+                (Some(State::ToWrite(_) | State::Unused { .. }), State::NothingYet) => moved.marked += 1,
+                (Some(State::Unused { .. }), State::LeftOut(_)) => moved.left_out += 1,
                 // Somebody had said that it asks for nothing, and it does something after all.
                 (Some(State::NothingYet), State::Done | State::ReadOnce) => moved.written += 1,
+                (Some(old), State::Done | State::ReadOnce) if old.is_unused() || old.is_to_come() => {
+                    moved.used += 1;
+                }
+                // What used it is gone.
+                (Some(State::Done | State::ReadOnce), State::Unused { .. }) if new.is_to_do() => {
+                    moved.back += 1;
+                }
                 (Some(State::ToWrite(old)), State::ToWrite(new)) => {
                     if old.contains(UNSEEN) && !new.contains(UNSEEN) {
                         moved.seen += 1;
@@ -160,12 +168,15 @@ impl Moved {
                 (None, State::Done | State::ReadOnce | State::NothingYet | State::LeftOut(_)) => {
                     moved.new += 1
                 }
-                (None, State::ToWrite(_) | State::Undecided(_)) | (Some(_), _) => {}
+                (None, State::Unused { .. }) if new.is_to_come() && !was_there.contains(name.0) => {
+                    moved.written += 1;
+                }
+                (None, State::ToWrite(_) | State::Undecided(_) | State::Unused { .. }) | (Some(_), _) => {}
             }
         }
         let is_open = |state: &State| matches!(state, State::ToWrite(_));
         moved.back += before.iter().filter(|(name, old)| !is_open(old) && !now.contains_key(*name)).count();
-        moved.left = now.values().filter(|state| is_open(state)).count();
+        moved.left = now.values().filter(|state| state.is_to_do()).count();
         moved.has_reader = read_first(before, now);
         moved
     }
@@ -242,6 +253,7 @@ mod tests {
     fn units_move_in_one_way_each() {
         let waits = |what: &[&str]| State::ToWrite(what.iter().map(ToString::to_string).collect());
         let out = || State::LeftOut("spec 068 DEC-3".into());
+        let unused = |lacks: &str| State::Unused { lacks: lacks.into(), is_read: true };
         let listed = |units: &[(&str, State)]| -> Vec<Listed> {
             let one = |(place, state): &(&str, State)| {
                 let (text, unit) = place.split_once(':').unwrap();
@@ -268,6 +280,13 @@ mod tests {
             ("a:13", waits(&[UNSEEN])),
             ("a:14", State::NothingYet),
             ("a:15", State::NothingYet),
+            ("a:16", unused("a caller")),
+            ("a:17", State::Undecided("a caller: b#1".into())),
+            ("a:18", unused("a caller")),
+            ("a:19", unused("a theorem")),
+            ("a:20", State::Done),
+            ("a:21", waits(&["a table"])),
+            ("a:22", waits(&["a table"])),
             ("b:x", waits(&["a reader of PDFs"])),
         ]);
         let now = listed(&[
@@ -286,6 +305,14 @@ mod tests {
             ("a:13", State::NothingYet),
             ("a:14", out()),
             ("a:15", State::ReadOnce),
+            // What was written before and is used now is no work of now; what does nothing is not written, unless somebody says which theorem is to come.
+            ("a:16", State::ReadOnce),
+            ("a:17", State::Done),
+            ("a:18", unused("a caller")),
+            ("a:19", State::NothingYet),
+            ("a:20", unused("a caller")),
+            ("a:21", unused("a theorem: spec 016 FR16")),
+            ("a:22", unused("a theorem")),
             ("b:1", waits(&["a table"])),
             // A text that nobody had, with what is written of it.
             ("c:1", State::ReadOnce),
@@ -293,18 +320,19 @@ mod tests {
         ]);
         let moved = Moved::of(&by_name(&before), &by_name(&now));
         let expected = Moved {
-            written: 4,
+            written: 5,
+            used: 2,
             left_out: 1,
-            marked: 1,
+            marked: 2,
             waits_less: 1,
             seen: 1,
             taken: 1,
             new: 2,
-            back: 2,
+            back: 3,
             has_reader: 1,
-            left: 6,
+            left: 9,
         };
         assert_eq!(moved, expected);
-        assert_eq!(Moved::of(&by_name(&now), &by_name(&now)), Moved { left: 6, ..Moved::default() });
+        assert_eq!(Moved::of(&by_name(&now), &by_name(&now)), Moved { left: 9, ..Moved::default() });
     }
 }
