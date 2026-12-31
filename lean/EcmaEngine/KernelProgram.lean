@@ -55,7 +55,11 @@ def naming : List AlgId := [n%"StringValue@Identifier.1", n%"StringValue@Identif
 /-- What asks whether a call is in tail position (§15.10.1), but for HasCallInTailPosition, whose rules are read (`EcmaEngine.TailCorrect`). -/
 def tailing : List AlgId := [n%"IsInTailPosition", n%"IsStrict"]
 
+/-- What finds a variable, reads it and writes it (`EcmaEngine.VariableCorrect`). -/
+def referring : List AlgId := [n%"Evaluation@IdentifierReference.1", n%"ResolveBinding", n%"GetIdentifierReference", n%"GetValue", n%"PutValue", n%"IsUnresolvableReference", n%"IsPropertyReference",
+  n%"Declarative Environment Record.HasBinding", n%"Declarative Environment Record.GetBindingValue", n%"Declarative Environment Record.SetMutableBinding"]
+
 literal_program Es2026 := lower Ecma.Gen.Es2026.program parser for
-  (comparing ++ naming ++ tailing ++ used.filter fun a => !(comparing ++ naming ++ tailing).contains a)
+  (comparing ++ naming ++ tailing ++ referring ++ used.filter fun a => !(comparing ++ naming ++ tailing ++ referring).contains a)
 
 end EcmaEngine.KernelTest

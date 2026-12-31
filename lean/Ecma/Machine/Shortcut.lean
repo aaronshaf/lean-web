@@ -457,11 +457,58 @@ def dateIn (σ : M.Store) (r : Ref) : Option IsoDate :=
     | false => none
   | _, _, _ => none
 
+/-! ## Variables
+
+A name is looked for in one Environment Record after the other (§9.1.2.1), and what is found is a Reference Record, which GetValue and PutValue take apart again. A Declarative
+Environment Record, and that of a function, answers from its own bindings (§9.1.1.1). The other kinds ask an object or another module, and their steps run. -/
+
+/-- The kinds of Environment Records with the methods of declarative ones. -/
+def isDeclarative (σ : M.Store) (r : Ref) : Bool :=
+  match M.kind σ r with
+  | some k => Nat.beq k n%"Declarative Environment Record" || Nat.beq k n%"Function Environment Record"
+  | none => false
+
+/-- The first Environment Record from `env` on that has a binding for the name, if all before it are declarative and it is, too. -/
+def environmentOf (σ : M.Store) (name : M.Str) : (fuel : Nat) → (env : Value M) → Option Ref
+  | 0, _ => none
+  | fuel + 1, .record r => match isDeclarative σ r with
+    | true => match M.binding σ r name with
+      | some _ => some r
+      | none => environmentOf σ name fuel (M.field σ r n%"OuterEnv")
+    | false => none
+  | _ + 1, _ => none
+
+/-- The fields of a Reference Record to a variable. -/
+def referenceTo (env : Ref) (name : M.Str) (strict : Bool) : List (Name × Value M) :=
+  [(n%"Base", .record env), (n%"ReferencedName", .str name), (n%"Strict", .bool strict), (n%"ThisValue", .enum n%"empty")]
+
+/-- A new Reference Record to the variable that a name is in `env`, as GetIdentifierReference returns it. -/
+def newReference (σ : M.Store) (env : Value M) (name : M.Str) (strict : Bool) : Option (Value M) × M.Store :=
+  match environmentOf σ name deepest env with
+  | some r => match M.alloc σ n%"Reference Record" (referenceTo r name strict) with
+    | (ref, σ) => (some (.normal (.record ref)), σ)
+  | none => (none, σ)
+
+/-- The name that an |Identifier| is: that of the |IdentifierName| in it. -/
+def nameOfIdentifier (σ : M.Store) (t : Ref) : ParseNode → Option M.Str
+  | .node _ a _ _ _ _ [n] _ => match Nat.beq a n%"Identifier.1" with
+    | true => nameOf σ t n
+    | false => none
+  | _ => none
+
+/-- The variable that a Reference Record is about, when that is in a declarative Environment Record: the record, the name and the binding. -/
+def variableOf (σ : M.Store) (ref : Ref) : Option (Ref × M.Str × Binding M.toSorts) :=
+  match M.kind σ ref, M.field σ ref n%"Base", M.field σ ref n%"ReferencedName", M.field σ ref n%"Strict" with
+  | some k, .record env, .str n, .bool _ => match Nat.beq k n%"Reference Record" && isDeclarative σ env, M.binding σ env n with
+    | true, some b => some (env, n, b)
+    | _, _ => none
+  | _, _, _, _ => none
+
 /-! ## Asking -/
 
 /-- What an algorithm with these arguments returns when the execution context stack is `cx`, if that is known, and the store after it. Without an answer
 the store is as it was. -/
-def Shortcut.answer (s : Shortcut) (P : Program) (_cx : List Ref) (args : List (Value M)) (σ : M.Store) : Option (Value M) × M.Store :=
+def Shortcut.answer (s : Shortcut) (P : Program) (cx : List Ref) (args : List (Value M)) (σ : M.Store) : Option (Value M) × M.Store :=
   match s with
   -- The rule for |Identifier| has the |IdentifierName| behind its own node.
   | .identifierName => match args with
@@ -478,6 +525,28 @@ def Shortcut.answer (s : Shortcut) (P : Program) (_cx : List Ref) (args : List (
       | true, some a, some b => match M.alloc σ n%"Date Duration Record" (a.countTo unit b).fields with
         | (r, σ) => (some (.record r), σ)
       | _, _, _ => (none, σ)
+    | _ => (none, σ)
+  | .identifierReference => match args with
+    | [env, .str name, .bool strict] => newReference σ env name strict
+    | _ => (none, σ)
+  -- The code is strict when the node is (IsStrict), and the names are looked for from the running execution context on (ResolveBinding, §9.4.2).
+  | .evaluateIdentifier => match args, cx with
+    | [.node _ n, .node t i], c :: _ => match nameOfIdentifier σ t i with
+      | some name => newReference σ (M.field σ c n%"LexicalEnvironment") name n.strict
+      | none => (none, σ)
+    | _, _ => (none, σ)
+  | .getValue => match args with
+    | [.record ref] => match variableOf σ ref with
+      | some (_, _, .direct v _ _ _) => (some (.normal v.val), σ)
+      | _ => (none, σ)
+    | [v] => match v.isLanguageValue with
+      | true => (some (.normal v), σ)
+      | false => (none, σ)
+    | _ => (none, σ)
+  | .putValue => match args with
+    | [.record ref, w] => match variableOf σ ref, w.language? with
+      | some (env, n, .direct _ true s d), some w => (some (.normal (.enum n%"unused")), M.setBinding σ env n (.direct w true s d))
+      | _, _ => (none, σ)
     | _ => (none, σ)
 
 end Ecma.Machine

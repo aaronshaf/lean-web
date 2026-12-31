@@ -173,6 +173,7 @@ theorem laws : Laws (ops p) where
   strUnits_lt := Text.units_lt
   strUnits_of := Text.units_ofUnits
   strUnits_lit := Text.units_ofLiteral
+  strUnits_inj _ _ := Text.units_inj.1
   strIs_iff s t := (strSame_iff s t).trans Text.units_inj.symm
   strLength_eq s := (Text.length_units s).symm
   strUnit_eq := Text.unit?_eq

@@ -84,4 +84,9 @@ theorem laws_refuse_wrong_strings :
   · exact absurd (h.strUnits_concat (Text.ofLiteral u%"a") (Text.ofLiteral u%"b")) (by decide +kernel)
   · exact absurd ((h.strIs_iff three (Text.ofUnits (List.range 300 ++ List.replicate 300 7))).1 (by decide +kernel)) (by decide +kernel)
 
+/-- spec 005 FR13, spec 011 FR3 (§6.1.4): so do they refuse two Strings with one sequence of code units, as where the first one is forgotten: a program could not tell them apart by
+anything that the text says of a String. -/
+theorem laws_refuse_two_strings_with_the_same_units : ¬ Laws { ops .v8 with strUnits := fun s => s.units.drop 1 } := fun h =>
+  absurd (h.strUnits_inj (Text.ofLiteral u%"ab") (Text.ofLiteral u%"cb") (by decide +kernel)) (by decide +kernel)
+
 end EcmaEngine.TextTest

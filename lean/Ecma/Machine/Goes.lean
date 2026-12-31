@@ -113,6 +113,26 @@ theorem goes_call {d : Nat} {f : AlgId} {args : List Exp} {vs vs' : List (Value 
 theorem known_plain {q : Proc} (h : q.shortcut = none) (P : Program) (cx : List Ref) (vs : List (Value M)) (σ : M.Store) : q.known P cx vs σ = (none, σ) := by
   unfold Proc.known; rw [h]
 
+/-- A call of any kind, when it is known what it runs. -/
+theorem goes_to {d : Nat} {f : Callee} {args : List Exp} {vs vs' : List (Value M)} {t : Target M} {q : Proc} {σ₃ : M.Store} (hf : fetch P a pc = some ⟨p, .call d f args⟩)
+    (ha : evalArgs ⟨P, below, cx, ag⟩ L args σ = .ok vs σ') (hm : tooMuch σ' cx f vs = none) (ht : resolve ⟨P, below, cx, ag⟩ σ' f vs = .ok t)
+    (hd : P.def? t.alg = some (.proc q)) (hb : bindArgs t.lenient q.params t.args σ' = .ok vs' σ'') (hk : q.known P cx vs' σ'' = (none, σ₃)) :
+    GoesTo P H cx ag 1 (.alg a pc L dst :: below) σ (.alg q.id 0 (initialLocals vs' q.size) d :: .alg a (pc + 1) L dst :: below) σ₃ :=
+  .one fun h m => by
+    rw [step_at hf]
+    simp only [exec, ha]
+    unfold callWith
+    simp only [hm, ht]
+    unfold enter
+    simp only [hd, hb, asked, hk]
+    rfl
+
+/-- `?` (§5.2.4.3) of a normal completion. -/
+theorem goes_unwrap {d : Nat} {e : Exp} {v w : Value M} (hf : fetch P a pc = some ⟨p, .returnIfAbrupt d e⟩)
+    (he : eval ⟨P, below, cx, ag⟩ L e σ = .ok (.completion n%"normal" v w) σ') :
+    GoesTo P H cx ag 1 (.alg a pc L dst :: below) σ (.alg a (pc + 1) (setLocal L d v) dst :: below) σ' :=
+  .one fun h m => by rw [step_at hf]; simp only [exec, he]; rfl
+
 /-- What a call of a syntax-directed operation runs: the rule for the node, with the children that it refers to. -/
 theorem goes_sdo {d : Nat} {op : Name} {args : List Exp} {vs vs' : List (Value M)} {tree : Ref} {n : ParseNode} {table : SdoTable} {r : Rule}
     {n' : ParseNode} {q : Proc} {σ₃ : M.Store} (hf : fetch P a pc = some ⟨p, .call d (.sdo op) args⟩)

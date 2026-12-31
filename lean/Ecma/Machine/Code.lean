@@ -265,6 +265,14 @@ inductive Shortcut where
   | tailPosition
   /-- CalendarDateUntil of Temporal, for dates of the ISO 8601 calendar -/
   | dateUntil
+  /-- Evaluation of an |IdentifierReference| (§13.1.3), where a Declarative Environment Record has the name -/
+  | evaluateIdentifier
+  /-- GetIdentifierReference (§9.1.2.1) there -/
+  | identifierReference
+  /-- GetValue (§6.2.5.5) of a value and of a variable -/
+  | getValue
+  /-- PutValue (§6.2.5.6) to a variable -/
+  | putValue
 deriving DecidableEq, Repr, Inhabited
 
 /-- An algorithm as the machine runs it. -/

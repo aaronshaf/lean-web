@@ -328,6 +328,9 @@ structure Laws (O : Ops) : Prop where
   /-- "characteristics such as … the length of a sequence" (§5.2.8): Strings are equal when their
   sequences of code units are. -/
   strIs_iff : ∀ s t, O.strIs s t = true ↔ O.strUnits s = O.strUnits t
+  /-- "The String type is the set of all ordered sequences of zero or more 16-bit unsigned integer values" (§6.1.4): there is one String for each sequence. A model that
+  keeps a String in several ways shows none of them (a quotient). -/
+  strUnits_inj : ∀ s t, O.strUnits s = O.strUnits t → s = t
   /-- "The length of a String is the number of elements (i.e., 16-bit values) within it." (§6.1.4) -/
   strLength_eq : ∀ s, O.strLength s = (O.strUnits s).length
   strUnit_eq : ∀ s i, O.strUnit s i = (O.strUnits s)[i]?
