@@ -399,9 +399,10 @@ def Connection.identified (own : Connection) (identity : Identity) : Outcome :=
 /-- The answer to a request that came behind the handshake (`Client.answer`): "All of the client's messages for a given response
 MUST appear consecutively on the wire with no intervening messages of other type or from other responses" (RFC 9846, 4.7.2). So
 when it has more records than the keys are good for, new keys come before all of it (RFC 9846, 5.5), and its `Finished` is under
-their secret; one that the longest limit has no room for ends the connection. -/
+their secret; one that the longest limit has no room for ends the connection. Behind our own `close_notify` there is no answer, for
+nothing goes out any more (RFC 9846, 6.1). -/
 def Connection.answer (own : Connection) (request : CertificateRequest) (identity : Identity) : Outcome :=
-  if own.isOver then (own, .empty, []) else
+  if own.isOver || own.isWriteClosed then (own, .empty, []) else
   let raw := writeMessage .certificate_request (.certificate_request request) own.client.hash.outputSize
   let under (own : Connection) : Option (Direction × Step) := match own.writes, raw with
     | some (.application, direction), some raw =>

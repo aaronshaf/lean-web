@@ -90,6 +90,25 @@ def answer_after_transport_ended : Bool :=
 
 #guard answer_after_transport_ended
 
+/-- spec 069 FR10: a request for a certificate that comes behind the handshake has an answer until our own `close_notify`, and
+behind that none: nothing goes out any more (RFC 9846, 6.1), and it is no error, also when the keys are good for no more
+records. -/
+def answer_behind_our_close : Bool :=
+  (do
+    let (_, _, own) ← answer [(.handshake, lateRequest ⟨#[1]⟩)] fun own =>
+      { own with client := { own.client with offer := { own.client.offer with takesLaterRequests := true } } }
+    let spent := { own with writes := own.writes.map fun (level, direction) =>
+      (level, { direction with sequence := direction.suite.mostRecords - 2 }) }
+    let request : CertificateRequest := { certificate_request_context := ⟨#[1]⟩, extensions :=
+      [{ extension_type := .signature_algorithms, extension_data := hex "0002 0403" }] }
+    let answers (own : Connection) : Bool := let (_, out, events) := own.answer request {}; !out.isEmpty && events.isEmpty
+    let isQuiet (own : Connection) : Bool :=
+      let (after, out, events) := own.close.1.answer request {}
+      out.isEmpty && events.isEmpty && !after.isOver
+    return answers own && answers spent && isQuiet own && isQuiet spent) == some true
+
+#guard answer_behind_our_close
+
 /-- spec 069 FR2: and what is in its extensions. -/
 theorem extensions_of_rfc9001 :
     (match clientHello.variant with
