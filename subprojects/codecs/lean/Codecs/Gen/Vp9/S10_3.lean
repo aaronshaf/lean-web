@@ -1,0 +1,33 @@
+-- Written by `codecs-notation gen` from the pinned text of VP9's specification, and not by hand.
+import Codecs.Notation.Tree
+
+/-! # VP9, section 10.3 -/
+
+namespace Codecs.Vp9
+
+open Codecs.Notation
+
+/-- Vp9 10.3. -/
+def pareto_table : Table where
+  name := "pareto_table"
+  «section» := "10.3"
+  sizes := [.num 128, .num 8]
+  values := .numbers [128, 8] 8 (3) [
+    0xbf7cb45e48815827b577a85c3f815722a872995b3780571c996c88592d80561785677358237f55116b615a56197e540c495b3a550e7e53061a551453037d5300,
+    0xe49fe46a7e865f4de19ce06878855e49de98dd6772855d44db94d8656c845c3fd78fd36466845b3bd38bcd625f835b36cd86c66157825a31c781be5f5082592c,
+    0xefb8f275a38b656eeeb6f1749f8a656aedb3f0739b8a6466ecb0ef7197896362ebaded709289625ee9aaeb6e8e88615ae8a7e96d89876056e6a3e76b83875f51,
+    0xf4caf881bd906d89f3c8f880ba906c86f3c6f77eb78f6b83f2c4f67db48e6a7ff2c2f67bb18e697cf1c0f57aae8d6878f1bdf478aa8c6775f0bbf377a78c6671,
+    0xf6d6fa8ccf9674a0f6d5fa8bcd95739ef6d3fa89cb94729bf6d2fa88c9947198f5d0f987c6937095f5cff985c4927092f5cdf984c2926f8ff4ccf882bf916e8c,
+    0xf8dffb96db9b7cb4f8defb95da9a7bb1f8ddfb94d99a7aaff7dcfb93d79979adf7dbfb91d69878aaf7dafb90d49877a8f7d9fb8fd29776a5f7d7fb8dd19675a3,
+    0xf9e5fca0e5a185c4f9e4fc9fe4a084c2f9e4fc9ee3a083c0f9e3fc9de19f82bef8e2fc9ce09e81bcf8e1fc9adf9d80baf8e1fc99de9d7eb8f8e0fc98dd9c7db6,
+    0xf9eafcaaeba78ed1f9e9fca9eaa68dcff9e9fca8eaa68bcef9e8fca6e9a58accf9e8fca5e8a489cbf9e7fca4e7a388c9f9e6fca3e6a387c7f9e6fca2e6a286c6,
+    0xfaedfcb3f0ae97dcfaedfcb2efad96dbfaedfcb1efac95d9faecfcb0eeab93d8faecfcaeeeaa92d7faebfcadedaa91d5faebfcaceda990d4faeafcabeca88fd3,
+    0xfaf0fcbbf4b5a1e5faf0fcbaf3b4a0e4faf0fcb9f3b39ee3faeffcb8f2b29de2faeffcb7f2b19ce1faeffcb6f1b09bdffaeefcb5f1af99defaeefcb4f1af98dd,
+    0xfbf2fcc3f6bcabecfbf2fcc2f6bbaaebfbf2fcc1f6baa8eafaf2fcc0f5b9a7e9faf1fcbff5b8a6e9faf1fcbef5b7a5e8faf1fcbdf4b6a3e7faf1fcbcf4b6a2e6,
+    0xfbf4fccbf8c4b6f1fbf4fccaf8c3b5f1fbf4fcc9f8c2b3f0fbf4fcc8f7c1b2effbf3fcc7f7c0b0effbf3fcc6f7bfafeefbf3fcc5f7beaeedfbf3fcc4f6bdaced,
+    0xfbf6fcd2faccc2f6fbf6fcd1f9cbc0f5fbf5fcd0f9cabff5fbf5fccff9c9bdf4fbf5fccef9c8bcf4fbf5fccdf9c7baf3fbf5fcccf9c6b9f3fbf4fcccf8c5b7f2,
+    0xfbf7fcd9fbd6cef9fbf7fcd8fbd5ccf9fbf7fcd7fbd3cbf8fbf7fcd6fad2c9f8fbf6fcd5fad1c8f7fbf6fcd4fad0c6f7fbf6fcd4facfc5f7fbf6fcd3facdc3f6,
+    0xfbf8fce0fce1ddfbfbf8fcdffce0dbfbfbf8fcdefbded9fbfbf8fcdefbddd7fafbf8fcddfbdbd5fafbf7fcdcfbdad3fafbf7fcdbfbd8d2fafbf7fcdafbd7d0f9,
+    0xfcfafcecfcf4f3fcfbf9fce9fcf0eefcfcf9fce8fcedebfcfbf9fce6fceae8fcfbf9fce5fce8e5fcfbf9fce4fce6e3fcfbf8fce3fce4e1fcfbf8fce1fce3dffb]
+
+end Codecs.Vp9

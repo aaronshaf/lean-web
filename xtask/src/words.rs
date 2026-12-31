@@ -3,9 +3,8 @@
 //! words, is looked for in every file of the repository and in the messages of the branch. `crates/words` compares; here is which text is
 //! which, by `xtask/words.toml`.
 //!
-//! What is generated mostly needs no look: a generator finds only the inputs that it says it reads (`test-knowledge`, spec 003 FR8), what it
-//! has in it is in the repository, and what it makes of such a text is in no release. What is made with a correction of a text may be in one,
-//! for it has the corrected number or rule: there the words of the correction are looked for, too.
+//! What generators write is committed and looked at like the rest: of such a text it has numbers, names and places. A name that is made of a heading, with `_` between its words, is one word
+//! here, so whoever writes a generator has to see to that.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
