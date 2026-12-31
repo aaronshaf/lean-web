@@ -321,7 +321,7 @@ def «set URL.search» : Alg :=
               .var n%"url",
               .lit (.enum n%"query state")]),
         .set 0x06 (.field (.field (.var n%"thisObject") n%"query object") n%"list")
-          (.call n%"ApplicationXWwwFormUrlencodedStringParser" [.var n%"input"]),
+          (.call n%"ApplicationXWwwFormUrlencodedStringParser" [.field (.var n%"url") n%"query"]),
         .return_ 0x07 (.lit (.enum n%"unused"))] }
 
 def «get URL.hash» : Alg :=

@@ -351,6 +351,29 @@ What PDFium's decoder does otherwise than T.88 (08/2018). Chromium has it in its
 | `t88/edge-of-a-refined-part` | a refinement of the page refines the part that its region covers, and every pixel outside of that part is 0 (7.4.7.4, 6.3.5.2) | the pixels of the page to the right of the part count up to the end of a byte. In regions whose width is a multiple of 8, and that don't go beyond the right edge of the page, nothing differs | `pdfium` |
 | `t88/symbol-moved-by-its-height` | a symbol can lie anywhere below what refines it, and every pixel outside of the symbol is 0 (6.4.11, 6.3.5.2) | other pixels come out, or none at all, where it is moved up or down by its whole height or more, not moved to a side, what refines it is as wide, and the adaptive pixels are at their nominal places or not there | `pdfium` |
 
+## Web IDL, DOM, URL, Fetch and HTML's events
+
+What the browsers do otherwise than the standards of `external.toml`, or than each other where these leave it open. Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 27.2 ran pages with these questions on Dec 30 and 31 2026. No profile of a browser is there yet, so the cases are still to be written, and “here” is what the texts say.
+
+| Case | What the text says | Chromium | Firefox | WebKit | Not yet here |
+|---|---|---|---|---|---|
+| – | A constructor asks _newTarget_ for its prototype, and takes that of the function's realm when it is no object (Web IDL §3.8): `Reflect.construct(URL, ["a:b"], f)` with a function `f` whose prototype is *null* is a `URL` like any other | its prototype is another object than `URL.prototype` | as the text says | as the text says | |
+| – | An iterator's result has `value` before `done` (Web IDL §3.7.9.2 with ECMA-262 §7.4.16) | `done` first | `done` first | as the text says | |
+| – | Nothing says in which order an interface has its members; here it is that of the text's steps | attributes before operations, `constructor` late | `toJSON` early | `constructor` first | |
+| – | A `DOMException` has a [[Stack]] (Web IDL §3.14.1, §4.4; what the text says of its slots is in [slots-of-a-domexception](spec-issues/slots-of-a-domexception.md)), and where a program can read it is open | no `stack` | a getter of the prototype | own properties, `stack` among them | |
+| – | A listener's error is reported for the global object of the listener's realm (DOM §2.9, inner invoke), which is “for now, underspecified” for a bound function (Web IDL §3.1) | the realm of the function that was bound | the realm of the `bind` that made it | as Firefox | |
+| – | A `handleEvent` that is no function is a *TypeError* (Web IDL §3.11) that is reported (DOM §2.9) | no `error` event | an `error` event | an `error` event | |
+| – | Setting an array index of a `window`, or defining one, is refused (HTML §7.2.3.6, §7.2.3.8) | says *true*, and nothing happens | as the text says | as the text says | |
+| – | `Object.preventExtensions(document)` is a *TypeError* (Web IDL §3.9.5) | works | as the text says | works | |
+| – | Setting a supported index or name of an `HTMLCollection`, which has no setter, is refused (Web IDL §3.9.2, §3.9.3) | `Reflect.set` says *true*, and nothing happens; strict code throws | as the text says | as the text says | |
+| – | The same through an object that inherits from the collection: an index that it has is refused, and a name or another index becomes a property of that object | index 0 *true*, `out` *false*, index 7 *true* | as the text says | *true* for all three | |
+| – | A rejection that nobody handles is told in a task (HTML §8.1.4.7), and nothing says whether that comes before the page has loaded. In all three it comes before when the page goes on for a while | after `load` for a page in one piece, and before `DOMContentLoaded` behind an external script | between `DOMContentLoaded` and `load` | after `load` | |
+| – | The response to a `HEAD`, and one with the status 204, 205 or 304, has a null body (Fetch §4.1), as WPT asserts | `body` is a stream | *null* after `HEAD`, else a stream | `body` is a stream | |
+| – | `search` gives `searchParams` what was given, with its tabs and newlines (URL §6.1, step 6); [corrected](spec-issues/search-setter-parses-the-input.md) | as the text says | without them | without them | |
+| – | The origin of a `file:` URL is left “as an exercise to the reader”, and that of a `blob:` URL is that of the URL in it only for http, https and file (URL §4.7); here the origin of a file is opaque | `file://` for a file, and for a `blob:` of `file:`, `ftp:` and `ws:` the origin of these | *null* for all of them | `file://` for a file and a `blob:` of one, else *null* | |
+| – | The numbers of timers are integers greater than zero that are in use by no other timer (HTML §8.7) | never the same one twice | the same | the same | |
+| – | The keys of a storage are in an order that is implementation-defined (HTML §12.2.1): after `b`, `a`, `c`, `10`, `9` | `a,10,c,9,b` | `a,9,10,c,b` | `a,10,9,c,b` | |
+
 ## HTML's canvas
 
 What the browsers do otherwise than HTML's Review Draft of July 2026 with a canvas. Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 27.2 ran one page with all questions on Dec 30 2026, without a graphics card. No profile has a canvas yet, so the cases are still to be written.

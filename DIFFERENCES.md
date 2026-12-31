@@ -134,6 +134,17 @@ Each entry gives: the reference and the clause or API, what the reference does, 
 - **Approval**: vjeux's rule above, Dec 28 2026, as the decisions inbox applied it to the web the same day. Coordinator's decision that it covers this place: Dec 30 2026.
 - **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
 
+## URL Standard
+
+### The `search` setter gives `searchParams` what the URL's query says (URL §6.1, the `search` setter, step 6)
+
+- **The reference**: the Review Draft of August 2026 parses the value that was given, with its tabs and newlines. The URL parser has taken them out of the query.
+- **Here** ([search-setter-parses-the-input](docs/spec-issues/search-setter-parses-the-input.md)): the URL's query is parsed, as the living standard says since. The correction is in `spec-data/url/2026-08/corrections.txt`, and holds in every profile but that of Chromium once there is one.
+- **Why**: WPT asserts it in 36 subtests of `url/url-setters-stripping.any.js`.
+- **Who does so**: Firefox and WebKit. Chromium does what the Review Draft says. Run on Dec 31 2026.
+- **Approval**: the rule for the web at the top of this page: "the standards profile does what WPT asserts, and follows the text where WPT is silent".
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
 ## ECMA-262
 
 Each difference here is a correction in `spec-data/ecma262/es2026/corrections.txt`, with the name in brackets: the transcription says what the standard says, and the generated Lean has another step in its place. A page in `docs/spec-issues/` has the steps, a small program and what is known about it upstream. “All three engines” are V8 (Node 26.15.1), SpiderMonkey 164.0a1 and JavaScriptCore 331672@main, which ran the page's program on Dec 28 2026. Each entry holds in every profile unless it says otherwise.

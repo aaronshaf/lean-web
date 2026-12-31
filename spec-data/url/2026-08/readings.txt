@@ -418,6 +418,7 @@ start-with-a-windows-drive-letter 8e51dce9d5e58f56 parser
 string-utf-8-percent-encode 00177e9c12a33d30 parser
 url-apis-elsewhere/requirement-1 929e57c770d70401 parser
 url-apis-elsewhere/requirement-2 82e88bba50a71cb4 parser
+url-class/17 e0c605f8ece54a16 machine
 url-class/prose-1 70ef18863d613ebb parser
 url-class/prose-2 d61e51335755ee37 parser
 url-class/prose-3 ac213e4c003fb330 parser
