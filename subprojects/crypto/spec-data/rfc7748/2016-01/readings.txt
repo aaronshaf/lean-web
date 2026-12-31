@@ -1,0 +1,39 @@
+# What a second agent has read, a mark (`marks.txt`) or the Lean beside the comments that account for a sentence: the unit or its part, the number of
+# the words, the mark and the Lean, and the lane of the reader. `cargo xtask coverage --sign <text> --by <lane> …` writes it. When a number changes, it
+# has to be read again.
+4.1/12 e695716f1184e7a7 pdf
+4.1/14 54a04e67eb0a07e0 pdf
+4.1/4 e695716f1184e7a7 pdf
+4.1/6 54a04e67eb0a07e0 pdf
+4.1/8 807b8cd7a5ac9c6d pdf
+4.2/10 d18effbbb2fe3a6d pdf
+4.2/18 d18effbbb2fe3a6d pdf
+4.2/3 d18effbbb2fe3a6d pdf
+4.2/7 d324fd80057f9a91 pdf
+5.2/1 c05eb07ae758f6de pdf
+5.2/10 bdccaab2986e1e54 pdf
+5.2/11 e5065a135ea9a0f2 pdf
+5.2/12 24abcb68c1b986c8 pdf
+5.2/13 805f984c8b583e04 pdf
+5.2/14 b79030f5480bbad4 pdf
+5.2/16 6f71b8d36f30f23e pdf
+5.2/2 e91a0aef4fd96068 pdf
+5.2/3 bd89e94043d3ce24 pdf
+5.2/4 b79030f5480bbad4 pdf
+5.2/5 3302db97ada8b777 pdf
+5.2/6 59d88b6dac52b7ae pdf
+5.2/7 6f71b8d36f30f23e pdf
+5.2/8 63c56124bc526e0a pdf
+5.2/9 9016aea36f915503 pdf
+5/13 8408914be8e7cf4f pdf
+5/14 fb6a59190cce86db pdf
+5/15 78378ee4f2f480e2 pdf
+5/21 f3c4c74645178355 pdf
+5/22 d384a25932d216d2 pdf
+5/25 24f079648feffb04 pdf
+5/26 185b7566811adbe7 pdf
+5/27 b81ef0283dc43d68 pdf
+5/28 0192a5673abe7281 pdf
+5/35 531eae492f4a0bc7 pdf
+6.1/10 eb220b9b5536f01e pdf
+6.1/11 9ce7edd312886ac0 pdf
