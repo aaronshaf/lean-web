@@ -44,11 +44,8 @@ steps = ["wasm", "WebAssembly: *"]
 steps = ["Compression: *", "Unicode: *"]
 
 [crypto]
-steps = [
-    ["x680", "x681", "x682", "x683", "x690"],
-    ["fips203", "fips204", "fips205"],
-    "Cryptography: *",
-]
+# One step: the marks of all its texts come first, and then their Lean, by technology: ASN.1, certificates, keys and signatures (spec 063).
+steps = ["Cryptography: *"]
 
 [net]
 # One step: the notations and the marks of all its texts come first, and then their Lean, by technology in the order of the plan of spec 069.
