@@ -38,6 +38,9 @@ struct Files {
     names: Vec<String>,
     /// What anybody would write, though one of the texts has it.
     turns: Vec<String>,
+    /// The names of values that a file of data whose words may be here has.
+    #[serde(default)]
+    values: Vec<String>,
 }
 
 fn main() -> ExitCode {
@@ -95,11 +98,11 @@ fn keep(file: &Path, Texts { texts, others, names }: &Texts) -> Result<()> {
     write(file, &own.bytes())
 }
 
-fn find(file: &Path, Files { files, names, turns }: &Files) -> Result<()> {
+fn find(file: &Path, Files { files, names, turns, values }: &Files) -> Result<()> {
     let bytes = std::fs::read(file).with_context(|| format!("reading {}", file.display()))?;
     let own = Own::from_bytes(&bytes).with_context(|| format!("reading {}", file.display()))?;
     let mut out = std::io::stdout().lock();
-    for found in own.found_in(files, &Passes::new(names, turns)) {
+    for found in own.found_in(files, &Passes::new(names, turns).with_values(values)) {
         writeln!(out, "{}", serde_json::to_string(&found)?)?;
     }
     Ok(())

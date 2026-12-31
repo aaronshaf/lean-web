@@ -61,12 +61,33 @@ pub struct Passes {
     names: Vec<Vec<String>>,
     /// What anybody would write. What is found says which of these it is.
     turns: Vec<Vec<String>>,
+    /// The names that a file of data whose words may be here gives to the values of something, in small letters: a list of them is that file's.
+    values: HashSet<String>,
 }
 
 impl Passes {
     pub fn new(names: &[String], turns: &[String]) -> Passes {
         let of = |one: &String| words(one).into_iter().map(|word| word.text).collect();
-        Passes { names: names.iter().map(of).collect(), turns: turns.iter().map(of).collect() }
+        Passes {
+            names: names.iter().map(of).collect(),
+            turns: turns.iter().map(of).collect(),
+            values: HashSet::new(),
+        }
+    }
+
+    /// The same, with such names.
+    pub fn with_values(self, values: &[String]) -> Passes {
+        Passes { values: values.iter().map(|name| name.to_lowercase()).collect(), ..self }
+    }
+
+    /// Whether words are a list of such names, one after the other, as a generated file has them: each one of them, and in the file one at least with
+    /// `_` or all in capitals, which no word of a sentence is.
+    fn are_values(&self, text: &str, own: &[Word]) -> bool {
+        let is_a_name = |word: &Word| {
+            let written = &text[word.place.clone()];
+            written.contains('_') || written.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
+        };
+        own.iter().all(|word| self.values.contains(&word.text)) && own.iter().any(is_a_name)
     }
 
     fn first(all: &[Vec<String>], own: &[Word]) -> Option<usize> {
@@ -246,7 +267,7 @@ impl Own {
             let says: BTreeSet<&str> =
                 own.iter().filter(|word| word.says_something()).map(|word| word.text.as_str()).collect();
             let is_short = says.len() < SAYING || own.len() < LONG && !is_quoted(text, first, last);
-            if is_short || Passes::first(&passes.names, own).is_some() {
+            if is_short || Passes::first(&passes.names, own).is_some() || passes.are_values(text, own) {
                 continue;
             }
             let has = |of: &Vec<u64>| runs.iter().filter(|run| of.binary_search(run).is_ok()).count();
@@ -427,6 +448,45 @@ mod tests {
             Some(1)
         );
         assert_eq!(of(&[], &["bell rings when the tide turns"])[0].3, None);
+    }
+
+    /// spec 003 FR14: a list of the names that a file of data gives to values passes, though a text that may not be here lists them too. The same words as a
+    /// sentence, and a list that has one other word, are found.
+    #[test]
+    fn names_of_values_pass() {
+        let listed = "| keeper_of_lamps | green_book | third_bell | tide_turns | wet_hand | seven_shells | nine_goats | harbour";
+        let values: Vec<String> = [
+            "Keeper_Of_Lamps",
+            "Green_Book",
+            "Third_Bell",
+            "Tide_Turns",
+            "Wet_Hand",
+            "Seven_Shells",
+            "Nine_Goats",
+            "Harbour",
+        ]
+        .map(str::to_string)
+        .to_vec();
+        let lists = format!("{LAMPS} {}", listed.replace('|', ""));
+        let texts = [("lamps 1".to_string(), vec![PathBuf::from("lamps")])].into();
+        let read = |path: &Path| match path.to_str() {
+            Some("lamps") => Ok(text(&lists, &[])),
+            other => bail!("no {other:?}"),
+        };
+        let (own, _) = Own::of(&texts, &[], read).unwrap();
+        let found = |text: &str, passes: &Passes| {
+            own.found_in(&[("a.lean".to_string(), text.to_string())], passes).len()
+        };
+        let passes = Passes::default().with_values(&values);
+        assert_eq!((found(listed, &Passes::default()), found(listed, &passes)), (1, 0));
+        // One word of the list that the file does not give to a value.
+        assert_eq!(found(listed, &Passes::default().with_values(&values[..7])), 1);
+        // Without a word with `_` or in capitals it is no list of such names, but a sentence. In capitals it is one.
+        let sentence = "Every lamp of the harbour is lit before the third bell rings";
+        let plain: Vec<String> = sentence.split(' ').map(str::to_string).collect();
+        assert_eq!(found(sentence, &Passes::default().with_values(&plain)), 1);
+        let shouted = sentence.replace("Every lamp", "EVERY LAMP");
+        assert_eq!(found(&shouted, &Passes::default().with_values(&plain)), 0);
     }
 
     /// spec 003 FR14: the attributes of a page's source are looked at, and its text as somebody reads it.

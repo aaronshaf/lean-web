@@ -43,6 +43,10 @@ struct List {
     texts: BTreeMap<String, String>,
     /// What anybody would write though such a text has it too, each with why.
     turns: BTreeMap<String, String>,
+    /// Files of data whose words may be here, `<input>/<file>`, which give names to values in the fields of their lines, with why: a list of these names
+    /// is the file's, though a text that may not be here lists them too.
+    #[serde(default)]
+    values: BTreeMap<String, String>,
 }
 
 impl List {
@@ -51,7 +55,7 @@ impl List {
         for (name, says) in list.licenses.iter().chain(&list.texts) {
             may_be_here(says).with_context(|| format!("{LIST}: `{name}`"))?;
         }
-        for (turn, why) in &list.turns {
+        for (turn, why) in list.turns.iter().chain(&list.values) {
             ensure!(!why.trim().is_empty(), "{LIST}: `{turn}` has no reason");
         }
         Ok(list)
@@ -135,6 +139,7 @@ struct Files {
     files: Vec<(String, String)>,
     names: Vec<String>,
     turns: Vec<String>,
+    values: Vec<String>,
 }
 
 /// A line of what `words find` says.
@@ -180,7 +185,9 @@ fn check_with(repo: &Repo, program: &Path, base: &str) -> Result<(Verdict, Optio
     let messages = files.len() - of_the_files;
     let titles: BTreeSet<String> = versions.inputs().map(|(_, input)| input.title.clone()).collect();
     let turns: Vec<String> = list.turns.keys().cloned().collect();
-    let asked = Files { files, names: titles.into_iter().collect(), turns: turns.clone() };
+    let (values, wrong) = values(&versions, &list)?;
+    findings.extend(wrong);
+    let asked = Files { files, names: titles.into_iter().collect(), turns: turns.clone(), values };
     let mut find = Command::new(program);
     let said = processes::answer(find.arg("find").arg(&kept), &serde_json::to_string(&asked)?);
     let mut needed = BTreeSet::new();
@@ -216,6 +223,42 @@ fn check_with(repo: &Repo, program: &Path, base: &str) -> Result<(Verdict, Optio
         verdict,
         (!without.is_empty()).then(|| format!("without the words of these, which are not here: {without}")),
     ))
+}
+
+/// The names of values in the files of `[values]`: every field of a line but the first, which is the property or the code points, without what follows `#`.
+/// A file that is not of a text whose words may be here, or that is not there, is refused.
+fn values(versions: &Versions, list: &List) -> Result<(Vec<String>, Vec<Finding>)> {
+    let (mut names, mut wrong) = (BTreeSet::new(), Vec::new());
+    let set = versions.set(DEFAULT_SET)?;
+    for file in list.values.keys() {
+        let Some((input, path)) = file.split_once('/') else {
+            wrong.push(Finding::new(LIST, 0, format!("`[values]`: `{file}` is no `<input>/<file>`")));
+            continue;
+        };
+        let version = set.version(input)?;
+        let pin =
+            versions.inputs().find(|(name, _)| *name == input).and_then(|(_, own)| own.versions.get(version));
+        let Some(pin) = pin else {
+            wrong.push(Finding::new(LIST, 0, format!("`[values]`: {PINS} has no {input} {version}")));
+            continue;
+        };
+        if !list.may_be_here(input, &pin.license, is_draft(pin))? {
+            wrong.push(Finding::new(LIST, 0, format!("`[values]`: the words of {input} may not be here")));
+            continue;
+        }
+        let Some(directory) = versions.if_there(input, version)? else {
+            wrong.push(Finding::new(LIST, 0, format!("`[values]`: {input} {version} is not here")));
+            continue;
+        };
+        let text = fs::read_to_string(directory.join(path)).with_context(|| format!("reading {file}"))?;
+        for line in text.lines() {
+            let data = line.split_once('#').map_or(line, |(data, _)| data);
+            names.extend(
+                data.split(';').skip(1).map(str::trim).filter(|name| !name.is_empty()).map(str::to_string),
+            );
+        }
+    }
+    Ok((names.into_iter().collect(), wrong))
 }
 
 /// Files of rules (`crates/units`) of texts whose words may be here. Where a text has one, its sentences are named by their places and not
@@ -627,6 +670,45 @@ mod tests {
         let table = "[texts]\n[no-text]\n\"boats/notes.txt\" = \"somebody's notes\"\n[left-out]\n[not-pinned]\n[runs]\n";
         fs::write(scratch.0.path("xtask/coverage.toml"), table).unwrap();
         assert!(!passes(&scratch, &base).unwrap().0);
+    }
+
+    /// spec 003 FR14: the names of values in a file of `[values]` pass as a list of them, but not as a sentence; and the file has to be of a text whose words
+    /// may be here, and there.
+    #[test]
+    fn names_of_values_are_of_their_file() {
+        let names = "boats; Harbour_Keeper; Green_Book\nboats; Third_Bell; Seven_Shells # its comment\nboats; Wet_Hand; Nine_Goats\n\
+                     boats; Tide_Turns; Rope_Of_Bells; Old_Lamp\n";
+        let listed = "| Harbour_Keeper | Green_Book | Third_Bell | Seven_Shells | Wet_Hand | Nine_Goats | Tide_Turns | Rope_Of_Bells | Old_Lamp";
+        let lamps = format!("{LAMPS} {}", listed.replace('|', ""));
+        let checked = |values: &str, file: &str| {
+            let (scratch, _) = with_texts("words-values", &[]);
+            fs::write(scratch.0.path("external/lamps/1/a.txt"), &lamps).unwrap();
+            fs::write(scratch.0.path("external/boats/1/names.txt"), names).unwrap();
+            fs::write(scratch.0.path(LIST), format!("{LICENSES}[texts]\n[values]\n{values}[turns]\n"))
+                .unwrap();
+            let base = scratch.commit(&[("Gen/Values.lean", Some(file))], "Write the values");
+            passes(&scratch, &base).map(|(passes, _)| passes)
+        };
+        let of = |values: &str, file: &str| checked(values, file).unwrap();
+        assert!(!of("", listed));
+        assert!(of("\"boats/names.txt\" = \"the names of the values\"\n", listed));
+        // A name that the file has not is none of its values, and then the list is found.
+        let fewer = names.replace("Old_Lamp", "Older_Lamp");
+        let of_fewer = |values: &str| {
+            let (scratch, _) = with_texts("words-values-fewer", &[]);
+            fs::write(scratch.0.path("external/lamps/1/a.txt"), &lamps).unwrap();
+            fs::write(scratch.0.path("external/boats/1/names.txt"), &fewer).unwrap();
+            fs::write(scratch.0.path(LIST), format!("{LICENSES}[texts]\n[values]\n{values}[turns]\n"))
+                .unwrap();
+            let base = scratch.commit(&[("Gen/Values.lean", Some(listed))], "Write the values");
+            passes(&scratch, &base).unwrap().0
+        };
+        assert!(!of_fewer("\"boats/names.txt\" = \"the names of the values\"\n"));
+        for wrong in ["\"lamps/a.txt\" = \"a text that may not be here\"\n", "\"boats\" = \"no file\"\n"] {
+            assert!(!of(wrong, listed), "{wrong}");
+        }
+        let gone = checked("\"boats/gone.txt\" = \"not there\"\n", listed).unwrap_err();
+        assert!(format!("{gone:#}").contains("reading boats/gone.txt"), "{gone:#}");
     }
 
     /// spec 003 FR14: without all texts nobody can say whose words are whose. One that its server does not keep may be missing, and whoever looked
