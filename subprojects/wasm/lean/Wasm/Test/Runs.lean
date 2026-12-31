@@ -68,7 +68,7 @@ def stores_give_back_what_they_have : Bool :=
 
 /-- spec 016 FR11: each condition that ends a run in a trap, and which one it was. -/
 def every_trap_is_reached : Bool :=
-  let table := "(type $g (func)) (type $s (struct (field i32))) (type $a (array (mut i32))) (table $t 2 funcref) (func $w (param i32)) (elem $n (i32.const 0) $w) (memory 1) (tag $e) (data $d \"abc\")"
+  let table := "(type $g (func)) (type $a (array (mut i32))) (type $s (struct (field i32))) (table $t 2 funcref) (func $w (param i32)) (elem $n (i32.const 0) $w) (memory 1) (tag $e) (data $d \"abc\")"
   let traps : List (String × Trap) := [
     ("(unreachable)", .unreachable),
     ("(drop (i32.div_u (i32.const 1) (i32.const 0)))", .divideByZero),

@@ -7,8 +7,8 @@
 "W3C Software and Document License" = "yes: the W3C's"
 "W3C Software and Document License (LICENSE.md)" = "yes: the W3C's"
 "W3C Software and Document License (LICENSE.md); Apache-2.0 for the code (LICENSE)" = "yes: the W3C's"
+"W3C Software and Document License for document/; Apache-2.0 for test/; LICENSE does not name proposals/" = "yes: the W3C's, but for proposals/, which has a line of its own below"
 "W3C Software and Document License for document/; Apache-2.0 for test/; CC0-1.0 for proposals/; LICENSE does not name specification/" = "yes: the W3C's"
-"W3C Software and Document License for document/; Apache-2.0 for test/; LICENSE does not name proposals/" = "yes: the W3C's"
 "W3C Software and Document License for document/ and specification/; Apache-2.0 for test/; CC0-1.0 for proposals/ (LICENSE)" = "yes: the W3C's"
 "W3C Software and Document License for document/ and specification/; Apache-2.0 for the rest (LICENSE)" = "yes: the W3C's"
 "W3C Document License" = "yes: the W3C's"
@@ -103,6 +103,12 @@ tls-mlkem = "yes: its notice is the newer RFCs' word for word"
 tls-trust-anchor-ids = "yes: its notice is the newer RFCs' word for word"
 webtrans-http2 = "yes: its notice is the newer RFCs' word for word"
 webtrans-http3 = "yes: its notice is the newer RFCs' word for word"
+# A directory of an input, where its parts are under different licenses: the line goes for what stands in it, whatever the rest is under.
+"wasm-acquire-release-atomics/proposals" = "no: no LICENSE file names it"
+"wasm-compilation-hints/proposals" = "no: no LICENSE file names it"
+"wasm-js-promise-integration/proposals" = "no: no LICENSE file names it"
+"wasm-js-types/proposals" = "no: no LICENSE file names it"
+"wasm-threads/proposals" = "no: no LICENSE file names it"
 
 # What anybody would write though one of the texts has the same words, each with why. A line lets the words pass wherever they stand, so it is
 # for no sentence of a text, and one that nothing needs is refused.

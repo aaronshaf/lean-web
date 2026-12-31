@@ -40,7 +40,7 @@ const NAMES: [&str; 3] = ["adobe-core14-metrics", "adobe-glyph-list", "encoding"
 struct List {
     /// By the license of a version in `external.toml`: `yes: …`, or `no: …`.
     licenses: BTreeMap<String, String>,
-    /// The same for the texts of one input, whatever its license says.
+    /// The same for the texts of one input, whatever its license says, and for a directory of one, `<input>/<directory>`, whatever the rest is under.
     texts: BTreeMap<String, String>,
     /// What anybody would write though such a text has it too, each with why.
     turns: BTreeMap<String, String>,
@@ -67,6 +67,30 @@ impl List {
             _ => Ok(false),
         }
     }
+
+    /// The directories of an input that have a line of their own, `<input>/<directory>`, each with what it says.
+    fn parts_of(&self, input: &str) -> impl Iterator<Item = (&str, &str)> {
+        let start = format!("{input}/");
+        self.texts.iter().filter_map(move |(name, says)| Some((name.strip_prefix(&start)?, says.as_str())))
+    }
+
+    /// The innermost directory with a line of its own that a file of an input stands in, and whether the words there may be here.
+    fn part_of(&self, input: &str, path: &str) -> Result<Option<(&str, bool)>> {
+        let parts = self.parts_of(input).filter(|(directory, _)| is_below(path, directory));
+        let part = parts.max_by_key(|(directory, _)| directory.len());
+        part.map(|(directory, says)| Ok((directory, may_be_here(says)?))).transpose()
+    }
+
+    /// Whether all words of an input may be here, those too that stand in a directory with a line of its own.
+    fn may_all_be_here(&self, input: &str, license: &str, is_draft: bool) -> Result<bool> {
+        let parts = self.parts_of(input).map(|(_, says)| may_be_here(says)).collect::<Result<Vec<_>>>()?;
+        Ok(self.may_be_here(input, license, is_draft)? && !parts.contains(&false))
+    }
+}
+
+/// Whether a file of an input stands in this directory of it, or in one of that.
+fn is_below(path: &str, directory: &str) -> bool {
+    path.strip_prefix(directory).is_some_and(|rest| rest.starts_with('/'))
 }
 
 /// The committed list.
@@ -74,13 +98,13 @@ fn list(repo: &Repo) -> Result<List> {
     List::read(&fs::read_to_string(repo.path(LIST)).with_context(|| format!("reading {LIST}"))?)
 }
 
-/// Whether the words of an input may be here, in the version that the project goes by.
+/// Whether all words of an input may be here, in the version that the project goes by.
 pub fn may_be_quoted(repo: &Repo, versions: &Versions, input: &str) -> Result<bool> {
     let version = versions.set(DEFAULT_SET)?.version(input)?;
     let pin =
         versions.inputs().find(|(name, _)| *name == input).and_then(|(_, own)| own.versions.get(version));
     let pin = pin.with_context(|| format!("{PINS} has no {input} {version}"))?;
-    list(repo)?.may_be_here(input, &pin.license, is_draft(pin))
+    list(repo)?.may_all_be_here(input, &pin.license, is_draft(pin))
 }
 
 /// Whether a version is an Internet-Draft, by its address.
@@ -143,7 +167,8 @@ fn check_with(repo: &Repo, program: &Path, base: &str) -> Result<(Verdict, Optio
     let list = list(repo)?;
     let versions = Versions::load(&repo.root)?;
     let mut findings = unused(&list, &versions);
-    let Read { texts, says, without } = texts(repo, &versions, &list)?;
+    let Read { texts, says, without, nowhere } = texts(repo, &versions, &list)?;
+    findings.extend(nowhere);
     let kept = keep(repo, program, &texts, &says)?;
     let tree = Tree::load(repo)?;
     findings.extend(rules(&tree, &versions, &list)?);
@@ -209,7 +234,7 @@ fn rules(tree: &Tree, versions: &Versions, list: &List) -> Result<Vec<Finding>> 
             found.push(Finding::new(path, 0, format!("{PINS} has no {input} {version}")));
             continue;
         };
-        if list.may_be_here(input, &pin.license, is_draft(pin))? {
+        if list.may_all_be_here(input, &pin.license, is_draft(pin))? {
             let message = "is of a text whose words may be here: its sentences are quoted (spec 004 FR25)";
             found.push(Finding::new(path, 0, message));
         }
@@ -248,7 +273,7 @@ fn unused(list: &List, versions: &Versions) -> Vec<Finding> {
     let inputs: BTreeSet<&str> = versions.inputs().map(|(name, _)| name).collect();
     let of_licenses = list.licenses.keys().filter(|license| !licenses.contains(license.as_str()));
     let of_licenses = of_licenses.map(|license| format!("no version in {PINS} has the license `{license}`"));
-    let of_texts = list.texts.keys().filter(|name| !inputs.contains(name.as_str()));
+    let of_texts = list.texts.keys().filter(|name| !inputs.contains(name.split('/').next().unwrap_or(name)));
     let of_texts = of_texts.map(|name| format!("{PINS} has no input `{name}`"));
     of_licenses.chain(of_texts).map(|message| Finding::new(LIST, 0, message)).collect()
 }
@@ -282,13 +307,16 @@ struct Read {
     says: String,
     /// The texts that are not here and may be gone, as their server does not keep them: nobody has looked for the words of these.
     without: BTreeSet<String>,
+    /// Lines of the list about a directory in which nothing is that is looked at.
+    nowhere: Vec<Finding>,
 }
 
 fn texts(repo: &Repo, versions: &Versions, list: &List) -> Result<Read> {
     let no_text = coverage::no_text_of_inputs(repo)?;
     let read_ones = inputs(repo, versions)?;
-    let mut read = Read { texts: Texts::default(), says: String::new(), without: BTreeSet::new() };
-    let mut needed = BTreeSet::new();
+    let mut read =
+        Read { texts: Texts::default(), says: String::new(), without: BTreeSet::new(), nowhere: Vec::new() };
+    let (mut needed, mut there) = (BTreeSet::new(), BTreeSet::new());
     for (name, input) in versions.inputs().filter(|(name, _)| read_ones.contains(*name)) {
         for (version, pin) in &input.versions {
             let may = list.may_be_here(name, &pin.license, is_draft(pin))?;
@@ -299,16 +327,39 @@ fn texts(repo: &Repo, versions: &Versions, list: &List) -> Result<Read> {
                 continue;
             };
             read.says += &format!("{name} {version} {} {may}\n", pin.hash);
-            // Tests and pictures beside a text are no part of it, and what they say is no sentence of it.
-            let files =
-                coverage::files(&directory)?.into_iter().filter(|path| !may || !no_text.has(name, path));
-            let files = files.map(|path| directory.join(path));
-            match may {
-                true => read.texts.others.extend(files),
-                false => drop(read.texts.texts.insert(format!("{name} {version}"), files.collect())),
+            for (part, says) in list.parts_of(name) {
+                read.says += &format!("{name}/{part} {}\n", may_be_here(says)?);
+            }
+            // One of which nothing can be read is an error, and not one that has no words.
+            if !may {
+                read.texts.texts.entry(format!("{name} {version}")).or_default();
+            }
+            for path in coverage::files(&directory)? {
+                let (text, may) = match list.part_of(name, &path)? {
+                    Some((part, may)) => {
+                        there.insert(format!("{name}/{part}"));
+                        (format!("{name}/{part} {version}"), may)
+                    }
+                    None => (format!("{name} {version}"), may),
+                };
+                match may {
+                    // Tests and pictures beside a text are no part of it, and what they say is no sentence of it. Of a pin with a line for a directory
+                    // they count: what stands there and in its licensed part too may be here.
+                    true if no_text.has(name, &path) && list.parts_of(name).next().is_none() => {}
+                    true => read.texts.others.push(directory.join(path)),
+                    false => read.texts.texts.entry(text).or_default().push(directory.join(path)),
+                }
             }
         }
     }
+    let known: BTreeSet<&str> = versions.inputs().map(|(name, _)| name).collect();
+    let nowhere = list.texts.keys().filter(|name| {
+        let input = name.split_once('/').map(|(input, _)| input).filter(|input| known.contains(input));
+        input.is_some_and(|input| !there.contains(*name) && !read.without.contains(input))
+    });
+    let nowhere =
+        nowhere.map(|name| format!("`{name}`: nothing that is looked at stands in such a directory"));
+    read.nowhere = nowhere.map(|message| Finding::new(LIST, 0, message)).collect();
     // Without one whose words may not be here, nobody would find them. Without one of the others, what is quoted from it can look like another's.
     let needed: Vec<String> = needed.into_iter().collect();
     ensure!(needed.is_empty(), "not here, and it takes every text: `cargo xtask fetch {}`", needed.join(" "));
@@ -323,10 +374,12 @@ fn texts(repo: &Repo, versions: &Versions, list: &List) -> Result<Read> {
     Ok(read)
 }
 
-/// The file with what only those texts have, written if it is not there. It is another one for other texts, and for another program.
+/// The file with what only those texts have, written if it is not there. It is another one for other texts, for other files of these, and for another
+/// program.
 fn keep(repo: &Repo, program: &Path, texts: &Texts, says: &str) -> Result<PathBuf> {
     let own = fs::read(program).with_context(|| format!("reading {}", program.display()))?;
-    let name = fetch::sha256(format!("{}\n{says}", fetch::sha256(&own)).as_bytes());
+    let asked = serde_json::to_string(texts)?;
+    let name = fetch::sha256(format!("{}\n{says}{asked}", fetch::sha256(&own)).as_bytes());
     let place = repo.path(KEPT);
     let kept = place.join(&name[..32]);
     if kept.is_file() {
@@ -336,7 +389,7 @@ fn keep(repo: &Repo, program: &Path, texts: &Texts, says: &str) -> Result<PathBu
     let _ = fs::remove_dir_all(&place);
     fs::create_dir_all(&place).with_context(|| format!("creating {}", place.display()))?;
     let mut keep = Command::new(program);
-    let said = processes::answer(keep.arg("keep").arg(&kept), &serde_json::to_string(texts)?);
+    let said = processes::answer(keep.arg("keep").arg(&kept), &asked);
     print!("{}", said.context("reading the texts whose words may not be here")?);
     Ok(kept)
 }
@@ -519,6 +572,64 @@ mod tests {
         assert!(of("[licenses]\n\"free\" = \"yes: a\"\n[texts]\n[turns]\n").is_err());
     }
 
+    /// spec 003 FR14: where the parts of an input are under different licenses, the line of a directory says whose words stand in it, whatever the
+    /// rest is under, and the innermost one counts. One about a directory that is not there is refused.
+    #[test]
+    fn a_directory_can_have_a_line_of_its_own() {
+        const NOTES: &str = "The old harbour had nine lamps and a wooden crane before the great storm came.";
+        const CRANE: &str = "A new crane of iron was brought by the river when spring had melted the ice.";
+        const BOAT: &str = "“No boat leaves while the tide turns.”";
+        const LAMP: &str = "its keeper writes the hour into the green book";
+        let of = |texts: &str, quoted: &str, others: &[(&str, &str)]| {
+            let list = format!("{LICENSES}[texts]\n{texts}\n[turns]\n");
+            let mut files = vec![(LIST, list.as_str()), ("a.md", quoted)];
+            for input in ["boats", "lamps"] {
+                for (path, text) in [("notes/b.txt", NOTES), ("notes/new/c.txt", CRANE)] {
+                    files.push((format!("external/{input}/1/{path}").leak(), text));
+                }
+            }
+            files.extend(others);
+            let (scratch, base) = with_texts("words-parts", &files);
+            passes(&scratch, &base).unwrap().0
+        };
+        // Both inputs have the notes: they may be here if one of them says so.
+        let boats = "\"boats/notes\" = \"no: nobody says whose they are\"";
+        for (texts, quoted, may) in [
+            ("", NOTES, true),
+            ("", LAMP, false),
+            (boats, BOAT, true),
+            (boats, NOTES, false),
+            (boats, CRANE, false),
+            (&format!("{boats}\n\"boats/notes/new\" = \"yes: it is the harbour's\""), NOTES, false),
+            (&format!("{boats}\n\"boats/notes/new\" = \"yes: it is the harbour's\""), CRANE, true),
+            (&format!("{boats}\n\"lamps/notes\" = \"yes: it is the harbour's\""), NOTES, true),
+            (&format!("{boats}\n\"lamps/notes\" = \"yes: it is the harbour's\""), LAMP, false),
+        ] {
+            assert_eq!(of(texts, quoted, &[]), may, "{texts}: {quoted}");
+        }
+        // What is only a beginning of the name is no directory, and neither is one of an input that is not there.
+        for name in ["boats/note", "boats/notes/b.txt", "boats/", "goats/notes"] {
+            assert!(!of(&format!("\"{name}\" = \"yes: a\""), "nothing", &[]), "{name}");
+        }
+        // A text of which some words may not be here has a file of rules.
+        let rules = [("spec-data/boats/1/rules.txt", "# 1")];
+        assert!(of(boats, "nothing", &rules));
+        assert!(!of("", "nothing", &rules));
+    }
+
+    /// spec 003 FR14: what is kept is made again when other files of the same texts count, though the texts and the program are the same.
+    #[test]
+    fn what_is_kept_is_of_these_files() {
+        const NOTES: &str = "The old harbour had nine lamps and a wooden crane before the great storm came.";
+        let files =
+            [("external/boats/1/notes.txt", NOTES), ("external/lamps/1/notes.txt", NOTES), ("a.md", NOTES)];
+        let (scratch, base) = with_texts("words-kept", &files);
+        assert!(passes(&scratch, &base).unwrap().0);
+        let table = "[texts]\n[no-text]\n\"boats/notes.txt\" = \"somebody's notes\"\n[left-out]\n[not-pinned]\n[runs]\n";
+        fs::write(scratch.0.path("xtask/coverage.toml"), table).unwrap();
+        assert!(!passes(&scratch, &base).unwrap().0);
+    }
+
     /// spec 003 FR14: without all texts nobody can say whose words are whose. One that its server does not keep may be missing, and whoever looked
     /// says so. `fetch` brings the others, those too that no other command reads.
     #[test]
@@ -571,5 +682,14 @@ mod tests {
             let license = &input.versions.values().next().unwrap().license;
             assert_eq!(list.may_be_here(name, license, false).unwrap(), may, "{name}");
         }
+        // The document of a proposal is under the W3C's license, and its description under none that the repository names.
+        for (path, says) in [
+            ("proposals/threads/Overview.md", Some(("proposals", false))),
+            ("document/core/exec/relaxed.rst", None),
+        ] {
+            assert_eq!(list.part_of("wasm-threads", path).unwrap(), says, "{path}");
+        }
+        assert!(!may_be_quoted(&repo, &versions, "wasm-threads").unwrap());
+        assert!(may_be_quoted(&repo, &versions, "wasm").unwrap());
     }
 }
