@@ -153,12 +153,17 @@ def convert (device : Device) (state : ConversionState) (target space : ColorSpa
 
 /-- How bright a color is (11.5.3): the `Y` of its light in a space of CIE, and the gray that it becomes in one of a device. -/
 def brightness (device : Device) (space : ColorSpace) (color : List Rat) : Except FunctionFailure Rat := do
+  let (space, color) ← space.resolved color
   match ← space.light? color with
   | some xyz => return xyz.y
   | none => match space with
     | .icc profile alternate _ => match device.ofProfile? profile .relative color with
       | some (_, _, xyz) => return xyz.y
-      | none => return (← device.between {} .gray alternate color).headD 0
+      | none =>
+        let (space, color) := (alternate, alternate.nearest color)
+        match ← space.light? color with
+        | some xyz => return xyz.y
+        | none => return (← device.between {} .gray space color).headD 0
     | space => return (← device.between {} .gray space color).headD 0
 
 end Device
