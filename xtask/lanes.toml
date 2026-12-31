@@ -37,7 +37,8 @@ steps = [
 ]
 
 [wasm]
-steps = ["wasm", "WebAssembly: *"]
+# One step: its texts were written together, and the four theorems on the core's value types come after the JavaScript Interface (spec 016).
+steps = ["WebAssembly: *"]
 
 [compression-unicode]
 # All texts of Compression were written together, before a text had to be measured first.
@@ -79,8 +80,8 @@ steps = [
 ]
 
 [gpu]
-# WGSL and WebGPU were written together, before a text had to be measured first, and one suite is about both.
-steps = [["wgsl", "webgpu"], "Shaders: *", ["webgl1", "webgl2"], "WebGL and WebGPU: *"]
+# WGSL and WebGPU were written together, before a text had to be measured first, and one suite is about both. What their compressed textures are is in Khronos' Data Format Specification, which counts here for that (spec 006 DEC-20).
+steps = [["wgsl", "webgpu", "khronos-data-format"], "Shaders: *", ["webgl1", "webgl2"], "WebGL and WebGPU: *"]
 
 [pdf]
 # A file cannot be shown without the decoders of its pictures, fax, JBIG2 and JPEG 2000, so all texts of PDF are measured together.

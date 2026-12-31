@@ -110,7 +110,9 @@
     "webtransport",
     "writing-assistance-apis",
 ]
-"WebGL and WebGPU" = ["angle-extensions", "gl-extensions", "khronos-data-format", "khronos-gles", "webgl-extensions", "webgl1", "webgl2", "webgpu"]
+# The suite of WebGPU, which is about WGSL as well, needs what a compressed texture is, so that text counts here and not with WebGL (spec 006 DEC-20).
+"Shaders" = ["khronos-data-format"]
+"WebGL and WebGPU" = ["angle-extensions", "gl-extensions", "khronos-gles", "webgl-extensions", "webgl1", "webgl2", "webgpu"]
 "Media and audio" = [
     "chromium-media-encryption",
     "eme-hdcp-version-registry",
