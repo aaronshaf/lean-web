@@ -684,6 +684,17 @@ impl Known {
         Ok(format!("{}{}", layout::part(&spec.path).0, inside(file)))
     }
 
+    /// Refuse to write marks for a text whose words may not be here before it has the file of its rules: its reader knows by that file alone to put none of them under a mark.
+    fn has_places(&self, repo: &Repo, name: &str) -> Result<()> {
+        let text = self.there.iter().find(|text| text.name == name);
+        let input = text.with_context(|| format!("no text `{name}` is here"))?.input.as_str();
+        if words::may_be_quoted(repo, &self.versions, input)? {
+            return Ok(());
+        }
+        let rules = self.place_of(name, "rules.txt")?;
+        needs_rules(name, &rules, repo.path(&rules).is_file())
+    }
+
     /// Take the signatures away of marks that are there no more, once the file of the marks is written: what somebody has read of them is about nothing now. Says how many
     /// went.
     fn forget_readings(&self, repo: &Repo, name: &str) -> Result<Option<String>> {
@@ -2983,6 +2994,15 @@ fn closed(units: &[(String, Unit)]) -> Vec<bool> {
     is_closed
 }
 
+/// Refuse to write marks for a text whose words may not be here when it has no file of rules at this place.
+fn needs_rules(name: &str, rules: &str, is_there: bool) -> Result<()> {
+    ensure!(
+        is_there,
+        "the words of {name} may not be here (xtask/words.toml), and it has no {rules}, by which its marks go by places alone: first `cargo xtask coverage --rules {name}`"
+    );
+    Ok(())
+}
+
 /// Whether a unit is a sentence of one by its place there, `5.3/2`.
 fn is_a_part(name: &str) -> bool {
     let place = name.rsplit_once('/').map(|(_, place)| place);
@@ -3023,6 +3043,9 @@ fn of_one_text(repo: &Repo, args: &Args, known: &Known) -> Result<Option<Verdict
             (ask, (ask == "rules").then_some("rules.txt"), words)
         }
     };
+    if ask == "mark" {
+        known.has_places(repo, name)?;
+    }
     let said = known.ask_of(repo, command, name, &words)?;
     let Some(file) = file else {
         print!("{said}");
@@ -3133,6 +3156,7 @@ impl<'a> Marker<'a> {
                 web.extend([name.as_str(), given]);
                 continue;
             }
+            self.known.has_places(self.repo, name)?;
             let said = self.known.ask_of(self.repo, "marks", name, &[given])?;
             let path = self.known.place_of(name, "marks.txt")?;
             changes.extend(self.known.how_many(&path, &said));
@@ -3530,6 +3554,34 @@ fn what_is_left(mut all: Vec<Left>, is_named: bool) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// spec 003 FR14: under the marks of a text whose words may not be here there is none of them, and nobody can write marks for one that lacks the file by which its reader knows
+    /// that.
+    #[test]
+    fn marks_have_no_words_that_may_not_be_here() {
+        let repo = Repo::find().unwrap();
+        let versions = Versions::load(&repo.root).unwrap();
+        let tree = Tree::load(&repo).unwrap();
+        // A line of the file of marks can be a remark, and a number stands for the words of some.
+        let has_words = |line: &&str| {
+            line.strip_prefix("  ")
+                .is_some_and(|own| !own.trim_start().starts_with('#') && !own.trim().is_empty())
+        };
+        let mut looked_at = 0;
+        for (path, marks) in &tree.files {
+            let inside: Vec<&str> = layout::part(path).1.split('/').collect();
+            let ["spec-data", text, _, "marks.txt"] = inside[..] else { continue };
+            // What does not stand under its own name in `external.toml` is a part of an input, or another edition of one.
+            let Ok(may_be) = words::may_be_quoted(&repo, &versions, text) else { continue };
+            looked_at += 1;
+            let words = marks.lines().find(has_words);
+            assert!(may_be || words.is_none(), "{path}: {words:?}");
+        }
+        assert!(looked_at > 20, "{looked_at} files of marks");
+        assert!(needs_rules("h264", "spec-data/h264/1/rules.txt", true).is_ok());
+        let why = needs_rules("h264", "spec-data/h264/1/rules.txt", false).unwrap_err().to_string();
+        assert!(why.contains("first `cargo xtask coverage --rules h264`"), "{why}");
+    }
     use crate::repo::Scratch;
 
     fn rows() -> Vec<Row> {
