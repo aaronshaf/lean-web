@@ -440,6 +440,41 @@ def acknowledgment_overflows_receive_window : Bool :=
 
 #guard acknowledgment_overflows_receive_window
 
+/-- spec 069 FR8: neither new settings of ours nor more room lead to that error (RFC 9113, 6.9.2): with a larger window on its
+way a stream gets only so much room that both fit, and a stream with more room than usual gets no larger window. Both can be
+done up to the last byte. -/
+def windows_stay_in_their_limits : Bool :=
+  let stream : Stream := {
+    id := 1, state := .open, sendWindow := 65535, receiveWindow := 65535, receiveSize := 65535, inbound := (default : Inbound) }
+  let own : Connection := { streams := [stream], lastOwn := 1 }
+  let window (value : Nat) : List Setting := [{ identifier := SettingId.INITIAL_WINDOW_SIZE, value }]
+  let largest := 2 ^ 31 - 1
+  let settled (own : Connection) : Option Int := do
+    let (own, _, _) := own.takeAcknowledgment
+    guard !own.isClosed
+    (own.streams.head?).map (·.receiveWindow)
+  -- First the setting, and then room.
+  (do
+    let (own, _) ← own.changeSettings (window (largest - 100000))
+    let (own, _) ← own.giveRoom (some 1) 100000
+    settled own) == some (largest : Int) &&
+    (do let (own, _) ← own.changeSettings (window (largest - 100000)); own.giveRoom (some 1) 100001).isNone &&
+  -- First room, and then the setting.
+  (do
+    let (own, _) ← own.giveRoom (some 1) 100000
+    let (own, _) ← own.changeSettings (window (largest - 100000))
+    settled own) == some (largest : Int) &&
+    (do let (own, _) ← own.giveRoom (some 1) 100000; own.changeSettings (window (largest - 99999))).isNone &&
+  -- Room that waits for more counts like room that went out, so that what is read later can always be given back.
+  (do let (own, _) ← own.giveRoom (some 1) 10; own.changeSettings (window largest)).isNone &&
+    (do let (own, _) ← own.giveRoom (some 1) 10; own.changeSettings (window (largest - 10))).isSome &&
+  -- A closed stream has no window any more, and a smaller setting takes nothing away from what can be given.
+  ({ own with streams := [{ stream with state := .closed, receiveWindow := largest }] }.changeSettings
+      (window largest)).isSome &&
+    (do let (own, _) ← own.changeSettings (window 0); own.giveRoom (some 1) (largest - 65535)).isSome
+
+#guard windows_stay_in_their_limits
+
 /-- spec 069 FR8: what a client sends (RFC 9113, 3.4, 6.7, 8.2, 8.2.1, 8.2.2 and 8.3.1; RFC 8441, 4; RFC 9218, 2.1.1): the 24
 bytes before everything else, an answer to a PING before others, names in lower case without those of a connection, no name or
 value that is none, `*` for an `OPTIONS` without a path, `:protocol` only with `CONNECT`, and no old priority for a server that

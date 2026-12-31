@@ -527,6 +527,133 @@ theorem takeAcknowledgment_overflow_fails :
     ackOverflow.takeAcknowledgment = ackOverflow.fail ErrorCode.FLOW_CONTROL_ERROR := by
   decide
 
+/-! ## The windows that we give -/
+
+/-- No stream has a receive window above `2^31-1`, and none gets one when the peer acknowledges what we have sent. -/
+structure Fits (own : Connection) : Prop where
+  now : ∀ stream ∈ own.streams, stream.receiveWindow ≤ largestWindow
+  later : ∀ stream ∈ own.streams, stream.state ≠ .closed → ∀ settings ∈ own.sent,
+    stream.receiveWindow + ((settings.initialWindowSize : Int) - own.ours.initialWindowSize) ≤ largestWindow
+
+/-- A connection begins so. -/
+theorem fits_start {choices : Choices} {settings : List Setting} {own : Connection} {bytes : Bytes}
+    (h : Connection.start choices settings = some (own, bytes)) : Fits own := by
+  unfold Connection.start at h
+  split at h
+  · obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.1 h
+    have same : own = { choices, sent := [_], settingsSent := 1 } := (congrArg Prod.fst (Option.some.inj h)).symm
+    subst same
+    exact ⟨fun _ mem => absurd mem List.not_mem_nil, fun _ mem => absurd mem List.not_mem_nil⟩
+  · cases h
+
+/-- What `stillToCome` says is not less than any of the changes that are on their way, and not less than none. -/
+theorem le_stillToCome (own : Connection) :
+    0 ≤ own.stillToCome ∧ ∀ settings ∈ own.sent,
+      (settings.initialWindowSize : Int) - own.ours.initialWindowSize ≤ own.stillToCome := by
+  have loop (all : List Settings) (most : Int) :
+      most ≤ all.foldl (fun most now => max most ((now.initialWindowSize : Int) - own.ours.initialWindowSize)) most ∧
+        ∀ settings ∈ all, (settings.initialWindowSize : Int) - own.ours.initialWindowSize ≤
+          all.foldl (fun most now => max most ((now.initialWindowSize : Int) - own.ours.initialWindowSize)) most := by
+    induction all generalizing most with
+    | nil => exact ⟨Int.le_refl _, nofun⟩
+    | cons first more ih =>
+      obtain ⟨least, each⟩ := ih (max most ((first.initialWindowSize : Int) - own.ours.initialWindowSize))
+      refine ⟨Int.le_trans (Int.le_max_left ..) least, fun settings mem => ?_⟩
+      rcases List.mem_cons.1 mem with rfl | mem
+      · exact Int.le_trans (Int.le_max_right ..) least
+      · exact each settings mem
+  exact loop own.sent 0
+
+/-- New settings of ours leave it so (RFC 9113, 6.9.2). -/
+theorem changeSettings_fits {own own' : Connection} {settings : List Setting} {frames : List Frame} (fits : Fits own)
+    (h : own.changeSettings settings = some (own', frames)) : Fits own' := by
+  unfold Connection.changeSettings at h
+  dsimp only at h
+  split at h
+  · cases h
+  · rename_i now _
+    split at h
+    · cases h
+    · rename_i allowed
+      cases h
+      refine ⟨fits.now, fun stream mem isOpen settings mem' => ?_⟩
+      rcases List.mem_append.1 mem' with mem' | mem'
+      · exact fits.later stream mem isOpen settings mem'
+      · cases List.mem_singleton.1 mem'
+        simp only [Bool.or_eq_true, List.any_eq_true, not_or, not_exists, not_and, Bool.and_eq_true,
+          decide_eq_true_eq] at allowed
+        have := allowed.2 stream mem (by simpa using isOpen)
+        dsimp only
+        omega
+
+/-- More room for a stream leaves it so (RFC 9113, 6.9.1). -/
+theorem giveRoom_fits {own own' : Connection} {id : Option Nat} {increment : Nat} {frames : List Frame} (fits : Fits own)
+    (h : own.giveRoom id increment = some (own', frames)) : Fits own' := by
+  -- One stream in the place of another, with a window that has room for what is on its way.
+  have put (stream : Stream) (least : stream.receiveWindow + own.stillToCome ≤ largestWindow) : Fits (own.update stream) := by
+    obtain ⟨some, each⟩ := le_stillToCome own
+    refine ⟨fun other mem => ?_, fun other mem isOpen settings mem' => ?_⟩ <;>
+      obtain ⟨before, was, rfl⟩ := List.mem_map.1 mem <;> split
+    · omega
+    · exact fits.now before was
+    · have := each settings mem'
+      change stream.receiveWindow + ((settings.initialWindowSize : Int) - own.ours.initialWindowSize) ≤ largestWindow
+      omega
+    · rename_i other
+      exact fits.later before was (by simpa [other] using isOpen) settings mem'
+  unfold Connection.giveRoom at h
+  split at h
+  · cases h
+  · split at h
+    · dsimp only at h
+      split at h
+      · cases h
+      · split at h <;> cases h <;> exact ⟨fits.now, fits.later⟩
+    · obtain ⟨stream, _, h⟩ := Option.bind_eq_some_iff.1 h
+      dsimp only at h
+      obtain ⟨_, allowed, h⟩ := Option.bind_eq_some_iff.1 h
+      by_cases room : stream.receiveWindow + ((stream.owed + increment : Nat) : Int) + own.stillToCome ≤ largestWindow
+      · split at h <;> cases h
+        · exact put _ (by dsimp only; omega)
+        · exact put _ (by dsimp only; omega)
+      · simp only [guard, decide_eq_false room, Bool.and_false, Bool.false_and, Bool.false_eq_true, ite_false] at allowed
+        cases allowed
+
+/-- And so an acknowledgment is never that error: the connection goes on (RFC 9113, 6.5.3 and 6.9.2). -/
+theorem takeAcknowledgment_fits {own : Connection} {now : Settings} {more : List Settings} (fits : Fits own)
+    (sent : own.sent = now :: more) :
+    Fits own.takeAcknowledgment.1 ∧ own.takeAcknowledgment.1.isClosed = own.isClosed ∧ own.takeAcknowledgment.2 = ([], []) := by
+  let after (stream : Stream) : Stream := if stream.state = .closed then stream else
+    { stream with receiveWindow := stream.receiveWindow + ((now.initialWindowSize : Int) - own.ours.initialWindowSize)
+                  receiveSize := stream.receiveSize + ((now.initialWindowSize : Int) - own.ours.initialWindowSize) }
+  have least : ∀ stream ∈ own.streams.map after, stream.receiveWindow ≤ largestWindow := by
+    intro stream mem
+    obtain ⟨before, was, rfl⟩ := List.mem_map.1 mem
+    simp only [after]
+    split
+    · exact fits.now before was
+    · rename_i isOpen
+      exact fits.later before was isOpen now (sent ▸ List.mem_cons_self)
+  have none : ((own.streams.map after).any fun stream => decide (largestWindow < stream.receiveWindow)) = false := by
+    simp only [List.any_eq_false, decide_eq_true_eq, Int.not_lt]
+    exact least
+  simp only [Connection.takeAcknowledgment, sent]
+  rw [show (own.streams.map fun stream => if stream.state = .closed then stream else
+    { stream with receiveWindow := stream.receiveWindow + ((now.initialWindowSize : Int) - own.ours.initialWindowSize)
+                  receiveSize := stream.receiveSize + ((now.initialWindowSize : Int) - own.ours.initialWindowSize) }) =
+      own.streams.map after from rfl, none]
+  simp only [Bool.false_eq_true, ite_false, and_true]
+  refine ⟨least, fun stream mem isOpen settings mem' => ?_⟩
+  obtain ⟨before, was, rfl⟩ := List.mem_map.1 mem
+  simp only [after] at isOpen ⊢
+  split at isOpen
+  · rename_i isClosed
+    exact absurd isClosed isOpen
+  · rename_i isOpen'
+    have := fits.later before was isOpen' settings (sent ▸ List.mem_cons_of_mem _ mem')
+    simp only [isOpen', ite_false]
+    omega
+
 end FlowProof
 end Http2
 
@@ -541,7 +668,11 @@ is `FLOW_CONTROL_ERROR` (RFC 9113, 6.9). Received DATA that exceeds a receive
 window is likewise `FLOW_CONTROL_ERROR`, and DATA that is dropped or refused still
 counts against the connection receive window. `SETTINGS_INITIAL_WINDOW_SIZE` above
 `2^31-1` is rejected, and a peer change that would overflow a stream send window
-fails the connection (RFC 9113, 6.5.2, 6.9.2). -/
+fails the connection (RFC 9113, 6.5.2, 6.9.2). On a connection that has just begun,
+no window of a stream is above `2^31-1` nor will be once our settings are
+acknowledged (`Fits`). New settings of ours, more room and the acknowledgment
+itself keep it so, and the acknowledgment is no error then. That a new stream and
+what else the peer sends keep it so is not said here. -/
 theorem flow_control_respected :
     -- Sending: a DATA frame that goes out fits the windows, or is empty.
     (∀ (own : Http2.Connection) (sid : Nat) (data : Bytes) (isEnd : Bool) (padding : Option Nat)
@@ -623,7 +754,19 @@ theorem flow_control_respected :
     Http2.largestWindow = (2 ^ 31 - 1 : Int) ∧
     -- Non-vacuity: a stream with window 10 can send, and 11 octets are refused.
     (Http2.FlowProof.demo.sendData 1 "hi".toUTF8 false).isSome = true ∧
-    Http2.FlowProof.demo.sendData 1 "0123456789a".toUTF8 false = none :=
+    Http2.FlowProof.demo.sendData 1 "0123456789a".toUTF8 false = none ∧
+    -- Our own settings and what we give back keep every receive window of a stream in its limit, now and once the peer has
+    -- acknowledged them.
+    (∀ (choices : Http2.Choices) (settings : List Http2.Setting) (own : Http2.Connection) (bytes : Bytes),
+      Http2.Connection.start choices settings = some (own, bytes) → Http2.FlowProof.Fits own) ∧
+    (∀ (own own' : Http2.Connection) (settings : List Http2.Setting) (frames : List Http2.Frame),
+      Http2.FlowProof.Fits own → own.changeSettings settings = some (own', frames) → Http2.FlowProof.Fits own') ∧
+    (∀ (own own' : Http2.Connection) (id : Option Nat) (increment : Nat) (frames : List Http2.Frame),
+      Http2.FlowProof.Fits own → own.giveRoom id increment = some (own', frames) → Http2.FlowProof.Fits own') ∧
+    (∀ (own : Http2.Connection) (now : Http2.Settings) (more : List Http2.Settings),
+      Http2.FlowProof.Fits own → own.sent = now :: more →
+      Http2.FlowProof.Fits own.takeAcknowledgment.1 ∧ own.takeAcknowledgment.1.isClosed = own.isClosed ∧
+        own.takeAcknowledgment.2 = ([], [])) :=
   ⟨Http2.FlowProof.sendData_respects_windows,
     Http2.FlowProof.sendData_none_of_exceeds_room,
     Http2.FlowProof.takeWindow_connection_zero,
@@ -642,6 +785,10 @@ theorem flow_control_respected :
     Http2.FlowProof.initialWindowSize_too_large,
     Http2.FlowProof.largestWindow_eq,
     Http2.FlowProof.sendData_demo_ok,
-    Http2.FlowProof.sendData_demo_refuses⟩
+    Http2.FlowProof.sendData_demo_refuses,
+    fun _ _ _ _ => Http2.FlowProof.fits_start,
+    fun _ _ _ _ => Http2.FlowProof.changeSettings_fits,
+    fun _ _ _ _ _ => Http2.FlowProof.giveRoom_fits,
+    fun _ _ _ => Http2.FlowProof.takeAcknowledgment_fits⟩
 
 end Net

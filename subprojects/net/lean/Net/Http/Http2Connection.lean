@@ -635,18 +635,26 @@ def Choices.settings (own : Choices) : List Setting :=
   if own.takesPushes then [{ identifier := SettingId.MAX_CONCURRENT_STREAMS, value := advisedStreams }]
   else [{ identifier := SettingId.ENABLE_PUSH, value := 0 }]
 
+/-- How much larger the window of a stream gets at most by settings of ours that are not acknowledged yet: each of them changes
+it "by the difference between the new value and the old value" (RFC 9113, 6.9.2). -/
+def Connection.stillToCome (own : Connection) : Int :=
+  own.sent.foldl (fun most now => max most ((now.initialWindowSize : Int) - own.ours.initialWindowSize)) 0
+
 /-- New settings of ours, which count when they are acknowledged. A smaller window than before does not stop what is on its way:
 "the receiver MUST be prepared to receive data that exceeds this window size, since the sender might send data that exceeds the
 lower limit prior to processing the SETTINGS frame" (RFC 9113, 6.9.3): until then the old one counts. Two of them do not change
 any more: "Senders MUST NOT change the SETTINGS_NO_RFC7540_PRIORITIES value after the first SETTINGS frame" (RFC 9218, 2.1), and
-who can do the extended `CONNECT` cannot take it back (RFC 8441, 3). -/
+who can do the extended `CONNECT` cannot take it back (RFC 8441, 3). None are sent that make the window of a stream too large
+once they count: that is a connection error (RFC 9113, 6.9.2), and it would be of our own making. -/
 def Connection.changeSettings (own : Connection) (settings : List Setting) : Option (Connection × List Frame) :=
   let before := own.sent.getLast?.getD own.ours
   match before.applyAll false settings with
   | .error _ => none
   | .ok now =>
+    let difference : Int := (now.initialWindowSize : Int) - own.ours.initialWindowSize
     if own.isClosed || now.noPriorities != before.noPriorities || before.enableConnectProtocol &&
-      !now.enableConnectProtocol then none
+      !now.enableConnectProtocol || own.streams.any fun stream => stream.state != .closed &&
+      largestWindow < stream.receiveWindow + stream.owed + difference then none
     else some ({ own with sent := own.sent ++ [now], settingsSent := own.settingsSent + 1 },
       [.settings { setting := settings }])
 
@@ -771,8 +779,8 @@ def isWorthwhile (least : Nat) (size : Int) (owed : Nat) : Bool :=
 data and frees up space in flow-control windows. Separate WINDOW_UPDATE frames are sent for the stream- and connection-level
 flow-control windows" (RFC 9113, 6.9.1). Few of them wait until there are more (`isWorthwhile`). More than were read make the
 window larger, but not larger than the largest one, and no frame gives more than that at once: "The legal range for the
-increment to the flow-control window is 1 to 2^31-1 (2,147,483,647) octets" (RFC 9113, 6.9). On a stream whose end has come
-nobody needs any more. -/
+increment to the flow-control window is 1 to 2^31-1 (2,147,483,647) octets" (RFC 9113, 6.9). What our settings still add to the
+window of a stream counts for that, too (`stillToCome`). On a stream whose end has come nobody needs any more. -/
 def Connection.giveRoom (own : Connection) (id : Option Nat) (increment : Nat) : Option (Connection × List Frame) :=
   if own.isClosed || increment = 0 then none
   else match id with
@@ -788,7 +796,7 @@ def Connection.giveRoom (own : Connection) (id : Option Nat) (increment : Nat) :
       let owed := stream.owed + increment
       let receiveSize := max stream.receiveSize (stream.receiveWindow + owed)
       guard ((stream.state matches .open | .halfClosedLocal | .reservedRemote) &&
-        stream.receiveWindow + owed ≤ largestWindow && owed ≤ largestWindow)
+        stream.receiveWindow + owed + own.stillToCome ≤ largestWindow && owed ≤ largestWindow)
       if !isWorthwhile own.choices.leastRoom receiveSize owed then return (own.update { stream with owed, receiveSize }, [])
       return (own.update { stream with receiveWindow := stream.receiveWindow + owed, owed := 0, receiveSize },
         [.window_update { stream_identifier := id, window_size_increment := owed }])
