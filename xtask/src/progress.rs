@@ -23,7 +23,7 @@ use crate::lanes::{self, Lanes, Part, Step};
 use crate::repo::{self, Repo};
 use crate::tree::Tree;
 use crate::written::{self, Cites, FIRST_ENTRY, Homes, Moved, by_name};
-use crate::{counts, map};
+use crate::{counts, going, map};
 
 /// Where the branches of all lanes are, unless somebody says another place.
 const REFS: &str = "refs/remotes/hub/";
@@ -1239,6 +1239,10 @@ pub fn progress(repo: &Repo, args: &Args) -> Result<Verdict> {
         ),
     }
     print!("{}{}", table(&subsystems, &units, now.unused.as_ref()), sources(&now));
+    let left = going::left(&Tree::load(repo)?)?;
+    if !left.is_empty() {
+        print!("\n{left}");
+    }
     if let Some(asked) = since {
         match then {
             Some(then) => print!("\n{}", rate(&then, &now, &lanes, &worked_on, asked, is_known)),
