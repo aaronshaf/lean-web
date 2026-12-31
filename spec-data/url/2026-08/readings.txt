@@ -109,6 +109,7 @@ path-absolute-url-string baf886b3a7142a02 parser
 path-percent-encode-set 62353f05c086bacb parser
 path-relative-scheme-less-url-string 7582d012d7faf15b parser
 path-relative-url-string 09c1e5e2e5d0ab28 parser
+percent-decode 972f0e29864b87e7 parser
 percent-encode ee6070aff4e5e1b6 parser
 percent-encode-set 25ddf7ce0956728d parser
 percent-encoded-byte 8c35f0e42844c861 parser

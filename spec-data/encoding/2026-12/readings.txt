@@ -7,7 +7,9 @@ concept-stream 0cabe32320f623ca parser
 concept-stream-prepend cc7e84b5517e4151 parser
 continue c77c2a69b441ee90 parser
 decode 059d945fdbc930f6 parser
+decode-and-enqueue-a-chunk 796fa3cd1441b842 parser
 decoder 655ba027d83395c4 parser
+dom-textdecoder-decode 18b9528b64276e08 parser
 dom-textdecoder-encoding b49af3f5deb59ddd parser
 dom-textdecoder-fatal 7ef79c3b868659d4 parser
 dom-textdecoder-ignorebom 1109df9eb3e9123b parser

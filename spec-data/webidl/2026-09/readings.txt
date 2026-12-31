@@ -160,6 +160,7 @@ VoidFunction/structure-1 be2e43541ea7a249 notation
 an-exception-was-thrown f38103cb97c1a9a0 notation
 annotated-types 7e815ee6130a876e raster-images
 annotated-types-inner-type ea69aae3682861f9 raster-images
+arraybufferview-create 30dc607d06f29123 parser
 async-iterator 5a3cda20c001bc4a notation
 async-sequence-type 8ceb8db900f3bc66 notation
 asynchronous-iterator-initialization-steps 66ad39b02a12537d notation
