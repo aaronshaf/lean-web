@@ -55,6 +55,11 @@ namespace CodeRange
 def has (range : CodeRange) (code : List UInt8) : Bool :=
   code.length = range.low.length && ((range.low.zip range.high).zip code).all fun ((low, high), c) => low ≤ c && c ≤ high
 
+/-- Whether a code is as long as those at the ends of a range of a mapping, and is one of the codes from the first to the last, counted as numbers: such a
+range has as many codes as the last one is behind the first, and one more (9.10.3, 0x424da2ae). A codespace range is another matter: `has`. -/
+def contains (range : CodeRange) (code : List UInt8) : Bool :=
+  code.length = range.low.length && codeNumber range.low ≤ codeNumber code && codeNumber code ≤ codeNumber range.high
+
 /-- How many of the first bytes fit. -/
 def fitting (range : CodeRange) (bytes : List UInt8) : Nat :=
   (((range.low.zip range.high).zip bytes).takeWhile fun ((low, high), c) => low ≤ c && c ≤ high).length
@@ -86,7 +91,7 @@ def codes (map : CMap) : (fuel : Nat) → List UInt8 → List (List UInt8 × Boo
   | _, _ => []
 
 def lookup (entries : List CMapEntry) (code : List UInt8) : Option Nat :=
-  (entries.find? (·.range.has code)).map fun entry => if entry.isSame then entry.first
+  (entries.find? (·.range.contains code)).map fun entry => if entry.isSame then entry.first
     else entry.first + (codeNumber code - codeNumber entry.range.low)
 
 /-- The character of a code: that of its mapping, or of one for what is not defined, or 0 (9.7.6.2: 0xa74ae3a4, 0xf299dd7e, 0x2e8743e1;
@@ -105,7 +110,7 @@ def substitute (map : CMap) (code : List UInt8) (isThere : Nat → Bool) : Nat :
 has its own. The codes are those of the font, one byte each for a simple one (9.10.3: 0xfe49379a, 0x8ed2f66e, 0xd661f3bf; 9.10.1,
 0xe9331f62), and the high byte of a unit comes first (9.7.5.2, 0x2357f99a). -/
 def text? (map : CMap) (code : List UInt8) : Option String := do
-  let entry ← map.texts.find? (·.range.has code)
+  let entry ← map.texts.find? (·.range.contains code)
   let place := codeNumber code - codeNumber entry.range.low
   let bytes ← if entry.counts then do
       let first ← entry.texts.head?
@@ -126,7 +131,8 @@ theorem identity_is_the_number (a b : UInt8) (rest : List UInt8) :
   have h₀ (c : UInt8) : (0 : UInt8) ≤ c := UInt8.le_iff_toNat_le.mpr (by simp)
   constructor
   · simp [next, identity, CodeRange.has, List.find?, ha, hb, h₀]
-  · simp [character, lookup, identity, CodeRange.has, codeNumber, ha, hb, h₀]
+  · have hle : 256 * a.toNat + b.toNat ≤ 65535 := by have := a.toNat_lt; have := b.toNat_lt; omega
+    simp [character, lookup, identity, CodeRange.contains, codeNumber, hle]
 
 /-! ## Reading -/
 

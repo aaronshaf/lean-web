@@ -113,7 +113,7 @@ def isInvisible : ColorSpace → Bool
 0xe05e95df). A screen has no ink, so an ink is always painted in its other space there (8.6.6.4). The ink `All` is all light that there is,
 and what it covers is taken from that (0x2eb701f2, 0x3ce7bd5e, 0x32f0867c, 0x1d736f11). -/
 def resolved : ColorSpace → List Rat → Except FunctionFailure (ColorSpace × List Rat)
-  | indexed base _ table, color => base.resolved (base.entryAt table ((color.headD 0).floor.toNat))
+  | indexed base last table, color => base.resolved (base.entryAt table (((indexed base last table).nearest color).headD 0).floor.toNat)
   | separation "All" _ _, color => .ok (.gray, [1 - color.headD 0])
   | separation _ alternate tint, color | deviceN _ alternate tint _, color => do
     alternate.resolved (alternate.nearest (← tint.values color))
