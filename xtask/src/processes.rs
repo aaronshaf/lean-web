@@ -377,6 +377,35 @@ fn longest_first(jobs: Vec<String>, runs: &BTreeMap<String, Run>) -> VecDeque<St
     jobs.into()
 }
 
+/// Where jobs come from while others run.
+pub trait Source {
+    /// Those that can start by now; nothing when no more will come. It is asked again and again, and told whether all that it gave are over. A job that it gives a second time runs a second time, after the
+    /// first one is over.
+    fn more(&mut self, are_over: bool) -> Result<Option<Vec<String>>>;
+
+    /// What there is for them now.
+    fn room(&self) -> Room;
+
+    /// The process of one that starts now.
+    fn command(&self, job: &str) -> Command;
+}
+
+/// How often a source is asked for more.
+const ASK: Duration = Duration::from_millis(100);
+
+/// The jobs that run. What is left of them when this is dropped is stopped: nobody would wait for them any more.
+#[derive(Default)]
+struct Going(Vec<Running>);
+
+impl Drop for Going {
+    fn drop(&mut self) {
+        for one in &mut self.0 {
+            let _ = one.child.kill();
+            let _ = one.child.wait();
+        }
+    }
+}
+
 /// Run a process for each job, as many at once as there is room for. Each runs once: one that is killed has failed. What a
 /// process writes goes to a file in `logs`.
 pub fn each(
@@ -385,42 +414,77 @@ pub fn each(
     logs: &Path,
     command: impl Fn(&str) -> Command,
 ) -> Result<Vec<Ended>> {
+    struct All<F>(Option<Vec<String>>, Room, F);
+    impl<F: Fn(&str) -> Command> Source for All<F> {
+        fn more(&mut self, _: bool) -> Result<Option<Vec<String>>> {
+            Ok(self.0.take())
+        }
+
+        fn room(&self) -> Room {
+            self.1
+        }
+
+        fn command(&self, job: &str) -> Command {
+            self.2(job)
+        }
+    }
+    as_they_come(&mut All(Some(jobs), room, command), logs)
+}
+
+/// The same for jobs that come while others run, in the order in which they end. With an error of their source all that run are stopped.
+pub fn as_they_come(source: &mut dyn Source, logs: &Path) -> Result<Vec<Ended>> {
     fs::create_dir_all(logs).with_context(|| format!("creating {}", logs.display()))?;
     let runs = logs.join(RUNS);
     let known = fs::read_to_string(&runs).ok();
     let mut known: BTreeMap<String, Run> =
         known.and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default();
-    let expected = |known: &BTreeMap<String, Run>, job: &str| {
-        known.get(job).and_then(|run| run.megabytes).unwrap_or(room.unseen)
-    };
-    let mut waiting = longest_first(jobs, &known);
-    let mut running: Vec<Running> = Vec::new();
+    let mut waiting: VecDeque<String> = VecDeque::new();
+    let mut going = Going::default();
     let mut done = Vec::new();
+    let (mut will_come, mut asked) = (true, None::<Instant>);
     loop {
+        let are_over = waiting.is_empty() && going.0.is_empty();
+        if will_come && (are_over || asked.is_none_or(|at| at.elapsed() >= ASK)) {
+            asked = Some(Instant::now());
+            match source.more(are_over)? {
+                Some(more) if more.is_empty() => {}
+                Some(more) => waiting = longest_first(waiting.into_iter().chain(more).collect(), &known),
+                None => will_come = false,
+            }
+        }
+        let room = source.room();
+        let expected = |known: &BTreeMap<String, Run>, job: &str| {
+            known.get(job).and_then(|run| run.megabytes).unwrap_or(room.unseen)
+        };
+        let running = &mut going.0;
         // The first that has room, so that small ones go beside a large one that waits; a large one is before them again when there is more.
         let taken = |running: &[Running]| -> u64 {
             running.iter().map(|one| one.expected.max(one.size.map_or(0, |size| size.megabytes))).sum()
         };
         while let Some(next) = {
-            let taken = taken(&running);
-            waiting.iter().position(|job| room.has(running.len(), taken, expected(&known, job)))
+            let taken = taken(running);
+            waiting.iter().position(|job| {
+                // Two of one name would write to one file.
+                running.iter().all(|one| one.job != *job)
+                    && room.has(running.len(), taken, expected(&known, job))
+            })
         } {
             let job = waiting.remove(next).context("it was there")?;
             let log = logs.join(format!("{job}.txt"));
             let output = fs::File::create(&log).with_context(|| format!("creating {}", log.display()))?;
-            let mut command = command(&job);
+            let mut command = source.command(&job);
             command.stdin(Stdio::null()).stdout(output.try_clone()?).stderr(output);
             let child = command.spawn().with_context(|| format!("starting a process for {job}"))?;
             let expected = expected(&known, &job);
             running.push(Running { job, child, log, expected, size: None, started: Instant::now() });
         }
-        if running.is_empty() {
+        if running.is_empty() && waiting.is_empty() && !will_come {
             // Nobody needs it, so it is no failure when it cannot be written.
             let _ = serde_json::to_string(&known).map(|text| fs::write(&runs, text));
             return Ok(done);
         }
         std::thread::sleep(Duration::from_millis(5));
-        for mut one in std::mem::take(&mut running) {
+        for mut one in std::mem::take(running) {
             let Some(status) = one.child.try_wait()? else {
                 let now = Size::now(one.child.id());
                 one.size = now.map(|now| now.max(one.size.unwrap_or_default())).or(one.size);
@@ -557,6 +621,57 @@ mod tests {
         fs::write(logs.join(RUNS), "{\"slow\":").unwrap();
         assert_eq!(run(), ["quick", "slow", "other"]);
         fs::remove_dir_all(&logs).unwrap();
+    }
+
+    /// spec 004 FR9, FR10: jobs start as they come, and one that comes a second time runs a second time, after the first; more room holds for what comes then. An error of what gives them stops all that run.
+    #[test]
+    fn jobs_run_as_they_come() {
+        let logs = std::env::temp_dir().join(format!("lean-web-coming-{}", std::process::id()));
+        /// Gives these, a list each time that it is asked, and then an error or nothing more.
+        struct Lists<'a>(Vec<Vec<&'static str>>, bool, &'a Path, &'static str);
+        impl Source for Lists<'_> {
+            fn more(&mut self, _: bool) -> Result<Option<Vec<String>>> {
+                match self.0.is_empty() {
+                    true if self.1 => anyhow::bail!("no more"),
+                    true => Ok(None),
+                    false => Ok(Some(self.0.remove(0).into_iter().map(str::to_string).collect())),
+                }
+            }
+
+            fn room(&self) -> Room {
+                Room { processors: 9, memory: 100, unseen: 1 }
+            }
+
+            fn command(&self, job: &str) -> Command {
+                let mut command = Command::new("sh");
+                command.args(["-c", self.3, "sh", job]).current_dir(self.2);
+                command
+            }
+        }
+        // The first of a name takes longer than the second, and each notes when it starts and ends.
+        let script = "echo +$1 >> order; mkdir $1 2>/dev/null && sleep 0.4; echo -$1 >> order; echo done";
+        let lists = vec![vec!["a"], vec!["b"], vec!["a", "c"]];
+        let done = as_they_come(&mut Lists(lists, false, &logs, script), &logs).unwrap();
+        let order = fs::read_to_string(logs.join("order")).unwrap();
+        fs::remove_dir_all(&logs).unwrap();
+        assert!(done.len() == 4 && done.iter().all(|end| end.result.as_deref() == Ok("done\n")), "{done:?}");
+        let of_a: Vec<&str> = order.lines().filter(|line| line.ends_with('a')).collect();
+        assert_eq!(of_a, ["+a", "-a", "+a", "-a"], "{order}");
+        let at = |line: &str| order.lines().position(|own| own == line).unwrap();
+        assert!(at("+b") < at("-a") && at("+c") < at("-a"), "{order}");
+
+        // Each of these has its own directory, which it would take away at its end.
+        let started = Instant::now();
+        let mut long = Lists(vec![vec!["a", "b"]], true, &logs, "mkdir $1; exec sleep 61");
+        let failed = as_they_come(&mut long, &logs).unwrap_err();
+        fs::remove_dir_all(&logs).unwrap();
+        assert!(failed.to_string() == "no more" && started.elapsed() < Duration::from_secs(30), "{failed}");
+        // Other tests of this program have others that sleep.
+        let sleeps = |pid: &u32| {
+            let line = fs::read_to_string(format!("/proc/{pid}/cmdline")).unwrap_or_default();
+            line.split('\0').take(2).eq(["sleep", "61"])
+        };
+        assert!(!below(std::process::id()).iter().any(sleeps));
     }
 
     /// spec 005 FR3, spec 002 FR13: each job has an end of its own: what it wrote, how it failed, or that

@@ -505,6 +505,11 @@ pub const COMMANDS: &[Command] = &[
                 help: "have the declarations written as text and checked from that by `con-leche` instead; of what is \
                        named, the theorems and all that they use",
             },
+            Arg::Value {
+                name: "while",
+                value: "file",
+                help: "replay modules beside a build of theirs that somebody else runs, until this file says `passed`: how a landing calls it",
+            },
             IF_PRESENT,
             Arg::Positional {
                 name: "module",

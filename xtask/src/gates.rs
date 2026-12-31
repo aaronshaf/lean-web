@@ -16,7 +16,7 @@ use crate::own_suites::{self, OwnSuite};
 use crate::programs::Programs;
 use crate::reach::{self, Differences};
 use crate::repo::{self, Repo};
-use crate::steps::{Ended, Job, Memory, Share, Steps};
+use crate::steps::{self, Ended, Job, Memory, Share, Steps};
 use crate::suites::{self, Settings};
 use crate::tree::{self, Tree};
 use crate::{
@@ -256,7 +256,7 @@ mod takes {
     /// What a command takes that reads the repository, or a suite whose cases are small.
     pub const LITTLE: u64 = 2_000;
     /// The counts: ECMA-262's reader alone takes 3.5 GB.
-    pub const COUNTS: u64 = 12_000;
+    pub const COUNTS: u64 = 16_000;
     /// A generator's check, which writes everything twice: ECMA-262's and the web's take 3.2 GB.
     pub const GENERATOR: u64 = 4_000;
     /// Compilers, and then the programs of the tests.
@@ -266,7 +266,7 @@ mod takes {
     /// All that is built here in one process, and a process for each program.
     pub const CALLERS: u64 = 16_000;
     /// Suites with an engine for each case.
-    pub const ENGINES: u64 = 5_000;
+    pub const ENGINES: u64 = 6_500;
     /// Both builds together, and `replay`: with more than this neither is quicker.
     pub const MOST_OF_BUILDS: u64 = 130_000;
     pub const MOST_OF_REPLAY: u64 = 140_000;
@@ -366,11 +366,17 @@ impl Jobs<'_> {
             if reached.is_empty() {
                 println!("no module is replayed: the change reaches none that is there");
             } else {
+                // The last modules of a build take minutes in which most processors have nothing to do: where there is room, the others are replayed then.
+                if has_room {
+                    replay.arg("--while").arg(steps::word(&repo.path(LOGS), BUILDS));
+                }
                 if plan.lean != Modules::All {
                     replay.args(reached);
                 }
                 let memory = Memory::Fills(takes::MOST_OF_REPLAY);
-                jobs.push(of_memory("lean: replay", replay, &[BUILDS], 64, memory));
+                let after = if has_room { &[][..] } else { &[BUILDS] };
+                let replay = of_memory("lean: replay", replay, after, 64, memory);
+                jobs.push(if has_room { replay.beside(BUILDS) } else { replay });
             }
         }
         if !examples.is_empty() {
@@ -845,17 +851,24 @@ mod tests {
         let (tree, programs) = (Tree::load(&repo).unwrap(), Programs::as_they_are(&repo));
         let own = own_suites::all(&tree).unwrap();
         let own: Vec<OwnSuite> = own.into_iter().filter(OwnSuite::is_in_landings).collect();
+        let with = |plan: &Plan, own: &[OwnSuite], changed: &Differences, has_room: bool| -> Vec<Job> {
+            let (repo, programs, tree) = (&repo, &programs, &tree);
+            let jobs = Jobs { repo, programs, plan, tree, own, base: "HEAD", set: "latest", has_room };
+            jobs.all(changed).unwrap()
+        };
+        let words = |command: &Command| -> Vec<String> {
+            command.get_args().map(|arg| arg.to_string_lossy().into_owned()).collect()
+        };
+        // What each needs of the builds: that they are over, or that they go on.
         let of = |plan: &Plan,
                   own: &[OwnSuite],
                   changed: &Differences|
          -> Vec<(String, Vec<String>, Vec<&'static str>)> {
-            let (repo, programs, tree) = (&repo, &programs, &tree);
-            let jobs = Jobs { repo, programs, plan, tree, own, base: "HEAD", set: "latest", has_room: true };
-            let jobs = jobs.all(changed).unwrap();
-            let words = |command: &Command| {
-                command.get_args().map(|arg| arg.to_string_lossy().into_owned()).collect()
-            };
-            jobs.into_iter().map(|job| (job.name, words(&job.command), job.after)).collect()
+            let jobs = with(plan, own, changed, true).into_iter();
+            jobs.map(|job| {
+                (job.name, words(&job.command), [job.after, job.beside.into_iter().collect()].concat())
+            })
+            .collect()
         };
         let everything = committed_map().everything();
         let is_all = Differences { tools: set(&["readmes"]), ..Differences::default() };
@@ -914,8 +927,19 @@ mod tests {
             let steps = of(&plan, &[], &Differences::default());
             steps.into_iter().find(|(name, ..)| name == "lean: replay").map(|(_, words, _)| words)
         };
-        assert_eq!(replayed("Protocol.Json").unwrap(), ["replay", "Protocol.Json"]);
+        let word = steps::word(&repo.path(LOGS), BUILDS).to_str().unwrap().to_string();
+        assert_eq!(replayed("Protocol.Json").unwrap(), ["replay", "--while", word.as_str(), "Protocol.Json"]);
         assert_eq!(replayed("Protocol.Gone"), None);
+        // Beside the builds where there is room for both, and behind them where one step comes after the other.
+        for has_room in [true, false] {
+            let steps = with(&everything, &[], &is_all, has_room);
+            let replay = steps.iter().find(|job| job.name == "lean: replay").unwrap();
+            assert_eq!(
+                (replay.beside, &replay.after[..]),
+                if has_room { (Some(BUILDS), &[][..]) } else { (None, &[BUILDS][..]) }
+            );
+            assert_eq!(words(&replay.command).contains(&word), has_room);
+        }
         // What the examples of a changed README import is built before anything reads what is built.
         let readme = Differences { files: vec!["README.md".to_string()], ..Differences::default() };
         let steps = of(&nothing, &[], &readme);

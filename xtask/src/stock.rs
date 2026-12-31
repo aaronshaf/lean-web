@@ -317,12 +317,17 @@ pub fn build(repo: &Repo, libraries: &[&str], from_nothing: bool) -> Result<Verd
     stock.build_generated(repo, libraries)
 }
 
+/// Where the modules are that stock Lean builds.
+pub fn directory(repo: &Repo) -> PathBuf {
+    repo.path(OUTPUT).join(BUILD).join(lake::MODULES)
+}
+
 /// Have stock Lean build these libraries, or all of them without one, and say what it has built.
 pub fn built(repo: &Repo, libraries: &[&str]) -> Result<Built> {
     let stock = Stock::find(repo)?;
     let mut modules = modules::after(repo, |repo| stock.build_generated(repo, libraries))?;
     modules.retain(|module| libraries.is_empty() || libraries.contains(&module.library()));
-    Ok(Built { stock, directory: repo.path(OUTPUT).join(BUILD).join(lake::MODULES), modules })
+    Ok(Built { stock, directory: directory(repo), modules })
 }
 
 /// How the programs of `xtask/lean/` are compiled: as the lakefile has it for the libraries.

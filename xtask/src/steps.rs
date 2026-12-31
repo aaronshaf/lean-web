@@ -1,7 +1,7 @@
 //! Checks made of other checks: each step runs even when one before it failed, and the end says how
 //! long each took, how much memory its largest process had, and what failed.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::time::{Duration, Instant};
 
@@ -44,6 +44,9 @@ pub struct Job {
     pub after: Vec<&'static str>,
     /// One that has to be over before it starts, however it ends: it keeps something that this one would have to make again.
     pub behind: Option<&'static str>,
+    /// One that it looks at while that one runs: it starts beside it, and `word` tells it when that one is over. Until then nothing is kept free for it, and then it has the place of that one. When that one has
+    /// failed, it cannot run.
+    pub beside: Option<&'static str>,
     /// How many processors it can keep busy: more of them do not make it quicker.
     pub processors: usize,
     pub memory: Memory,
@@ -66,12 +69,18 @@ impl Job {
         processors: usize,
         memory: Memory,
     ) -> Job {
-        Job { name: name.to_string(), command, after: after.to_vec(), behind: None, processors, memory }
+        let name = name.to_string();
+        Job { name, command, after: after.to_vec(), behind: None, beside: None, processors, memory }
     }
 
     /// The same behind another step.
     pub fn behind(self, step: &'static str) -> Job {
         Job { behind: Some(step), ..self }
+    }
+
+    /// The same beside another step.
+    pub fn beside(self, step: &'static str) -> Job {
+        Job { beside: Some(step), ..self }
     }
 }
 
@@ -109,6 +118,15 @@ impl Share {
             processors: processors.min(free.processors),
             megabytes: most.min(free.megabytes),
         })
+    }
+
+    /// What a step has that starts beside another one: no more than that one, whose place it takes later.
+    fn beside(job: &Job, other: Share) -> Share {
+        let (Memory::Takes(megabytes) | Memory::Fills(megabytes)) = job.memory;
+        Share {
+            processors: job.processors.clamp(1, other.processors.max(1)),
+            megabytes: megabytes.min(other.megabytes),
+        }
     }
 }
 
@@ -155,38 +173,57 @@ impl Steps {
         let names: Vec<String> = jobs.iter().map(|job| job.name.clone()).collect();
         let before = self.done.len();
         let mut waiting = jobs;
+        for name in &names {
+            // One that is left from before would say of this step what is so of another one.
+            let word = word(logs, name);
+            if word.exists() {
+                std::fs::remove_file(&word).with_context(|| format!("removing {}", word.display()))?;
+            }
+        }
         for job in &mut waiting {
-            job.after.retain(|name| names.iter().any(|own| own == name));
-            job.behind = job.behind.filter(|name| names.iter().any(|own| own == name));
+            let is_there = |name: &&'static str| names.iter().any(|own| own == name);
+            job.after.retain(is_there);
+            job.behind = job.behind.filter(is_there);
+            if let Some(name) = job.beside.take_if(|name| !is_there(name)) {
+                say(logs, name, Ended::Passed)?;
+            }
         }
         let mut running: Vec<Running> = Vec::new();
         let mut looked_at = Instant::now();
         while !waiting.is_empty() || !running.is_empty() {
             let over = self.done.len();
             let mut left = Vec::new();
-            // Whoever waits for more than is free keeps what is free from those behind it.
+            // Whoever waits for more than is free keeps what is free from those behind it. One that runs beside another has nothing for itself as long as that one runs.
+            let is_running = |name: &str| running.iter().any(|one| one.job.name == name);
+            let has = |one: &&Running| !one.job.beside.is_some_and(is_running);
             let mut free = Share {
                 processors: all
                     .processors
                     .max(1)
-                    .saturating_sub(running.iter().map(|one| one.has.processors).sum()),
-                megabytes: all.megabytes.saturating_sub(running.iter().map(|one| one.has.megabytes).sum()),
+                    .saturating_sub(running.iter().filter(has).map(|one| one.has.processors).sum()),
+                megabytes: all
+                    .megabytes
+                    .saturating_sub(running.iter().filter(has).map(|one| one.has.megabytes).sum()),
             };
             for job in std::mem::take(&mut waiting) {
                 let ended = |name: &&str| {
                     self.done[before..].iter().find(|step| step.name == *name).map(|step| step.ended)
                 };
                 let is_wrong = |need: &&&str| ended(need).is_some_and(|ended| ended != Ended::Passed);
-                if let Some(need) = job.after.iter().find(is_wrong) {
+                if let Some(need) = job.after.iter().chain(&job.beside).find(is_wrong) {
                     let why = format!("it needs what `{need}` makes");
-                    self.could_not_run(job.name, &why);
+                    self.could_not_run(job.name, &why, logs)?;
                     continue;
                 }
-                if job.after.iter().chain(&job.behind).any(|need| ended(need).is_none()) {
+                let other = job.beside.and_then(|name| running.iter().find(|one| one.job.name == name));
+                let other = other.map(|one| one.has);
+                let to_wait_for = job.beside.iter().filter(|_| other.is_none());
+                if job.after.iter().chain(&job.behind).chain(to_wait_for).any(|need| ended(need).is_none()) {
                     left.push(job);
                     continue;
                 }
-                let Some(has) = Share::of(&job, all, free) else {
+                let own = other.map(|other| Share::beside(&job, other));
+                let Some(has) = own.or_else(|| Share::of(&job, all, free)) else {
                     free = Share::default();
                     left.push(job);
                     continue;
@@ -194,16 +231,18 @@ impl Steps {
                 let name = job.name.clone();
                 match started(job, has, logs) {
                     Ok(one) => running.push(one),
-                    Err(why) => self.could_not_run(name, &format!("{why:#}")),
+                    Err(why) => self.could_not_run(name, &format!("{why:#}"), logs)?,
                 }
-                free.processors -= has.processors;
-                free.megabytes -= has.megabytes;
+                if other.is_none() {
+                    free.processors -= has.processors;
+                    free.megabytes -= has.megabytes;
+                }
             }
             waiting = left;
             if running.is_empty() && !waiting.is_empty() && self.done.len() == over {
                 let all = names_of(&waiting);
                 for job in std::mem::take(&mut waiting) {
-                    self.could_not_run(job.name, &format!("these wait for each other: {all}"));
+                    self.could_not_run(job.name, &format!("these wait for each other: {all}"), logs)?;
                 }
             }
             std::thread::sleep(LOOK);
@@ -220,9 +259,10 @@ impl Steps {
             for mut one in std::mem::take(&mut running) {
                 match one.child.try_wait() {
                     Ok(None) => running.push(one),
-                    Ok(Some(status)) => self.is_over(one, status, logs),
+                    Ok(Some(status)) => self.is_over(one, status, logs)?,
                     Err(why) => {
-                        self.could_not_run(one.job.name, &format!("nobody knows how it ended: {why}"))
+                        let why = format!("nobody knows how it ended: {why}");
+                        self.could_not_run(one.job.name, &why, logs)?;
                     }
                 }
             }
@@ -232,20 +272,16 @@ impl Steps {
         Ok(())
     }
 
-    fn could_not_run(&mut self, name: String, why: &str) {
+    fn could_not_run(&mut self, name: String, why: &str, logs: &Path) -> Result<()> {
         println!("== {name}\n{name}: could not run: {why}");
-        self.done.push(Step {
-            name,
-            time: Duration::ZERO,
-            largest: None,
-            together: 0,
-            says: None,
-            ended: Ended::CouldNotRun,
-        });
+        let ended = Ended::CouldNotRun;
+        say(logs, &name, ended)?;
+        self.done.push(Step { name, time: Duration::ZERO, largest: None, together: 0, says: None, ended });
+        Ok(())
     }
 
     /// Show what a job wrote, and how it ended: 0 for all is well, 1 for something wrong, and anything else for one that could not run.
-    fn is_over(&mut self, one: Running, status: ExitStatus, logs: &Path) {
+    fn is_over(&mut self, one: Running, status: ExitStatus, logs: &Path) -> Result<()> {
         let Running { job, has, started, largest, together, .. } = one;
         println!("== {}", job.name);
         let said = std::fs::read(log(logs, &job.name)).unwrap_or_default();
@@ -261,7 +297,9 @@ impl Steps {
         };
         self.left_out.extend(said.lines().filter(|line| line.starts_with(WITHOUT)).map(str::to_string));
         let says = Some(has.megabytes);
+        say(logs, &job.name, ended)?;
         self.done.push(Step { name: job.name, time: started.elapsed(), largest, together, says, ended });
+        Ok(())
     }
 
     /// Go without a step, and say why, now and at the end: it is no failure, and nobody should take it for a pass.
@@ -318,8 +356,30 @@ fn names_of(jobs: &[Job]) -> String {
 }
 
 /// Where a job writes while it runs.
-fn log(logs: &Path, name: &str) -> std::path::PathBuf {
+fn log(logs: &Path, name: &str) -> PathBuf {
     logs.join(format!("{}.txt", name.replace(|c: char| !c.is_ascii_alphanumeric(), "-")))
+}
+
+/// The file that says how a job has ended, for one that runs beside it (`Job::beside`): it is not there before.
+pub fn word(logs: &Path, name: &str) -> PathBuf {
+    log(logs, name).with_extension("ended")
+}
+
+/// Whether the job of such a file has passed; nothing while it runs.
+pub fn has_passed(word: &Path) -> Option<bool> {
+    std::fs::read_to_string(word).ok().map(|text| text == PASSED)
+}
+
+const PASSED: &str = "passed\n";
+
+/// Write how a job has ended. Whoever reads it finds all of it or nothing.
+fn say(logs: &Path, name: &str, ended: Ended) -> Result<()> {
+    let word = word(logs, name);
+    let text = if ended == Ended::Passed { PASSED } else { "failed\n" };
+    let new = word.with_extension("new");
+    std::fs::write(&new, text)
+        .and_then(|()| std::fs::rename(&new, &word))
+        .with_context(|| format!("writing {}", word.display()))
 }
 
 fn started(mut job: Job, has: Share, logs: &Path) -> Result<Running> {
@@ -339,6 +399,8 @@ fn started(mut job: Job, has: Share, logs: &Path) -> Result<Running> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use super::*;
 
     /// spec 007 FR1, spec 002 FR10, spec 003 FR6: a check with a step that failed or could not run fails, whatever its time, and the steps after it still run; one
@@ -448,6 +510,60 @@ mod tests {
         assert_eq!(ended, [of("a", Ended::Passed), of("b", Ended::Failed), of("c", Ended::Passed)]);
         let at = |line: &str| order.iter().position(|own| own == line);
         assert!(at("+a") > at("-b") && at("+c") < at("-b"), "{order:?}");
+        std::fs::remove_dir_all(&place).unwrap();
+    }
+
+    /// spec 004 FR10: a step can run beside another one that it looks at, also when that one has all processors, and is told when that one is over. Then it has the place of that one, and nobody else gets it. When
+    /// that one fails, it is told as well, and one that has not started yet cannot run.
+    #[test]
+    fn a_step_runs_beside_another() {
+        let place = std::env::temp_dir().join(format!("lean-web-beside-{}", std::process::id()));
+        let logs = place.join("logs");
+        std::fs::create_dir_all(&logs).unwrap();
+        // A word that an earlier run has left.
+        std::fs::write(word(&logs, "host"), PASSED).unwrap();
+        let job = |name: &str, script: &str, processors: usize| {
+            let mut command = Command::new("sh");
+            let script = format!("echo +{name} $LEAN_WEB_PROCESSORS >> order; {script}");
+            command.args(["-c", &script]).current_dir(&place);
+            Job::new(name, command, &[], processors, Memory::Takes(1))
+        };
+        // The host goes on until its guest is there, and the guest until it is told that the host is over.
+        let wait = |until: &str| {
+            format!("n=0; until {until}; do sleep 0.01; n=$((n+1)); [ $n -lt 9000 ] || exit 7; done")
+        };
+        let host = |end: u32| {
+            job("host", &format!("{}; echo -host >> order; exit {end}", wait("grep -q +guest order")), 2)
+        };
+        let guest = || {
+            let script = "[ ! -e logs/host.ended ] || exit 8; ".to_string()
+                + &wait("[ -e logs/host.ended ]")
+                + "; sleep 0.1; echo -guest $(cat logs/host.ended) >> order";
+            job("guest", &script, 9).beside("host")
+        };
+        let run = |jobs: Vec<Job>| {
+            let _ = std::fs::remove_file(place.join("order"));
+            let mut steps = Steps::start();
+            steps.at_once(jobs, Share { processors: 2, megabytes: 1000 }, &logs).unwrap();
+            let ended: Vec<Ended> = steps.done.iter().map(|step| step.ended).collect();
+            let order = std::fs::read_to_string(place.join("order")).unwrap_or_default();
+            (ended, order.lines().map(str::to_string).collect::<Vec<_>>())
+        };
+        let (ended, order) = run(vec![host(0), guest(), job("other", "true", 1)]);
+        assert_eq!(ended, [Ended::Passed; 3]);
+        // Which of two writes first that start together, nobody knows.
+        assert_eq!(
+            BTreeSet::from_iter(order[..2].iter().map(String::as_str)),
+            ["+host 2", "+guest 2"].into()
+        );
+        assert_eq!(order[2..], ["-host", "-guest passed", "+other 1"]);
+        let (ended, order) = run(vec![host(1), guest()]);
+        assert_eq!((ended[0], order[3].as_str()), (Ended::Failed, "-guest failed"));
+        // One whose host is not asked for finds that there is nothing to wait for; one whose host could not start does not start either.
+        let (ended, order) = run(vec![job("guest", "cat logs/host.ended >> order", 1).beside("host")]);
+        assert_eq!((ended, order), (vec![Ended::Passed], vec!["+guest 1".to_string(), "passed".to_string()]));
+        let nobody = Job::new("host", Command::new(place.join("nobody")), &[], 1, Memory::Takes(1));
+        assert_eq!(run(vec![nobody, guest()]), (vec![Ended::CouldNotRun; 2], vec![]));
         std::fs::remove_dir_all(&place).unwrap();
     }
 

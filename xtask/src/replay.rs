@@ -5,18 +5,26 @@
 //! Each module gets a process of its own. `leanchecker` can take them all, and then checks as many at once
 //! as there are processors, each with its own copy of the libraries it imports: gigabytes that separate
 //! processes share. A process also says which module needs how much, and which one was killed.
+//!
+//! In a landing it goes on beside the build that it looks at (`--while`), since the last modules of a build can take minutes in which most processors have nothing to do. A module is replayed as soon as
+//! stock Lean has written it, and with it all that it imports. When the build is over, each one is replayed that was not yet, and once more each one of whose files any was written since its replay began: what
+//! is accepted is what is in the files at the end.
 
-use std::collections::BTreeSet;
-use std::path::Path;
+use std::collections::{BTreeMap, BTreeSet};
+use std::hash::{DefaultHasher, Hash as _, Hasher as _};
+use std::os::unix::process::parent_id;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::time::SystemTime;
 
-use anyhow::{Result, ensure};
+use anyhow::{Result, bail, ensure};
 
 use crate::cli::{Args, Verdict};
-use crate::modules::Module;
-use crate::processes::{self, Ended, Room, Size};
+use crate::modules::{self, Module};
+use crate::processes::{self, Ended, Room, Size, Source};
 use crate::repo::Repo;
 use crate::stock::{self, Built, Stock};
-use crate::{deps, large, text, tree};
+use crate::{deps, large, lean, steps, text, tree};
 
 /// How many of the largest processes are named.
 const NAMED: usize = 5;
@@ -34,7 +42,10 @@ pub fn replay(repo: &Repo, args: &Args) -> Result<Verdict> {
             built.modules.iter().filter(|m| names.contains(&m.name)).cloned().collect();
         return text::check(repo, &built, &modules, !named.is_empty());
     }
-    let refused = check(repo, named, args.flag("if-present"))?;
+    let refused = match args.value("while") {
+        Some(word) => beside(repo, named, &repo.path(word))?,
+        None => check(repo, named, args.flag("if-present"))?,
+    };
     Ok(Verdict::pass_if(refused.is_empty()))
 }
 
@@ -45,6 +56,186 @@ pub fn check(repo: &Repo, named: &[String], if_present: bool) -> Result<Vec<Stri
         Some((built, names)) => again(repo, &built, names),
         None => Ok(Vec::new()),
     }
+}
+
+/// Replay these modules, or all that there are, while stock Lean builds them in another process, whose end is said in a file; those that were refused.
+fn beside(repo: &Repo, named: &[String], word: &Path) -> Result<Vec<String>> {
+    let directory = stock::directory(repo);
+    let sources = modules::present(repo)?;
+    let is_there = |name: &String| sources.iter().any(|module| module.name == *name);
+    let unknown: Vec<&str> = named.iter().filter(|name| !is_there(name)).map(String::as_str).collect();
+    ensure!(unknown.is_empty(), "no module {}", unknown.join(", "));
+    let asked: Vec<String> = match named.is_empty() {
+        true => sources.iter().map(|module| module.name.clone()).collect(),
+        false => named.to_vec(),
+    };
+    // What is there now counts as something of an earlier build, so this comes before the look at stock Lean, which takes seconds.
+    let begun = Builds::of(&sources, &asked, &directory, word, Room::here(UNSEEN));
+    let stock = Stock::find(repo)?;
+    let kernel: Kernel =
+        Box::new(|module, gives_way| of_the_kernel(repo, &stock, &directory, module, gives_way));
+    let mut builds = Builds { kernel, ..begun };
+    let done = processes::as_they_come(&mut builds, &repo.path(LOGS))?;
+    let (all, done) = (done.len(), last_of_each(done));
+    println!(
+        "replay: {} modules beside their build, {} of them once more after it",
+        builds.beside,
+        all - done.len()
+    );
+    tell(repo, asked.len(), done)
+}
+
+/// A file as it is now: it was written again when this is another one.
+type Stamp = Option<(SystemTime, u64)>;
+
+fn stamp(path: &Path) -> Stamp {
+    let about = std::fs::metadata(path).ok()?;
+    Some((about.modified().ok()?, about.len()))
+}
+
+/// The process that replays a module; and whether its build still goes on, which comes first then.
+type Kernel<'a> = Box<dyn Fn(&str, bool) -> Command + 'a>;
+
+/// The modules that a build writes while they are replayed.
+struct Builds<'a> {
+    /// Who has started this. When that one is gone, nobody says any more how the build has ended.
+    parent: u32,
+    directory: PathBuf,
+    /// Those that are asked for, each with the modules whose files `leanchecker` reads for it: itself, and all of ours that it imports, however indirectly.
+    modules: BTreeMap<String, Vec<String>>,
+    /// The trace of each when this began. Lake takes it away before it builds a module, and writes it when all else of the module is there, once in a build and after those of all that it imports: when there is another
+    /// one, the module can be replayed.
+    traces: BTreeMap<String, Stamp>,
+    /// What the files of each were, as one number, when its last replay was about to begin.
+    replayed: BTreeMap<String, u64>,
+    /// How many were replayed before the build was over.
+    beside: usize,
+    /// The file that says how the build ended, when it is over.
+    word: &'a Path,
+    is_over: bool,
+    room: Room,
+    kernel: Kernel<'a>,
+}
+
+impl<'a> Builds<'a> {
+    fn of(sources: &[Module], asked: &[String], directory: &Path, word: &'a Path, room: Room) -> Builds<'a> {
+        let imports: BTreeMap<&str, Vec<String>> = sources
+            .iter()
+            .map(|module| {
+                let own = lean::header(&module.text).imports;
+                (module.name.as_str(), own.into_iter().map(|import| import.module).collect())
+            })
+            .collect();
+        let below = |module: &String| {
+            let mut all = BTreeSet::new();
+            let mut open = vec![module.as_str()];
+            while let Some(module) = open.pop() {
+                // What is none of ours is Lean's own, which no build writes.
+                if let Some(own) = imports.get(module).filter(|_| !all.contains(module)) {
+                    all.insert(module.to_string());
+                    open.extend(own.iter().map(String::as_str));
+                }
+            }
+            all.into_iter().collect()
+        };
+        let mut builds = Builds {
+            parent: parent_id(),
+            directory: directory.to_path_buf(),
+            modules: asked.iter().map(|module| (module.clone(), below(module))).collect(),
+            traces: BTreeMap::new(),
+            replayed: BTreeMap::new(),
+            beside: 0,
+            word,
+            is_over: false,
+            room,
+            kernel: Box::new(|_, _| Command::new("false")),
+        };
+        builds.traces = asked.iter().map(|module| (module.clone(), builds.stamp(module, "trace"))).collect();
+        builds
+    }
+
+    fn stamp(&self, module: &str, extension: &str) -> Stamp {
+        stamp(&self.directory.join(module.replace('.', "/")).with_extension(extension))
+    }
+
+    /// The number of each of these modules now: with one of its files that was written again it is another one.
+    fn numbers(&self, modules: &[&String]) -> BTreeMap<String, u64> {
+        let mut stamps: BTreeMap<&str, Stamp> = BTreeMap::new();
+        let mut numbers = BTreeMap::new();
+        for module in modules {
+            let mut hasher = DefaultHasher::new();
+            for file in &self.modules[*module] {
+                stamps.entry(file).or_insert_with(|| self.stamp(file, "olean")).hash(&mut hasher);
+            }
+            numbers.insert(module.to_string(), hasher.finish());
+        }
+        numbers
+    }
+
+    /// Those whose last replay was of other files than there are now, or that had none.
+    fn outdated(&self) -> BTreeMap<String, u64> {
+        let mut numbers = self.numbers(&self.modules.keys().collect::<Vec<_>>());
+        numbers.retain(|module, number| self.replayed.get(module) != Some(number));
+        numbers
+    }
+
+    /// Give these to be replayed. Their numbers are from before: what is written from now on is seen as another file.
+    fn give(&mut self, numbers: BTreeMap<String, u64>) -> Vec<String> {
+        let modules = numbers.keys().cloned().collect();
+        self.replayed.extend(numbers);
+        modules
+    }
+}
+
+impl Source for Builds<'_> {
+    fn more(&mut self, are_over: bool) -> Result<Option<Vec<String>>> {
+        match steps::has_passed(self.word) {
+            None => {
+                ensure!(parent_id() == self.parent, "whoever has started this and the build is gone");
+                let is_written = |module: &&String| {
+                    let now = self.stamp(module, "trace");
+                    !self.replayed.contains_key(*module) && now.is_some() && now != self.traces[*module]
+                };
+                let written: Vec<&String> = self.modules.keys().filter(is_written).collect();
+                let numbers = self.numbers(&written);
+                self.beside += numbers.len();
+                Ok(Some(self.give(numbers)))
+            }
+            Some(false) => bail!("the build has failed, so nobody can say what its modules are"),
+            Some(true) if !self.is_over => {
+                self.is_over = true;
+                let numbers = self.outdated();
+                Ok(Some(self.give(numbers)))
+            }
+            Some(true) if !are_over => Ok(Some(Vec::new())),
+            Some(true) => match self.outdated().keys().next() {
+                Some(module) => {
+                    bail!("{module} was written again after the build was over: something else builds here")
+                }
+                None => Ok(None),
+            },
+        }
+    }
+
+    /// A build is reserved more than it takes, for nobody knows before which modules come together: a third of that is for the modules beside it. When it is over, they have all.
+    fn room(&self) -> Room {
+        let memory = if self.is_over { self.room.memory } else { self.room.memory / 3 };
+        Room { memory, ..self.room }
+    }
+
+    fn command(&self, job: &str) -> Command {
+        (self.kernel)(job, !self.is_over)
+    }
+}
+
+/// How the last process of each job ended, for the one before it was of files that are no longer there.
+fn last_of_each(done: Vec<Ended>) -> Vec<Ended> {
+    let mut last: Vec<Ended> = Vec::new();
+    for end in done {
+        last.retain(|own| own.job != end.job);
+        last.push(end);
+    }
+    last
 }
 
 /// What stock Lean has built of what is named, and the names of its modules; nothing if there is none of it.
@@ -72,6 +263,12 @@ fn chosen(repo: &Repo, named: &[String], if_present: bool) -> Result<Option<(Bui
 pub fn again(repo: &Repo, built: &Built, modules: Vec<String>) -> Result<Vec<String>> {
     let count = modules.len();
     let done = look_again(repo, &built.stock, &built.directory, modules, &repo.path(LOGS))?;
+    tell(repo, count, done)
+}
+
+/// Say how it went with so many modules; those that were refused, or that nobody has replayed.
+fn tell(repo: &Repo, count: usize, done: Vec<Ended>) -> Result<Vec<String>> {
+    ensure!(done.len() == count, "{} of {count} modules were replayed", done.len());
     let refused = refused(&done);
     for (module, why) in &refused {
         println!("replay: {module}: {why}");
@@ -104,12 +301,23 @@ fn look_again(
     modules: Vec<String>,
     logs: &Path,
 ) -> Result<Vec<Ended>> {
-    let command = |module: &str| {
-        let mut command = stock.command(repo, &stock.program("leanchecker"), built);
-        command.args(["--verbose", module]);
-        command
-    };
+    let command = |module: &str| of_the_kernel(repo, stock, built, module, false);
     processes::each(modules, Room::here(UNSEEN), logs, command)
+}
+
+/// The process that has stock Lean's kernel check a module: one that gives way to others, or not.
+fn of_the_kernel(repo: &Repo, stock: &Stock, built: &Path, module: &str, gives_way: bool) -> Command {
+    let kernel = stock.program("leanchecker");
+    let mut command = match gives_way {
+        true => {
+            let mut command = stock.command(repo, Path::new("nice"), built);
+            command.args(["-n", "10"]).arg(kernel);
+            command
+        }
+        false => stock.command(repo, &kernel, built),
+    };
+    command.args(["--verbose", module]);
+    command
 }
 
 /// The modules that were not replayed, and why. A process that ends well and does not name its module has
@@ -185,6 +393,97 @@ mod tests {
         let refused = refused(&done);
         let [(module, why)] = &refused[..] else { panic!("{refused:?}") };
         assert!(*module == "Wrong" && why.contains("argument has type"), "{module}: {why}");
+    }
+
+    /// spec 005 FR3, spec 004 FR9: beside a build a module is replayed as soon as it is written, and what is accepted is what is there when the build is over. One that was written again after its replay is
+    /// replayed once more, with what imports it, and its first replay says nothing; one that the build found up to date is replayed too.
+    #[test]
+    fn a_module_that_is_written_again_is_replayed_again() {
+        let place = std::env::temp_dir().join(format!("lean-web-again-{}", std::process::id()));
+        std::fs::create_dir_all(&place).unwrap();
+        let sources = [
+            ("lean/A.lean", ""),
+            ("lean/B.lean", "import A\n"),
+            ("lean/C.lean", "import Init\n"),
+            ("lean/Old.lean", ""),
+        ]
+        .map(|(path, text)| Module::new(path, text));
+        let asked = sources.each_ref().map(|module| module.name.clone());
+        let write = |module: &str, text: &str| {
+            for ending in ["olean", "trace"] {
+                std::fs::write(place.join(module).with_extension(ending), text).unwrap();
+            }
+        };
+        let order = || std::fs::read_to_string(place.join("order")).unwrap_or_default();
+        // A module is what its file says, and this kernel takes it at its word.
+        let kernel = |script: &'static str| -> Kernel {
+            let place = place.clone();
+            Box::new(move |module, gives_way| {
+                let mut command = Command::new("sh");
+                let when = if gives_way { "beside" } else { "after" };
+                command.args(["-c", script, "sh", module, when]).current_dir(&place);
+                command
+            })
+        };
+        let word = place.join("ended");
+        let builds = |script| {
+            let room = Room { processors: 4, memory: 900, unseen: 1 };
+            let mut builds = Builds::of(&sources, &asked, &place, &word, room);
+            builds.kernel = kernel(script);
+            builds
+        };
+        let looks = "echo $1 $(cat $1.olean) $2 >> order; echo replaying $1; ! grep -q wrong $1.olean";
+        let wait = |until: &dyn Fn() -> bool| {
+            while !until() {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+        };
+        // All but one are there from an earlier build, as they were then.
+        ["A", "B", "Old"].iter().for_each(|module| write(module, "wrong, for it was before"));
+        let mut own = builds(looks);
+        let done = std::thread::scope(|scope| {
+            let build = scope.spawn(|| {
+                // Lake takes the trace away before it builds a module again.
+                for module in ["A", "B"] {
+                    std::fs::remove_file(place.join(module).with_extension("trace")).unwrap();
+                }
+                std::thread::sleep(std::time::Duration::from_millis(300));
+                for module in ["A", "B", "C"] {
+                    write(module, "right");
+                    wait(&|| order().contains(&format!("{module} right beside")));
+                }
+                write("A", "is wrong now");
+                std::fs::write(&word, "passed\n").unwrap();
+            });
+            let done = processes::as_they_come(&mut own, &place.join("logs")).unwrap();
+            build.join().unwrap();
+            done
+        });
+        let lines = order();
+        let (before, after): (Vec<&str>, Vec<&str>) =
+            lines.lines().partition(|line| line.ends_with("beside"));
+        assert_eq!(before, ["A right beside", "B right beside", "C right beside"]);
+        let of_old = "Old wrong, for it was before after";
+        assert_eq!(BTreeSet::from_iter(after), ["A is wrong now after", "B right after", of_old].into());
+        assert_eq!((own.beside, done.len()), (3, 6));
+        let done = last_of_each(done);
+        assert_eq!(done.len(), 4);
+        let refused: Vec<&str> = refused(&done).into_iter().map(|(module, _)| module).collect();
+        assert_eq!(refused, ["A", "Old"]);
+
+        // What is written when the build is over is of nobody that says so; and of a build that has failed nothing is accepted.
+        let changing = builds("echo more >> C.olean; echo replaying $1").say_why(&place);
+        assert!(changing.contains("was written again after the build was over"), "{changing}");
+        std::fs::write(&word, "failed\n").unwrap();
+        assert!(builds(looks).say_why(&place).contains("the build has failed"));
+        std::fs::remove_dir_all(&place).unwrap();
+    }
+
+    impl Builds<'_> {
+        /// Why they are not replayed.
+        fn say_why(mut self, place: &Path) -> String {
+            processes::as_they_come(&mut self, &place.join("logs")).unwrap_err().to_string()
+        }
     }
 
     /// spec 005 FR3: only a module whose process ended well and names it was replayed.
