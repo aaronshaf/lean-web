@@ -1,0 +1,165 @@
+# Calls around the changes of the clocks in a time zone, for `lines.rs`: `near(zone, at, away)` is a time that is so many nanoseconds away from the first change behind
+# `at`, and `clock(…)` what a clock shows there. The form is that of `grammar.txt`; `ZONE` stands for a name of the database, which `lines.rs` puts in.
+
+case 4 $zoned
+case 3 $zoned.$add($length)
+case 5 $zoned.$until($zoned$between)
+case 3 $zoned.round({ $rounding })
+case 3 several($zoned, 'hoursInDay offset offsetNanoseconds')
+case 3 $zoned.startOfDay()
+case 3 $zoned.getTimeZoneTransition('$direction')
+case 2 $zoned.with({ $field }$options)
+case 1 $zoned.withPlainTime('$time')
+case 1 $zoned.withPlainTime()
+case 1 $zoned.withTimeZone('ZONE')
+case 4 $datetime.toZonedDateTime('ZONE'$way)
+case 2 $datetime.toPlainDate().toZonedDateTime('ZONE')
+case 2 Temporal.ZonedDateTime.from(`${$datetime}$offset[ZONE]`$options)
+case 2 Temporal.Duration.from($length).round({ $pair, relativeTo: $zoned })
+case 2 Temporal.Duration.from($length).total({ unit: '$unit', relativeTo: $zoned })
+case 1 Temporal.Duration.compare($length, $length, { relativeTo: $zoned })
+case 2 $zoned.toString({ $showing })
+case 1 $zoned.equals($zoned)
+zoned 1 near('ZONE', '$at', $awayn)
+datetime 1 clock('ZONE', '$at', $awayn)
+# Which of the changes: the first one behind this time.
+at 1 -271821-04-20T00Z
+at 1 18$digit$digit-$mm-01T00Z
+at 8 19$digit$digit-$mm-01T00Z
+at 8 20$digit$digit-$mm-01T00Z
+at 1 2$digit$digit$digit-$mm-01T00Z
+at 1 $digit$digit$digit$digit-$mm-01T00Z
+at 1 +$two$digit$digit$digit$digit$digit-$mm-01T00Z
+two 1 0
+two 1 1
+mm 1 01
+mm 1 03
+mm 1 06
+mm 1 10
+awayn 3 0n
+awayn 2 -1n
+awayn 1 1n
+awayn 4 $sign$minutes$zeros
+awayn 4 $sign$hours$morezeros
+awayn 1 $sign$nonzero$digit$digit$digit$digit$digit$digit$digit$digit$digit$digit$digit$digit$digit$n
+n 1 n
+minutes 1 6
+minutes 1 18
+minutes 1 30
+minutes 1 59
+zeros 1 0000000000n
+hours 1 36
+hours 1 72
+hours 1 396
+hours 1 864
+hours 1 $nonzero$digit
+morezeros 1 000000000$digit$digit$n
+morezeros 3 00000000000n
+sign 1 $nothing
+sign 1 -
+add 1 add
+add 1 subtract
+until 1 until
+until 1 since
+direction 1 next
+direction 1 previous
+length 2 { days: $sign$few }
+length 1 { months: $sign$few }
+length 2 { hours: $sign$tens }
+length 2 { days: $few, hours: $tens }
+length 1 { days: -$few, minutes: -$nonzero$digit$digit }
+length 1 { years: $sign$few, days: $sign$few }
+length 1 { weeks: 1, hours: 1$digit }
+few 2 1
+few 1 2
+few 1 $digit
+tens 1 $digit
+tens 2 1$digit
+tens 1 2$digit
+tens 1 $nonzero$digit
+between 2 $nothing
+between 2 , { largestUnit: '$unit' }
+between 2 , { $pair, roundingMode: '$mode' }
+between 1 , { largestUnit: 'day', smallestUnit: 'hour', roundingIncrement: 12, roundingMode: '$mode' }
+pair 2 largestUnit: 'day', smallestUnit: '$small'
+pair 1 largestUnit: 'year', smallestUnit: 'day'
+pair 1 largestUnit: 'month', smallestUnit: '$small'
+pair 1 smallestUnit: 'day'
+pair 1 largestUnit: 'hour', smallestUnit: 'minute'
+rounding 3 smallestUnit: 'day', roundingMode: '$mode'
+rounding 3 smallestUnit: '$small', roundingMode: '$mode'
+rounding 1 smallestUnit: 'hour', roundingIncrement: 12
+rounding 1 smallestUnit: 'minute', roundingIncrement: 30, roundingMode: '$mode'
+small 2 hour
+small 1 minute
+small 1 second
+unit 1 year
+unit 1 month
+unit 1 week
+unit 3 day
+unit 2 hour
+unit 1 minute
+mode 1 floor
+mode 1 ceil
+mode 1 trunc
+mode 1 expand
+mode 1 halfExpand
+mode 1 halfEven
+mode 1 halfFloor
+field 2 hour: $hour
+field 1 day: $day
+field 1 minute: $tens
+field 1 month: $few
+field 1 offset: '$given'
+field 1 hour: $hour, offset: '$given'
+hour 2 0
+hour 2 1
+hour 3 2
+hour 1 3
+hour 1 23
+day 1 1
+day 1 15
+day 1 31
+options 2 $nothing
+options 1 , { offset: 'use' }
+options 1 , { offset: 'ignore' }
+options 1 , { offset: 'prefer' }
+options 1 , { offset: 'reject' }
+options 1 , { disambiguation: 'earlier' }
+options 1 , { offset: 'ignore', disambiguation: 'later' }
+options 1 , { offset: 'ignore', disambiguation: 'reject' }
+way 2 $nothing
+way 1 , { disambiguation: 'earlier' }
+way 1 , { disambiguation: 'later' }
+way 1 , { disambiguation: 'compatible' }
+way 1 , { disambiguation: 'reject' }
+time 1 00:00
+time 1 02:30
+time 1 23:59:59.999999999
+offset 3 $nothing
+offset 2 $given
+offset 1 Z
+given 1 +01:00
+given 1 +02:00
+given 1 -04:00
+given 1 -05:00
+given 1 +00:00
+given 1 +05:30
+given 1 -03:30
+given 1 +10:30
+showing 1 smallestUnit: 'minute', roundingMode: '$mode'
+showing 1 offset: 'never'
+showing 1 timeZoneName: 'critical'
+digit 1 0
+digit 1 1
+digit 1 2
+digit 1 3
+digit 1 4
+digit 1 5
+digit 1 6
+digit 1 7
+digit 1 8
+digit 1 9
+nonzero 1 1
+nonzero 1 4
+nonzero 1 9

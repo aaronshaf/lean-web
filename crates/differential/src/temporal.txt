@@ -1,5 +1,5 @@
 # Calls of Temporal, each a case by itself: `say(() => …)` prints what it gives, or the name of what it throws. The form is that of `grammar.txt`.
-# What `day`, `fields`, `own` and `several` are is in `temporal.js`. Time zones by name are not there yet, but for UTC.
+# What `day`, `fields`, `own` and `several` are is in `temporal.js`. Time zones by name are in `zones.txt`, for each engine has another version of them.
 
 case 2 $date
 case 2 $time

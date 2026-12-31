@@ -25,14 +25,15 @@ pub const OWN: &[(&str, &[&str])] = &[
     (NUMERIC, &["node"]),
     (LINES[0], &["node", "spidermonkey", "javascriptcore"]),
     (LINES[1], &["node", "spidermonkey", "javascriptcore"]),
+    (LINES[2], &["node", "spidermonkey", "javascriptcore", "tzdb"]),
 ];
 /// Whether texts are programs, for all engines, and one operation on numbers at a time.
 const PARSE: &str = "parse";
 const NUMERIC: &str = "numbers";
-/// Calls of Temporal, and every year of its calendars, in all engines: a line each.
-const LINES: [&str; 2] = ["temporal", "calendars"];
+/// Calls of Temporal, every year of its calendars, and its time zones, in all engines: a line each.
+const LINES: [&str; 3] = ["temporal", "calendars", "zones"];
 /// What the command line can name.
-pub const NAMED: &[&str] = &[ENGINES[0], ENGINES[1], ENGINES[2], LINES[0], LINES[1]];
+pub const NAMED: &[&str] = &[ENGINES[0], ENGINES[1], ENGINES[2], LINES[0], LINES[1], LINES[2]];
 
 /// The Lean program that calculates: a Lake executable, and where Lake puts it.
 const NUMBERS: (&str, &str) = ("lean-web-numbers", ".lake/build/bin/lean-web-numbers");
@@ -190,6 +191,9 @@ fn programs(repo: &Repo, set: &str, what: What, options: Vec<&str>) -> Result<bo
         command.arg("--skips").arg(repo.path("tests/expectations/test262/skip.toml"));
         command.arg("--known").arg(repo.path(PROGRAMS));
     }
+    if let What::Lines(2) = what {
+        command.arg("--zones").arg(picked.directory("tzdb")?.join("tzdata"));
+    }
     command.args(["--jobs", &suites::default_jobs().to_string()]).args(options);
     // The time zone is the host's (§21.4.1.19), and the semantics' runner has UTC.
     command.env("TZ", "UTC");
@@ -252,7 +256,7 @@ mod tests {
     /// spec 003 FR16, spec 004 FR6: what one comparison finds, another does not take for its own or clear away.
     #[test]
     fn each_comparison_has_a_place_for_its_finds() {
-        let lines = [What::Lines(0), What::Lines(1)];
+        let lines = [What::Lines(0), What::Lines(1), What::Lines(2)];
         let engines = [What::Engine(0), What::Engine(1), What::Engine(2)];
         let all: Vec<What> = engines.into_iter().chain([What::Parse, What::Profiles]).chain(lines).collect();
         let places: BTreeSet<String> = all.iter().copied().map(What::found).collect();

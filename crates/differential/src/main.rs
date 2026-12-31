@@ -82,6 +82,8 @@ struct Settings {
     edition: PathBuf,
     /// Programs that show differences which are known.
     known: Option<PathBuf>,
+    /// The files of the time zone database, whose names the lines about time zones have.
+    zones: Option<PathBuf>,
     directory: PathBuf,
     seed: u64,
     seconds: u64,
@@ -113,6 +115,7 @@ fn settings(args: &[String]) -> Result<Settings> {
             "--skips" => settings.skips = value.into(),
             "--edition" => settings.edition = value.into(),
             "--known" => settings.known = Some(value.into()),
+            "--zones" => settings.zones = Some(value.into()),
             _ => bail!("no option {arg}"),
         }
     }
@@ -151,7 +154,8 @@ fn run(args: &[String]) -> Result<bool> {
     if let Some((_, about)) = lines::ABOUT.iter().find(|(name, _)| *name == settings.engine) {
         remove_programs(&settings.directory)?;
         let search = (settings.seed, settings.seconds, settings.jobs);
-        return lines::search(*about, (&ours, &engines), &settings.directory, search);
+        let zones = settings.zones.as_deref().map_or(Ok(Vec::new()), lines::names_of_zones)?;
+        return lines::search(*about, (&ours, &engines), (&settings.directory, zones), search);
     }
     let programs_of = match &settings.parse {
         Some(suite) => Programs::Parsed(parse::Programs::load(suite, &settings.skips, &settings.edition)?),
