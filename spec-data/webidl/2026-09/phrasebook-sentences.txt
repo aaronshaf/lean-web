@@ -1,6 +1,8 @@
 # What sentences of `webidl` say, one by one.
 
 [line]
+perform ! SetIntegrityLevel(array, ~frozen~)
+  Perform ! ⟦SetIntegrityLevel⟧(ecma262#sec-setintegritylevel)(_array_, *"frozen"*).
 if interface has field [[LegacyNamespace]] then
   If _interface_ has a [`LegacyNamespace`] extended attribute, then:
 return Concatenate(« namespace, identifier », ".")
@@ -157,7 +159,7 @@ return V
   Return the IDL `SharedArrayBuffer` value that is a reference to the same object as _V_.
 return V
   Return the IDL `DataView` value that is a reference to the same object as _V_.
-if V is not an Object or V has no slot [[TypedArrayName]] or V.[[TypedArrayName]] is not T.[[name]] then throw TypeError
+if V is not an Object or V has no slot [[TypedArrayName]] or V.[[TypedArrayName]] is not WithoutAnnotations(T).[[name]] then throw TypeError
   If _V_ is not an Object, or _V_ does not have a [[TypedArrayName]] internal slot with a value equal to _T_'s name, then throw a `TypeError`.
 return V
   Return the IDL value of type _T_ that is a reference to the same object as _V_.

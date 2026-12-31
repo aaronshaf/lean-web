@@ -585,7 +585,7 @@ clause js-buffer-source-types/4: A JavaScript value _V_ is converted to an IDL `
 
   operation ConvertToTypedArray(V, type): normal | throw
     let T = type
-    if V is not an Object or V has no slot [[TypedArrayName]] or V.[[TypedArrayName]] is not T.[[name]] then throw TypeError
+    if V is not an Object or V has no slot [[TypedArrayName]] or V.[[TypedArrayName]] is not WithoutAnnotations(T).[[name]] then throw TypeError
     if ExtendedAttributesAssociatedWith(type) does not contain "AllowShared" and IsSharedArrayBuffer(V.[[ViewedArrayBuffer]]) is true then throw TypeError
     if ExtendedAttributesAssociatedWith(type) does not contain "AllowResizable" and IsFixedLengthArrayBuffer(V.[[ViewedArrayBuffer]]) is false then throw TypeError
     return V
@@ -714,7 +714,7 @@ clause dfn-create-frozen-array: To create a frozen array from a sequence of valu
 
   operation CreateAFrozenArray(values, T): normal | throw
     perform NoteTheTypesOf(values, T); let array = ConvertSequenceToJavaScript(values, T)
-    perform ! SetIntegrityLevel(array, "frozen")
+    perform ! SetIntegrityLevel(array, ~frozen~)
     return array
 
 clause create-frozen-array-from-iterable: To create an IDL value of type FrozenArray<_T_> given an iterable _iterable_ and an iterator getter _method_, perform the following steps:

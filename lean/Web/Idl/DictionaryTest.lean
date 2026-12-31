@@ -38,14 +38,15 @@ def theIDLType : Alg :=
   { id := n%"TheIDLType", clause := n%"case", params := [{ name := n%"name" }]
     body := .steps [.if_ 1 (.is (.var n%"name") (.lit (.string u%"any"))) [kind n%"any"] [kind n%"DOMString"]] }
 
-/-- Web IDL and Infra, with what they call here of ES2026: ordinary objects and their properties. The algorithms of a case are in place of those with the same name. -/
-def programWith (own : List Alg) : Machine.Program :=
+/-- Web IDL and Infra, with what they call here of ES2026: ordinary objects and their properties. The algorithms of a case are in place of those with the same name, and
+those with the names in `more` are of ES2026 too. -/
+def programWith (own : List Alg) (more : List Name := []) : Machine.Program :=
   let es := Ecma.Gen.Es2026.program
   let used := [n%"OrdinaryObjectCreate", n%"MakeBasicObject", n%"CreateDataProperty", n%"CreateDataPropertyOrThrow", n%"OrdinaryDefineOwnProperty",
     n%"ValidateAndApplyPropertyDescriptor", n%"OrdinaryGetOwnProperty", n%"OrdinaryOwnPropertyKeys", n%"IsExtensible", n%"OrdinaryIsExtensible",
     n%"ordinary object.[[GetOwnProperty]]", n%"ordinary object.[[DefineOwnProperty]]", n%"ordinary object.[[OwnPropertyKeys]]", n%"ordinary object.[[IsExtensible]]",
     n%"IsAccessorDescriptor", n%"IsDataDescriptor", n%"IsGenericDescriptor", n%"IsPropertyKey", n%"SameValue", n%"SameType", n%"SameValueNonNumber", n%"IsArrayIndex", n%"Completion"]
-  let language := used.filterMap es.algs.find?
+  let language := (used ++ more).filterMap es.algs.find?
   let webidl := Gen.Webidl.R202609.program
   let infra := Gen.Infra.R202607.program
   let given := own ++ theIDLType :: language

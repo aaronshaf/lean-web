@@ -64,7 +64,7 @@ helper dfn-exposed: “_realm_.[[GlobalObject]] does not implement an interface 
 
   operation ImplementsOneOf(object, names)
     for each interface in InclusiveInheritedInterfaces(object.[[PrimaryInterface]])
-      if some name in GlobalNames(interface) satisfies (IsAnItemOf(name, names) is true) then return true
+      if interface has field [[Global]] and some name in GlobalNames(interface) satisfies (IsAnItemOf(name, names) is true) then return true
     return false
 
 helper dfn-conditionally-exposed: “the _exposureCondition_ extended attribute is specified on _construct_”
@@ -82,10 +82,10 @@ helper define-the-global-property-references: “a list that contains every inte
   operation InterfacesExposedIn(realm)
     return ExposedIn(realm, TheIDLDeclarations().[[interfaces]])
 
-helper define-the-global-property-references: “every callback interface _interface_ that is exposed in _realm_ and on which constants are defined”
+helper define-the-global-property-references: “every callback interface _interface_ that is exposed in _realm_ and on which constants are defined”. One without constants need not say where it is exposed (§2.4), so it isn't asked
 
   operation CallbackInterfacesWithConstants(realm)
-    return all interface in ExposedIn(realm, TheIDLDeclarations().[[callback interfaces]]) satisfying (not #isEmpty(interface.[[constants]]))
+    return ExposedIn(realm, all interface in TheIDLDeclarations().[[callback interfaces]] satisfying (not #isEmpty(interface.[[constants]])))
 
 helper define-the-global-property-references: “every namespace _namespace_ that is exposed in _realm_”
 
@@ -447,9 +447,7 @@ prose dfn-inherit-getter: The read only attribute from which the attribute inher
 prose js-stringifier: If the interface has an exposed stringifier, then there must exist a property with the following characteristics:
 
   operation DefineTheStringifier(interface, target, realm)
-    if interface has no field [[stringifier]] then return ~unused~
-    let stringifier = interface.[[stringifier]]
-    if stringifier is not ~declaration~ and IsExposed(stringifier, realm) is false then return ~unused~
+    if interface has no field [[stringifier]] or IsExposed(interface.[[stringifier member]], realm) is false then return ~unused~
     let toStringSteps = steps(return ? TheStepsOfAStringifier(this, interface))
     let F = CreateBuiltinFunction(toStringSteps, 0, "toString", « », realm)
     if IsTheStringifierUnforgeable(interface) is true then let B = false else let B = true

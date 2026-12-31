@@ -1618,7 +1618,9 @@ def «ConvertToTypedArray» : Alg :=
             [
               .not (.isA (.var n%"V") .object),
               .not (.hasSlot (.var n%"V") n%"TypedArrayName"),
-              .not (.is (.field (.var n%"V") n%"TypedArrayName") (.field (.var n%"T") n%"name"))])
+              .not
+                (.is (.field (.var n%"V") n%"TypedArrayName")
+                  (.field (.call n%"WithoutAnnotations" [.var n%"T"]) n%"name"))])
           [.throw_ 0x0200 n%"TypeError"] [],
         .if_ 0x03
           (.and
@@ -1982,7 +1984,7 @@ def «CreateAFrozenArray» : Alg :=
         .perform 0x01 (.call n%"NoteTheTypesOf" [.var n%"values", .var n%"T"]),
         .let_ 0x01 n%"array" (.call n%"ConvertSequenceToJavaScript" [.var n%"values", .var n%"T"]),
         .perform 0x02
-          (.mustBeNormal (.call n%"SetIntegrityLevel" [.var n%"array", .lit (.string u%"frozen")])),
+          (.mustBeNormal (.call n%"SetIntegrityLevel" [.var n%"array", .lit (.enum n%"frozen")])),
         .return_ 0x03 (.var n%"array")] }
 
 def «CreateAFrozenArrayFromAnIterable» : Alg :=

@@ -140,7 +140,7 @@ def «ElementSizeOf» : Alg :=
     params := [{ name := n%"type" }],
     body := .steps
       [
-        .if_ 0x01 (.hasSlot (.var n%"type") n%"TypedArrayName")
+        .if_ 0x01 (.isA (.var n%"type") .object)
           [.return_ 0x0100 (.call n%"TypedArrayElementSize" [.var n%"type"])] [],
         .return_ 0x02
           (.prim .tableValue

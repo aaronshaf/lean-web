@@ -65,7 +65,7 @@ helper idl-DOMException: “deserialize and attach it to _value_”. No serializ
 helper arraybufferview-create: “the element size of _type_”, for a type and for a view: that of ECMA-262's table of the typed arrays (§23.2)
 
   operation ElementSizeOf(type)
-    if type has slot [[TypedArrayName]] then return TypedArrayElementSize(type)
+    if type is an Object then return TypedArrayElementSize(type)
     return #tableValue(~table-the-typedarray-constructors~, 1, type.[[name]], 3)
 
 helper dfn-get-buffer-source-copy: “For _i_ in the range _offset_ to _offset_ + _length_, exclusive, set _bytes_[_i_ − _offset_] to GetValueFromBuffer(…)”. Each byte of the new sequence is set once, so it is made from the List of them

@@ -117,8 +117,11 @@ def «ImplementsOneOf» : Alg :=
           (.call n%"InclusiveInheritedInterfaces" [.field (.var n%"object") n%"PrimaryInterface"])
           [
             .if_ 0x0101
-              (.exists_ n%"name" (.call n%"GlobalNames" [.var n%"interface"])
-                (.is (.call n%"IsAnItemOf" [.var n%"name", .var n%"names"]) (.lit (.bool true))))
+              (.and
+                [
+                  .hasField (.var n%"interface") n%"Global",
+                  .exists_ n%"name" (.call n%"GlobalNames" [.var n%"interface"])
+                    (.is (.call n%"IsAnItemOf" [.var n%"name", .var n%"names"]) (.lit (.bool true)))])
               [.return_ 0x010100 (.lit (.bool true))] []],
         .return_ 0x02 (.lit (.bool false))] }
 
@@ -174,24 +177,26 @@ def «CallbackInterfacesWithConstants» : Alg :=
     body := .steps
       [
         .return_ 0x01
-          (.mustBeNormal
-            (.apply
-              (.closure true [] [n%"realm"]
-                [
-                  .let_ 0x00 n%"the interface there are" (.list []),
-                  .forEach 0x00 n%"interface"
-                    (.call n%"ExposedIn"
-                      [
-                        .var n%"realm",
-                        .field (.call n%"TheIDLDeclarations" []) n%"callback interfaces"])
+          (.call n%"ExposedIn"
+            [
+              .var n%"realm",
+              .mustBeNormal
+                (.apply
+                  (.closure true [] []
                     [
-                      .if_ 0x00
-                        (.not
-                          (.is (.call n%"HasNoItems" [.field (.var n%"interface") n%"constants"])
-                            (.lit (.bool true))))
-                        [.act 0x00 .append [.var n%"interface", .var n%"the interface there are"]]
-                        []],
-                  .return_ 0x00 (.var n%"the interface there are")]) []))] }
+                      .let_ 0x00 n%"the interface there are" (.list []),
+                      .forEach 0x00 n%"interface"
+                        (.field (.call n%"TheIDLDeclarations" []) n%"callback interfaces")
+                        [
+                          .if_ 0x00
+                            (.not
+                              (.is
+                                (.call n%"HasNoItems" [.field (.var n%"interface") n%"constants"])
+                                (.lit (.bool true))))
+                            [
+                              .act 0x00 .append
+                                [.var n%"interface", .var n%"the interface there are"]] []],
+                      .return_ 0x00 (.var n%"the interface there are")]) [])])] }
 
 def «NamespacesExposedIn» : Alg :=
   { id := n%"NamespacesExposedIn",
@@ -1083,21 +1088,20 @@ def «DefineTheStringifier» : Alg :=
     params := [{ name := n%"interface" }, { name := n%"target" }, { name := n%"realm" }],
     body := .steps
       [
-        .if_ 0x01 (.not (.hasField (.var n%"interface") n%"stringifier"))
-          [.return_ 0x0100 (.lit (.enum n%"unused"))] [],
-        .let_ 0x02 n%"stringifier" (.field (.var n%"interface") n%"stringifier"),
-        .if_ 0x03
-          (.and
+        .if_ 0x01
+          (.or
             [
-              .not (.is (.var n%"stringifier") (.lit (.enum n%"declaration"))),
-              .is (.call n%"IsExposed" [.var n%"stringifier", .var n%"realm"]) (.lit (.bool false))])
-          [.return_ 0x0300 (.lit (.enum n%"unused"))] [],
-        .let_ 0x04 n%"toStringSteps"
+              .not (.hasField (.var n%"interface") n%"stringifier"),
+              .is
+                (.call n%"IsExposed"
+                  [.field (.var n%"interface") n%"stringifier member", .var n%"realm"])
+                (.lit (.bool false))]) [.return_ 0x0100 (.lit (.enum n%"unused"))] [],
+        .let_ 0x02 n%"toStringSteps"
           (.closure false [] [n%"interface"]
             [
-              .return_ 0x0400
+              .return_ 0x0200
                 (.returnIfAbrupt (.call n%"TheStepsOfAStringifier" [.thisValue, .var n%"interface"]))]),
-        .let_ 0x05 n%"F"
+        .let_ 0x03 n%"F"
           (.call n%"CreateBuiltinFunction"
             [
               .var n%"toStringSteps",
@@ -1105,10 +1109,10 @@ def «DefineTheStringifier» : Alg :=
               .lit (.string u%"toString"),
               .list [],
               .var n%"realm"]),
-        .if_ 0x06
+        .if_ 0x04
           (.is (.call n%"IsTheStringifierUnforgeable" [.var n%"interface"]) (.lit (.bool true)))
-          [.let_ 0x0600 n%"B" (.lit (.bool false))] [.let_ 0x0600 n%"B" (.lit (.bool true))],
-        .perform 0x07
+          [.let_ 0x0400 n%"B" (.lit (.bool false))] [.let_ 0x0400 n%"B" (.lit (.bool true))],
+        .perform 0x05
           (.mustBeNormal
             (.call n%"DefinePropertyOrThrow"
               [
@@ -1117,7 +1121,7 @@ def «DefineTheStringifier» : Alg :=
                 .record n%"Property Descriptor"
                   [n%"Value", n%"Writable", n%"Enumerable", n%"Configurable"]
                   [.var n%"F", .var n%"B", .lit (.bool true), .var n%"B"]])),
-        .return_ 0x08 (.lit (.enum n%"unused"))] }
+        .return_ 0x06 (.lit (.enum n%"unused"))] }
 
 def «IsTheStringifierUnforgeable» : Alg :=
   { id := n%"IsTheStringifierUnforgeable",

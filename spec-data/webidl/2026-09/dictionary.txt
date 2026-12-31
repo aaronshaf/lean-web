@@ -309,8 +309,6 @@ Set($a, $b, $c, $d)
   ⟦Set⟧(ecma262#sec-set-o-p-v-throw)($a, $b, $c, $d)
 SetImmutablePrototype($a, $b)
   ⟦SetImmutablePrototype⟧(ecma262#sec-set-immutable-prototype)($a, $b)
-SetIntegrityLevel($a, $b)
-  ⟦SetIntegrityLevel⟧(ecma262#sec-setintegritylevel)($a, $b)
 ShortestArgumentList($a)
   the length of the shortest argument list in the entries in $a
   the length of the shortest argument list of the entries in $a
@@ -920,7 +918,7 @@ if $a is not an Object and $a is not one of (undefined, null) then throw TypeErr
   If $a ⟦is not an Object⟧(ecma262#sec-object-type) and $a is neither undefined nor null, then ⟦throw⟧(#javascript-throw) a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror).
 if $a is not an Object and treatsNonObjectAsNull is true then return null
   If $a ⟦is not an Object⟧(ecma262#sec-object-type), and the conversion to an IDL value is being performed due to $a being assigned to an ⟦attribute⟧(#dfn-attribute) whose type is a ⟦nullable⟧(#dfn-nullable-type) ⟦callback function⟧(#dfn-callback-function) that is annotated with [⟦`LegacyTreatNonObjectAsNull`⟧(#LegacyTreatNonObjectAsNull)], then return the IDL ⟦nullable type⟧(#dfn-nullable-type) `_T_?` value null.
-if $a is not an Object or $a has no slot [[$c]] or $a.[[$c]] is not $b.[[name]] then throw TypeError
+if $a is not an Object or $a has no slot [[$c]] or $a.[[$c]] is not WithoutAnnotations($b).[[name]] then throw TypeError
   If $a ⟦is not an Object⟧(ecma262#sec-object-type), or $a does not have a [[$c]] ⟦internal slot⟧(ecma262#sec-object-internal-methods-and-internal-slots) with a value equal to $b's name, then ⟦throw⟧(#javascript-throw) a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror).
 if $a is not an integral Number then return false
   If ⟦IsInteger⟧(ecma262#sec-isinteger)($a) is false, then return false.
@@ -1507,6 +1505,8 @@ let result = RunSteps(closure())
   Try running the following steps:
 perform ! DefinePropertyOrThrow($a, $b, Property Descriptor { [[Value]]: $c, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
   Perform ⟦DefineMethodProperty⟧(ecma262#sec-definemethodproperty)($a, $b, $c, false).
+perform ! SetIntegrityLevel($a, ~$b~)
+  Perform ⟦!⟧(ecma262#sec-returnifabrupt-shorthands) ⟦SetIntegrityLevel⟧(ecma262#sec-setintegritylevel)($a, *"$b"*).
 perform $a
   Perform $a.
 perform $a.($b)
