@@ -350,15 +350,13 @@ impl There<'_> {
         let own = [own.id.clone()];
         for id in if ids.is_empty() { &own[..] } else { ids } {
             // The id of a table is that of its clause's data.
-            let of_table = |clause: &&spec::Clause| {
-                let lines = &self.spec.lines[clause.start..clause.end];
-                lines
-                    .iter()
-                    .any(|line| line.contains("<emu-table") && spec::attribute(line, "id") == Some(id))
-            };
-            let all = self.spec.all();
             let clause = self.clauses.get(id.as_str()).copied().or_else(|| {
-                let holder = all.iter().rev().copied().find(of_table)?;
+                let is_it =
+                    |line: &String| line.contains("<emu-table") && spec::attribute(line, "id") == Some(id);
+                let at = self.spec.lines.iter().rposition(is_it)?;
+                // The innermost one around it, which is the last of those that begin before it.
+                let holder =
+                    self.spec.all().into_iter().rfind(|clause| (clause.start..clause.end).contains(&at))?;
                 self.clauses.get(holder.id.as_str()).copied()
             });
             let found = clause.is_some_and(|clause| clause.items.iter().any(is_it));

@@ -1,8 +1,8 @@
 //! The published text of the standard: `spec.html`, cut into its clauses.
 
-use std::collections::BTreeSet;
-use std::path::Path;
-use std::sync::Arc;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use anyhow::{Context, Result, bail, ensure};
 
@@ -28,7 +28,7 @@ impl std::fmt::Display for At {
 }
 
 /// One clause or annex.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Clause {
     /// Its `id`.
     pub id: String,
@@ -41,7 +41,7 @@ pub struct Clause {
 }
 
 /// The standard's text.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Spec {
     /// The lines of `spec.html`, with the files it imports where it does.
     pub lines: Vec<String>,
@@ -71,7 +71,7 @@ pub fn has_flag(tag: &str, name: &str) -> bool {
 }
 
 /// How a text is read that says what it changes in another one.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Changes {
     /// It is no such text: nothing is looked for.
     None,
@@ -284,8 +284,21 @@ impl Clause {
 }
 
 impl Spec {
-    /// Read a text and the files it imports.
+    /// Read a text and the files it imports. Every text that comes after another one asks for that one, and cutting ECMA-262 takes a fifth of a second: so a process keeps what it has cut. No
+    /// command changes a standard's text.
     pub fn read(path: &Path, changes: Changes) -> Result<Spec> {
+        static CUT: Mutex<BTreeMap<(PathBuf, Changes), Arc<Spec>>> = Mutex::new(BTreeMap::new());
+        let known = || CUT.lock().unwrap_or_else(PoisonError::into_inner);
+        let which = (path.to_path_buf(), changes);
+        if let Some(spec) = known().get(&which).cloned() {
+            return Ok(Spec::clone(&spec));
+        }
+        let spec = Spec::read_anew(path, changes)?;
+        known().insert(which, Arc::new(spec.clone()));
+        Ok(spec)
+    }
+
+    fn read_anew(path: &Path, changes: Changes) -> Result<Spec> {
         let read = |path: &Path| {
             std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))
         };
