@@ -21,7 +21,7 @@ inductive Place (f : Name → α) where
   | one (x : Name) (a : α) (h : f x = a) (more : Place f)
 
 /-- The value for a name: the one that is kept, or a new one. -/
-def Place.get (x : Name) : Place f → { a : α // f x = a }
+@[specialize] def Place.get (x : Name) : Place f → { a : α // f x = a }
   | none => ⟨f x, rfl⟩
   | one y a h more => match decEq x y with
     | isTrue e => ⟨a, by rw [e]; exact h⟩
@@ -49,7 +49,7 @@ variable {α : Type} {f : Name → α}
 def empty : Memo f := ⟨#[]⟩
 
 /-- The value for a name: the one that is kept, or a new one. -/
-def get (m : Memo f) (x : Name) : { a : α // f x = a } :=
+@[specialize] def get (m : Memo f) (x : Name) : { a : α // f x = a } :=
   match m.places[placeOf x]? with
   | some p => p.get x
   | none => ⟨f x, rfl⟩
@@ -59,7 +59,7 @@ def of (f : Name → α) (names : List Name) : Memo f :=
   ⟨names.foldl (fun ps x => ps.modify (placeOf x) (.one x (f x) rfl)) (Array.replicate howMany .none)⟩
 
 /-- `f`, with the values of a `Memo`. Which `Memo` it is makes no difference. -/
-def apply (m : Squash (Memo f)) (x : Name) : α :=
+@[inline] def apply (m : Squash (Memo f)) (x : Name) : α :=
   Quot.lift (fun m : Memo f => (m.get x).1) (fun a b _ => (a.get x).2.symm.trans (b.get x).2) m
 
 /-- A function of a `Memo` that is right for each one is right for one in a `Squash`. The kernel doesn't look into `g` here: that would compute places. -/

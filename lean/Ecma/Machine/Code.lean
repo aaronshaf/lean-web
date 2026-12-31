@@ -392,7 +392,7 @@ structure Program where
 def Program.def? (P : Program) (id : AlgId) : Option Def := defIn P.defs id
 
 /-- `Program.def?` with the index. -/
-def Program.indexed? (P : Program) (id : AlgId) : Option Def := Memo.apply P.index id
+@[inline] def Program.indexed? (P : Program) (id : AlgId) : Option Def := Memo.apply P.index id
 
 /-- spec 001 FR1, spec 002 FR3: compiled code looks definitions up in the index, and they are the program's. -/
 @[csimp] theorem Program.def?_eq : @Program.def? = @Program.indexed? := by

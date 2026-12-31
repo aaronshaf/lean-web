@@ -202,27 +202,27 @@ def stopHere (why : Fault) (σ : M.Store) : StepResult M H :=
   .stop (why.stop alg p) ⟨.alg alg pc L dst :: fs, cx, ag, σ, h, k⟩
 
 /-- Go on with the next instruction, when the store or the context stack changed. -/
-def goOn (cx : List Ref) (σ : M.Store) : StepResult M H :=
+@[inline] def goOn (cx : List Ref) (σ : M.Store) : StepResult M H :=
   .next ⟨.alg alg (pc + 1) L dst :: fs, cx, ag, σ, h, k⟩
 
 /-- Go on with the next instruction, with a value in the local `d`. -/
-def goOnWith (d : Nat) (v : Value M) (σ : M.Store) : StepResult M H :=
+@[inline] def goOnWith (d : Nat) (v : Value M) (σ : M.Store) : StepResult M H :=
   .next ⟨.alg alg (pc + 1) (setLocal L d v) dst :: fs, cx, ag, σ, h, k⟩
 
 /-- Return a value to the caller. -/
-def returnValue (v : Value M) (σ : M.Store) : StepResult M H :=
+@[inline] def returnValue (v : Value M) (σ : M.Store) : StepResult M H :=
   match deliver fs dst v with
   | some fs => .next ⟨fs, cx, ag, σ, h, k⟩
   | none => .done v ⟨[], cx, ag, σ, h, k⟩
 
 /-- `eval` -/
-def putIn (d : Nat) : Res M (Value M) → StepResult M H
+@[inline] def putIn (d : Nat) : Res M (Value M) → StepResult M H
   | .ok v σ => goOnWith alg pc L dst fs cx ag h k d v σ
   | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
 
 /-- `setField`. An internal slot must be there: "internal slots are allocated as part of the process of creating an object, Symbol, or Private Name
 and may not be dynamically added" (§6.1.7.2). A Record can get a field that it didn't have. -/
-def putInField (f : Name) : Res M (List (Value M)) → StepResult M H
+@[inline] def putInField (f : Name) : Res M (List (Value M)) → StepResult M H
   | .ok [.record r, v] σ => goOn alg pc L dst fs ag h k cx (M.setField σ r f v)
   | .ok [.obj r, v] σ => match isThere (M.field σ r f) with
     | true => goOn alg pc L dst fs ag h k cx (M.setField σ r f v)
@@ -241,17 +241,17 @@ def putInList : Res M (List (Value M)) → StepResult M H
   | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
 
 /-- `act`, when the step primitive is done. -/
-def acted : Acted M → StepResult M H
+@[inline] def acted : Acted M → StepResult M H
   | .ok σ cx => goOn alg pc L dst fs ag h k cx σ
   | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
 
 /-- `act` -/
-def actOn (a : Action) (E : Env M) : Res M (List (Value M)) → StepResult M H
+@[inline] def actOn (a : Action) (E : Env M) : Res M (List (Value M)) → StepResult M H
   | .ok vs σ => acted alg pc L dst fs cx ag h k p (Act.run a E vs σ cx)
   | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
 
 /-- Start an algorithm that has steps, when its arguments are bound; its result goes to the local `d`. -/
-def started (q : Proc) (d : Nat) : Res M (List (Value M)) → StepResult M H
+@[inline] def started (q : Proc) (d : Nat) : Res M (List (Value M)) → StepResult M H
   | .ok vs σ =>
     .next ⟨.alg q.id 0 (initialLocals vs q.size) d :: .alg alg (pc + 1) L dst :: fs, cx, ag, σ, h, k⟩
   | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
@@ -264,7 +264,7 @@ def Proc.known (q : Proc) (P : Program) (cx : List Ref) (vs : List (Value M)) (�
   | some s => s.answer P cx vs σ
 
 /-- Start an algorithm that has steps, unless its result is known: then this step puts it in the local `d`. -/
-def asked (P : Program) (q : Proc) (d : Nat) : Res M (List (Value M)) → StepResult M H
+@[inline] def asked (P : Program) (q : Proc) (d : Nat) : Res M (List (Value M)) → StepResult M H
   | .ok vs σ => match q.known P cx vs σ with
     | (none, σ) => started alg pc L dst fs cx ag h k p q d (.ok vs σ)
     | (some v, σ) => goOnWith alg pc L dst fs cx ag h k d v σ
@@ -302,7 +302,7 @@ def answered (P : Program) (d : Nat) (σ₀ : M.Store) (h₀ : H.State) :
   | .stop why => .stop why (before alg pc L dst fs cx ag k σ₀ h₀)
 
 /-- Run the target of a call. -/
-def enter (P : Program) (H : HostOps M) (h : H.State) (d : Nat) (σ₀ σ : M.Store) :
+@[inline] def enter (P : Program) (H : HostOps M) (h : H.State) (d : Nat) (σ₀ σ : M.Store) :
     Except Fault (Target M) → StepResult M H
   | .ok t => match P.def? t.alg with
     | some (.proc q) =>
@@ -325,12 +325,12 @@ def callWith (E : Env M) (H : HostOps M) (h : H.State) (d : Nat) (f : Callee) (�
   | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
 
 /-- `ret` -/
-def returned : Res M (Value M) → StepResult M H
+@[inline] def returned : Res M (Value M) → StepResult M H
   | .ok v σ => returnValue dst fs cx ag h k v σ
   | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
 
 /-- `?` (§5.2.4.3) -/
-def unwrapped (d : Nat) : Res M (Value M) → StepResult M H
+@[inline] def unwrapped (d : Nat) : Res M (Value M) → StepResult M H
   | .ok (.completion t v w) σ => match Nat.beq t n%"normal" with
     | true => goOnWith alg pc L dst fs cx ag h k d v σ
     | false => returnValue dst fs cx ag h k (.completion t v w) σ
@@ -383,7 +383,7 @@ def suspendWith (d : Nat) : Res M (List (Value M)) → StepResult M H
   | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
 
 /-- `branch` -/
-def branchOn (skip : Nat) : Res M Bool → StepResult M H
+@[inline] def branchOn (skip : Nat) : Res M Bool → StepResult M H
   | .ok true σ => goOn alg pc L dst fs ag h k cx σ
   | .ok false σ => .next ⟨.alg alg (pc + 1 + skip) L dst :: fs, cx, ag, σ, h, k⟩
   | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
@@ -416,7 +416,7 @@ def searched (what : Search) (d x : Nat) : Res M (Option (Value M)) → StepResu
   | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
 
 /-- `assert` -/
-def assertThat : Res M Bool → StepResult M H
+@[inline] def assertThat : Res M Bool → StepResult M H
   | .ok true σ => goOn alg pc L dst fs ag h k cx σ
   | .ok false σ => assertionFailed alg pc L dst fs cx ag h k p σ
   | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
@@ -447,27 +447,27 @@ end
 
 /-- What a step gives when a stop at a limit is a throw, where the implementation has an error for it. `k` is the number of steps with
 this one. -/
-def seenByProgram (P : Program) (k : Nat) : StepResult M H → StepResult M H
+@[inline] def seenByProgram (P : Program) (k : Nat) : StepResult M H → StepResult M H
   | .stop (.limit which) c => match limitError P which c with
     | some (e, σ, fs, d) => returnValue d fs c.context c.agent c.host k e σ
     | none => .stop (.limit which) c
   | r => r
 
 /-- The instruction at a position of an algorithm. -/
-def fetch (P : Program) (alg : AlgId) (pc : Nat) : Option Line :=
+@[inline] def fetch (P : Program) (alg : AlgId) (pc : Nat) : Option Line :=
   match P.def? alg with
   | some (.proc p) => item? p.code pc
   | _ => none
 
 /-- Run the instruction the innermost activation is at. -/
-def runLine (P : Program) (H : HostOps M) (alg : AlgId) (pc : Nat) (L : Locals M) (dst : Nat)
+@[inline] def runLine (P : Program) (H : HostOps M) (alg : AlgId) (pc : Nat) (L : Locals M) (dst : Nat)
     (fs : List (Frame M.toSorts)) (cx : List Ref) (ag : Ref) (σ : M.Store) (h : H.State) (k : Nat) :
     Option Line → StepResult M H
   | some ⟨p, i⟩ => seenByProgram P (k + 1) (exec alg pc L dst fs cx ag (k + 1) p H h ⟨P, fs, cx, ag⟩ σ i)
   | none => .stop (.stuck alg 0 n%"no instruction") ⟨.alg alg pc L dst :: fs, cx, ag, σ, h, k⟩
 
 /-- One step of the machine (spec 011 FR5). -/
-def step (P : Program) (H : HostOps M) (c : Config M H) : StepResult M H :=
+@[inline] def step (P : Program) (H : HostOps M) (c : Config M H) : StepResult M H :=
   match c with
   | ⟨.alg alg pc L dst :: fs, cx, ag, σ, h, k⟩ =>
     runLine P H alg pc L dst fs cx ag σ h k (fetch P alg pc)

@@ -46,10 +46,10 @@ def local? (L : Array (Val S)) (i : Nat) : Val S := nth .absent L.toList i
 def setLocal (L : Array (Val S)) (i : Nat) (v : Val S) : Array (Val S) := ⟨setNth v L.toList i⟩
 
 /-- `local?` on an array. -/
-def localAt (L : Array (Val S)) (i : Nat) : Val S := L.getD i .absent
+@[inline] def localAt (L : Array (Val S)) (i : Nat) : Val S := L.getD i .absent
 
 /-- `setLocal` on an array. -/
-def setLocalAt (L : Array (Val S)) (i : Nat) (v : Val S) : Array (Val S) := L.setIfInBounds i v
+@[inline] def setLocalAt (L : Array (Val S)) (i : Nat) (v : Val S) : Array (Val S) := L.setIfInBounds i v
 
 @[csimp] theorem local?_eq : @local? = @localAt := by
   funext S L i
@@ -104,7 +104,7 @@ theorem nth?_eq {α : Type} (l : List α) (i : Nat) : nth? l i = l[i]? := by
 def item? {α : Type} (a : Array α) (i : Nat) : Option α := nth? a.toList i
 
 /-- `item?` on an array. -/
-def itemAt? {α : Type} (a : Array α) (i : Nat) : Option α := a[i]?
+@[inline] def itemAt? {α : Type} (a : Array α) (i : Nat) : Option α := a[i]?
 
 @[csimp] theorem item?_eq : @item? = @itemAt? := by
   funext α a i

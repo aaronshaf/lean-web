@@ -1034,12 +1034,12 @@ def earlyErrorsOf (P : Program) : Res M (Value M) → Res M (Value M)
   | .fail why σ => .fail why σ
 
 /-- `v` in front of the values that come after it. -/
-def prependTo (v : Value M) : Res M (List (Value M)) → Res M (List (Value M))
+@[inline] def prependTo (v : Value M) : Res M (List (Value M)) → Res M (List (Value M))
   | .ok vs σ => .ok (v :: vs) σ
   | .fail why σ => .fail why σ
 
 /-- A value in front of the ones that are still to be evaluated. -/
-def andThen (rest : M.Store → Res M (List (Value M))) : Res M (Value M) → Res M (List (Value M))
+@[inline] def andThen (rest : M.Store → Res M (List (Value M))) : Res M (Value M) → Res M (List (Value M))
   | .ok v σ => prependTo v (rest σ)
   | .fail why σ => .fail why σ
 
@@ -1112,12 +1112,12 @@ def isPresent : Value M → Bool
   | _ => true
 
 /-- A truth value and the store, from a predicate. -/
-def Res.ofExcept (σ : M.Store) : Except Fault Bool → Res M Bool
+@[inline] def Res.ofExcept (σ : M.Store) : Except Fault Bool → Res M Bool
   | .ok b => .ok b σ
   | .error why => .fail why σ
 
 /-- What a function of a value and the store says about an evaluated expression. -/
-def about (f : Value M → M.Store → Except Fault Bool) : Res M (Value M) → Res M Bool
+@[inline] def about (f : Value M → M.Store → Except Fault Bool) : Res M (Value M) → Res M Bool
   | .ok v σ => .ofExcept σ (f v σ)
   | .fail why σ => .fail why σ
 
@@ -1178,12 +1178,12 @@ def isAKnowing (E : Env M) (t : Ty) : Res M (Value M) → Res M Bool
   · rfl
 
 /-- What a function of values and the store says about evaluated expressions. -/
-def aboutAll (f : List (Value M) → M.Store → Except Fault Bool) : Res M (List (Value M)) → Res M Bool
+@[inline] def aboutAll (f : List (Value M) → M.Store → Except Fault Bool) : Res M (List (Value M)) → Res M Bool
   | .ok vs σ => .ofExcept σ (f vs σ)
   | .fail why σ => .fail why σ
 
 /-- "`a` is `b`" -/
-def areSame (vs : List (Value M)) (_ : M.Store) : Except Fault Bool :=
+@[inline] def areSame (vs : List (Value M)) (_ : M.Store) : Except Fault Bool :=
   match vs with
   | [v, w] => .ok (isSame v w)
   | _ => badTest
@@ -1213,7 +1213,7 @@ def compareTwo (op : Compare) (vs : List (Value M)) (_ : M.Store) : Except Fault
   | _ => badTest
 
 /-- "`e` is present" -/
-def onePresent (vs : List (Value M)) (_ : M.Store) : Except Fault Bool :=
+@[inline] def onePresent (vs : List (Value M)) (_ : M.Store) : Except Fault Bool :=
   match vs with
   | [v] => .ok (isPresent v)
   | _ => badTest
@@ -1297,17 +1297,17 @@ def isOneOfAlts (alts : List AltPattern) (v : Value M) (_ : M.Store) : Except Fa
   | _ => .ok false
 
 /-- The opposite. -/
-def negate : Res M Bool → Res M Bool
+@[inline] def negate : Res M Bool → Res M Bool
   | .ok b σ => .ok (!b) σ
   | .fail why σ => .fail why σ
 
 /-- `b` if the first condition holds. -/
-def ifTrue (b : M.Store → Res M Bool) : Res M Bool → Res M Bool
+@[inline] def ifTrue (b : M.Store → Res M Bool) : Res M Bool → Res M Bool
   | .ok true σ => b σ
   | r => r
 
 /-- `b` if the first condition does not hold. -/
-def ifFalse (b : M.Store → Res M Bool) : Res M Bool → Res M Bool
+@[inline] def ifFalse (b : M.Store → Res M Bool) : Res M Bool → Res M Bool
   | .ok false σ => b σ
   | r => r
 

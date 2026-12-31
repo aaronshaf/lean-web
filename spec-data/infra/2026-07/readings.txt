@@ -60,7 +60,7 @@ ascii-upper-alpha 37340b37f5503ec2 coordinator
 ascii-upper-hex-digit ed1ce9ccdd2d9c4d coordinator
 ascii-uppercase 8e7f92419cac48d3 coordinator
 ascii-whitespace 20e56e6e1e5763a9 coordinator
-assert a89915f7c238fb14 coordinator
+assert b71e29c6b81b6fdb parser
 blocked a0d571940207b141 coordinator
 boolean 4f0f9462dcf91f12 coordinator
 byte a655bdfc898cc63d coordinator
