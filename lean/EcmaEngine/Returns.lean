@@ -19,7 +19,7 @@ variable {M : Model} {H : HostOps M} {P : Machine.Program} {σ σ' σ'' : M.Stor
 /-! ## What stays in the store -/
 
 /-- What was in the store is there still, and is the same. -/
-def Keeps (σ σ' : M.Store) : Prop := ∀ r, M.contents σ r ≠ .none M.toOps → M.contents σ' r = M.contents σ r
+def Keeps (σ σ' : M.Store) : Prop := ∀ r, M.contents σ r ≠ .none M.toSorts → M.contents σ' r = M.contents σ r
 
 theorem Keeps.refl (σ : M.Store) : Keeps σ σ := fun _ _ => rfl
 
@@ -30,7 +30,7 @@ theorem Keeps.list {r : Ref} {vs : List (Value M)} (h : MakesList σ σ' r vs) :
   have ne : r' ≠ r := by rintro rfl; exact hr' h.1
   rw [h.2 r', ite_eq_right ne]
 
-theorem there_of_field {r : Ref} {f : Name} (h : M.field σ r f ≠ .absent) : M.contents σ r ≠ .none M.toOps := fun e => by
+theorem there_of_field {r : Ref} {f : Name} (h : M.field σ r f ≠ .absent) : M.contents σ r ≠ .none M.toSorts := fun e => by
   apply h
   rw [M.laws.fields_eq, show M.fields σ r = [] from congrArg Contents.fields e]
   rfl
@@ -41,7 +41,7 @@ theorem Keeps.field (h : Keeps σ σ') {r : Ref} {f : Name} {v : Value M} (hv : 
   exact hv
 
 /-- A List that is in the store, with its elements. -/
-def IsList (σ : M.Store) (r : Ref) (vs : List (Value M)) : Prop := M.contents σ r ≠ .none M.toOps ∧ M.elems σ r = vs
+def IsList (σ : M.Store) (r : Ref) (vs : List (Value M)) : Prop := M.contents σ r ≠ .none M.toSorts ∧ M.elems σ r = vs
 
 theorem IsList.of {r : Ref} {vs : List (Value M)} (h : MakesList σ σ' r vs) : IsList σ' r vs := by
   have he := h.2 r
@@ -194,11 +194,11 @@ theorem findOnly_term {table : SdoTable} {u v : Nat} {ks : List ParseNode} : fin
 Strings with the same code units: a model can have a String in more than one way, and no step can tell. Or each is a Record that was not in `σ`, with the same fields and nothing
 else, and `σ'` has nothing else that is new or changed. Whatever they refer to was in `σ`. -/
 inductive SaySame (σ : M.Store) : (v : Value M) → (σ' : M.Store) → (w : Value M) → (σ'' : M.Store) → Prop where
-  | same {v : Value M} (there : ∀ s ∈ v.refs, M.contents σ s ≠ .none M.toOps) (σ'' : M.Store) : SaySame σ v σ v σ''
+  | same {v : Value M} (there : ∀ s ∈ v.refs, M.contents σ s ≠ .none M.toSorts) (σ'' : M.Store) : SaySame σ v σ v σ''
   | string {s s' : M.Str} (h : M.strUnits s = M.strUnits s') (σ'' : M.Store) : SaySame σ (.str s) σ (.str s') σ''
-  | record {r r' : Ref} {σ' σ'' : M.Store} {k : Name} {fs : List (Name × Value M)} (new : M.contents σ r = .none M.toOps) (new' : M.contents σ r' = .none M.toOps)
-      (has : M.contents σ' r = { Contents.none M.toOps with kind := some k, fields := fs }) (has' : M.contents σ'' r' = { Contents.none M.toOps with kind := some k, fields := fs })
-      (there : ∀ p ∈ fs, ∀ s ∈ p.2.refs, M.contents σ s ≠ .none M.toOps) (only : ∀ s, s ≠ r → M.contents σ' s = M.contents σ s) :
+  | record {r r' : Ref} {σ' σ'' : M.Store} {k : Name} {fs : List (Name × Value M)} (new : M.contents σ r = .none M.toSorts) (new' : M.contents σ r' = .none M.toSorts)
+      (has : M.contents σ' r = { Contents.none M.toSorts with kind := some k, fields := fs }) (has' : M.contents σ'' r' = { Contents.none M.toSorts with kind := some k, fields := fs })
+      (there : ∀ p ∈ fs, ∀ s ∈ p.2.refs, M.contents σ s ≠ .none M.toSorts) (only : ∀ s, s ≠ r → M.contents σ' s = M.contents σ s) :
       SaySame σ (.record r) σ' (.record r') σ''
 
 theorem SaySame.bool (σ σ'' : M.Store) (b : Bool) : SaySame σ (.bool b) σ (.bool b) σ'' := by

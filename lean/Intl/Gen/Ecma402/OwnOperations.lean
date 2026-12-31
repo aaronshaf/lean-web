@@ -12,21 +12,7 @@ def «ASCIILowercase» : Alg :=
     clause := n%"sec-case-sensitivity-and-case-mapping",
     params := [{ name := n%"S", type := .string }],
     returns := .string,
-    body := .steps
-      [
-        .let_ 0x01 n%"R" (.lit (.string u%"")),
-        .forEach 0x02 n%"c" (.prim .codeUnits [.var n%"S"])
-          [
-            .let_ 0x0201 n%"n" (.prim .numericValue [.var n%"c"]),
-            .if_ 0x0202
-              (.and
-                [
-                  .compare .le (.lit (.math 0x0041 1)) (.var n%"n"),
-                  .compare .le (.var n%"n") (.lit (.math 0x005A 1))])
-              [.set 0x020200 (.var n%"n") (.prim .add [.var n%"n", .lit (.math 32 1)])] [],
-            .set 0x0203 (.var n%"R")
-              (.prim .stringConcat [.var n%"R", .prim .toString [.prim .toCodeUnit [.var n%"n"]]])],
-        .return_ 0x03 (.var n%"R")] }
+    body := .steps [.return_ 0x01 (.prim .asciiLowercase [.var n%"S"])] }
 
 def «ASCIIUppercase» : Alg :=
   { id := n%"ASCIIUppercase",

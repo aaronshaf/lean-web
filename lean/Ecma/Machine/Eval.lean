@@ -721,8 +721,13 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
   | .startsWith, [.str s, .str t] => .ok (Prim.startsWith s t)
   | .startsWithDigits, [.str s, .str t, .math (.int (.ofNat n))] =>
     .ok (Prim.startsWith s t && Prim.digitsFrom s n (M.strLength t))
-  | .hasOnlyUtc, [] => .ok true
-  | .isPrimaryTimeZone, [.str s] => .ok (M.strIs s (M.strLit u%"UTC"))
+  -- A model that says nothing of time zones has UTC alone.
+  | .hasOnlyUtc, [] => .ok (match M.implementation n%"hasOnlyUtc" [] σ with
+    | some (.ok (.bool b, _)) => b
+    | _ => true)
+  | .isPrimaryTimeZone, [.str s] => .ok (match M.implementation n%"primaryTimeZone" [.str s] σ with
+    | some (.ok (.str primary, _)) => M.strIs s primary
+    | _ => M.strIs s (M.strLit u%"UTC"))
   | .hasDateTimeString, [.num t] => .ok (Prim.hasDateTimeString t)
   | .isWithin, [.node t n, .node t' m] => .ok (Nat.beq t t' && n.isWithin m)
   | .startsBefore, [.node _ n, .node _ m] => .ok (Nat.blt n.start m.start)

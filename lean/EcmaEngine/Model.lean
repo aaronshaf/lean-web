@@ -111,8 +111,8 @@ open Ecma
 variable (p : Profile)
 
 /-- What the exact store says about an address, from its cell. -/
-def contentsOf : Option Cell → Contents (ops p)
-  | none => .none (ops p)
+def contentsOf : Option Cell → Contents sorts
+  | none => .none sorts
   | some c =>
     { kind := some c.kind
       fields := c.fields
@@ -123,15 +123,15 @@ def contentsOf : Option Cell → Contents (ops p)
       suspended := c.suspended }
 
 theorem contents_eq (σ : Store) (r : Ref) :
-    (ops p).contents σ r = contentsOf p (σ.cell? r) := by
+    (ops p).contents σ r = contentsOf (σ.cell? r) := by
   unfold Ops.contents
   simp only [Store.kind, Store.fields, Store.elems, Store.props, Store.bindings, Store.suspended]
   cases σ.cell? r <;> rfl
 
 /-- A change of a cell changes the contents of its address only. -/
-theorem changed_of_cell {f : Cell → Cell} {σ : Store} {r : Ref} {c' : Contents (ops p)}
+theorem changed_of_cell {f : Cell → Cell} {σ : Store} {r : Ref} {c' : Contents sorts}
     (hk : (ops p).kind σ r ≠ none)
-    (h : ∀ c, σ.cell? r = some c → contentsOf p (some (f c)) = c') :
+    (h : ∀ c, σ.cell? r = some c → contentsOf (some (f c)) = c') :
     (ops p).Changed σ (σ.change f r) r c' := by
   intro r'
   rw [contents_eq, contents_eq, Store.cell?_change]
@@ -184,12 +184,12 @@ theorem laws : Laws (ops p) where
     rfl
   alloc_new σ k fs := by
     rw [contents_eq]
-    show contentsOf p (σ.cell? (σ.add _).1) = _
+    show contentsOf (σ.cell? (σ.add _).1) = _
     rw [Store.cell?_new]
     rfl
   alloc_contents σ k fs r := by
     rw [contents_eq, contents_eq]
-    show contentsOf p ((σ.add { kind := k, fields := present fs }).2.cell? r) =
+    show contentsOf ((σ.add { kind := k, fields := present fs }).2.cell? r) =
       if r = σ.size then _ else _
     rw [Store.cell?_add]
     split <;> rfl
@@ -209,11 +209,11 @@ theorem laws : Laws (ops p) where
   elem_eq _ _ _ := Row.get?_eq ..
   setElems_eq σ r vs hk := changed_of_cell p hk fun c hc => by
     rw [contents_eq, hc]
-    show ({ contentsOf p (some c) with elems := (Row.ofList vs).toList } : Contents (ops p)) = _
+    show ({ contentsOf (some c) with elems := (Row.ofList vs).toList } : Contents sorts) = _
     rw [Row.toList_ofList]
   extend_eq σ r other vs hk := changed_of_cell p hk fun c hc => by
     rw [contents_eq, hc]
-    show ({ contentsOf p (some c) with elems := ((σ.elems other).pushAll vs).toList } : Contents (ops p)) = _
+    show ({ contentsOf (some c) with elems := ((σ.elems other).pushAll vs).toList } : Contents sorts) = _
     rw [Row.toList_pushAll]
   setElem_eq σ r i v hk := changed_of_cell p hk fun c hc => by
     rw [contents_eq, hc]

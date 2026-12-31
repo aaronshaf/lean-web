@@ -229,17 +229,17 @@ def Ops.keyIs (O : Ops) : Key O.toSorts → Key O.toSorts → Bool
   | _, _ => false
 
 /-- Everything the store says about one value with identity. -/
-structure Contents (O : Ops) where
+structure Contents (S : Sorts) where
   kind : Option Name
-  fields : List (Name × Val O.toSorts)
-  elems : List (Val O.toSorts)
-  prop : Key O.toSorts → Option (Property O.toSorts)
-  propKeys : List (Key O.toSorts)
-  binding : O.Str → Option (Binding O.toSorts)
-  suspended : List (Frame O.toSorts)
+  fields : List (Name × Val S)
+  elems : List (Val S)
+  prop : Key S → Option (Property S)
+  propKeys : List (Key S)
+  binding : S.Str → Option (Binding S)
+  suspended : List (Frame S)
 
 /-- What the store says about the address `r`. -/
-def Ops.contents (O : Ops) (σ : O.Store) (r : Ref) : Contents O where
+def Ops.contents (O : Ops) (σ : O.Store) (r : Ref) : Contents O.toSorts where
   kind := O.kind σ r
   fields := O.fields σ r
   elems := O.elems σ r
@@ -249,7 +249,7 @@ def Ops.contents (O : Ops) (σ : O.Store) (r : Ref) : Contents O where
   suspended := O.suspended σ r
 
 /-- What there is where nothing was created. -/
-def Contents.none (O : Ops) : Contents O where
+def Contents.none (S : Sorts) : Contents S where
   kind := .none
   fields := []
   elems := []
@@ -259,7 +259,7 @@ def Contents.none (O : Ops) : Contents O where
   suspended := []
 
 /-- The store `σ'` is `σ` with the contents of the address `r` changed to `c`. -/
-def Ops.Changed (O : Ops) (σ σ' : O.Store) (r : Ref) (c : Contents O) : Prop :=
+def Ops.Changed (O : Ops) (σ σ' : O.Store) (r : Ref) (c : Contents O.toSorts) : Prop :=
   ∀ r', O.contents σ' r' = if r' = r then c else O.contents σ r'
 
 /-! ## The laws -/
@@ -340,13 +340,13 @@ structure Laws (O : Ops) : Prop where
 
   -- ## The store: creating values with identity (§5.2.8)
 
-  contents_empty : ∀ r, O.contents O.empty r = .none O
+  contents_empty : ∀ r, O.contents O.empty r = .none O.toSorts
   /-- "each value with identity is unique and therefore only equal to itself" (§5.2.8): a new value is
   none of the values there are. -/
-  alloc_new : ∀ σ k fs, O.contents σ (O.alloc σ k fs).1 = .none O
+  alloc_new : ∀ σ k fs, O.contents σ (O.alloc σ k fs).1 = .none O.toSorts
   /-- "Any fields that are not explicitly listed are considered to be absent." (§6.2.2) -/
   alloc_contents : ∀ σ k fs, O.Changed σ (O.alloc σ k fs).2 (O.alloc σ k fs).1
-    { Contents.none O with kind := some k, fields := present fs }
+    { Contents.none O.toSorts with kind := some k, fields := present fs }
 
   -- ## The store: a read returns what was last written there, and a write changes nothing else.
   -- The laws are about addresses where something was created.

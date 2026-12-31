@@ -682,6 +682,14 @@ def toLowercase (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Valu
 def toUppercase (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   mapCodePoints M.unicode.toUppercase args σ
 
+/-- The String with a small letter for each of A to Z. -/
+def asciiLowercase (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [.str s] => pure (.str (M.strOfUnits ((M.strUnits s).map fun c => match Nat.ble 0x41 c, Nat.ble c 0x5A with
+    | true, true => c + 0x20
+    | _, _ => c))) σ
+  | _ => badArgs σ
+
 /-- The normalization form with a name: whether it has compatibility mappings, and whether it is composed. -/
 def normalizationForm (f : M.Str) : Option (Bool × Bool) :=
   match M.strIs f (M.strLit u%"NFC"), M.strIs f (M.strLit u%"NFD"), M.strIs f (M.strLit u%"NFKC"),

@@ -32,6 +32,13 @@ namespace Prim
 def notYet (name : Name) (_ : Env M) (_ : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   .fail (.unsupported name) σ
 
+/-- What the implementation has to say, by the name of the primitive: a model that has no answer does not know. -/
+def asked (name : Name) (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match M.implementation name args σ with
+  | some (.ok (v, σ)) => .ok v σ
+  | some (.error what) => .fail (.unsupported what) σ
+  | none => .fail (.unsupported name) σ
+
 /-- Lowering turns these into calls. -/
 def lowered (_ : Env M) (_ : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   .fail (.stuck n%"not an expression") σ
@@ -187,10 +194,10 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .currentTimeInNanoseconds => lowered
   | .yearOfTime => yearOfTime
   | .monthStart => monthStart
-  | .timeZoneIdentifiers => notYet n%"timeZoneIdentifiers"
-  | .primaryTimeZone => notYet n%"primaryTimeZone"
-  | .systemTimeZone => notYet n%"systemTimeZone"
-  | .instantsBefore => notYet n%"instantsBefore"
+  | .timeZoneIdentifiers => asked n%"timeZoneIdentifiers"
+  | .primaryTimeZone => asked n%"primaryTimeZone"
+  | .systemTimeZone => asked n%"systemTimeZone"
+  | .instantsBefore => asked n%"instantsBefore"
   | .parseDate => parseDate
   | .dateTimeString => dateTimeString
   | .timeZoneName => timeZoneName
@@ -202,6 +209,7 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .codeUnits => codeUnits
   | .normalize => normalize
   | .toLowercase => toLowercase
+  | .asciiLowercase => asciiLowercase
   | .trim => trim
   | .charSet => charSet
   | .charSetUnion => charSetUnion

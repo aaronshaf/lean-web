@@ -21,7 +21,7 @@ variable {M : Model}
 
 /-- The store `σ'` is `σ` with one more value in it: the List `r` with the elements `vs`. -/
 def MakesList (σ σ' : M.Store) (r : Ref) (vs : List (Value M)) : Prop :=
-  M.contents σ r = .none M.toOps ∧ M.Changed σ σ' r { Contents.none M.toOps with kind := some n%"List", elems := vs }
+  M.contents σ r = .none M.toSorts ∧ M.Changed σ σ' r { Contents.none M.toSorts with kind := some n%"List", elems := vs }
 
 /-- "the list-concatenation of" some Lists: "a new List value whose elements are the elements of each of the arguments, in order" (§6.2.2). -/
 def Concatenates (f : Primitive M) : Prop :=

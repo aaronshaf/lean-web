@@ -134,12 +134,7 @@ if $c then $s else $t
 clause sec-case-sensitivity-and-case-mapping
 
   operation ASCIILowercase(S: String): String
-    let R = ""
-    for each c in #codeUnits(S)
-      let n = #numericValue(c)
-      if 0x0041 <= n and n <= 0x005A then set n = n + 32
-      set R = #stringConcat(R, #toString(#toCodeUnit(n)))
-    return R
+    return #asciiLowercase(S)
 
   operation ASCIIUppercase(S: String): String
     let R = ""

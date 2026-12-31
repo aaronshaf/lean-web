@@ -3,8 +3,8 @@ import Ecma.Machine.Prim.Basic
 /-!
 # Dates
 
-The primitives of Date objects (§21.4). The implementation supports one time zone, which the standard allows: "ECMAScript
-implementations must support an available named time zone with the identifier *"UTC"*" (§21.4.1.19).
+The primitives of Date objects (§21.4). What there is of time zones besides UTC says the model (`Ecma.Ops.implementation`). One that says nothing has UTC alone, which
+the standard allows: "ECMAScript implementations must support an available named time zone with the identifier *"UTC"*" (§21.4.1.19).
 -/
 
 namespace Ecma.Machine.Prim
@@ -91,9 +91,13 @@ def hasDateTimeString (t : M.Number) : Bool :=
   | some t => Nat.ble (Calendar.yearOfDay (Int.fdiv t Calendar.msPerDay)).natAbs 999999
   | none => false
 
+/-- An implementation with other zones than UTC says what it writes for the one of the environment. -/
 def timeZoneName (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
-  | [] => pure (.str (M.strLit M.utcName)) σ
+  | [] => match M.implementation n%"timeZoneName" [] σ with
+    | some (.ok (v, σ)) => .ok v σ
+    | some (.error what) => .fail (.unsupported what) σ
+    | none => pure (.str (M.strLit M.utcName)) σ
   | _ => badArgs σ
 
 end Ecma.Machine.Prim

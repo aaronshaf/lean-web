@@ -272,6 +272,10 @@ def combine (a b : Program) : Except LinkError Program := do
     members := ← twice (a.members.unionDisjoint b.members)
     abstractMethods := ← twice (a.abstractMethods.unionDisjoint b.abstractMethods) }
 
+/-- A program that leaves some operations to the implementation although it has steps for them: those are for an implementation that has nothing of its own. -/
+def leave (p : Program) (ids : List Name) : Program :=
+  { p with algs := ids.foldl (fun algs id => algs.modify (fun a => { a with body := .hostDefined }) id) p.algs }
+
 /-- `combine` over a list. -/
 def combineAll : Program → List Program → Except LinkError Program
   | p, [] => .ok p

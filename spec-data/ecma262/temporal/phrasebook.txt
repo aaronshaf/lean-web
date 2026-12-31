@@ -383,12 +383,7 @@ clause sec-date-equations
 clause sec-ecmascript-language-types-string-type
 
   operation ASCIILowercase(S: String): String
-    let R = ""
-    for each c in #codeUnits(S)
-      let n = #numericValue(c)
-      if 0x0041 <= n and n <= 0x005A then set n = n + 32
-      set R = #stringConcat(R, #toString(#toCodeUnit(n)))
-    return R
+    return #asciiLowercase(S)
 
 clause sec-mathematical-operations
 

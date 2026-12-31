@@ -279,6 +279,8 @@ inductive Prim where
   /-- “toLowercase(`a`), according to the Unicode Default Case Conversion algorithm”, on code points
   (§22.1.3.28) -/
   | toLowercase
+  /-- `a` with a small letter for each of A to Z, and all else as it is: its ASCII-lowercase (Temporal, `sec-ecmascript-language-types-string-type`) -/
+  | asciiLowercase
   /-- “toUppercase(`a`), according to the Unicode Default Case Conversion algorithm”, on code points
   (§22.1.3.30, §22.2.2.7.3) -/
   | toUppercase

@@ -804,12 +804,12 @@ def durationFields (y m w d : Int) : List (Name × Value M) := [(n%"Years", int 
 omit has in
 /-- A Record that is new since `σ`, with these four numbers and nothing else. -/
 def IsNewDuration (σ σ' : M.Store) (r : Ref) (y m w d : Int) : Prop :=
-  M.contents σ r = .none M.toOps ∧ M.contents σ' r = { Contents.none M.toOps with kind := some n%"Date Duration Record", fields := durationFields y m w d }
+  M.contents σ r = .none M.toSorts ∧ M.contents σ' r = { Contents.none M.toSorts with kind := some n%"Date Duration Record", fields := durationFields y m w d }
 
 omit has in
 /-- What is new in a later store was not in an earlier one. -/
-theorem _root_.EcmaEngine.ShortcutCorrect.Keeps.new {σ₁ : M.Store} (h : Keeps σ σ₁) {r : Ref} (hr : M.contents σ₁ r = .none M.toOps) : M.contents σ r = .none M.toOps := by
-  by_cases e : M.contents σ r = .none M.toOps
+theorem _root_.EcmaEngine.ShortcutCorrect.Keeps.new {σ₁ : M.Store} (h : Keeps σ σ₁) {r : Ref} (hr : M.contents σ₁ r = .none M.toSorts) : M.contents σ r = .none M.toSorts := by
+  by_cases e : M.contents σ r = .none M.toSorts
   · exact e
   · exact absurd ((h r e).symm.trans hr) e
 
@@ -1066,7 +1066,7 @@ theorem until_weeks {forward : Bool} {r s : Ref} {a b : IsoDate} (hr : HasDate �
 omit has in
 /-- A Record that is new since `σ`, with the numbers of a count and nothing else. -/
 def IsCount (σ σ' : M.Store) (r : Ref) (c : IsoDate.Count) : Prop :=
-  M.contents σ r = .none M.toOps ∧ M.contents σ' r = { Contents.none M.toOps with kind := some n%"Date Duration Record", fields := c.fields }
+  M.contents σ r = .none M.toSorts ∧ M.contents σ' r = { Contents.none M.toSorts with kind := some n%"Date Duration Record", fields := c.fields }
 
 omit has in
 theorem ifCounted_false {is : Bool} {n : Nat} (h : is = false) : IsoDate.ifCounted is n = 0 := by rw [h]; rfl

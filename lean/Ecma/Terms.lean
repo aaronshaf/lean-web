@@ -928,7 +928,7 @@ theorem newDataBlock (n : Nat) (h : n ≤ Prim.blockCapacity) : ∃ r σ', Prim.
 /-- §6.2.9: "The Data Block specification type is used to describe a distinct … sequence of byte-sized (8 bit) numeric values": a new one is at
 an address where nothing was. -/
 theorem newBlockIsDistinct (n : Nat) (r : Ref) (σ' : M.Store) (h : Prim.newDataBlock E [.math (.int n)] σ = .ok (.record r) σ') :
-    M.contents σ r = .none M.toOps := by
+    M.contents σ r = .none M.toSorts := by
   have : Prim.newDataBlock E [.math (.int n)] σ = Prim.newBlock n%"Data Block" [.math (.int n)] σ := rfl
   rw [this] at h
   have hb : Prim.newBlock n%"Data Block" [.math (.int n)] σ = (match Nat.ble n Prim.blockCapacity with
