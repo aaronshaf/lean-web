@@ -88,6 +88,127 @@ def lnParts (p : Nat) (x : Dyadic) : Option (Int × Fixed) :=
 /-- Bounds of `ln x`. -/
 def ln (p : Nat) (x : Dyadic) : Option Interval := (lnParts p x).map fun (e, m) => (((ln2 p).timesInt e).add m).interval p
 
+/-- What is not negative is not rounded down to a negative number. -/
+private theorem floor_nonneg {x : Dyadic} (h : 0 ≤ x.toRat) : 0 ≤ floor x := by
+  match x with
+  | .zero => exact Int.le_refl 0
+  | .ofOdd n k hn =>
+    rw [Dyadic.toRat_ofOdd_eq_mul_two_pow] at h
+    have hk : (0 : Rat) < 2 ^ (-k) := Rat.zpow_pos (by decide)
+    have hn : 0 ≤ n := by
+      refine Rat.intCast_le_intCast.mp (Rat.le_of_mul_le_mul_right (c := 2 ^ (-k)) ?_ hk)
+      rw [show ((0 : Int) : Rat) = 0 from rfl, Rat.zero_mul]
+      exact h
+    match k with
+    | .ofNat k =>
+      show 0 ≤ n >>> k
+      rw [Int.shiftRight_eq_div_pow]
+      exact Int.ediv_nonneg hn (Int.natCast_nonneg _)
+    | .negSucc k => exact Int.mul_nonneg hn (Int.le_of_lt (Int.pow_pos (by decide)))
+
+/-- A positive number divided by the power of two that its exponent says is from 1 to 2. -/
+private theorem exponent_says {x : Dyadic} {e : Int} (hx : 0 < x.toRat) (he : exponent x = some e) :
+    1 ≤ x.toRat * 2 ^ (-e) ∧ x.toRat * 2 ^ (-e) ≤ 2 := by
+  match x with
+  | .zero => cases he
+  | .ofOdd n k hn =>
+    simp only [exponent, Option.some.injEq] at he
+    rw [Dyadic.toRat_ofOdd_eq_mul_two_pow] at hx ⊢
+    have two : (2 : Rat) ≠ 0 := by decide
+    have hk : (0 : Rat) < 2 ^ (-k) := Rat.zpow_pos (by decide)
+    have pos : 0 < n := by
+      refine Rat.intCast_lt_intCast.mp (Rat.lt_of_mul_lt_mul_right (c := 2 ^ (-k)) ?_ (Rat.le_of_lt hk))
+      rw [show ((0 : Int) : Rat) = 0 from rfl, Rat.zero_mul]
+      exact hx
+    obtain ⟨a, rfl⟩ := Int.eq_ofNat_of_zero_le (Int.le_of_lt pos)
+    rw [Int.natAbs_natCast] at he
+    have low : ((2 ^ a.log2 : Nat) : Rat) ≤ a := Rat.natCast_le_natCast.mpr (Nat.log2_self_le (by omega))
+    have high : (a : Rat) ≤ ((2 ^ (a.log2 + 1) : Nat) : Rat) := Rat.natCast_le_natCast.mpr (Nat.le_of_lt Nat.lt_log2_self)
+    rw [Rat.natCast_pow, show ((2 : Nat) : Rat) = 2 from rfl] at low high
+    rw [Rat.pow_succ] at high
+    have hl : (0 : Rat) < 2 ^ a.log2 := Rat.pow_pos (by decide)
+    have same : ((a : Int) : Rat) * 2 ^ (-k) * 2 ^ (-e) * 2 ^ a.log2 = a := by
+      rw [Rat.mul_assoc, Rat.mul_assoc, ← Rat.zpow_natCast, ← Rat.zpow_add two, ← Rat.zpow_add two,
+        show -k + (-e + (a.log2 : Int)) = 0 by omega, Rat.zpow_zero, Rat.mul_one, Rat.intCast_natCast]
+    constructor <;> refine Rat.le_of_mul_le_mul_right (c := 2 ^ a.log2) ?_ hl <;> rw [same]
+    · rwa [Rat.one_mul]
+    · rwa [Rat.mul_comm 2]
+
+/-- `(m - 1) / (m + 1)` is from 0 to 1/3, for `m` from 1 to 2. -/
+private theorem ratio_says {m : Rat} (h1 : 1 ≤ m) (h2 : m ≤ 2) : 0 ≤ (m - 1) / (m + 1) ∧ 3 * ((m - 1) / (m + 1)) ≤ 1 := by
+  have pos : 0 < m + 1 := by grind
+  have cancel : (m - 1) / (m + 1) * (m + 1) = m - 1 := Rat.div_mul_cancel (Rat.ne_of_gt pos)
+  constructor <;> refine Rat.le_of_mul_le_mul_right (c := m + 1) ?_ pos
+  · rw [cancel]
+    grind
+  · rw [Rat.mul_assoc, cancel]
+    grind
+
+/-- The series of odd powers of 0 comes to 0. -/
+private theorem sumOf_oddTerm_zero (n : Nat) : sumOf (oddTerm false 0 (0 * 0)) n = 0 := by
+  have power (k : Nat) : oddPower 0 (0 * 0) k = 0 := by
+    cases k with
+    | zero => rfl
+    | succ k => rw [oddPower, Rat.mul_zero, Rat.mul_zero]
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    have term : oddTerm false 0 (0 * 0) n = 0 := by
+      simp only [oddTerm, Bool.false_eq_true, false_and, ↓reduceIte]
+      rw [power, Rat.div_def, Rat.zero_mul]
+    rw [sumOf, ih, term, Rat.add_zero]
+
+/-- spec 065 FR5: with `x = 2ᵉ m`, the bounds of `ln x` have `e c` and twice the sums of `z + z³/3 + z⁵/5 + …` for
+`z = (m - 1) / (m + 1)` and every `c` that can be `ln 2` by its bounds. -/
+theorem ln_has {p : Nat} {x : Dyadic} {i : Interval} {e : Int} (h : ln p x = some i) (he : exponent x = some e) :
+    let m := x.toRat * 2 ^ (-e)
+    let z := (m - 1) / (m + 1)
+    ∀ c : Rat, (ln2 p).Has p c → ∀ n : Nat, p / 3 + 2 ≤ n → i.Has (e * c + 2 * sumOf (oddTerm false z (z * z)) n) := by
+  intro m z c hc n hn
+  unfold ln lnParts at h
+  split at h
+  · cases h
+  rename_i hx
+  have hx : 0 < x.toRat := Dyadic.toRat_lt_toRat_iff.mpr (Dyadic.not_le.mp hx)
+  have ⟨m1, m2⟩ : 1 ≤ m ∧ m ≤ 2 := exponent_says hx he
+  have hy : (x * twoTo (-e)).toRat = m := by
+    rw [Dyadic.toRat_mul, twoTo, scaled, Dyadic.toRat_ofIntWithPrec_eq_mul_two_pow, Int.neg_neg, show ((1 : Int) : Rat) = 1 from rfl, Rat.one_mul]
+  have hp : (0 : Rat) < 2 ^ p := Rat.pow_pos (by decide)
+  have hm := Fixed.Has.ofInterval (p := p) (Interval.has_point (x * twoTo (-e)))
+  have hlow : 0 ≤ (Fixed.ofInterval p (.point (x * twoTo (-e)))).low := by
+    refine floor_nonneg ?_
+    rw [Fixed.toRat_mul_twoTo]
+    exact Rat.mul_nonneg (by rw [Interval.point, hy]; grind) (Rat.le_of_lt hp)
+  rw [hy] at hm
+  simp only [he, Option.map_some, Option.some.injEq] at h
+  generalize Fixed.ofInterval p (.point (x * twoTo (-e))) = a at h hm hlow
+  -- Whatever has the part of `m`, the sum with `e ln 2` has the whole.
+  have whole {b : Fixed} {q : Rat} (hb : b.Has p q) : ((((ln2 p).timesInt e).add b).interval p).Has (e * c + q) := by
+    have := ((hc.timesInt e).add hb).interval 0
+    rwa [Rat.zpow_zero, Rat.mul_one] at this
+  split at h
+  · rename_i isOne
+    subst h
+    have m0 : m = 1 := by
+      have ⟨low, high⟩ := hm
+      rw [isOne.1, Rat.intCast_pow, show ((2 : Int) : Rat) = 2 from rfl] at low
+      rw [isOne.2, Rat.intCast_pow, show ((2 : Int) : Rat) = 2 from rfl] at high
+      refine Rat.le_antisymm (Rat.le_of_mul_le_mul_right (c := 2 ^ p) ?_ hp) m1
+      rwa [Rat.one_mul]
+    have z0 : z = 0 := by
+      show (m - 1) / (m + 1) = 0
+      rw [m0, Rat.sub_self, Rat.div_def, Rat.zero_mul]
+    rw [z0, sumOf_oddTerm_zero, Rat.mul_zero]
+    exact whole (.zero p)
+  · subst h
+    have positive : 0 < (a.add (.one p)).low := Int.add_pos_of_nonneg_of_pos hlow (Int.pow_pos (by decide))
+    have hz : ((a.sub (.one p)).div p (a.add (.one p))).Has p z := (hm.sub (.one p)).div (hm.add (.one p)) positive
+    have ⟨z0, z3⟩ : 0 ≤ z ∧ 3 * z ≤ 1 := ratio_says m1 m2
+    have half : 2 * (z * z) ≤ 1 := by
+      have := Rat.mul_le_mul_of_nonneg_left z3 z0
+      grind
+    exact whole ((oddSum_has hz z0 half hn).timesInt 2)
+
 /-- Bounds of `log₂ x`. -/
 def log2 (p : Nat) (x : Dyadic) : Option Interval := (lnParts p x).map fun (e, m) =>
   if m.high = 0 then .point (e : Dyadic) else (((Fixed.one p).timesInt e).add (m.div p (ln2 p))).interval p
@@ -99,6 +220,18 @@ def pi (p : Nat) : Fixed :=
   let a := arctanSmall p ((Fixed.one p).overNat 5)
   let b := arctanSmall p ((Fixed.one p).overNat 239)
   (a.timesInt 16).sub (b.timesInt 4)
+
+/-- spec 065 FR5: from some number of terms on, `16 arctan (1/5) - 4 arctan (1/239)` from Machin's series are between the bounds of `π`. -/
+theorem pi_has {p n : Nat} (hn : p / 4 + 2 ≤ n) :
+    (pi p).Has p (16 * sumOf (oddTerm true (1 / 5) (1 / 5 * (1 / 5))) n - 4 * sumOf (oddTerm true (1 / 239) (1 / 239 * (1 / 239))) n) := by
+  have five : (1 : Rat) / 5 * 5 = 1 := Rat.div_mul_cancel (by decide)
+  have fifth := (Fixed.Has.one p).overNat (by decide : 0 < 5)
+  rw [show (((5 : Nat) : Rat)) = 5 from rfl] at fifth
+  have big : (1 : Rat) / 239 * 239 = 1 := Rat.div_mul_cancel (by decide)
+  have small := (Fixed.Has.one p).overNat (by decide : 0 < 239)
+  rw [show (((239 : Nat) : Rat)) = 239 from rfl] at small
+  exact ((oddSum_has fifth (by grind) (by grind) hn).timesInt 16).sub
+    ((oddSum_has small (by grind) (by grind) hn).timesInt 4)
 
 /-- `arctan z` for `z` from 0 to 1: the arctangent is twice that of `z / (1 + √(1 + z²))`, which after three times is less than 1/4. -/
 def arctanUnit (p : Nat) (z : Fixed) : Fixed :=
