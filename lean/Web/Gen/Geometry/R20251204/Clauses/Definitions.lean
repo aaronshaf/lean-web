@@ -11,6 +11,7 @@ def «initial DOMPointReadOnly» : Alg :=
   { id := n%"initial DOMPointReadOnly",
     clause := n%"point-x-coordinate",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"DOMPointReadOnly") (.lit (.bool true)),
@@ -24,6 +25,7 @@ def «initial DOMPoint» : Alg :=
   { id := n%"initial DOMPoint",
     clause := n%"point-x-coordinate",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01 (.apply (.lit (.algorithm n%"initial DOMPointReadOnly")) [.var n%"object"]),
@@ -34,6 +36,7 @@ def «initial DOMRectReadOnly» : Alg :=
   { id := n%"initial DOMRectReadOnly",
     clause := n%"DOMRect",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"DOMRectReadOnly") (.lit (.bool true)),
@@ -47,6 +50,7 @@ def «initial DOMRect» : Alg :=
   { id := n%"initial DOMRect",
     clause := n%"DOMRect",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01 (.apply (.lit (.algorithm n%"initial DOMRectReadOnly")) [.var n%"object"]),
@@ -57,6 +61,7 @@ def «initial DOMQuad» : Alg :=
   { id := n%"initial DOMQuad",
     clause := n%"quadrilateral-point-1",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"DOMQuad") (.lit (.bool true)),
@@ -74,6 +79,7 @@ def «initial DOMMatrixReadOnly» : Alg :=
   { id := n%"initial DOMMatrixReadOnly",
     clause := n%"matrix-m11-element",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"DOMMatrixReadOnly") (.lit (.bool true)),
@@ -89,6 +95,7 @@ def «initial DOMMatrix» : Alg :=
   { id := n%"initial DOMMatrix",
     clause := n%"matrix-m11-element",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01 (.apply (.lit (.algorithm n%"initial DOMMatrixReadOnly")) [.var n%"object"]),
@@ -101,6 +108,7 @@ def «get DOMRectList.length» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"SizeOf" [.field (.var n%"thisObject") n%"rectangles"])] }
 
 def «DOMRectList.item» : Alg :=
@@ -109,6 +117,7 @@ def «DOMRectList.item» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"index" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -122,6 +131,7 @@ def «initial DOMRectList» : Alg :=
   { id := n%"initial DOMRectList",
     clause := n%"dom-domrectlist-length",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"DOMRectList") (.lit (.bool true)),
@@ -132,6 +142,7 @@ def «supported property indices of DOMRectList» : Alg :=
   { id := n%"supported property indices of DOMRectList",
     clause := n%"dom-domrectlist-item",
     params := [{ name := n%"thisObject" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -147,6 +158,7 @@ def «get DOMPointReadOnly.x» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"x coordinate")] }
 
 def «set DOMPoint.x» : Alg :=
@@ -155,6 +167,7 @@ def «set DOMPoint.x» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"x coordinate") (.var n%"givenValue"),
@@ -166,6 +179,7 @@ def «get DOMPointReadOnly.y» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"y coordinate")] }
 
 def «set DOMPoint.y» : Alg :=
@@ -174,6 +188,7 @@ def «set DOMPoint.y» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"y coordinate") (.var n%"givenValue"),
@@ -185,6 +200,7 @@ def «get DOMPointReadOnly.z» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"z coordinate")] }
 
 def «set DOMPoint.z» : Alg :=
@@ -193,6 +209,7 @@ def «set DOMPoint.z» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"z coordinate") (.var n%"givenValue"),
@@ -204,6 +221,7 @@ def «get DOMPointReadOnly.w» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"w perspective")] }
 
 def «set DOMPoint.w» : Alg :=
@@ -212,6 +230,7 @@ def «set DOMPoint.w» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"w perspective") (.var n%"givenValue"),
@@ -223,6 +242,7 @@ def «get DOMRectReadOnly.x» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"x coordinate")] }
 
 def «set DOMRect.x» : Alg :=
@@ -231,6 +251,7 @@ def «set DOMRect.x» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"x coordinate") (.var n%"givenValue"),
@@ -242,6 +263,7 @@ def «get DOMRectReadOnly.y» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"y coordinate")] }
 
 def «set DOMRect.y» : Alg :=
@@ -250,6 +272,7 @@ def «set DOMRect.y» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"y coordinate") (.var n%"givenValue"),
@@ -261,6 +284,7 @@ def «get DOMRectReadOnly.width» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"width dimension")] }
 
 def «set DOMRect.width» : Alg :=
@@ -269,6 +293,7 @@ def «set DOMRect.width» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"width dimension") (.var n%"givenValue"),
@@ -280,6 +305,7 @@ def «get DOMRectReadOnly.height» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"height dimension")] }
 
 def «set DOMRect.height» : Alg :=
@@ -288,6 +314,7 @@ def «set DOMRect.height» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"height dimension") (.var n%"givenValue"),
@@ -299,6 +326,7 @@ def «get DOMMatrixReadOnly.m11» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"m11 element")] }
 
 def «set DOMMatrix.m11» : Alg :=
@@ -307,6 +335,7 @@ def «set DOMMatrix.m11» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"m11 element") (.var n%"givenValue"),
@@ -318,6 +347,7 @@ def «get DOMMatrixReadOnly.m12» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"m12 element")] }
 
 def «set DOMMatrix.m12» : Alg :=
@@ -326,6 +356,7 @@ def «set DOMMatrix.m12» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"m12 element") (.var n%"givenValue"),
@@ -337,6 +368,7 @@ def «get DOMMatrixReadOnly.m13» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"m13 element")] }
 
 def «set DOMMatrix.m13» : Alg :=
@@ -345,6 +377,7 @@ def «set DOMMatrix.m13» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"m13 element") (.var n%"givenValue"),
@@ -358,6 +391,7 @@ def «get DOMMatrixReadOnly.m14» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"m14 element")] }
 
 def «set DOMMatrix.m14» : Alg :=
@@ -366,6 +400,7 @@ def «set DOMMatrix.m14» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"m14 element") (.var n%"givenValue"),
@@ -379,6 +414,7 @@ def «get DOMMatrixReadOnly.m21» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"m21 element")] }
 
 def «set DOMMatrix.m21» : Alg :=
@@ -387,6 +423,7 @@ def «set DOMMatrix.m21» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"m21 element") (.var n%"givenValue"),
@@ -398,6 +435,7 @@ def «get DOMMatrixReadOnly.m22» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"m22 element")] }
 
 def «set DOMMatrix.m22» : Alg :=
@@ -406,6 +444,7 @@ def «set DOMMatrix.m22» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"m22 element") (.var n%"givenValue"),
@@ -417,6 +456,7 @@ def «get DOMMatrixReadOnly.m23» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"m23 element")] }
 
 def «set DOMMatrix.m23» : Alg :=
@@ -425,6 +465,7 @@ def «set DOMMatrix.m23» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"m23 element") (.var n%"givenValue"),
@@ -438,6 +479,7 @@ def «get DOMMatrixReadOnly.m24» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"m24 element")] }
 
 def «set DOMMatrix.m24» : Alg :=
@@ -446,6 +488,7 @@ def «set DOMMatrix.m24» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"m24 element") (.var n%"givenValue"),
@@ -459,6 +502,7 @@ def «get DOMMatrixReadOnly.m31» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"m31 element")] }
 
 def «set DOMMatrix.m31» : Alg :=
@@ -467,6 +511,7 @@ def «set DOMMatrix.m31» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"m31 element") (.var n%"givenValue"),
@@ -480,6 +525,7 @@ def «get DOMMatrixReadOnly.m32» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"m32 element")] }
 
 def «set DOMMatrix.m32» : Alg :=
@@ -488,6 +534,7 @@ def «set DOMMatrix.m32» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"m32 element") (.var n%"givenValue"),
@@ -501,6 +548,7 @@ def «get DOMMatrixReadOnly.m33» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"m33 element")] }
 
 def «set DOMMatrix.m33» : Alg :=
@@ -509,6 +557,7 @@ def «set DOMMatrix.m33» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"m33 element") (.var n%"givenValue"),
@@ -522,6 +571,7 @@ def «get DOMMatrixReadOnly.m34» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"m34 element")] }
 
 def «set DOMMatrix.m34» : Alg :=
@@ -530,6 +580,7 @@ def «set DOMMatrix.m34» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"m34 element") (.var n%"givenValue"),
@@ -543,6 +594,7 @@ def «get DOMMatrixReadOnly.m41» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"m41 element")] }
 
 def «set DOMMatrix.m41» : Alg :=
@@ -551,6 +603,7 @@ def «set DOMMatrix.m41» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"m41 element") (.var n%"givenValue"),
@@ -562,6 +615,7 @@ def «get DOMMatrixReadOnly.m42» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"m42 element")] }
 
 def «set DOMMatrix.m42» : Alg :=
@@ -570,6 +624,7 @@ def «set DOMMatrix.m42» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"m42 element") (.var n%"givenValue"),
@@ -581,6 +636,7 @@ def «get DOMMatrixReadOnly.m43» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"m43 element")] }
 
 def «set DOMMatrix.m43» : Alg :=
@@ -589,6 +645,7 @@ def «set DOMMatrix.m43» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"m43 element") (.var n%"givenValue"),
@@ -602,6 +659,7 @@ def «get DOMMatrixReadOnly.m44» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"m44 element")] }
 
 def «set DOMMatrix.m44» : Alg :=
@@ -610,6 +668,7 @@ def «set DOMMatrix.m44» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"m44 element") (.var n%"givenValue"),
@@ -623,6 +682,7 @@ def «get DOMMatrixReadOnly.a» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"m11 element")] }
 
 def «set DOMMatrix.a» : Alg :=
@@ -631,6 +691,7 @@ def «set DOMMatrix.a» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"m11 element") (.var n%"givenValue"),
@@ -642,6 +703,7 @@ def «get DOMMatrixReadOnly.b» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"m12 element")] }
 
 def «set DOMMatrix.b» : Alg :=
@@ -650,6 +712,7 @@ def «set DOMMatrix.b» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"m12 element") (.var n%"givenValue"),
@@ -661,6 +724,7 @@ def «get DOMMatrixReadOnly.c» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"m21 element")] }
 
 def «set DOMMatrix.c» : Alg :=
@@ -669,6 +733,7 @@ def «set DOMMatrix.c» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"m21 element") (.var n%"givenValue"),
@@ -680,6 +745,7 @@ def «get DOMMatrixReadOnly.d» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"m22 element")] }
 
 def «set DOMMatrix.d» : Alg :=
@@ -688,6 +754,7 @@ def «set DOMMatrix.d» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"m22 element") (.var n%"givenValue"),
@@ -699,6 +766,7 @@ def «get DOMMatrixReadOnly.e» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"m41 element")] }
 
 def «set DOMMatrix.e» : Alg :=
@@ -707,6 +775,7 @@ def «set DOMMatrix.e» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"m41 element") (.var n%"givenValue"),
@@ -718,6 +787,7 @@ def «get DOMMatrixReadOnly.f» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"m42 element")] }
 
 def «set DOMMatrix.f» : Alg :=
@@ -726,6 +796,7 @@ def «set DOMMatrix.f» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"m42 element") (.var n%"givenValue"),
@@ -737,6 +808,7 @@ def «get DOMRectReadOnly.top» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -756,6 +828,7 @@ def «get DOMRectReadOnly.right» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -775,6 +848,7 @@ def «get DOMRectReadOnly.bottom» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -794,6 +868,7 @@ def «get DOMRectReadOnly.left» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -813,6 +888,7 @@ def «get DOMQuad.p1» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"point 1")] }
 
 def «get DOMQuad.p2» : Alg :=
@@ -821,6 +897,7 @@ def «get DOMQuad.p2» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"point 2")] }
 
 def «get DOMQuad.p3» : Alg :=
@@ -829,6 +906,7 @@ def «get DOMQuad.p3» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"point 3")] }
 
 def «get DOMQuad.p4» : Alg :=
@@ -837,6 +915,7 @@ def «get DOMQuad.p4» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"point 4")] }
 
 def «static DOMPointReadOnly.fromPoint» : Alg :=
@@ -845,6 +924,7 @@ def «static DOMPointReadOnly.fromPoint» : Alg :=
     params := [{ name := n%"other" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"CreateADOMPointReadOnlyFromADictionary" [.var n%"other"])] }
 
 def «static DOMPoint.fromPoint» : Alg :=
@@ -853,6 +933,7 @@ def «static DOMPoint.fromPoint» : Alg :=
     params := [{ name := n%"other" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"CreateADOMPointFromADictionary" [.var n%"other"])] }
 
 def «static DOMRectReadOnly.fromRect» : Alg :=
@@ -861,6 +942,7 @@ def «static DOMRectReadOnly.fromRect» : Alg :=
     params := [{ name := n%"other" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"CreateADOMRectReadOnlyFromADictionary" [.var n%"other"])] }
 
 def «static DOMRect.fromRect» : Alg :=
@@ -869,6 +951,7 @@ def «static DOMRect.fromRect» : Alg :=
     params := [{ name := n%"other" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"CreateADOMRectFromADictionary" [.var n%"other"])] }
 
 def «static DOMQuad.fromRect» : Alg :=
@@ -877,6 +960,7 @@ def «static DOMQuad.fromRect» : Alg :=
     params := [{ name := n%"other" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"CreateADOMQuadFromADOMRectInitDictionary" [.var n%"other"])] }
 
 def «static DOMQuad.fromQuad» : Alg :=
@@ -885,6 +969,7 @@ def «static DOMQuad.fromQuad» : Alg :=
     params := [{ name := n%"other" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"CreateADOMQuadFromADOMQuadInitDictionary" [.var n%"other"])] }
 
 def «static DOMMatrixReadOnly.fromMatrix» : Alg :=
@@ -893,6 +978,7 @@ def «static DOMMatrixReadOnly.fromMatrix» : Alg :=
     params := [{ name := n%"other" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -904,6 +990,7 @@ def «static DOMMatrix.fromMatrix» : Alg :=
     params := [{ name := n%"other" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [.return_ 0x01 (.returnIfAbrupt (.call n%"CreateADOMMatrixFromADictionary" [.var n%"other"]))] }
 
@@ -913,6 +1000,7 @@ def «get DOMMatrixReadOnly.is2D» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"is 2D")] }
 
 def «get DOMMatrixReadOnly.isIdentity» : Alg :=
@@ -921,6 +1009,7 @@ def «get DOMMatrixReadOnly.isIdentity» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -955,6 +1044,7 @@ def «DOMMatrixReadOnly.transformPoint» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"point" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"pointObject" (.call n%"CreateADOMPointFromADictionary" [.var n%"point"]),
@@ -967,6 +1057,7 @@ def «DOMMatrixReadOnly.toFloat32Array» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -981,6 +1072,7 @@ def «DOMMatrixReadOnly.toFloat64Array» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -993,6 +1085,7 @@ def «NaNSafeMinimum» : Alg :=
   { id := n%"NaNSafeMinimum",
     clause := n%"nan-safe-minimum",
     params := [{ name := n%"values" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"best" (.prim .first [.var n%"values"]),
@@ -1008,6 +1101,7 @@ def «NaNSafeMaximum» : Alg :=
   { id := n%"NaNSafeMaximum",
     clause := n%"nan-safe-maximum",
     params := [{ name := n%"values" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"best" (.prim .first [.var n%"values"]),
@@ -1023,6 +1117,7 @@ def «TheElementsInColumnMajorOrder» : Alg :=
   { id := n%"TheElementsInColumnMajorOrder",
     clause := n%"4x4-abstract-matrix",
     params := [{ name := n%"matrix" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -1049,6 +1144,7 @@ def «SetTheElementsInColumnMajorOrder» : Alg :=
   { id := n%"SetTheElementsInColumnMajorOrder",
     clause := n%"4x4-abstract-matrix",
     params := [{ name := n%"matrix" }, { name := n%"elements" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"matrix") n%"m11 element")
@@ -1089,6 +1185,7 @@ def «AbstractMatrix» : Alg :=
   { id := n%"AbstractMatrix",
     clause := n%"4x4-abstract-matrix",
     params := [{ name := n%"elements" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"matrix" (.record n%"Record" [] []),
@@ -1099,6 +1196,7 @@ def «AbstractMatrix» : Alg :=
 def «The4x4IdentityMatrix» : Alg :=
   { id := n%"The4x4IdentityMatrix",
     clause := n%"parse-a-string-into-an-abstract-matrix",
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -1127,6 +1225,7 @@ def «TheProductOf» : Alg :=
   { id := n%"TheProductOf",
     clause := n%"DOMMatrix",
     params := [{ name := n%"A" }, { name := n%"B" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"a" (.call n%"TheElementsInColumnMajorOrder" [.var n%"A"]),
@@ -1191,6 +1290,7 @@ def «PostMultiply» : Alg :=
   { id := n%"PostMultiply",
     clause := n%"DOMMatrix",
     params := [{ name := n%"matrix" }, { name := n%"by" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -1205,6 +1305,7 @@ def «PreMultiply» : Alg :=
   { id := n%"PreMultiply",
     clause := n%"DOMMatrix",
     params := [{ name := n%"matrix" }, { name := n%"by" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -1219,6 +1320,7 @@ def «TheProductWithAColumnVector» : Alg :=
   { id := n%"TheProductWithAColumnVector",
     clause := n%"transform-a-point-with-a-matrix",
     params := [{ name := n%"matrix" }, { name := n%"vector" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"m" (.call n%"TheElementsInColumnMajorOrder" [.var n%"matrix"]),
@@ -1260,6 +1362,7 @@ def «TheProductFromLeftToRight» : Alg :=
   { id := n%"TheProductFromLeftToRight",
     clause := n%"parse-a-string-into-an-abstract-matrix",
     params := [{ name := n%"matrices" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"product" (.call n%"The4x4IdentityMatrix" []),
@@ -1273,6 +1376,7 @@ def «ANewDOMMatrixWithTheValuesOf» : Alg :=
   { id := n%"ANewDOMMatrixWithTheValuesOf",
     clause := n%"immutable-transformation-methods",
     params := [{ name := n%"matrix" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result"
@@ -1287,6 +1391,7 @@ def «TheObjectWithTheValuesOf» : Alg :=
   { id := n%"TheObjectWithTheValuesOf",
     clause := n%"dom-dommatrix-dommatrix",
     params := [{ name := n%"object" }, { name := n%"matrix" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -1299,6 +1404,7 @@ def «The3DTranslationMatrix» : Alg :=
   { id := n%"The3DTranslationMatrix",
     clause := n%"dom-dommatrix-translateself",
     params := [{ name := n%"tx" }, { name := n%"ty" }, { name := n%"tz" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -1327,6 +1433,7 @@ def «The3DScaleMatrix» : Alg :=
   { id := n%"The3DScaleMatrix",
     clause := n%"dom-dommatrix-scaleself",
     params := [{ name := n%"x" }, { name := n%"y" }, { name := n%"z" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -1355,6 +1462,7 @@ def «TheElementsAfterATranslation» : Alg :=
   { id := n%"TheElementsAfterATranslation",
     clause := n%"dom-dommatrix-translateself",
     params := [{ name := n%"matrix" }, { name := n%"tx" }, { name := n%"ty" }, { name := n%"tz" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"m" (.call n%"TheElementsInColumnMajorOrder" [.var n%"matrix"]),
@@ -1390,6 +1498,7 @@ def «TheElementsAfterAScaling» : Alg :=
   { id := n%"TheElementsAfterAScaling",
     clause := n%"dom-dommatrix-scaleself",
     params := [{ name := n%"matrix" }, { name := n%"x" }, { name := n%"y" }, { name := n%"z" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"m" (.call n%"TheElementsInColumnMajorOrder" [.var n%"matrix"]),
@@ -1415,6 +1524,7 @@ def «The2DRotationMatrix» : Alg :=
   { id := n%"The2DRotationMatrix",
     clause := n%"dom-dommatrix-rotatefromvectorself",
     params := [{ name := n%"angle" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"cos" (.call n%"TheCosineOf" [.call n%"InRadians" [.var n%"angle"]]),
@@ -1445,6 +1555,7 @@ def «InRadians» : Alg :=
   { id := n%"InRadians",
     clause := n%"dom-dommatrix-rotateself",
     params := [{ name := n%"angle" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -1454,6 +1565,7 @@ def «The3DRotationMatrix» : Alg :=
   { id := n%"The3DRotationMatrix",
     clause := n%"dom-dommatrix-rotateaxisangleself",
     params := [{ name := n%"x" }, { name := n%"y" }, { name := n%"z" }, { name := n%"angle" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"length"
@@ -1572,6 +1684,7 @@ def «The2DSkewXMatrix» : Alg :=
   { id := n%"The2DSkewXMatrix",
     clause := n%"dom-dommatrix-skewxself",
     params := [{ name := n%"angle" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -1600,6 +1713,7 @@ def «The2DSkewYMatrix» : Alg :=
   { id := n%"The2DSkewYMatrix",
     clause := n%"dom-dommatrix-skewyself",
     params := [{ name := n%"angle" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -1628,6 +1742,7 @@ def «TheClockwiseAngleInDegreesFromTheXAxisTo» : Alg :=
   { id := n%"TheClockwiseAngleInDegreesFromTheXAxisTo",
     clause := n%"dom-dommatrix-rotatefromvectorself",
     params := [{ name := n%"x" }, { name := n%"y" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -1641,6 +1756,7 @@ def «TheMinorOf» : Alg :=
   { id := n%"TheMinorOf",
     clause := n%"dom-dommatrix-invertself",
     params := [{ name := n%"m" }, { name := n%"row" }, { name := n%"column" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"rows" (.list []),
@@ -1716,6 +1832,7 @@ def «TheDeterminantOf» : Alg :=
   { id := n%"TheDeterminantOf",
     clause := n%"dom-dommatrix-invertself",
     params := [{ name := n%"matrix" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"m" (.call n%"TheElementsInColumnMajorOrder" [.var n%"matrix"]),
@@ -1760,6 +1877,7 @@ def «IsInvertible» : Alg :=
   { id := n%"IsInvertible",
     clause := n%"dom-dommatrix-invertself",
     params := [{ name := n%"matrix" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"determinant" (.call n%"TheDeterminantOf" [.var n%"matrix"]),
@@ -1779,6 +1897,7 @@ def «TheInverseOf» : Alg :=
   { id := n%"TheInverseOf",
     clause := n%"dom-dommatrix-invertself",
     params := [{ name := n%"matrix" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"m" (.call n%"TheElementsInColumnMajorOrder" [.var n%"matrix"]),

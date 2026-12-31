@@ -14,6 +14,7 @@ def «SliceAList» : Alg :=
       { name := n%"list" },
       { name := n%"from", mode := .optional },
       { name := n%"to", mode := .optional }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x00 (.not (.isPresent (.var n%"from")))
@@ -32,6 +33,7 @@ def «HasDuplicates» : Alg :=
   { id := n%"HasDuplicates",
     clause := n%"list-has-duplicates",
     params := [{ name := n%"list" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"seenItems" (.list []),
@@ -47,6 +49,7 @@ def «CreateASet» : Alg :=
   { id := n%"CreateASet",
     clause := n%"set-create",
     params := [{ name := n%"input" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result" (.list []),

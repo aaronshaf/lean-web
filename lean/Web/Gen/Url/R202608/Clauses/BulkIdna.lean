@@ -11,6 +11,7 @@ def «DomainParser» : Alg :=
   { id := n%"DomainParser",
     clause := n%"concept-domain-to-ascii",
     params := [{ name := n%"domain" }, { name := n%"beStrict" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"strictResult"
@@ -42,6 +43,7 @@ def «DomainToUnicode» : Alg :=
   { id := n%"DomainToUnicode",
     clause := n%"concept-domain-to-unicode",
     params := [{ name := n%"domain" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result"

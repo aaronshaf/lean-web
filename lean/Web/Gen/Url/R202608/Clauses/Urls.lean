@@ -11,6 +11,7 @@ def «a new URL» : Alg :=
   { id := n%"a new URL",
     clause := n%"concept-url",
     params := [{ name := n%"given" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -40,6 +41,7 @@ def «IsAURLPath» : Alg :=
   { id := n%"IsAURLPath",
     clause := n%"url-path",
     params := [{ name := n%"value" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -55,6 +57,7 @@ def «IsAURLPathSegment» : Alg :=
   { id := n%"IsAURLPathSegment",
     clause := n%"url-path-segment",
     params := [{ name := n%"value" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -69,6 +72,7 @@ def «IsASpecialScheme» : Alg :=
   { id := n%"IsASpecialScheme",
     clause := n%"special-scheme",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -86,6 +90,7 @@ def «DefaultPort» : Alg :=
   { id := n%"DefaultPort",
     clause := n%"special-scheme",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"string") (.lit (.string u%"ftp")))
@@ -100,6 +105,7 @@ def «IncludesCredentials» : Alg :=
   { id := n%"IncludesCredentials",
     clause := n%"include-credentials",
     params := [{ name := n%"url" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -114,6 +120,7 @@ def «HasAnOpaquePath» : Alg :=
   { id := n%"HasAnOpaquePath",
     clause := n%"url-opaque-path",
     params := [{ name := n%"url" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.field (.var n%"url") n%"path") .string)
@@ -124,6 +131,7 @@ def «IsASingleDotURLPathSegment» : Alg :=
   { id := n%"IsASingleDotURLPathSegment",
     clause := n%"single-dot-path-segment",
     params := [{ name := n%"segment" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -138,6 +146,7 @@ def «IsADoubleDotURLPathSegment» : Alg :=
   { id := n%"IsADoubleDotURLPathSegment",
     clause := n%"double-dot-path-segment",
     params := [{ name := n%"segment" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -153,6 +162,7 @@ def «IsAWindowsDriveLetter» : Alg :=
   { id := n%"IsAWindowsDriveLetter",
     clause := n%"windows-drive-letter",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.not (.is (.call n%"CodePointLength" [.var n%"string"]) (.lit (.math 2 1))))
@@ -173,6 +183,7 @@ def «IsANormalizedWindowsDriveLetter» : Alg :=
   { id := n%"IsANormalizedWindowsDriveLetter",
     clause := n%"normalized-windows-drive-letter",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -187,6 +198,7 @@ def «StartsWithAWindowsDriveLetter» : Alg :=
   { id := n%"StartsWithAWindowsDriveLetter",
     clause := n%"start-with-a-windows-drive-letter",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.compare .lt (.call n%"CodePointLength" [.var n%"string"]) (.lit (.math 2 1)))
@@ -212,6 +224,7 @@ def «IsSpecial» : Alg :=
   { id := n%"IsSpecial",
     clause := n%"is-special",
     params := [{ name := n%"url" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -223,6 +236,7 @@ def «IsNotSpecial» : Alg :=
   { id := n%"IsNotSpecial",
     clause := n%"is-not-special",
     params := [{ name := n%"url" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -234,6 +248,7 @@ def «CannotHaveAUsernamePasswordPort» : Alg :=
   { id := n%"CannotHaveAUsernamePasswordPort",
     clause := n%"cannot-have-a-username-password-port",
     params := [{ name := n%"url" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -248,6 +263,7 @@ def «IsAURLCodePoint» : Alg :=
   { id := n%"IsAURLCodePoint",
     clause := n%"url-code-points",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -289,6 +305,7 @@ def «CodePointAtPointer» : Alg :=
   { id := n%"CodePointAtPointer",
     clause := n%"pointer",
     params := [{ name := n%"input" }, { name := n%"pointer" }],
+    quantities := true,
     body := .steps
       [
         .assert 0x01 (.compare .ge (.var n%"pointer") (.lit (.math 0 1))),
@@ -300,6 +317,7 @@ def «RemainingAfterPointer» : Alg :=
   { id := n%"RemainingAfterPointer",
     clause := n%"remaining",
     params := [{ name := n%"input" }, { name := n%"pointer" }],
+    quantities := true,
     body := .steps
       [
         .assert 0x01
@@ -314,12 +332,14 @@ def «ValidationError» : Alg :=
   { id := n%"ValidationError",
     clause := n%"validation-error",
     params := [{ name := n%"error" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.lit (.enum n%"unused"))] }
 
 def «EveryNonASCIICodePointIsIn» : Alg :=
   { id := n%"EveryNonASCIICodePointIsIn",
     clause := n%"string-percent-encode-after-encoding",
     params := [{ name := n%"percentEncodeSet" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -344,6 +364,7 @@ def «PercentEncodeAByte» : Alg :=
   { id := n%"PercentEncodeAByte",
     clause := n%"percent-encode",
     params := [{ name := n%"byte" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -354,6 +375,7 @@ def «IsInTheC0ControlPercentEncodeSet» : Alg :=
   { id := n%"IsInTheC0ControlPercentEncodeSet",
     clause := n%"c0-control-percent-encode-set",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -371,6 +393,7 @@ def «IsInTheFragmentPercentEncodeSet» : Alg :=
   { id := n%"IsInTheFragmentPercentEncodeSet",
     clause := n%"fragment-percent-encode-set",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -392,6 +415,7 @@ def «IsInTheQueryPercentEncodeSet» : Alg :=
   { id := n%"IsInTheQueryPercentEncodeSet",
     clause := n%"query-percent-encode-set",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -413,6 +437,7 @@ def «IsInTheSpecialQueryPercentEncodeSet» : Alg :=
   { id := n%"IsInTheSpecialQueryPercentEncodeSet",
     clause := n%"special-query-percent-encode-set",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -428,6 +453,7 @@ def «IsInThePathPercentEncodeSet» : Alg :=
   { id := n%"IsInThePathPercentEncodeSet",
     clause := n%"path-percent-encode-set",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -449,6 +475,7 @@ def «IsInTheUserinfoPercentEncodeSet» : Alg :=
   { id := n%"IsInTheUserinfoPercentEncodeSet",
     clause := n%"userinfo-percent-encode-set",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -476,6 +503,7 @@ def «IsInTheComponentPercentEncodeSet» : Alg :=
   { id := n%"IsInTheComponentPercentEncodeSet",
     clause := n%"component-percent-encode-set",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -499,6 +527,7 @@ def «IsInTheApplicationXWwwFormUrlencodedPercentEncodeSet» : Alg :=
   { id := n%"IsInTheApplicationXWwwFormUrlencodedPercentEncodeSet",
     clause := n%"application-x-www-form-urlencoded-percent-encode-set",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -522,6 +551,7 @@ def «UTF8PercentEncodeAScalarValue» : Alg :=
   { id := n%"UTF8PercentEncodeAScalarValue",
     clause := n%"utf-8-percent-encode",
     params := [{ name := n%"scalarValue" }, { name := n%"percentEncodeSet" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -535,6 +565,7 @@ def «UTF8PercentEncode» : Alg :=
   { id := n%"UTF8PercentEncode",
     clause := n%"string-utf-8-percent-encode",
     params := [{ name := n%"input" }, { name := n%"percentEncodeSet" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -545,6 +576,7 @@ def «ContainsAPercentEncodedByte» : Alg :=
   { id := n%"ContainsAPercentEncodedByte",
     clause := n%"percent-encoded-byte",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"rest" (.call n%"StringToCodePoints" [.var n%"string"]),
@@ -569,6 +601,7 @@ def «StartsWithTwoASCIIHexDigits» : Alg :=
   { id := n%"StartsWithTwoASCIIHexDigits",
     clause := n%"concept-basic-url-parser#9.17.2.2",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"rest" (.call n%"StringToCodePoints" [.var n%"string"]),
@@ -586,6 +619,7 @@ def «HasAPercentSignWithoutHexDigits» : Alg :=
   { id := n%"HasAPercentSignWithoutHexDigits",
     clause := n%"concept-opaque-host-parser#3",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"rest" (.call n%"StringToCodePoints" [.var n%"string"]),
@@ -608,6 +642,7 @@ def «NextBytes» : Alg :=
   { id := n%"NextBytes",
     clause := n%"percent-decode#2.2",
     params := [{ name := n%"sequence" }, { name := n%"next" }, { name := n%"count" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"bytes" (.call n%"BytesOf" [.var n%"sequence"]),
@@ -622,6 +657,7 @@ def «AreInTheRanges» : Alg :=
   { id := n%"AreInTheRanges",
     clause := n%"percent-decode#2.2",
     params := [{ name := n%"bytes" }, { name := n%"count" }, { name := n%"ranges" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -654,6 +690,7 @@ def «SplitAtEachByte» : Alg :=
   { id := n%"SplitAtEachByte",
     clause := n%"concept-urlencoded-parser#1",
     params := [{ name := n%"sequence" }, { name := n%"separator" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"sequences" (.list []),
@@ -672,6 +709,7 @@ def «BytesBeforeTheFirst» : Alg :=
   { id := n%"BytesBeforeTheFirst",
     clause := n%"concept-urlencoded-parser#3.2",
     params := [{ name := n%"sequence" }, { name := n%"byte" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"bytes" (.call n%"BytesOf" [.var n%"sequence"]),
@@ -683,6 +721,7 @@ def «BytesAfterTheFirst» : Alg :=
   { id := n%"BytesAfterTheFirst",
     clause := n%"concept-urlencoded-parser#3.2",
     params := [{ name := n%"sequence" }, { name := n%"byte" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"bytes" (.call n%"BytesOf" [.var n%"sequence"]),
@@ -698,6 +737,7 @@ def «WithEachByteReplaced» : Alg :=
   { id := n%"WithEachByteReplaced",
     clause := n%"concept-urlencoded-parser#3.4",
     params := [{ name := n%"sequence" }, { name := n%"old" }, { name := n%"new" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result" (.list []),
@@ -712,6 +752,7 @@ def «IsAHost» : Alg :=
   { id := n%"IsAHost",
     clause := n%"concept-host",
     params := [{ name := n%"value" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -729,6 +770,7 @@ def «IsAnIPAddress» : Alg :=
   { id := n%"IsAnIPAddress",
     clause := n%"ip-address",
     params := [{ name := n%"host" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -743,18 +785,21 @@ def «IsAnOpaqueHost» : Alg :=
   { id := n%"IsAnOpaqueHost",
     clause := n%"opaque-host",
     params := [{ name := n%"host" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"IsADomain" [.var n%"host"])] }
 
 def «DomainLabels» : Alg :=
   { id := n%"DomainLabels",
     clause := n%"domain-label",
     params := [{ name := n%"domain" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"StrictlySplit" [.var n%"domain", .lit (.codePoint 0x002E)])] }
 
 def «IsADomain» : Alg :=
   { id := n%"IsADomain",
     clause := n%"concept-domain",
     params := [{ name := n%"host" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -770,6 +815,7 @@ def «IsAnIPv4Address» : Alg :=
   { id := n%"IsAnIPv4Address",
     clause := n%"concept-ipv4",
     params := [{ name := n%"host" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"host") (.kind .integer)) [.return_ 0x0100 (.lit (.bool true))] [],
@@ -779,6 +825,7 @@ def «IsAnIPv6Address» : Alg :=
   { id := n%"IsAnIPv6Address",
     clause := n%"concept-ipv6",
     params := [{ name := n%"host" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"host") (.kind .list)) [.return_ 0x0100 (.lit (.bool true))] [],
@@ -788,12 +835,14 @@ def «Pieces» : Alg :=
   { id := n%"Pieces",
     clause := n%"concept-ipv6",
     params := [{ name := n%"address" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.var n%"address")] }
 
 def «IsAnEmptyHost» : Alg :=
   { id := n%"IsAnEmptyHost",
     clause := n%"empty-host",
     params := [{ name := n%"host" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"host") (.lit (.string u%""))) [.return_ 0x0100 (.lit (.bool true))]
@@ -804,6 +853,7 @@ def «IsAForbiddenHostCodePoint» : Alg :=
   { id := n%"IsAForbiddenHostCodePoint",
     clause := n%"forbidden-host-code-point",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -833,6 +883,7 @@ def «IsAForbiddenDomainCodePoint» : Alg :=
   { id := n%"IsAForbiddenDomainCodePoint",
     clause := n%"forbidden-domain-code-point",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -849,6 +900,7 @@ def «HostEquals» : Alg :=
   { id := n%"HostEquals",
     clause := n%"concept-host-equals",
     params := [{ name := n%"A" }, { name := n%"B" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -867,6 +919,7 @@ def «DomainParserToASCII» : Alg :=
   { id := n%"DomainParserToASCII",
     clause := n%"domain-parser-toascii",
     params := [{ name := n%"domain" }, { name := n%"beStrict" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -885,6 +938,7 @@ def «WithoutItsLeadingAndTrailing» : Alg :=
   { id := n%"WithoutItsLeadingAndTrailing",
     clause := n%"concept-host-parser#1.2",
     params := [{ name := n%"string" }, { name := n%"leading" }, { name := n%"trailing" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"rest" (.call n%"StringToCodePoints" [.var n%"string"]),
@@ -904,18 +958,21 @@ def «SerializeAnInteger» : Alg :=
   { id := n%"SerializeAnInteger",
     clause := n%"serialize-an-integer",
     params := [{ name := n%"integer" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.prim .radixString [.var n%"integer", .lit (.math 10 1)])] }
 
 def «IntegerRepresentedBy» : Alg :=
   { id := n%"IntegerRepresentedBy",
     clause := n%"ipv4-number-parser#8",
     params := [{ name := n%"string" }, { name := n%"R" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.prim .integerInRadix [.var n%"string", .var n%"R"])] }
 
 def «IsARadixDigit» : Alg :=
   { id := n%"IsARadixDigit",
     clause := n%"ipv4-number-parser#7",
     params := [{ name := n%"c" }, { name := n%"R" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -932,6 +989,7 @@ def «SetTheUsername» : Alg :=
   { id := n%"SetTheUsername",
     clause := n%"set-the-username",
     params := [{ name := n%"url" }, { name := n%"username" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"url") n%"username")
@@ -943,6 +1001,7 @@ def «SetThePassword» : Alg :=
   { id := n%"SetThePassword",
     clause := n%"set-the-password",
     params := [{ name := n%"url" }, { name := n%"password" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"url") n%"password")
@@ -954,12 +1013,14 @@ def «OriginOfAFileURL» : Alg :=
   { id := n%"OriginOfAFileURL",
     clause := n%"concept-url-origin#3.1",
     params := [{ name := n%"url" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"NewUniqueInternalValue" [])] }
 
 def «ApplicationXWwwFormUrlencodedStringParser» : Alg :=
   { id := n%"ApplicationXWwwFormUrlencodedStringParser",
     clause := n%"concept-urlencoded-string-parser",
     params := [{ name := n%"input" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -969,6 +1030,7 @@ def «IsTupleLessThan» : Alg :=
   { id := n%"IsTupleLessThan",
     clause := n%"dom-urlsearchparams-sort#1",
     params := [{ name := n%"a" }, { name := n%"b" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -978,6 +1040,7 @@ def «TuplesWithout» : Alg :=
   { id := n%"TuplesWithout",
     clause := n%"dom-urlsearchparams-delete#1",
     params := [{ name := n%"list" }, { name := n%"name" }, { name := n%"value", mode := .optional }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"others" (.list []),
@@ -998,6 +1061,7 @@ def «SetTheFirstTuple» : Alg :=
   { id := n%"SetTheFirstTuple",
     clause := n%"dom-urlsearchparams-set#1",
     params := [{ name := n%"list" }, { name := n%"name" }, { name := n%"value" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"tuple" (.var n%"list")
@@ -1012,6 +1076,7 @@ def «WithoutTheOtherTuples» : Alg :=
   { id := n%"WithoutTheOtherTuples",
     clause := n%"dom-urlsearchparams-set#1",
     params := [{ name := n%"list" }, { name := n%"name" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"kept" (.list []),
@@ -1031,6 +1096,7 @@ def «TwoUpperHexDigits» : Alg :=
   { id := n%"TwoUpperHexDigits",
     clause := n%"percent-encode",
     params := [{ name := n%"byte" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.compare .lt (.var n%"byte") (.lit (.math 0x10 1)))
@@ -1044,6 +1110,7 @@ def «ValueOfTheFirstTuple» : Alg :=
   { id := n%"ValueOfTheFirstTuple",
     clause := n%"dom-urlsearchparams-get",
     params := [{ name := n%"list" }, { name := n%"name" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"tuple" (.var n%"list")
@@ -1056,6 +1123,7 @@ def «ValuesOfAllTuples» : Alg :=
   { id := n%"ValuesOfAllTuples",
     clause := n%"dom-urlsearchparams-getall",
     params := [{ name := n%"list" }, { name := n%"name" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"values" (.list []),

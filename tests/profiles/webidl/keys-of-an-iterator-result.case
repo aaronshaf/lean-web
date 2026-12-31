@@ -1,0 +1,10 @@
+# not yet: chromium, firefox
+# What an iterator's `next` gives has `value` before `done` (Web IDL §3.7.9.2 with CreateIteratorResultObject, ECMA-262 §7.4.16). Two browsers make
+# `done` first. Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 27.2, Dec 31 2026.
+
+Object.keys(new URLSearchParams('a=1').entries().next()).join()
+
+standard, webkit:
+"value,done"
+chromium, firefox:
+"done,value"

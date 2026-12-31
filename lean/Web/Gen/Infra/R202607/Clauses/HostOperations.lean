@@ -11,12 +11,14 @@ def «BytesOf» : Alg :=
   { id := n%"BytesOf",
     clause := n%"byte-sequence",
     params := [{ name := n%"sequence" }],
+    quantities := true,
     body := .hostDefined }
 
 def «ByteSequenceOf» : Alg :=
   { id := n%"ByteSequenceOf",
     clause := n%"byte-sequence",
     params := [{ name := n%"parts" }],
+    quantities := true,
     body := .hostDefined }
 
 end Web.Gen.Infra.R202607

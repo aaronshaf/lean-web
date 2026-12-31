@@ -11,18 +11,21 @@ def «ByteSequenceLength» : Alg :=
   { id := n%"ByteSequenceLength",
     clause := n%"byte-sequence-length",
     params := [{ name := n%"sequence" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"SizeOf" [.call n%"BytesOf" [.var n%"sequence"]])] }
 
 def «ByteWithIndex» : Alg :=
   { id := n%"ByteWithIndex",
     clause := n%"byte-sequence",
     params := [{ name := n%"sequence" }, { name := n%"i" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"ItemAt" [.call n%"BytesOf" [.var n%"sequence"], .var n%"i"])] }
 
 def «ByteLowercase» : Alg :=
   { id := n%"ByteLowercase",
     clause := n%"byte-lowercase",
     params := [{ name := n%"sequence" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result" (.list []),
@@ -43,6 +46,7 @@ def «ByteUppercase» : Alg :=
   { id := n%"ByteUppercase",
     clause := n%"byte-uppercase",
     params := [{ name := n%"sequence" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result" (.list []),
@@ -63,6 +67,7 @@ def «IsAByteCaseInsensitiveMatch» : Alg :=
   { id := n%"IsAByteCaseInsensitiveMatch",
     clause := n%"byte-case-insensitive",
     params := [{ name := n%"A" }, { name := n%"B" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -74,6 +79,7 @@ def «IsPrefix» : Alg :=
   { id := n%"IsPrefix",
     clause := n%"byte-sequence-prefix",
     params := [{ name := n%"potentialPrefix" }, { name := n%"input" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"i" (.lit (.math 0 1)),
@@ -96,12 +102,14 @@ def «ByteSequenceStartsWith» : Alg :=
   { id := n%"ByteSequenceStartsWith",
     clause := n%"byte-sequence-starts-with",
     params := [{ name := n%"input" }, { name := n%"potentialPrefix" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"IsPrefix" [.var n%"potentialPrefix", .var n%"input"])] }
 
 def «IsByteLessThan» : Alg :=
   { id := n%"IsByteLessThan",
     clause := n%"byte-less-than",
     params := [{ name := n%"a" }, { name := n%"b" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"IsPrefix" [.var n%"b", .var n%"a"]) (.lit (.bool true)))
@@ -119,6 +127,7 @@ def «SmallestIndexOfAnotherByte» : Alg :=
   { id := n%"SmallestIndexOfAnotherByte",
     clause := n%"byte-less-than",
     params := [{ name := n%"a" }, { name := n%"b" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"n" (.lit (.math 0 1)),
@@ -132,6 +141,7 @@ def «IsomorphicDecode» : Alg :=
   { id := n%"IsomorphicDecode",
     clause := n%"isomorphic-decode",
     params := [{ name := n%"input" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"CodePointsToString" [.call n%"BytesOf" [.var n%"input"]])] }
 
 end Web.Gen.Infra.R202607

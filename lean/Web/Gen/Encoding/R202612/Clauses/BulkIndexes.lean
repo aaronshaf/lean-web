@@ -11,6 +11,7 @@ def «IndexGb18030RangesCodePoint» : Alg :=
   { id := n%"IndexGb18030RangesCodePoint",
     clause := n%"index-gb18030-ranges-code-point",
     params := [{ name := n%"pointer" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -34,6 +35,7 @@ def «IndexGb18030RangesPointer» : Alg :=
   { id := n%"IndexGb18030RangesPointer",
     clause := n%"index-gb18030-ranges-pointer",
     params := [{ name := n%"codePoint" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"codePoint") (.lit (.codePoint 0xE7C7)))
@@ -48,6 +50,7 @@ def «IndexShiftJISPointer» : Alg :=
   { id := n%"IndexShiftJISPointer",
     clause := n%"index-shift_jis-pointer",
     params := [{ name := n%"codePoint" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"index"
@@ -59,6 +62,7 @@ def «IndexBig5Pointer» : Alg :=
   { id := n%"IndexBig5Pointer",
     clause := n%"index-big5-pointer",
     params := [{ name := n%"codePoint" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"index"

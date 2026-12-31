@@ -177,7 +177,7 @@ helper js-map-set: “_A_ does not declare a member with identifier *"set"*”
 prose interface-prototype-object: The class string of an interface prototype object is the interface's qualified name.
 
   operation ClassStringOfAnInterfacePrototypeObject(interface)
-    return QualifiedName(interface)
+    return QualifiedNameOfAnInterface(interface)
 
 prose named-properties-object: The class string of a named properties object is the concatenation of the interface's identifier and the string *"Properties"*.
 

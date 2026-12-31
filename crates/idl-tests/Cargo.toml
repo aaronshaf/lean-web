@@ -1,0 +1,24 @@
+[package]
+name = "idl-tests"
+description = "What Web IDL makes for the interfaces of the web, held against three browsers (spec 020 FR2)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+conformance.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
+
+[package.metadata.suites.idl]
+subsystem = "Web platform"
+runner = "lean-web-idl"
+inputs = []
+seconds = 60
+megabytes = 4096

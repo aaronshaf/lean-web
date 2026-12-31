@@ -16,6 +16,7 @@ def «CreateAnObservableArrayExoticObject» : Alg :=
       { name := n%"T" },
       { name := n%"setAlgorithm" },
       { name := n%"deleteAlgorithm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"innerArray" (.mustBeNormal (.call n%"ArrayCreate" [.lit (.math 0 1)])),
@@ -184,6 +185,7 @@ def «DefinePropertyTrapOfAnObservableArray» : Alg :=
       { name := n%"descriptorObj" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"handler" (.var n%"thisObject"),
@@ -259,6 +261,7 @@ def «DeletePropertyTrapOfAnObservableArray» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"O" }, { name := n%"P" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"handler" (.var n%"thisObject"),
@@ -287,6 +290,7 @@ def «GetTrapOfAnObservableArray» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"O" }, { name := n%"P" }, { name := n%"Receiver" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"handler" (.var n%"thisObject"),
@@ -316,6 +320,7 @@ def «GetOwnPropertyDescriptorTrapOfAnObservableArray» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"O" }, { name := n%"P" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"handler" (.var n%"thisObject"),
@@ -362,6 +367,7 @@ def «HasTrapOfAnObservableArray» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"O" }, { name := n%"P" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"handler" (.var n%"thisObject"),
@@ -383,6 +389,7 @@ def «OwnKeysTrapOfAnObservableArray» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"O" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"handler" (.var n%"thisObject"),
@@ -404,6 +411,7 @@ def «PreventExtensionsTrapOfAnObservableArray» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"O" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.lit (.bool false))] }
 
 def «SetTrapOfAnObservableArray» : Alg :=
@@ -417,6 +425,7 @@ def «SetTrapOfAnObservableArray» : Alg :=
       { name := n%"Receiver" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"handler" (.var n%"thisObject"),
@@ -439,6 +448,7 @@ def «SetTheLength» : Alg :=
     params := [{ name := n%"handler" }, { name := n%"newLen" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"uint32Len"
@@ -470,6 +480,7 @@ def «SetTheIndexedValue» : Alg :=
     params := [{ name := n%"handler" }, { name := n%"P" }, { name := n%"V" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"oldLen" (.call n%"SizeOf" [.field (.var n%"handler") n%"BackingList"]),

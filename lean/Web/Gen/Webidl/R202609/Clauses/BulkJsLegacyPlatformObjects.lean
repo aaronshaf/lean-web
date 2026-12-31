@@ -13,6 +13,7 @@ def «GetOwnPropertyOfALegacyPlatformObject» : Alg :=
     params := [{ name := n%"O" }, { name := n%"P" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -26,6 +27,7 @@ def «SetOfALegacyPlatformObject» : Alg :=
     params := [{ name := n%"O" }, { name := n%"P" }, { name := n%"V" }, { name := n%"Receiver" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"O") (.var n%"Receiver"))
@@ -66,6 +68,7 @@ def «DefineOwnPropertyOfALegacyPlatformObject» : Alg :=
     params := [{ name := n%"O" }, { name := n%"P" }, { name := n%"Desc" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -131,6 +134,7 @@ def «DeleteOfALegacyPlatformObject» : Alg :=
     params := [{ name := n%"O" }, { name := n%"P" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -191,6 +195,7 @@ def «PreventExtensionsOfALegacyPlatformObject» : Alg :=
     params := [{ name := n%"O" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.lit (.bool false))] }
 
 def «OwnPropertyKeysOfALegacyPlatformObject» : Alg :=
@@ -199,6 +204,7 @@ def «OwnPropertyKeysOfALegacyPlatformObject» : Alg :=
     params := [{ name := n%"O" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"keys" (.list []),
@@ -227,6 +233,7 @@ def «IsAnArrayIndex» : Alg :=
   { id := n%"IsAnArrayIndex",
     clause := n%"is-an-array-index",
     params := [{ name := n%"P" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.not (.isA (.var n%"P") .string)) [.return_ 0x0100 (.lit (.bool false))] [],
@@ -248,6 +255,7 @@ def «IsNamedPropertyVisible» : Alg :=
   { id := n%"IsNamedPropertyVisible",
     clause := n%"dfn-named-property-visibility",
     params := [{ name := n%"P" }, { name := n%"O" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -278,6 +286,7 @@ def «InvokeAnIndexedPropertySetter» : Alg :=
     params := [{ name := n%"O" }, { name := n%"P" }, { name := n%"V" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"index" (.prim .toMath [.returnIfAbrupt (.call n%"ToUint32" [.var n%"P"])]),
@@ -316,6 +325,7 @@ def «InvokeANamedPropertySetter» : Alg :=
     params := [{ name := n%"O" }, { name := n%"P" }, { name := n%"V" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -353,6 +363,7 @@ def «LegacyPlatformObjectGetOwnProperty» : Alg :=
     params := [{ name := n%"O" }, { name := n%"P" }, { name := n%"ignoreNamedProps" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01

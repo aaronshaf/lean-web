@@ -748,11 +748,12 @@ else return ? ConvertToIDL($a, T)
   Otherwise, return the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $a using the rules for the ⟦inner IDL type⟧(#dfn-inner-type) `T`.
 else return ? ConvertToJavaScript(value, $a)
   Otherwise, the JavaScript value is the result of ⟦converting⟧(#dfn-convert-idl-to-javascript-value) the IDL ⟦nullable type⟧(#dfn-nullable-type) value to the ⟦inner IDL type⟧(#dfn-inner-type) $a.
+else return TheNumberThatRepresents(value, ~unrestricted double~)
+  Otherwise, the Number value is the one that represents the same numeric value as the IDL ⟦`unrestricted double`⟧(#idl-unrestricted-double) value.
+else return TheNumberThatRepresents(value, ~unrestricted float~)
+  Otherwise, the Number value is the one that represents the same numeric value as the IDL ⟦`unrestricted float`⟧(#idl-unrestricted-float) value.
 else return ThrowCompletion(E)
   Otherwise, end these steps and allow the exception to propagate.
-else return value
-  Otherwise, the Number value is the one that represents the same numeric value as the IDL ⟦`unrestricted double`⟧(#idl-unrestricted-double) value.
-  Otherwise, the Number value is the one that represents the same numeric value as the IDL ⟦`unrestricted float`⟧(#idl-unrestricted-float) value.
 else set $a = $a.[[declared on]]
   Otherwise, set $a to be the ⟦interface⟧(#dfn-interface), ⟦partial interface⟧(#dfn-partial-interface), ⟦interface mixin⟧(#interface-mixin), ⟦partial interface mixin⟧(#partial-interface-mixin), ⟦namespace⟧(#dfn-namespace), or ⟦partial namespace⟧(#dfn-partial-namespace) $a is declared on.
 else set $a = $a.[[original]]
@@ -1519,8 +1520,6 @@ perform ? $a.[[$d]].($b, $c)
   Perform the algorithm steps given by $a.[[$d]], given $b and $c.
 perform ? $a.[[$d]].[[$e]].($b[$c], $c)
   Perform the algorithm steps given by $a.[[$d]].[[$e]], given $b[$c] and $c.
-perform ? $a.[[setter steps]].($b, $c)
-  Perform the ⟦setter steps⟧(#setter-steps) of $a, with $b as ⟦this⟧(#this) and $c as ⟦the given value⟧(#the-given-value).
 perform ? Call($a, $b, « $c, $c, $d »)
   Perform ⟦?⟧(ecma262#sec-returnifabrupt-shorthands) ⟦Call⟧(ecma262#sec-call)($a, $b, « $c, $c, $d»).
 perform ? CollectAttributeValues($a, $b, $c)
@@ -1535,6 +1534,8 @@ perform ? InvokeAnIndexedPropertySetter($a, $b, $c)
   ⟦Invoke the indexed property setter⟧(#invoke-indexed-setter) on $a with $b and $c.
 perform ? RunTheMethodSteps($a, $b, $c)
   Perform the ⟦constructor steps⟧(#constructor-steps) of $a with $b as ⟦this⟧(#this) and $c as the argument values.
+perform ? RunTheSetterStepsOf($a, $b, $c)
+  Perform the ⟦setter steps⟧(#setter-steps) of $a, with $b as ⟦this⟧(#this) and $c as ⟦the given value⟧(#the-given-value).
 perform ? SetTheLength($a.[[$b]], 0𝔽)
   ⟦Set the length⟧(#observable-array-exotic-object-set-the-length) of $a.[[$b]] to 0.
 perform ? WriteAByteSequence($a, $b)

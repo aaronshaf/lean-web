@@ -11,6 +11,7 @@ def «MarkAsHandled» : Alg :=
   { id := n%"MarkAsHandled",
     clause := n%"mark-a-promise-as-handled",
     params := [{ name := n%"promise" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.field (.var n%"promise") n%"Promise") n%"PromiseIsHandled")

@@ -10,6 +10,7 @@ open Ecma Ecma.Notation
 def «NewPath» : Alg :=
   { id := n%"NewPath",
     clause := n%"need-new-subpath",
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -19,6 +20,7 @@ def «InitialPath» : Alg :=
   { id := n%"InitialPath",
     clause := n%"building-paths",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"path") (.call n%"NewPath" []),
@@ -28,6 +30,7 @@ def «initial Path2D» : Alg :=
   { id := n%"initial Path2D",
     clause := n%"building-paths",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"Path2D") (.lit (.bool true)),
@@ -38,18 +41,21 @@ def «TheLastSubpathOf» : Alg :=
   { id := n%"TheLastSubpathOf",
     clause := n%"line-segments",
     params := [{ name := n%"path" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.prim .last [.field (.var n%"path") n%"subpaths"])] }
 
 def «TheEndOf» : Alg :=
   { id := n%"TheEndOf",
     clause := n%"line-segments",
     params := [{ name := n%"segment" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"segment") n%"end")] }
 
 def «TheLastPointOfASubpath» : Alg :=
   { id := n%"TheLastPointOfASubpath",
     clause := n%"line-segments",
     params := [{ name := n%"subpath" }],
+    quantities := true,
     body := .steps
       [.return_ 0x01 (.call n%"TheEndOf" [.prim .last [.field (.var n%"subpath") n%"segments"]])] }
 
@@ -57,6 +63,7 @@ def «HasNoSubpaths» : Alg :=
   { id := n%"HasNoSubpaths",
     clause := n%"line-segments",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -68,6 +75,7 @@ def «AsAddedToThePathOf» : Alg :=
   { id := n%"AsAddedToThePathOf",
     clause := n%"building-paths",
     params := [{ name := n%"object" }, { name := n%"x" }, { name := n%"y" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.not (.hasField (.var n%"object") n%"current transformation matrix"))
@@ -80,6 +88,7 @@ def «EnsureThereIsASubpath» : Alg :=
   { id := n%"EnsureThereIsASubpath",
     clause := n%"ensure-there-is-a-subpath",
     params := [{ name := n%"canvasPath" }, { name := n%"x" }, { name := n%"y" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -95,6 +104,7 @@ def «CreateANewSubpathWithThePoint» : Alg :=
   { id := n%"CreateANewSubpathWithThePoint",
     clause := n%"dom-context-2d-moveto",
     params := [{ name := n%"canvasPath" }, { name := n%"x" }, { name := n%"y" }],
+    quantities := true,
     body := .steps
       [
         .act 0x01 .append
@@ -115,6 +125,7 @@ def «AddASegment» : Alg :=
   { id := n%"AddASegment",
     clause := n%"line-segments",
     params := [{ name := n%"canvasPath" }, { name := n%"segment" }],
+    quantities := true,
     body := .steps
       [
         .act 0x01 .append
@@ -127,6 +138,7 @@ def «ConnectTheLastPointByAStraightLine» : Alg :=
   { id := n%"ConnectTheLastPointByAStraightLine",
     clause := n%"dom-context-2d-lineto",
     params := [{ name := n%"canvasPath" }, { name := n%"x" }, { name := n%"y" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -148,6 +160,7 @@ def «ConnectTheLastPointByAQuadraticCurve» : Alg :=
       { name := n%"cpy" },
       { name := n%"x" },
       { name := n%"y" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -173,6 +186,7 @@ def «ConnectTheLastPointByACubicCurve» : Alg :=
       { name := n%"cp2y" },
       { name := n%"x" },
       { name := n%"y" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -195,6 +209,7 @@ def «AddThePoint» : Alg :=
   { id := n%"AddThePoint",
     clause := n%"dom-context-2d-lineto",
     params := [{ name := n%"canvasPath" }, { name := n%"x" }, { name := n%"y" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01
@@ -207,6 +222,7 @@ def «ConnectToThePreviousPointByAStraightLine» : Alg :=
   { id := n%"ConnectToThePreviousPointByAStraightLine",
     clause := n%"dom-context-2d-arcto",
     params := [{ name := n%"canvasPath" }, { name := n%"x0" }, { name := n%"y0" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -224,6 +240,7 @@ def «MarkTheSubpathAsClosed» : Alg :=
   { id := n%"MarkTheSubpathAsClosed",
     clause := n%"dom-context-2d-rect",
     params := [{ name := n%"canvasPath" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01
@@ -237,6 +254,7 @@ def «CanvasPath.closePath» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"HasNoSubpaths" [.var n%"thisObject"]) (.lit (.bool true)))
@@ -268,6 +286,7 @@ def «CanvasPath.arc» : Alg :=
       { name := n%"counterclockwise" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -300,6 +319,7 @@ def «CanvasPath.ellipse» : Alg :=
       { name := n%"counterclockwise" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -326,6 +346,7 @@ def «TheEllipseWith» : Alg :=
       { name := n%"radiusX" },
       { name := n%"radiusY" },
       { name := n%"rotation" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -344,6 +365,7 @@ def «AddAStraightLineToTheStartOfTheArc» : Alg :=
       { name := n%"radiusY" },
       { name := n%"rotation" },
       { name := n%"startAngle" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"start"
@@ -364,6 +386,7 @@ def «TheAngleThatAnArcCovers» : Alg :=
   { id := n%"TheAngleThatAnArcCovers",
     clause := n%"ellipse-method-steps",
     params := [{ name := n%"startAngle" }, { name := n%"endAngle" }, { name := n%"counterclockwise" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"counterclockwise") (.lit (.bool true)))
@@ -386,6 +409,7 @@ def «TheEndAngleAheadOfTheStart» : Alg :=
   { id := n%"TheEndAngleAheadOfTheStart",
     clause := n%"ellipse-method-steps",
     params := [{ name := n%"startAngle" }, { name := n%"endAngle" }, { name := n%"counterclockwise" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -443,6 +467,7 @@ def «AddTheArcOfAnEllipse» : Alg :=
       { name := n%"startAngle" },
       { name := n%"endAngle" },
       { name := n%"counterclockwise" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"ellipse"
@@ -510,6 +535,7 @@ def «TheEccentricCircleOf» : Alg :=
   { id := n%"TheEccentricCircleOf",
     clause := n%"determine-the-point-on-an-ellipse-steps",
     params := [{ name := n%"ellipse" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -520,6 +546,7 @@ def «ThePointAtAnAngleFromTheSemiMajorAxis» : Alg :=
   { id := n%"ThePointAtAnAngleFromTheSemiMajorAxis",
     clause := n%"determine-the-point-on-an-ellipse-steps",
     params := [{ name := n%"circle" }, { name := n%"angle" }, { name := n%"ellipse" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"direction"
@@ -544,6 +571,7 @@ def «ThePerpendicularFromTheMajorAxisTo» : Alg :=
   { id := n%"ThePerpendicularFromTheMajorAxisTo",
     clause := n%"determine-the-point-on-an-ellipse-steps",
     params := [{ name := n%"ellipse" }, { name := n%"outerPoint" }],
+    quantities := true,
     body := .steps
       [
         .lets 0x01 [n%"x", n%"y"] (.field (.var n%"ellipse") n%"center"),
@@ -573,6 +601,7 @@ def «WhereTheChordCrossesTheCircumference» : Alg :=
   { id := n%"WhereTheChordCrossesTheCircumference",
     clause := n%"determine-the-point-on-an-ellipse-steps",
     params := [{ name := n%"chord" }, { name := n%"ellipse" }],
+    quantities := true,
     body := .steps
       [
         .lets 0x01 [n%"x", n%"y"] (.field (.var n%"chord") n%"start"),
@@ -596,6 +625,7 @@ def «CreateANewSubpathOfLines» : Alg :=
   { id := n%"CreateANewSubpathOfLines",
     clause := n%"dom-context-2d-rect",
     params := [{ name := n%"canvasPath" }, { name := n%"points" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"first" (.prim .first [.var n%"points"]),
@@ -623,6 +653,7 @@ def «AddASubpathOfLines» : Alg :=
   { id := n%"AddASubpathOfLines",
     clause := n%"drawing-rectangles-to-the-bitmap",
     params := [{ name := n%"path" }, { name := n%"points" }, { name := n%"isClosed" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"segments"
@@ -649,6 +680,7 @@ def «DrawAStraightLineTo» : Alg :=
   { id := n%"DrawAStraightLineTo",
     clause := n%"dom-context-2d-roundrect",
     params := [{ name := n%"canvasPath" }, { name := n%"x" }, { name := n%"y" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -660,6 +692,7 @@ def «TransformedPoint» : Alg :=
   { id := n%"TransformedPoint",
     clause := n%"current-transformation-matrix",
     params := [{ name := n%"x" }, { name := n%"y" }, { name := n%"matrix" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -684,6 +717,7 @@ def «TransformedPoints» : Alg :=
   { id := n%"TransformedPoints",
     clause := n%"drawing-rectangles-to-the-bitmap",
     params := [{ name := n%"points" }, { name := n%"matrix" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"out" (.list []),
@@ -709,6 +743,7 @@ def «Matrix2D» : Alg :=
       { name := n%"d" },
       { name := n%"e" },
       { name := n%"f" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -719,6 +754,7 @@ def «The2DMatrixOf» : Alg :=
   { id := n%"The2DMatrixOf",
     clause := n%"dom-context-2d-settransform-matrix",
     params := [{ name := n%"matrix" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -735,6 +771,7 @@ def «TheProductOfMatrices» : Alg :=
   { id := n%"TheProductOfMatrices",
     clause := n%"dom-context-2d-transform",
     params := [{ name := n%"m" }, { name := n%"n" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -775,6 +812,7 @@ def «TheMatrixAfterScaling» : Alg :=
   { id := n%"TheMatrixAfterScaling",
     clause := n%"dom-context-2d-scale",
     params := [{ name := n%"matrix" }, { name := n%"x" }, { name := n%"y" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -794,6 +832,7 @@ def «TheMatrixAfterTranslating» : Alg :=
   { id := n%"TheMatrixAfterTranslating",
     clause := n%"dom-context-2d-translate",
     params := [{ name := n%"matrix" }, { name := n%"x" }, { name := n%"y" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -813,6 +852,7 @@ def «TheMatrixAfterRotating» : Alg :=
   { id := n%"TheMatrixAfterRotating",
     clause := n%"dom-context-2d-rotate",
     params := [{ name := n%"matrix" }, { name := n%"angle" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"cos" (.call n%"TheCosineOf" [.var n%"angle"]),
@@ -834,6 +874,7 @@ def «IsSingular» : Alg :=
   { id := n%"IsSingular",
     clause := n%"fill-and-stroke-styles",
     params := [{ name := n%"matrix" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -849,6 +890,7 @@ def «ANewDOMMatrixOf» : Alg :=
   { id := n%"ANewDOMMatrixOf",
     clause := n%"dom-context-2d-gettransform",
     params := [{ name := n%"matrix" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -868,6 +910,7 @@ def «TransformedPath» : Alg :=
   { id := n%"TransformedPath",
     clause := n%"intended-path",
     params := [{ name := n%"path" }, { name := n%"matrix" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"out" (.call n%"NewPath" []),
@@ -893,6 +936,7 @@ def «TransformedSegment» : Alg :=
   { id := n%"TransformedSegment",
     clause := n%"intended-path",
     params := [{ name := n%"segment" }, { name := n%"matrix" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"out"
@@ -927,6 +971,7 @@ def «AddTheSubpaths» : Alg :=
   { id := n%"AddTheSubpaths",
     clause := n%"dom-path2d",
     params := [{ name := n%"object" }, { name := n%"other" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"subpaths" (.list []),
@@ -948,6 +993,7 @@ def «CopyOfTheSubpaths» : Alg :=
   { id := n%"CopyOfTheSubpaths",
     clause := n%"dom-path2d-addpath",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"out" (.list []),
@@ -966,6 +1012,7 @@ def «TransformTheSubpaths» : Alg :=
   { id := n%"TransformTheSubpaths",
     clause := n%"dom-path2d-addpath",
     params := [{ name := n%"subpaths" }, { name := n%"matrix" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"plain" (.call n%"The2DMatrixOf" [.var n%"matrix"]),
@@ -985,6 +1032,7 @@ def «TheLastPointOf» : Alg :=
   { id := n%"TheLastPointOf",
     clause := n%"dom-path2d-addpath",
     params := [{ name := n%"path" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"subpaths" (.list []),
@@ -997,6 +1045,7 @@ def «TheLastPointBeforeTheTransformation» : Alg :=
   { id := n%"TheLastPointBeforeTheTransformation",
     clause := n%"dom-context-2d-arcto",
     params := [{ name := n%"canvasPath" }, { name := n%"x1" }, { name := n%"y1" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"last"
@@ -1040,6 +1089,7 @@ def «AreOnOneStraightLine» : Alg :=
   { id := n%"AreOnOneStraightLine",
     clause := n%"dom-context-2d-arcto",
     params := [{ name := n%"p" }, { name := n%"q" }, { name := n%"r" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1081,6 +1131,7 @@ def «AddTheShortestArcBetweenTheTangentPoints» : Alg :=
       { name := n%"x2" },
       { name := n%"y2" },
       { name := n%"radius" }],
+    quantities := true,
     body := .steps
       [
         .lets 0x01 [n%"ux", n%"uy"]
@@ -1146,6 +1197,7 @@ def «TheUnitVector» : Alg :=
   { id := n%"TheUnitVector",
     clause := n%"dom-context-2d-arcto",
     params := [{ name := n%"x" }, { name := n%"y" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"length"
@@ -1164,6 +1216,7 @@ def «DrawTheArcOfACornerTo» : Alg :=
       { name := n%"y" },
       { name := n%"radii" },
       { name := n%"quarter" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"cosines"
@@ -1226,6 +1279,7 @@ def «CopyOfAPath» : Alg :=
   { id := n%"CopyOfAPath",
     clause := n%"trace-a-path",
     params := [{ name := n%"path" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -1245,6 +1299,7 @@ def «RemoveTheSubpathsWithoutLines» : Alg :=
   { id := n%"RemoveTheSubpathsWithoutLines",
     clause := n%"line-segments",
     params := [{ name := n%"path" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"path") n%"subpaths")
@@ -1266,6 +1321,7 @@ def «PruneAllZeroLengthLineSegments» : Alg :=
   { id := n%"PruneAllZeroLengthLineSegments",
     clause := n%"trace-a-path",
     params := [{ name := n%"path" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"one" (.field (.var n%"path") n%"subpaths")
@@ -1287,6 +1343,7 @@ def «HasNoLength» : Alg :=
   { id := n%"HasNoLength",
     clause := n%"trace-a-path",
     params := [{ name := n%"segment" }, { name := n%"start" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.hasField (.var n%"segment") n%"ellipse")
@@ -1373,12 +1430,14 @@ def «TheSubpathsOf» : Alg :=
   { id := n%"TheSubpathsOf",
     clause := n%"trace-a-path",
     params := [{ name := n%"path" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"CloneOf" [.field (.var n%"path") n%"subpaths"])] }
 
 def «TheSumOf» : Alg :=
   { id := n%"TheSumOf",
     clause := n%"trace-a-path",
     params := [{ name := n%"lengths" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"sum" (.lit (.math 0 1)),
@@ -1390,6 +1449,7 @@ def «QuotientOf» : Alg :=
   { id := n%"QuotientOf",
     clause := n%"dom-context-2d-roundrect",
     params := [{ name := n%"a" }, { name := n%"b" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"b") (.lit (.math 0 1))) [.return_ 0x0100 (.lit (.math 1 1))] [],
@@ -1399,6 +1459,7 @@ def «ScaledRadii» : Alg :=
   { id := n%"ScaledRadii",
     clause := n%"dom-context-2d-roundrect",
     params := [{ name := n%"radii" }, { name := n%"scale" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -1419,6 +1480,7 @@ def «RadiiAlong» : Alg :=
   { id := n%"RadiiAlong",
     clause := n%"dom-context-2d-roundrect",
     params := [{ name := n%"w" }, { name := n%"h" }, { name := n%"radii" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.compare .lt (.var n%"w") (.lit (.math 0 1)))

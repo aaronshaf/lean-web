@@ -13,6 +13,7 @@ def «get SVGLength.unitType» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -30,6 +31,7 @@ def «get SVGLength.value» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"value" (.field (.var n%"thisObject") n%"value"),
@@ -107,6 +109,7 @@ def «set SVGLength.value» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"thisObject") n%"read only") (.lit (.bool true)))
@@ -134,6 +137,7 @@ def «get SVGLength.valueInSpecifiedUnits» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"value" (.field (.var n%"thisObject") n%"value"),
@@ -156,6 +160,7 @@ def «set SVGLength.valueInSpecifiedUnits» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"thisObject") n%"read only") (.lit (.bool true)))
@@ -199,6 +204,7 @@ def «get SVGLength.valueAsString» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"value" (.field (.var n%"thisObject") n%"value"),
@@ -239,6 +245,7 @@ def «set SVGLength.valueAsString» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"thisObject") n%"read only") (.lit (.bool true)))
@@ -272,6 +279,7 @@ def «SVGLength.newValueSpecifiedUnits» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"unitType" }, { name := n%"valueInSpecifiedUnits" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"thisObject") n%"read only") (.lit (.bool true)))
@@ -320,6 +328,7 @@ def «SVGLength.convertToSpecifiedUnits» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"unitType" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"thisObject") n%"read only") (.lit (.bool true)))

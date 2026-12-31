@@ -1,0 +1,11 @@
+# not yet: chromium
+# A constructor asks its new target for the prototype, and takes that of the function's realm when it is no object (Web IDL §3.8, step 3 of
+# “internally create a new object implementing the interface”): a function whose prototype is null makes a `URL` like any other. In Chromium its
+# prototype is another object. Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 27.2, Dec 31 2026.
+
+Object.getPrototypeOf(Reflect.construct(URL, ['a:b'], Object.assign(function () {}, { prototype: null }))) === URL.prototype
+
+standard, firefox, webkit:
+true
+chromium:
+false

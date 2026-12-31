@@ -11,6 +11,7 @@ def «TheIntrinsicAspectRatioOf» : Alg :=
   { id := n%"TheIntrinsicAspectRatioOf",
     clause := n%"SizingSVGInCSS",
     params := [{ name := n%"element" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01

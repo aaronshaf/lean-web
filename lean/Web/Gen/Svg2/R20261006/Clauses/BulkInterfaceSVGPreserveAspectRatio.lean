@@ -13,6 +13,7 @@ def «get SVGPreserveAspectRatio.align» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"value"
@@ -27,6 +28,7 @@ def «set SVGPreserveAspectRatio.align» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"value" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"thisObject") n%"read only") (.lit (.bool true)))
@@ -58,6 +60,7 @@ def «get SVGPreserveAspectRatio.meetOrSlice» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"value"
@@ -74,6 +77,7 @@ def «set SVGPreserveAspectRatio.meetOrSlice» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"value" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"thisObject") n%"read only") (.lit (.bool true)))

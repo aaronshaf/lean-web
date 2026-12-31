@@ -12,6 +12,7 @@ def «ParseAStringIntoAnAbstractMatrix» : Alg :=
   { id := n%"ParseAStringIntoAnAbstractMatrix",
     clause := n%"parse-a-string-into-an-abstract-matrix",
     params := [{ name := n%"transformList" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"transformList") (.lit (.string u%"")))

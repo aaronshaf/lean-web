@@ -12,6 +12,7 @@ def «ParseAPresentationAttribute» : Alg :=
   { id := n%"ParseAPresentationAttribute",
     clause := n%"presentation-attribute-css-value",
     params := [{ name := n%"attribute" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"value" (.field (.var n%"attribute") n%"value"),

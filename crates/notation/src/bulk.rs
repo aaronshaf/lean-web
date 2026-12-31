@@ -304,7 +304,7 @@ fn steps_of(idl: &Idl, member: &Member, kind: &str) -> Heading {
 }
 
 /// The interfaces that a header names beside its own.
-fn also_of(header: &Header) -> impl Iterator<Item = &str> {
+pub fn also_of(header: &Header) -> impl Iterator<Item = &str> {
     let facts = header.facts.iter().filter(|fact| fact.parts()[0].text() == ALSO);
     facts.flat_map(|fact| fact.parts()[1].parts()).map(|name| name.parts()[0].text())
 }
@@ -451,7 +451,7 @@ fn given(arguments: &[Argument]) -> impl Iterator<Item = (String, bool)> {
 }
 
 /// The name of an argument as an alias of the notation.
-fn alias(name: &str) -> String {
+pub fn alias(name: &str) -> String {
     match name {
         "is" | "this" | "not" | "if" | "new" | "null" | "true" | "false" | "undefined" => {
             format!("{name}Value")

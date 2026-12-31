@@ -11,6 +11,7 @@ def «TheStartingCoordinateOfACharacter» : Alg :=
   { id := n%"TheStartingCoordinateOfACharacter",
     clause := n%"TSpanAttributes/1",
     params := [{ name := n%"character" }, { name := n%"axis" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"place"
@@ -23,6 +24,7 @@ def «TheShiftOfACharacter» : Alg :=
   { id := n%"TheShiftOfACharacter",
     clause := n%"TSpanAttributes/2",
     params := [{ name := n%"character" }, { name := n%"axis" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"shift"

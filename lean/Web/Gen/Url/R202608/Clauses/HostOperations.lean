@@ -19,6 +19,7 @@ def «UnicodeToASCII» : Alg :=
       { name := n%"transitionalProcessing" },
       { name := n%"verifyDnsLength" },
       { name := n%"ignoreInvalidPunycode" }],
+    quantities := true,
     body := .hostDefined }
 
 def «UnicodeToUnicode» : Alg :=
@@ -32,18 +33,7 @@ def «UnicodeToUnicode» : Alg :=
       { name := n%"useSTD3ASCIIRules" },
       { name := n%"transitionalProcessing" },
       { name := n%"ignoreInvalidPunycode" }],
-    body := .hostDefined }
-
-def «BytesOf» : Alg :=
-  { id := n%"BytesOf",
-    clause := n%"byte-sequence",
-    params := [{ name := n%"sequence" }],
-    body := .hostDefined }
-
-def «ByteSequenceOf» : Alg :=
-  { id := n%"ByteSequenceOf",
-    clause := n%"byte-sequence",
-    params := [{ name := n%"parts" }],
+    quantities := true,
     body := .hostDefined }
 
 end Web.Gen.Url.R202608

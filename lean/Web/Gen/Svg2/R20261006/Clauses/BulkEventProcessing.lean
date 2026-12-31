@@ -11,6 +11,7 @@ def «ProcessAUserInterfaceEvent» : Alg :=
   { id := n%"ProcessAUserInterfaceEvent",
     clause := n%"event-processing",
     params := [{ name := n%"element" }, { name := n%"event" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"event") n%"canceled flag") (.lit (.bool true)))

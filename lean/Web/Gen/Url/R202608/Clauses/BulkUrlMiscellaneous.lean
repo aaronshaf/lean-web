@@ -11,6 +11,7 @@ def «ShortenAUrlSPath» : Alg :=
   { id := n%"ShortenAUrlSPath",
     clause := n%"shorten-a-urls-path",
     params := [{ name := n%"url" }],
+    quantities := true,
     body := .steps
       [
         .assert 0x01 (.is (.call n%"HasAnOpaquePath" [.var n%"url"]) (.lit (.bool false))),

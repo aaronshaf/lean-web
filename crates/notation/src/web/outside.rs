@@ -1389,6 +1389,7 @@ mod tests {
                 called: BTreeSet::new(),
                 vocabulary: OnceLock::from(Arc::new(words)),
                 idl: OnceLock::new(),
+                of_their_time: OnceLock::new(),
                 language: OnceLock::from(Vec::new()),
                 later: OnceLock::from(Vec::new()),
                 defined: OnceLock::from(Defined {

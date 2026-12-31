@@ -11,6 +11,7 @@ def «ComputeTheShapeOfTheStroke» : Alg :=
   { id := n%"ComputeTheShapeOfTheStroke",
     clause := n%"StrokeShape",
     params := [{ name := n%"element" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"shape" (.call n%"AnEmptyShape" []),
@@ -105,6 +106,7 @@ def «TheDashPositions» : Alg :=
   { id := n%"TheDashPositions",
     clause := n%"TermDashPositions",
     params := [{ name := n%"subpath" }, { name := n%"element" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"pathlength"
@@ -159,6 +161,7 @@ def «TheCapShape» : Alg :=
   { id := n%"TheCapShape",
     clause := n%"TermCapShape",
     params := [{ name := n%"kind" }, { name := n%"subpath" }, { name := n%"position" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"TheStrokeLinecapOf" [.var n%"subpath"]) (.lit (.enum n%"butt")))
@@ -188,6 +191,7 @@ def «TheLineJoinShape» : Alg :=
   { id := n%"TheLineJoinShape",
     clause := n%"TermLineJoinShape",
     params := [{ name := n%"subpath" }, { name := n%"segment" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"P" (.call n%"TheEndPointOf" [.var n%"segment"]),

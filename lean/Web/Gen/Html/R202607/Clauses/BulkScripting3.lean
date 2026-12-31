@@ -14,6 +14,7 @@ def «HTMLCanvasElement.getContext» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"contextId" }, { name := n%"options" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.not (.isA (.var n%"options") .object))
@@ -270,6 +271,7 @@ def «HTMLCanvasElement.toDataURL» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"type" }, { name := n%"quality", mode := .optional }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -299,6 +301,7 @@ def «HTMLCanvasElement.toBlob» : Alg :=
       { name := n%"quality", mode := .optional }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -358,6 +361,7 @@ def «HTMLCanvasElement.transferControlToOffscreen» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -385,6 +389,7 @@ def «The2DContextCreationAlgorithm» : Alg :=
     params := [{ name := n%"target" }, { name := n%"options" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"settings"
@@ -414,6 +419,7 @@ def «SetBitmapDimensions» : Alg :=
   { id := n%"SetBitmapDimensions",
     clause := n%"concept-canvas-set-bitmap-dimensions",
     params := [{ name := n%"context" }, { name := n%"width" }, { name := n%"height" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01 (.call n%"ResetTheRenderingContextToItsDefaultState" [.var n%"context"]),
@@ -450,6 +456,7 @@ def «InitializeACanvasSettingsOutputBitmap» : Alg :=
   { id := n%"InitializeACanvasSettingsOutputBitmap",
     clause := n%"canvas-setting-init-bitmap",
     params := [{ name := n%"context" }, { name := n%"settings" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"context") n%"alpha")
@@ -486,6 +493,7 @@ def «ResetTheRenderingContextToItsDefaultState» : Alg :=
   { id := n%"ResetTheRenderingContextToItsDefaultState",
     clause := n%"reset-the-rendering-context-to-its-default-state",
     params := [{ name := n%"context" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01 (.call n%"ClearToTransparentBlack" [.var n%"context"]),
@@ -500,6 +508,7 @@ def «CanvasPathDrawingStyles.setLineDash» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"segments" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -526,6 +535,7 @@ def «TraceAPath» : Alg :=
   { id := n%"TraceAPath",
     clause := n%"trace-a-path",
     params := [{ name := n%"path" }, { name := n%"style" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"the next piece of " (.lit (.math 0 1)),
@@ -664,6 +674,7 @@ def «TheFontSourceOf» : Alg :=
   { id := n%"TheFontSourceOf",
     clause := n%"text-styles:font-style-source-object",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -688,6 +699,7 @@ def «set CanvasTextDrawingStyles.letterSpacing» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"parsed"
@@ -704,6 +716,7 @@ def «set CanvasTextDrawingStyles.wordSpacing» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"parsed"
@@ -719,6 +732,7 @@ def «TheTextPreparationAlgorithm» : Alg :=
   { id := n%"TheTextPreparationAlgorithm",
     clause := n%"text-preparation-algorithm",
     params := [{ name := n%"text" }, { name := n%"target" }, { name := n%"maxWidth", mode := .optional }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -875,6 +889,7 @@ def «CanvasPath.moveTo» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"x" }, { name := n%"y" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -900,6 +915,7 @@ def «CanvasPath.lineTo» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"x" }, { name := n%"y" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -937,6 +953,7 @@ def «CanvasPath.quadraticCurveTo» : Alg :=
       { name := n%"y" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -986,6 +1003,7 @@ def «CanvasPath.bezierCurveTo» : Alg :=
       { name := n%"y" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1051,6 +1069,7 @@ def «CanvasPath.arcTo» : Alg :=
       { name := n%"radius" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1137,6 +1156,7 @@ def «DetermineThePointOnAnEllipseSteps» : Alg :=
   { id := n%"DetermineThePointOnAnEllipseSteps",
     clause := n%"determine-the-point-on-an-ellipse-steps",
     params := [{ name := n%"ellipse" }, { name := n%"angle" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"eccentricCircle" (.call n%"TheEccentricCircleOf" [.var n%"ellipse"]),
@@ -1189,6 +1209,7 @@ def «EllipseMethodSteps» : Alg :=
       { name := n%"counterclockwise" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1286,6 +1307,7 @@ def «CanvasPath.rect» : Alg :=
       { name := n%"h" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1340,6 +1362,7 @@ def «CanvasPath.roundRect» : Alg :=
       { name := n%"radii" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1606,6 +1629,7 @@ def «new Path2D» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"path", mode := .optional }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"output" (.var n%"thisObject"),
@@ -1626,6 +1650,7 @@ def «Path2D.addPath» : Alg :=
     params := [{ name := n%"a" }, { name := n%"path" }, { name := n%"transform" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"HasNoSubpaths" [.var n%"path"]) (.lit (.bool true)))
@@ -1678,6 +1703,7 @@ def «CanvasTransform.scale» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"x" }, { name := n%"y" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1704,6 +1730,7 @@ def «CanvasTransform.rotate» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"angle" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1721,6 +1748,7 @@ def «CanvasTransform.translate» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"x" }, { name := n%"y" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1754,6 +1782,7 @@ def «CanvasTransform.transform» : Alg :=
       { name := n%"f" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1810,6 +1839,7 @@ def «CanvasTransform.setTransform» : Alg :=
       { name := n%"f" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1856,6 +1886,7 @@ def «CanvasTransform.setTransformOfDomContext2dSettransformMatrix» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"transform" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"matrix"
@@ -1904,6 +1935,7 @@ def «CheckTheUsabilityOfTheImageArgument» : Alg :=
     params := [{ name := n%"image" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x0101
@@ -1969,6 +2001,7 @@ def «IsNotOriginClean» : Alg :=
   { id := n%"IsNotOriginClean",
     clause := n%"the-image-argument-is-not-origin-clean",
     params := [{ name := n%"image" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -2005,6 +2038,7 @@ def «get CanvasFillStrokeStyles.fillStyle» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -2021,6 +2055,7 @@ def «set CanvasFillStrokeStyles.fillStyle» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"givenValue") .string)
@@ -2056,6 +2091,7 @@ def «get CanvasFillStrokeStyles.strokeStyle» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -2072,6 +2108,7 @@ def «set CanvasFillStrokeStyles.strokeStyle» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"givenValue") .string)
@@ -2107,6 +2144,7 @@ def «CanvasGradient.addColorStop» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"offset" }, { name := n%"color" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -2140,6 +2178,7 @@ def «PaintARadialGradient» : Alg :=
       { name := n%"x1" },
       { name := n%"y1" },
       { name := n%"r1" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -2164,6 +2203,7 @@ def «CanvasFillStrokeStyles.createPattern» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"image" }, { name := n%"repetition" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"usability"
@@ -2196,6 +2236,7 @@ def «CanvasPattern.setTransform» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"transform" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"matrix"
@@ -2245,6 +2286,7 @@ def «WhatIsRenderedOfAPattern» : Alg :=
       { name := n%"pattern" },
       { name := n%"area" },
       { name := n%"imageSmoothingEnabled" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"bitmap" (.call n%"InfiniteTransparentBlackBitmap" []),
@@ -2276,6 +2318,7 @@ def «CanvasRect.clearRect» : Alg :=
       { name := n%"h" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -2320,6 +2363,7 @@ def «CanvasRect.fillRect» : Alg :=
       { name := n%"h" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -2369,6 +2413,7 @@ def «CanvasRect.strokeRect» : Alg :=
       { name := n%"h" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -2418,6 +2463,7 @@ def «CanvasText.strokeText» : Alg :=
       { name := n%"maxWidth", mode := .optional }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -2471,6 +2517,7 @@ def «CanvasText.fillText» : Alg :=
       { name := n%"maxWidth", mode := .optional }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -2519,6 +2566,7 @@ def «IsPointInPathSteps» : Alg :=
       { name := n%"x" },
       { name := n%"y" },
       { name := n%"fillRule" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -2553,6 +2601,7 @@ def «IsPointInStrokeSteps» : Alg :=
   { id := n%"IsPointInStrokeSteps",
     clause := n%"is-point-in-stroke-steps",
     params := [{ name := n%"context" }, { name := n%"path" }, { name := n%"x" }, { name := n%"y" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -2588,6 +2637,7 @@ def «DrawFocusIfNeeded» : Alg :=
   { id := n%"DrawFocusIfNeeded",
     clause := n%"draw-focus-if-needed",
     params := [{ name := n%"context" }, { name := n%"element" }, { name := n%"path" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -2616,6 +2666,7 @@ def «DrawAnImage» : Alg :=
       { name := n%"dh", mode := .optional }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -2728,6 +2779,7 @@ def «CanvasImageData.createImageData» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"sw" }, { name := n%"sh" }, { name := n%"settings" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.or [.is (.var n%"sw") (.lit (.math 0 1)), .is (.var n%"sh") (.lit (.math 0 1))])
@@ -2759,6 +2811,7 @@ def «CanvasImageData.createImageDataOfDomContext2dCreateimagedataImagedata» : 
     params := [{ name := n%"thisObject" }, { name := n%"imageData" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"newImageData"
@@ -2794,6 +2847,7 @@ def «CanvasImageData.getImageData» : Alg :=
       { name := n%"settings" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.or [.is (.var n%"sw") (.lit (.math 0 1)), .is (.var n%"sh") (.lit (.math 0 1))])
@@ -2861,6 +2915,7 @@ def «PutPixelsFromAnImageDataOntoABitmap» : Alg :=
       { name := n%"dirtyHeight" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"buffer" (.field (.field (.var n%"imageData") n%"data") n%"ViewedArrayBuffer"),
@@ -2922,6 +2977,7 @@ def «set CanvasCompositing.globalAlpha» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -2947,6 +3003,7 @@ def «set CanvasCompositing.globalCompositeOperation» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -2963,6 +3020,7 @@ def «set CanvasShadowStyles.shadowColor» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -2989,6 +3047,7 @@ def «TheShadowOf» : Alg :=
       { name := n%"shadowOffsetX" },
       { name := n%"shadowOffsetY" },
       { name := n%"shadowBlur" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"A" (.call n%"InfiniteBitmapWith" [.var n%"sourceImage"]),
@@ -3015,6 +3074,7 @@ def «set CanvasFilters.filter» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"givenValue") (.lit (.string u%"none")))
@@ -3033,6 +3093,7 @@ def «PaintAShapeOrImage» : Alg :=
   { id := n%"PaintAShapeOrImage",
     clause := n%"drawing-model",
     params := [{ name := n%"context" }, { name := n%"shapeOrImage" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -3075,6 +3136,7 @@ def «SetAnImageBitmapRenderingContextsOutputBitmap» : Alg :=
   { id := n%"SetAnImageBitmapRenderingContextsOutputBitmap",
     clause := n%"set-an-imagebitmaprenderingcontext's-output-bitmap",
     params := [{ name := n%"context" }, { name := n%"bitmap", mode := .optional }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.not (.isPresent (.var n%"bitmap")))
@@ -3107,6 +3169,7 @@ def «TheImageBitmapRenderingContextCreationAlgorithm» : Alg :=
     params := [{ name := n%"target" }, { name := n%"options" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"settings"
@@ -3136,6 +3199,7 @@ def «ImageBitmapRenderingContext.transferFromImageBitmap» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"bitmap" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"bitmapContext" (.var n%"thisObject"),
@@ -3162,6 +3226,7 @@ def «new OffscreenCanvas» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"width" }, { name := n%"height" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"bitmap")
@@ -3189,6 +3254,7 @@ def «TheTransferStepsOfOffscreenCanvas» : Alg :=
   { id := n%"TheTransferStepsOfOffscreenCanvas",
     clause := n%"the-offscreencanvas-interface:offscreencanvas-16",
     params := [{ name := n%"value" }, { name := n%"dataHolder" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.not (.is (.field (.var n%"value") n%"context mode") (.lit (.enum n%"none"))))
@@ -3216,6 +3282,7 @@ def «TheTransferReceivingStepsOfOffscreenCanvas» : Alg :=
   { id := n%"TheTransferReceivingStepsOfOffscreenCanvas",
     clause := n%"the-offscreencanvas-interface:transfer-receiving-steps",
     params := [{ name := n%"dataHolder" }, { name := n%"value" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"value") n%"bitmap")
@@ -3240,6 +3307,7 @@ def «OffscreenCanvas.getContext» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"contextId" }, { name := n%"options" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.not (.isA (.var n%"options") .object))
@@ -3447,6 +3515,7 @@ def «OffscreenCanvas.convertToBlob» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"options" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"thisObject") n%"Detached") (.lit (.bool true)))
@@ -3525,6 +3594,7 @@ def «OffscreenCanvas.transferToImageBitmap» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"thisObject") n%"Detached") (.lit (.bool true)))
@@ -3555,6 +3625,7 @@ def «TheOffscreen2DContextCreationAlgorithm» : Alg :=
     params := [{ name := n%"target" }, { name := n%"arg", mode := .optional }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.not (.isPresent (.var n%"arg"))) [.set 0x0100 (.var n%"arg") (.lit .undefined)]

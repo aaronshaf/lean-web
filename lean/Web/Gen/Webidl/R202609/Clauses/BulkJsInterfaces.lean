@@ -13,6 +13,7 @@ def «ImplementationCheckAnObject» : Alg :=
     params := [{ name := n%"jsValue" }, { name := n%"interface" }, { name := n%"name" }, { name := n%"type" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"object" (.returnIfAbrupt (.call n%"ToObject" [.var n%"jsValue"])),
@@ -31,6 +32,7 @@ def «CreateAnInterfaceObject» : Alg :=
   { id := n%"CreateAnInterfaceObject",
     clause := n%"create-an-interface-object",
     params := [{ name := n%"I" }, { name := n%"id" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"steps"
@@ -121,6 +123,7 @@ def «CreateALegacyFactoryFunction» : Alg :=
   { id := n%"CreateALegacyFactoryFunction",
     clause := n%"create-a-legacy-factory-function",
     params := [{ name := n%"id" }, { name := n%"I" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"steps"
@@ -170,6 +173,7 @@ def «CreateAnInterfacePrototypeObject» : Alg :=
   { id := n%"CreateAnInterfacePrototypeObject",
     clause := n%"create-an-interface-prototype-object",
     params := [{ name := n%"interface" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"proto" (.lit .null),
@@ -293,6 +297,7 @@ def «CreateANamedPropertiesObject» : Alg :=
   { id := n%"CreateANamedPropertiesObject",
     clause := n%"create-a-named-properties-object",
     params := [{ name := n%"interface" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"proto" (.lit .null),
@@ -352,6 +357,7 @@ def «GetOwnPropertyOfANamedPropertiesObject» : Alg :=
     params := [{ name := n%"O" }, { name := n%"P" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"A" (.field (.var n%"O") n%"named interface"),
@@ -387,12 +393,14 @@ def «DefineOwnPropertyOfANamedPropertiesObject» : Alg :=
   { id := n%"DefineOwnPropertyOfANamedPropertiesObject",
     clause := n%"named-properties-object-defineownproperty",
     params := [{ name := n%"O" }, { name := n%"P" }, { name := n%"Desc" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.lit (.bool false))] }
 
 def «DeleteOfANamedPropertiesObject» : Alg :=
   { id := n%"DeleteOfANamedPropertiesObject",
     clause := n%"named-properties-object-delete",
     params := [{ name := n%"O" }, { name := n%"P" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.lit (.bool false))] }
 
 def «SetPrototypeOfANamedPropertiesObject» : Alg :=
@@ -401,6 +409,7 @@ def «SetPrototypeOfANamedPropertiesObject» : Alg :=
     params := [{ name := n%"O" }, { name := n%"V" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -413,12 +422,14 @@ def «PreventExtensionsOfANamedPropertiesObject» : Alg :=
   { id := n%"PreventExtensionsOfANamedPropertiesObject",
     clause := n%"named-properties-object-preventextensions",
     params := [{ name := n%"O" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.lit (.bool false))] }
 
 def «DefineTheConstants» : Alg :=
   { id := n%"DefineTheConstants",
     clause := n%"define-the-constants",
     params := [{ name := n%"definition" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"const" (.field (.var n%"definition") n%"constants")
@@ -444,6 +455,7 @@ def «DefineTheRegularAttributes» : Alg :=
   { id := n%"DefineTheRegularAttributes",
     clause := n%"define-the-regular-attributes",
     params := [{ name := n%"definition" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"attributes" (.field (.var n%"definition") n%"regular attributes"),
@@ -457,6 +469,7 @@ def «DefineTheStaticAttributes» : Alg :=
   { id := n%"DefineTheStaticAttributes",
     clause := n%"define-the-static-attributes",
     params := [{ name := n%"definition" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"attributes" (.field (.var n%"definition") n%"static attributes"),
@@ -469,6 +482,7 @@ def «DefineTheUnforgeableRegularAttributes» : Alg :=
   { id := n%"DefineTheUnforgeableRegularAttributes",
     clause := n%"define-the-unforgeable-regular-attributes",
     params := [{ name := n%"definition" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"attributes" (.field (.var n%"definition") n%"unforgeable regular attributes"),
@@ -485,6 +499,7 @@ def «DefineTheAttributes» : Alg :=
       { name := n%"definition" },
       { name := n%"target" },
       { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"attr" (.var n%"attributes")
@@ -515,6 +530,7 @@ def «CreateAnAttributeGetter» : Alg :=
   { id := n%"CreateAnAttributeGetter",
     clause := n%"dfn-attribute-getter",
     params := [{ name := n%"attribute" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"steps"
@@ -589,7 +605,7 @@ def «CreateAnAttributeGetter» : Alg :=
                           .lit (.intrinsic n%"Promise"),
                           .list [.var n%"E"]]))]
                 [.return_ 0x01020200 (.call n%"ThrowCompletion" [.var n%"E"])],
-              .return_ 0x0103 (.lit (.enum n%"unused"))]),
+              .return_ 0x0103 (.lit .undefined)]),
         .let_ 0x02 n%"name"
           (.prim .stringConcat [.lit (.string u%"get "), .field (.var n%"attribute") n%"identifier"]),
         .let_ 0x03 n%"F"
@@ -601,6 +617,7 @@ def «CreateAnAttributeSetter» : Alg :=
   { id := n%"CreateAnAttributeSetter",
     clause := n%"dfn-attribute-setter",
     params := [{ name := n%"attribute" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"target") n%"is a namespace") (.lit (.bool true)))
@@ -729,8 +746,8 @@ def «CreateAnAttributeSetter» : Alg :=
                           .call n%"TreatsNonObjectAsNull" [.field (.var n%"attribute") n%"type"]]))],
               .perform 0x0407
                 (.returnIfAbrupt
-                  (.apply (.field (.var n%"attribute") n%"setter steps")
-                    [.var n%"idlObject", .var n%"idlValue"])),
+                  (.call n%"RunTheSetterStepsOf"
+                    [.var n%"attribute", .var n%"idlObject", .var n%"idlValue"])),
               .return_ 0x0408 (.lit .undefined)]),
         .let_ 0x05 n%"name"
           (.prim .stringConcat [.lit (.string u%"set "), .field (.var n%"attribute") n%"identifier"]),
@@ -743,6 +760,7 @@ def «DefineTheRegularOperations» : Alg :=
   { id := n%"DefineTheRegularOperations",
     clause := n%"define-the-regular-operations",
     params := [{ name := n%"definition" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"operations" (.field (.var n%"definition") n%"regular operations"),
@@ -756,6 +774,7 @@ def «DefineTheStaticOperations» : Alg :=
   { id := n%"DefineTheStaticOperations",
     clause := n%"define-the-static-operations",
     params := [{ name := n%"definition" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"operations" (.field (.var n%"definition") n%"static operations"),
@@ -768,6 +787,7 @@ def «DefineTheUnforgeableRegularOperations» : Alg :=
   { id := n%"DefineTheUnforgeableRegularOperations",
     clause := n%"define-the-unforgeable-regular-operations",
     params := [{ name := n%"definition" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"operations" (.field (.var n%"definition") n%"unforgeable regular operations"),
@@ -784,6 +804,7 @@ def «DefineTheOperations» : Alg :=
       { name := n%"definition" },
       { name := n%"target" },
       { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"op" (.var n%"operations")
@@ -811,6 +832,7 @@ def «CreateAnOperationFunction» : Alg :=
   { id := n%"CreateAnOperationFunction",
     clause := n%"dfn-create-operation-function",
     params := [{ name := n%"op" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"id" (.field (.var n%"op") n%"identifier"),
@@ -897,7 +919,7 @@ def «CreateAnOperationFunction» : Alg :=
                           .lit (.intrinsic n%"Promise"),
                           .list [.var n%"E"]]))]
                 [.return_ 0x02020200 (.call n%"ThrowCompletion" [.var n%"E"])],
-              .return_ 0x0203 (.lit (.enum n%"unused"))]),
+              .return_ 0x0203 (.lit .undefined)]),
         .let_ 0x03 n%"S"
           (.call n%"ComputeTheEffectiveOverloadSet"
             [
@@ -917,6 +939,7 @@ def «TheDefaultToJSONSteps» : Alg :=
     params := [{ name := n%"I" }, { name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"map" (.call n%"MapOf" []),
@@ -943,6 +966,7 @@ def «CollectAttributeValuesOfAnInheritanceStack» : Alg :=
     params := [{ name := n%"object" }, { name := n%"stack" }, { name := n%"map" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"I" (.call n%"PopFrom" [.var n%"stack"]),
@@ -963,6 +987,7 @@ def «CollectAttributeValues» : Alg :=
     params := [{ name := n%"object" }, { name := n%"I" }, { name := n%"map" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"DeclaresADefaultToJSONOperation" [.var n%"I"]) (.lit (.bool true)))
@@ -985,6 +1010,7 @@ def «CreateAnInheritanceStack» : Alg :=
   { id := n%"CreateAnInheritanceStack",
     clause := n%"create-an-inheritance-stack",
     params := [{ name := n%"I" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"stack" (.list []),
@@ -1001,6 +1027,7 @@ def «TheStepsOfAStringifier» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"interface" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"thisValue" (.var n%"thisObject"),
@@ -1040,6 +1067,7 @@ def «DefineTheIterationMethods» : Alg :=
   { id := n%"DefineTheIterationMethods",
     clause := n%"define-the-iteration-methods",
     params := [{ name := n%"definition" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.hasField (.var n%"definition") n%"indexed property getter")
@@ -1263,7 +1291,7 @@ def «DefineTheIterationMethods» : Alg :=
                           .set 0x0204010803 (.var n%"pairs")
                             (.call n%"ValuePairsToIterateOver" [.var n%"idlObject"]),
                           .set 0x0204010804 (.var n%"i") (.prim .add [.var n%"i", .lit (.math 1 1)])],
-                      .return_ 0x02040109 (.lit (.enum n%"unused"))]),
+                      .return_ 0x02040109 (.lit .undefined)]),
                 .let_ 0x020402 n%"F"
                   (.call n%"CreateBuiltinFunction"
                     [
@@ -1284,6 +1312,7 @@ def «IteratorResult» : Alg :=
     params := [{ name := n%"pair" }, { name := n%"kind" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x0101 (.is (.var n%"kind") (.lit (.string u%"key")))
@@ -1327,6 +1356,7 @@ def «TheNextStepsOfAnIterator» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"theInterface" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"interface" (.var n%"theInterface"),
@@ -1360,6 +1390,7 @@ def «DefineTheAsynchronousIterationMethods» : Alg :=
   { id := n%"DefineTheAsynchronousIterationMethods",
     clause := n%"define-the-asynchronous-iteration-methods",
     params := [{ name := n%"definition" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.not (.hasField (.var n%"definition") n%"asynchronously iterable declaration"))
@@ -1555,6 +1586,7 @@ def «ConvertArgumentsForAnAsynchronousIteratorMethod» : Alg :=
     params := [{ name := n%"definition" }, { name := n%"args" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"idlArgs" (.list []),
@@ -1613,6 +1645,7 @@ def «TheNextStepsOfAnAsynchronousIterator» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"theInterface" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x00 n%"what step 6 gives" (.lit (.enum n%"unused")),
@@ -1737,7 +1770,7 @@ def «TheNextStepsOfAnAsynchronousIterator» : Alg :=
                             .return_ 0x08050404
                               (.call n%"CreateIteratorResultObject"
                                 [.var n%"value", .lit (.bool false)])]],
-                    .return_ 0x080505 (.lit (.enum n%"unused"))]),
+                    .return_ 0x080505 (.lit .undefined)]),
               .let_ 0x0806 n%"onFulfilled"
                 (.call n%"CreateBuiltinFunction"
                   [.var n%"fulfillSteps", .lit (.math 1 1), .lit (.string u%""), .list []]),
@@ -1789,6 +1822,7 @@ def «TheReturnStepsOfAnAsynchronousIterator» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"value" }, { name := n%"theInterface" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x00 n%"what step 6 gives" (.lit (.enum n%"unused")),
@@ -1922,6 +1956,7 @@ def «TheSizeStepsOfAMaplike» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"A" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"O"
@@ -1939,6 +1974,7 @@ def «CreateAMapIterator» : Alg :=
     params := [{ name := n%"map" }, { name := n%"kind" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"closure"
@@ -1977,6 +2013,7 @@ def «TheEntriesStepsOfAMaplike» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"A" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"O"
@@ -1998,6 +2035,7 @@ def «TheKeysStepsOfAMaplike» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"A" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"O"
@@ -2014,6 +2052,7 @@ def «TheValuesStepsOfAMaplike» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"A" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"O"
@@ -2038,6 +2077,7 @@ def «TheForEachStepsOfAMaplike» : Alg :=
       { name := n%"thisArg" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"O"
@@ -2072,6 +2112,7 @@ def «TheGetStepsOfAMaplike» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"A" }, { name := n%"keyArg" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"O"
@@ -2098,6 +2139,7 @@ def «TheHasStepsOfAMaplike» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"A" }, { name := n%"keyArg" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"O"
@@ -2124,6 +2166,7 @@ def «TheSetStepsOfAMaplike» : Alg :=
       { name := n%"valueArg" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"O"
@@ -2149,6 +2192,7 @@ def «TheDeleteStepsOfAMaplike» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"A" }, { name := n%"keyArg" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"O"
@@ -2177,6 +2221,7 @@ def «TheClearStepsOfAMaplike» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"A" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"O"
@@ -2193,6 +2238,7 @@ def «TheSizeStepsOfASetlike» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"A" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"O"
@@ -2210,6 +2256,7 @@ def «CreateASetIterator» : Alg :=
     params := [{ name := n%"set" }, { name := n%"kind" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"closure"
@@ -2242,6 +2289,7 @@ def «TheEntriesStepsOfASetlike» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"A" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"O"
@@ -2263,6 +2311,7 @@ def «TheValuesStepsOfASetlike» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"A" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"O"
@@ -2287,6 +2336,7 @@ def «TheForEachStepsOfASetlike» : Alg :=
       { name := n%"thisArg" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"O"
@@ -2319,6 +2369,7 @@ def «TheHasStepsOfASetlike» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"A" }, { name := n%"valueArg" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"O"
@@ -2342,6 +2393,7 @@ def «TheAddStepsOfASetlike» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"A" }, { name := n%"valueArg" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"O"
@@ -2364,6 +2416,7 @@ def «TheDeleteStepsOfASetlike» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"A" }, { name := n%"valueArg" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"O"
@@ -2393,6 +2446,7 @@ def «TheClearStepsOfASetlike» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"A" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"O"

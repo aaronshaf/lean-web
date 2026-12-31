@@ -1,0 +1,708 @@
+//! What the texts declare in IDL, and which algorithm has the steps of a member (spec 020 FR2).
+//!
+//! `spec-data/<text>/<version>/idl.txt` has the IDL of a text's page, each definition once: `notation web lists` writes it, and `gen` makes a module of it, where Lean reads it by the grammar
+//! of the Web IDL Standard (`lean/Web/Meta/Fragment.lean`). So nothing of what is declared passes through this crate's own reading of IDL.
+//!
+//! The steps of a member are the algorithm with its name: `get URL.host`, `URL.toJSON`, `new URL`. `members.txt` has the others, by what the IDL says of them: an operation that is overloaded
+//! has a definition for each, a getter without an identifier has one with a sentence, and a definition can be that of several interfaces (`also`).
+
+use super::*;
+use notation::idl::MemberKind;
+
+/// The IDL of a text, and the names of the steps that are not the members' own.
+pub const IDL: &str = "idl.txt";
+pub const MEMBERS: &str = "members.txt";
+
+/// The definitions of a block of IDL, each as it is written: they end at a semicolon that is in no braces, no string and no comment.
+fn definitions(block: &str) -> Vec<String> {
+    let (mut out, mut from, mut depth) = (Vec::new(), 0, 0);
+    let mut chars = block.char_indices().peekable();
+    while let Some((at, c)) = chars.next() {
+        let rest = &block[at..];
+        let skipped = match c {
+            '"' => rest[1..].find('"').map(|end| end + 2),
+            '/' if rest.starts_with("//") => rest.find('\n'),
+            '/' if rest.starts_with("/*") => rest.find("*/").map(|end| end + 2),
+            _ => Some(0),
+        };
+        let end = at + skipped.unwrap_or(rest.len());
+        while chars.peek().is_some_and(|(next, _)| *next < end) {
+            chars.next();
+        }
+        match c {
+            '{' => depth += 1,
+            '}' => depth -= 1,
+            ';' if depth == 0 => {
+                out.push(block[from..=at].to_string());
+                from = at + 1;
+            }
+            _ => {}
+        }
+    }
+    out.push(block[from..].to_string());
+    out.retain(|one| !one.trim().is_empty());
+    out
+}
+
+/// The lines of a definition without the space that all of them begin with.
+fn tidy(definition: &str) -> String {
+    let lines: Vec<&str> = definition.trim_matches('\n').lines().map(str::trim_end).collect();
+    let space = |line: &&str| line.len() - line.trim_start().len();
+    let first = lines.first().map(space).unwrap_or_default();
+    let cut = |line: &&str| line.get(space(line).min(first)..).unwrap_or_default().to_string();
+    let lines: Vec<String> = lines.iter().map(cut).skip_while(String::is_empty).collect();
+    lines.join("\n").trim_end().to_string()
+}
+
+/// The words of a definition, whatever stands between them: an index at the end of a page has every definition again. A comment is none of them. One that stands behind a definition is in front of the
+/// next one, which is another one in the index.
+fn words_of(definition: &str) -> String {
+    let mut words = String::new();
+    let mut rest = definition;
+    while let Some(c) = rest.chars().next() {
+        let end = match c {
+            '"' => rest[1..].find('"').map_or(rest.len(), |end| end + 2),
+            '/' if rest.starts_with("//") => rest.find('\n').unwrap_or(rest.len()),
+            '/' if rest.starts_with("/*") => rest.find("*/").map_or(rest.len(), |end| end + 2),
+            _ => c.len_utf8(),
+        };
+        words.push_str(if c == '/' && end > 1 { " " } else { &rest[..end] });
+        rest = &rest[end..];
+    }
+    words.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// The IDL of a text's page, and what of it is none. One in the syntax of its time is written in that of today, and only what has steps and what nobody declares otherwise.
+pub fn idl_of(library: &Library, web: &Web) -> Result<(String, Vec<String>)> {
+    match idl_of_its_time(library, &web.name)? {
+        Some(old) => Ok((old.written().with_context(|| format!("the old IDL of {}", web.name))?, vec![])),
+        None => Ok(idl_in(&web.standard()?.idl())),
+    }
+}
+
+/// The definitions of a file `idl.txt`, as `idl_in` wrote them: a blank line in front of each that begins at the start of a line, and inside of one only in front of a line with space in front of it.
+fn in_definitions(idl: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for part in idl.trim_end().split("\n\n") {
+        let continues = part.starts_with(|c: char| c.is_whitespace() || c == '}');
+        match out.last_mut() {
+            Some(last) if continues => {
+                last.push_str("\n\n");
+                last.push_str(part);
+            }
+            _ => out.push(part.to_string()),
+        }
+    }
+    out
+}
+
+fn idl_in(blocks: &[String]) -> (String, Vec<String>) {
+    let (mut seen, mut out, mut wrong) = (BTreeSet::new(), Vec::new(), Vec::new());
+    for block in blocks {
+        for definition in definitions(&idl::without_links(block)) {
+            let definition = tidy(&definition);
+            let words = words_of(&definition);
+            if words.is_empty() || !seen.insert(words) {
+                continue;
+            }
+            match Idl::of(&definition) {
+                Ok(_) => out.push(definition),
+                Err(e) => wrong.push(format!("{e:#}")),
+            }
+        }
+    }
+    (if out.is_empty() { String::new() } else { out.join("\n\n") + "\n" }, wrong)
+}
+
+/// The names that the steps of a member have when nothing else is said (`lean/Web/Idl/Records.lean`, `memberRecord`), where another algorithm can have them. `n` is the number of
+/// declarations with the same name in front of it, in the same definition.
+fn own_names(member: &idl::Member, n: usize) -> Vec<String> {
+    let of = &member.of;
+    let numbered = |name: String| if n == 0 { name } else { format!("{name}#{}", n + 1) };
+    match &member.kind {
+        MemberKind::Constructor { .. } => vec![numbered(format!("new {of}"))],
+        MemberKind::Operation { name, .. } if !name.is_empty() => {
+            vec![numbered(format!("{}{of}.{name}", if member.is_static { "static " } else { "" }))]
+        }
+        MemberKind::Operation { arguments, special, .. } => {
+            let is_indexed =
+                arguments.first().is_some_and(|first| first.ty.kind == idl::Kind::Integer(32, false));
+            let variety = if is_indexed { "indexed" } else { "named" };
+            match special.as_deref() {
+                Some("getter") => vec![format!("determine the value of an {variety} property of {of}")],
+                Some("setter") => ["a new", "an existing"]
+                    .map(|which| format!("set the value of {which} {variety} property of {of}"))
+                    .to_vec(),
+                Some("deleter") => vec![format!("delete an existing named property of {of}")],
+                _ => vec![],
+            }
+        }
+        _ => vec![],
+    }
+}
+
+/// How the name of a member's steps goes on for another interface: `get HTMLInputElement.form` is also `get HTMLSelectElement.form`.
+fn for_another(name: &str, own: &str, other: &str) -> Option<String> {
+    let at = name.find(own)?;
+    Some(format!("{}{other}{}", &name[..at], &name[at + own.len()..]))
+}
+
+/// The steps of a member that has no name of its own for them: an entry with the text's list whose first parameter is the object. A sentence under the same id, and a helper, are something
+/// that these steps call.
+fn has_the_steps(entry: &Entry, header: &Header) -> bool {
+    let is_first = header.params.first().is_some_and(|param| param.parts()[1].text() == "thisObject");
+    is_a_member(&header.name) || entry.source == Source::Clause && is_first
+}
+
+fn is_a_member(name: &str) -> bool {
+    name.contains('.') || name.starts_with("new ")
+}
+
+/// The algorithms of a text that have the steps of a member and not its name: each name with that of the algorithm.
+pub fn members_of(library: &Library, web: &Web) -> Result<BTreeMap<String, String>> {
+    let mut out = BTreeMap::new();
+    let mut by_id: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for entry in web.sections()?.into_iter().flat_map(|section| section.entries) {
+        let [Item::Algorithm(header, _)] = entry.clause.items.as_slice() else { continue };
+        let Some(own) = bulk::own(&header.name, std::iter::empty()) else { continue };
+        for other in bulk::also_of(header) {
+            if let Some(name) = for_another(&header.name, &own.interface, other) {
+                out.insert(name, header.name.clone());
+            }
+        }
+        if has_the_steps(&entry, header) {
+            by_id.entry(format!("{}#{}", web.name, entry.clause.id)).or_default().push(header.name.clone());
+        }
+    }
+    let algorithms: BTreeSet<&String> = by_id.values().flatten().collect();
+    for part in all_idl(library)?.parts() {
+        let mut before: BTreeMap<(bool, &str, bool), usize> = BTreeMap::new();
+        for member in &part.members {
+            let is_a_constructor = matches!(member.kind, MemberKind::Constructor { .. });
+            let n = before.entry((member.is_static, member.name(), is_a_constructor)).or_default();
+            let names = own_names(member, *n);
+            *n += 1;
+            let Some([found]) = by_id.get(&member.link).map(Vec::as_slice) else { continue };
+            for name in names {
+                if name != *found && !algorithms.contains(&name) {
+                    out.insert(name, found.clone());
+                }
+            }
+        }
+        for one in part.extended.iter().filter(|one| one.name == "LegacyFactoryFunction") {
+            let (Some(identifier), Some([found])) =
+                (one.values.first(), by_id.get(&one.link).map(Vec::as_slice))
+            else {
+                continue;
+            };
+            out.insert(format!("legacy factory function {identifier}"), found.clone());
+        }
+    }
+    Ok(out)
+}
+
+/// The algorithms that a text describes for an interface or a namespace and that Web IDL's steps run with a `?` in front (`? interface.[[stringification behavior]].(O)`), by how their names begin. It
+/// runs the others, `supported property names of X`, `supported property indices of X` and `value pairs to iterate over of X`, for their value, and `after creating X` for what it does.
+const RUN: &[&str] = &[
+    "stringification behavior of ",
+    "determine the value of ",
+    "set the value of ",
+    "delete an existing named property of ",
+    "set an indexed value of ",
+    "delete an indexed value of ",
+    "asynchronous iterator ",
+    "get the next iteration result steps of ",
+    "overridden constructor steps of ",
+];
+
+/// Whether an algorithm is one of these, which Web IDL expects a Completion Record of.
+pub fn is_run_by_web_idl(name: &str) -> bool {
+    RUN.iter().any(|start| name.starts_with(start))
+}
+
+/// The algorithms of a text that have the steps of a member and not its name.
+pub fn algorithms_of_members(data: &Path) -> Result<BTreeSet<String>> {
+    let path = data.join(MEMBERS);
+    if !path.is_file() {
+        return Ok(BTreeSet::new());
+    }
+    let pairs = edition::read(&path)?;
+    Ok(pairs.lines().filter_map(|line| Some(line.rsplit_once(": ")?.1.to_string())).collect())
+}
+
+/// What the steps of a member need that its IDL doesn't have (spec 020 FR2). A parameter gets the argument with its name, or the one at its place when no parameter has the name of that
+/// (`lean/Web/Idl/Bindings.lean`, `given`): “The `namedItem(key)` method steps are” (DOM §4.2.10.2) are for `namedItem(DOMString name)`. The first one can be the object, whatever it is called.
+/// One that gets nothing and is not optional is wrong. Each algorithm is compared with the member that has its name, and with that of `members.txt` when it has another.
+pub fn wrong_arguments(library: &Library, web: &Web) -> Result<Vec<String>> {
+    let others = members_of(library, web)?;
+    let mut parameters: BTreeMap<String, Vec<(String, bool)>> = BTreeMap::new();
+    for entry in web.sections()?.into_iter().flat_map(|section| section.entries) {
+        let [Item::Algorithm(header, _)] = entry.clause.items.as_slice() else { continue };
+        let of = |param: &Term| (param.parts()[1].text().to_string(), param.parts()[0].text() != "required");
+        parameters.insert(header.name.clone(), header.params.iter().map(of).collect());
+    }
+    let mut out = Vec::new();
+    for part in all_idl(library)?.parts() {
+        let mut before: BTreeMap<(bool, &str, bool), usize> = BTreeMap::new();
+        for member in &part.members {
+            let is_a_constructor = matches!(member.kind, MemberKind::Constructor { .. });
+            let n = before.entry((member.is_static, member.name(), is_a_constructor)).or_default();
+            let names = own_names(member, *n);
+            *n += 1;
+            let (MemberKind::Operation { arguments, .. } | MemberKind::Constructor { arguments }) =
+                &member.kind
+            else {
+                continue;
+            };
+            let arguments: Vec<String> = arguments.iter().map(|one| bulk::alias(&one.name)).collect();
+            for name in names {
+                let algorithm = others.get(&name).unwrap_or(&name);
+                let Some(taken) = parameters.get(algorithm) else { continue };
+                let missing = without_an_argument(taken, &arguments, member.is_static);
+                if !missing.is_empty() {
+                    out.push(format!(
+                        "{algorithm} needs {missing:?}, and the IDL of `{name}` has {arguments:?}"
+                    ));
+                }
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// The parameters, each with whether it is optional, that need an argument and get none.
+fn without_an_argument(taken: &[(String, bool)], arguments: &[String], is_static: bool) -> Vec<String> {
+    let has_the_object = !is_static && taken.first().is_some_and(|(name, _)| !arguments.contains(name));
+    let taken = &taken[usize::from(has_the_object)..];
+    let is_taken = |name: &String| taken.iter().any(|(one, _)| one == name);
+    let gets_nothing = |(at, (name, optional)): (usize, &(String, bool))| {
+        let at_its_place = arguments.get(at).is_some_and(|one| !is_taken(one));
+        (!arguments.contains(name) && !at_its_place && !optional).then(|| name.clone())
+    };
+    taken.iter().enumerate().filter_map(gets_nothing).collect()
+}
+
+/// What gives an object its first state where a text says more of that than a value for a slot, “its path must be initialized to zero subpaths”: `initial Path2D(object)`. What another text says of the
+/// same interface has the name of that text behind it, `initial DOMPoint of svg2`.
+const FIRST_STATE: &str = "initial ";
+
+/// An algorithm that gives the objects of an interface their first state, and the slots that it sets.
+pub struct FirstState {
+    pub interface: String,
+    pub algorithm: String,
+    pub slots: BTreeSet<String>,
+}
+
+/// The parameters and the steps of every algorithm, by its name.
+type Algorithms = BTreeMap<String, (Vec<String>, Vec<Line>)>;
+
+/// The algorithms of all texts that give an object its first state, by the text.
+pub fn first_states(library: &Library) -> Result<BTreeMap<String, Vec<FirstState>>> {
+    let mut all = Algorithms::new();
+    let mut names = Vec::new();
+    for (web, sections) in library.webs.iter().zip(in_parallel(&library.webs, Web::sections)) {
+        for entry in sections?.into_iter().flat_map(|section| section.entries) {
+            let Some(Item::Algorithm(header, lines)) = entry.clause.items.into_iter().next() else {
+                continue;
+            };
+            if header.name.starts_with(FIRST_STATE) {
+                names.push((web.name.clone(), header.name.clone()));
+            }
+            let params = header.params.iter().map(|param| param.parts()[1].text().to_string()).collect();
+            all.insert(header.name, (params, lines));
+        }
+    }
+    let mut out: BTreeMap<String, Vec<FirstState>> = BTreeMap::new();
+    for (text, algorithm) in names {
+        let interface = &algorithm[FIRST_STATE.len()..];
+        let interface =
+            interface.split_once(" of ").map_or(interface, |(interface, _)| interface).to_string();
+        let mut slots = BTreeSet::new();
+        slots_that_are_set(&algorithm, 0, &all, &mut BTreeSet::new(), &mut slots);
+        out.entry(text).or_default().push(FirstState { interface, algorithm, slots });
+    }
+    Ok(out)
+}
+
+/// The slots that an algorithm sets of the object that is its parameter with a number: in its own steps, and in those that it gives the object to.
+fn slots_that_are_set(
+    algorithm: &str,
+    parameter: usize,
+    all: &Algorithms,
+    seen: &mut BTreeSet<(String, usize)>,
+    out: &mut BTreeSet<String>,
+) {
+    let Some((params, lines)) = all.get(algorithm) else { return };
+    let Some(object) = params.get(parameter) else { return };
+    if !seen.insert((algorithm.to_string(), parameter)) {
+        return;
+    }
+    let is_it = |term: &Term| matches!(term, Term::Node("var", name) if name[0].text() == object);
+    let mut given: Vec<(&str, usize)> = Vec::new();
+    let mut terms: Vec<&Term> = Vec::new();
+    let mut next: Vec<&Line> = lines.iter().collect();
+    while let Some(line) = next.pop() {
+        next.extend(&line.body);
+        terms.push(&line.step);
+    }
+    while let Some(term) = terms.pop() {
+        terms.extend(term.parts());
+        let called = match term {
+            Term::Node("set", parts) => {
+                if let Term::Node("field", of) = &parts[0]
+                    && is_it(&of[0])
+                    && matches!(of[1], Term::Word(_))
+                {
+                    out.insert(of[1].text().to_string());
+                }
+                continue;
+            }
+            Term::Node("call", parts) => Some((parts[0].text(), &parts[1])),
+            Term::Node("apply", parts) => match &parts[0] {
+                Term::Node("algorithm", name) => Some((name[0].text(), &parts[1])),
+                _ => None,
+            },
+            _ => None,
+        };
+        if let Some((name, arguments)) = called {
+            let arguments = arguments.parts().iter().enumerate();
+            given.extend(arguments.filter(|(_, one)| is_it(one)).map(|(at, _)| (name, at)));
+        }
+    }
+    for (name, at) in given {
+        slots_that_are_set(name, at, all, seen, out);
+    }
+}
+
+/// The slots that the steps of a member read of its object, and that no text says an object of that interface has (spec 020 FR1), each with the steps that read it: “_x_ has an associated …” is an
+/// entry `fields X`, and an attribute that “must return the value it was initialized to” needs one too. A run that comes to such a step stops there, for nobody made the slot. So does one that
+/// comes to what a definition of the text says that something has, and that nothing gives it: that is listed by its name alone.
+pub fn missing_slots(
+    library: &Library,
+    web: &Web,
+    words: &Vocabulary,
+) -> Result<BTreeMap<String, BTreeSet<String>>> {
+    let idl = all_idl(library)?;
+    let mut fields: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for section in in_parallel(&library.webs, Web::sections) {
+        for entry in section?.iter().flat_map(|section| &section.entries) {
+            if let Some((of, field, _)) = fields::member_of(entry) {
+                fields.entry(of.to_string()).or_default().insert(field.to_string());
+            }
+        }
+    }
+    for state in first_states(library)?.into_values().flatten() {
+        fields.entry(state.interface).or_default().extend(state.slots);
+    }
+    // An interface has what its mixins and those above it have, a mixin what all of its hosts have, and steps that ask first which interface their object implements read what an heir has.
+    let has = |interface: &str, slot: &str| {
+        let (mut next, mut seen) = (vec![interface.to_string()], BTreeSet::new());
+        while let Some(name) = next.pop() {
+            if !seen.insert(name.clone()) {
+                continue;
+            }
+            if fields.get(&name).is_some_and(|all| all.contains(slot)) {
+                return true;
+            }
+            next.extend(idl.mixins_of(&name).map(str::to_string));
+            next.extend(idl.parent_of(&name).map(str::to_string));
+        }
+        false
+    };
+    let heirs_have = |interface: &str, slot: &str| {
+        fields.iter().filter(|(_, all)| all.contains(slot)).any(|(name, _)| {
+            std::iter::successors(idl.parent_of(name), |above| idl.parent_of(above))
+                .any(|above| above == interface)
+        })
+    };
+    let mut out: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for entry in web.sections()?.into_iter().flat_map(|section| section.entries) {
+        let [Item::Algorithm(header, lines)] = entry.clause.items.as_slice() else { continue };
+        if !is_a_member(&header.name) {
+            continue;
+        }
+        let Some(own) = bulk::own(&header.name, std::iter::empty()) else { continue };
+        let mut slots = BTreeSet::new();
+        slots_of_this(lines, &mut slots);
+        let hosts: Vec<&str> = idl.hosts_of(&own.interface).collect();
+        let is_there = |slot: &str| {
+            GIVEN.contains(&slot)
+                || has(&own.interface, slot)
+                || heirs_have(&own.interface, slot)
+                || !hosts.is_empty() && hosts.iter().all(|host| has(host, slot))
+        };
+        for slot in slots.into_iter().filter(|slot| !is_there(slot)) {
+            out.entry(format!("{}.[[{slot}]]", own.interface)).or_default().insert(header.name.clone());
+        }
+    }
+    // What a definition of this text says that something has at first, “has associated abort algorithms …, which is initially empty”: an entry has to say it, or the steps that make a Record have to
+    // give it, before other steps read it.
+    let mut given: BTreeSet<String> = fields.values().flatten().cloned().collect();
+    let read = in_parallel(&library.webs, |web: &Web| -> Result<Vec<(String, Slots)>> {
+        let entries = web.sections()?.into_iter().flat_map(|section| section.entries);
+        let of = |entry: Entry| {
+            let [Item::Algorithm(header, lines)] = entry.clause.items.as_slice() else { return None };
+            let mut slots = Slots::default();
+            slots.add(lines);
+            Some((header.name.clone(), slots))
+        };
+        Ok(entries.filter_map(of).collect())
+    });
+    let read: Vec<(String, Slots)> =
+        read.into_iter().collect::<Result<Vec<_>>>()?.into_iter().flatten().collect();
+    given.extend(read.iter().flat_map(|(_, slots)| slots.made.iter().cloned()));
+    let own = format!("{}#", web.name);
+    let page = web.standard()?;
+    let says_its_first_value = |id: &str| {
+        let words = page.paragraph(id).map(|text| text.trim().to_lowercase()).unwrap_or_default();
+        FIRST.iter().any(|first| words.contains(first))
+    };
+    let named: BTreeSet<&str> = words
+        .iter()
+        .filter_map(|(target, meaning)| match meaning {
+            Meaning::Member(slot) if !given.contains(slot) && !GIVEN.contains(&slot.as_str()) => {
+                Some((target.strip_prefix(&own)?, slot.as_str()))
+            }
+            _ => None,
+        })
+        .filter(|(id, _)| says_its_first_value(id))
+        .map(|(_, slot)| slot)
+        .collect();
+    for (name, slots) in &read {
+        for slot in slots.read.iter().filter(|slot| named.contains(slot.as_str())) {
+            out.entry(format!("[[{slot}]]")).or_default().insert(name.clone());
+        }
+    }
+    Ok(out)
+}
+
+/// How a definition says what something is at first.
+const FIRST: &[&str] =
+    &["initially", "unless stated otherwise", "unless otherwise", "set when", "initial value", "starts out"];
+
+/// The slots and fields that some steps read, and those of the Records that they make.
+#[derive(Default)]
+struct Slots {
+    read: BTreeSet<String>,
+    made: BTreeSet<String>,
+}
+
+impl Slots {
+    fn add(&mut self, lines: &[Line]) {
+        for line in lines {
+            self.add_term(&line.step);
+            self.add(&line.body);
+        }
+    }
+
+    fn add_term(&mut self, term: &Term) {
+        match term {
+            Term::Node("field", parts) if matches!(parts.as_slice(), [_, Term::Word(_)]) => {
+                self.read.insert(parts[1].text().to_string());
+            }
+            Term::Node("record", parts) => {
+                self.made.extend(parts[1].parts().iter().map(|field| field.parts()[0].text().to_string()));
+            }
+            _ => {}
+        }
+        if let Term::Node(_, parts) | Term::List(parts) = term {
+            parts.iter().for_each(|part| self.add_term(part));
+        }
+    }
+}
+
+/// The slots that Web IDL gives every platform object, and those that its declarations bring (§2.5.11, §2.5.12, §3.7.5).
+const GIVEN: &[&str] =
+    &["Realm", "PrimaryInterface", "Prototype", "Extensible", "map entries", "set entries", "Stack"];
+
+/// The slots of _thisObject_ in some steps.
+fn slots_of_this(lines: &[Line], out: &mut BTreeSet<String>) {
+    fn of(term: &Term, out: &mut BTreeSet<String>) {
+        if let Term::Node("field", parts) = term
+            && let [Term::Node("var", object), slot] = parts.as_slice()
+            && object[0].text() == "thisObject"
+            && matches!(slot, Term::Word(_))
+        {
+            out.insert(slot.text().to_string());
+        }
+        if let Term::Node(_, parts) | Term::List(parts) = term {
+            parts.iter().for_each(|part| of(part, out));
+        }
+    }
+    for line in lines {
+        of(&line.step, out);
+        slots_of_this(&line.body, out);
+    }
+}
+
+/// What the two files of a text say.
+pub fn files(library: &Library, web: &Web) -> Result<Vec<(PathBuf, String)>> {
+    let mut out = Vec::new();
+    // A text's words are here with its license, or not at all (spec 003 FR14). And one whose steps nobody has written yet, but only its tables, has no program that could run what it declares.
+    let is_an_algorithm =
+        |entry: &Entry| entry.clause.items.iter().any(|item| matches!(item, Item::Algorithm(..)));
+    if !web.data.join("LICENSE.md").is_file()
+        || !web.sections()?.iter().flat_map(|section| &section.entries).any(is_an_algorithm)
+    {
+        return Ok(out);
+    }
+    let (idl, wrong) = idl_of(library, web)?;
+    wrong.iter().for_each(|why| println!("{}: a definition of its IDL is not read: {why}", web.name));
+    let members: String =
+        members_of(library, web)?.iter().map(|(name, algorithm)| format!("{name}: {algorithm}\n")).collect();
+    for (name, text) in [(IDL, idl), (MEMBERS, members)] {
+        let path = web.data.join(name);
+        if !text.is_empty() || path.is_file() {
+            out.push((path, text));
+        }
+    }
+    Ok(out)
+}
+
+/// The module with what a text declares, if it declares something, and with its algorithms that give an object its first state.
+pub fn module(web: &Web, namespace: &str, states: &[FirstState]) -> Result<Option<String>> {
+    let path = web.data.join(IDL);
+    if !path.is_file() {
+        ensure!(states.is_empty(), "{} gives objects their first state, and has no {IDL}", web.name);
+        return Ok(None);
+    }
+    let members = web.data.join(MEMBERS);
+    let members = if members.is_file() { edition::read(&members)? } else { String::new() };
+    let pair = |line: &str| -> Result<Code> {
+        let (name, algorithm) =
+            line.rsplit_once(": ").with_context(|| format!("`{line}` names no algorithm"))?;
+        Ok(code::atom(format!("(n%{}, n%{})", code::quoted(name), code::quoted(algorithm))))
+    };
+    let pairs = Code::List(members.lines().map(pair).collect::<Result<_>>()?);
+    let mut definitions = Definitions::new();
+    // A string for each definition: what a test has can be two definitions in a row, as a copy of the IDL lists them, and no text has them so (spec 002 FR17).
+    let idl = edition::read(&path)?;
+    let pieces: Vec<String> = in_definitions(&idl).iter().map(|one| code::quoted(one)).collect();
+    definitions.push((
+        "declarations".to_string(),
+        format!(
+            "\n/-- The IDL of the text, read by the grammar of the Web IDL Standard. -/\nidl_fragment declarations :=\n  {}\n",
+            pieces.join("\n  ")
+        ),
+    ));
+    let doc = "The algorithms that have the steps of a member and another name than the member's own.";
+    code::define("otherNames", "List (Name × Name)", doc, &pairs, &mut definitions);
+    let named = |name: &String| code::atom(format!("n%{}", code::quoted(name)));
+    let state = |one: &FirstState| {
+        let slots = Code::List(one.slots.iter().map(named).collect()).flat(false);
+        code::atom(format!(
+            "({}, {}, {slots})",
+            named(&one.interface).flat(false),
+            named(&one.algorithm).flat(false)
+        ))
+    };
+    let doc = "The algorithms that give the objects of an interface their first state, each with the slots that it sets.";
+    let states = Code::List(states.iter().map(state).collect());
+    code::define("firstStates", "List (Name × Name × List Name)", doc, &states, &mut definitions);
+    let doc = format!("What the {} declares in IDL.", web.title);
+    let imports = vec!["Web.Meta.Fragment".to_string()];
+    let options = vec!["maxRecDepth 100000".to_string()];
+    Ok(Some(code::module(&Module { imports, doc, definitions, options }, &format!("{namespace}.Declared"))))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 020 FR2: the definitions of a page's IDL are cut where one ends, whatever a comment or a string has in it, and an index at the end repeats none.
+    #[test]
+    fn a_definition_ends_at_its_semicolon() {
+        let block = "  interface A {\n    // a comment; } with both\n    attribute DOMString a;\n  };\n  enum E { \"a;}\" }; /* } */ typedef long T;\n";
+        let all: Vec<String> = definitions(block).iter().map(|one| tidy(one)).collect();
+        assert_eq!(all.len(), 3, "{all:?}");
+        assert_eq!(all[0], "interface A {\n  // a comment; } with both\n  attribute DOMString a;\n};");
+        assert!(all[1].contains("\"a;}\"") && all[2].ends_with("typedef long T;"), "{all:?}");
+        assert_eq!(words_of("interface  A\n{ };"), "interface A { };");
+        // The index has the comment behind `T` in front of what comes next there.
+        let page = ["typedef long T;\n// what T is".to_string(), "interface A { };".to_string()];
+        let index = "typedef long T;\n// what T is\n\ninterface A { };".to_string();
+        assert_eq!(
+            idl_in(&[&page[..], &[index]].concat()),
+            ("typedef long T;\n\ninterface A { };\n".to_string(), vec![])
+        );
+        // spec 002 FR17: each is a string of its own in the module, the blank lines inside of one with it.
+        let idl = "interface A {\n  attribute long a;\n\n  attribute long b;\n};\n\n// c\ninterface C {\n\n};\n\nenum E { \"e\" };\n";
+        assert_eq!(
+            in_definitions(idl),
+            [
+                "interface A {\n  attribute long a;\n\n  attribute long b;\n};",
+                "// c\ninterface C {\n\n};",
+                "enum E { \"e\" };"
+            ]
+        );
+    }
+
+    /// spec 020 FR2 (Web IDL §2.5.6, §2.5.8): what the steps of a member are called when nothing else is said.
+    #[test]
+    fn a_member_has_a_name_for_its_steps() {
+        let idl = Idl::of(
+            "interface A { constructor(); constructor(long a); undefined b(); undefined b(long c); static undefined b(); getter DOMString (unsigned long i); \
+             setter undefined (DOMString n, DOMString v); deleter undefined (DOMString n); };",
+        )
+        .expect("it reads");
+        let part = idl.parts().next().expect("there is one");
+        let names: Vec<String> = part.members.iter().flat_map(|member| own_names(member, 1)).collect();
+        assert_eq!(
+            names,
+            [
+                "new A#2",
+                "new A#2",
+                "A.b#2",
+                "A.b#2",
+                "static A.b#2",
+                "determine the value of an indexed property of A",
+                "set the value of a new named property of A",
+                "set the value of an existing named property of A",
+                "delete an existing named property of A",
+            ]
+        );
+        assert_eq!(
+            for_another("get HTMLInputElement.form", "HTMLInputElement", "B").as_deref(),
+            Some("get B.form")
+        );
+    }
+
+    /// spec 020 FR2: a parameter that no argument of the IDL would reach is found: neither one with its name, nor one at its place that no other parameter takes. The object, which stands first, and an
+    /// optional one need none.
+    #[test]
+    fn a_parameter_without_an_argument_is_found() {
+        let missing = |taken: &str, arguments: &str, is_static: bool| {
+            let taken: Vec<(String, bool)> = taken
+                .split_whitespace()
+                .map(|one| (one.trim_end_matches('?').to_string(), one.ends_with('?')))
+                .collect();
+            let arguments: Vec<String> = arguments.split_whitespace().map(str::to_string).collect();
+            without_an_argument(&taken, &arguments, is_static).join(" ")
+        };
+        assert_eq!(missing("thisObject url base", "url base", false), "");
+        // `namedItem(DOMString name)`, whose steps call it _key_ (DOM §4.2.10.2).
+        assert_eq!(missing("thisObject key", "name", false), "");
+        assert_eq!(missing("url base", "url base", true), "");
+        assert_eq!(missing("thisObject a b", "b", false), "a");
+        assert_eq!(missing("thisObject a b? c", "a", false), "c");
+    }
+
+    /// spec 020 FR1: the slots that an algorithm sets of an object are those of its own steps and of what it gives the object to, however deep, and no others.
+    #[test]
+    fn slots_that_an_algorithm_sets_are_found() {
+        let mut all = Algorithms::new();
+        let mut add = |name: &str, params: &[&str], lines: &[&str]| {
+            let lines = crate::file::steps(lines, 1, 0).expect("they read");
+            all.insert(name.to_string(), (params.iter().map(|one| one.to_string()).collect(), lines));
+        };
+        add(
+            "initial A",
+            &["object"],
+            &["set object.[[path]] = « »", "perform Begin(1, object)", "set other.[[not this]] = 1"],
+        );
+        add("Begin", &["n", "it"], &["if n is 1 then", "  set it.[[style]] = \"\"", "perform Begin(n, it)"]);
+        let mut slots = BTreeSet::new();
+        slots_that_are_set("initial A", 0, &all, &mut BTreeSet::new(), &mut slots);
+        assert_eq!(slots.into_iter().collect::<Vec<_>>(), ["path", "style"]);
+    }
+}

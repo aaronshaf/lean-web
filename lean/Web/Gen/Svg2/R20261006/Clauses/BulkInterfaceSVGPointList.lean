@@ -11,6 +11,7 @@ def «AfterAssigningToAnAttributeOfAnSVGPoint» : Alg :=
   { id := n%"AfterAssigningToAnAttributeOfAnSVGPoint",
     clause := n%"AssignToDOMPoint",
     params := [{ name := n%"thisObject" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01

@@ -13,6 +13,7 @@ def «ConvertToAny» : Alg :=
     params := [{ name := n%"V" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"V") (.lit .undefined)) [.return_ 0x0100 (.lit .undefined)] [],
@@ -40,6 +41,7 @@ def «ConvertToBoolean» : Alg :=
     params := [{ name := n%"V" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.let_ 0x01 n%"x" (.call n%"ToBoolean" [.var n%"V"]), .return_ 0x02 (.var n%"x")] }
 
 def «ConvertToByte» : Alg :=
@@ -48,6 +50,7 @@ def «ConvertToByte» : Alg :=
     params := [{ name := n%"V" }, { name := n%"type" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"x"
@@ -62,6 +65,7 @@ def «ConvertToOctet» : Alg :=
     params := [{ name := n%"V" }, { name := n%"type" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"x"
@@ -76,6 +80,7 @@ def «ConvertToShort» : Alg :=
     params := [{ name := n%"V" }, { name := n%"type" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"x"
@@ -90,6 +95,7 @@ def «ConvertToUnsignedShort» : Alg :=
     params := [{ name := n%"V" }, { name := n%"type" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"x"
@@ -104,6 +110,7 @@ def «ConvertToLong» : Alg :=
     params := [{ name := n%"V" }, { name := n%"type" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"x"
@@ -118,6 +125,7 @@ def «ConvertToUnsignedLong» : Alg :=
     params := [{ name := n%"V" }, { name := n%"type" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"x"
@@ -132,6 +140,7 @@ def «ConvertToLongLong» : Alg :=
     params := [{ name := n%"V" }, { name := n%"type" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"x"
@@ -146,6 +155,7 @@ def «ConvertToUnsignedLongLong» : Alg :=
     params := [{ name := n%"V" }, { name := n%"type" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"x"
@@ -158,6 +168,7 @@ def «IntegerPart» : Alg :=
   { id := n%"IntegerPart",
     clause := n%"abstract-opdef-integerpart",
     params := [{ name := n%"n" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"r" (.prim .floor [.prim .abs [.prim .toMath [.var n%"n"]]]),
@@ -172,6 +183,7 @@ def «ConvertToInt» : Alg :=
     params := [{ name := n%"V" }, { name := n%"bitLength" }, { name := n%"signedness" }, { name := n%"type" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"bitLength") (.lit (.math 64 1)))
@@ -273,6 +285,7 @@ def «ConvertToFloat» : Alg :=
     params := [{ name := n%"V" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"x" (.returnIfAbrupt (.call n%"ToNumber" [.var n%"V"])),
@@ -302,6 +315,7 @@ def «ConvertToUnrestrictedFloat» : Alg :=
     params := [{ name := n%"V" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"x" (.returnIfAbrupt (.call n%"ToNumber" [.var n%"V"])),
@@ -328,10 +342,15 @@ def «ConvertUnrestrictedFloatToJavaScript» : Alg :=
   { id := n%"ConvertUnrestrictedFloatToJavaScript",
     clause := n%"unrestricted-float-to-es",
     params := [{ name := n%"value" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"value") (.lit (.number .nan)))
-          [.return_ 0x0100 (.lit (.number .nan))] [.return_ 0x0200 (.var n%"value")],
+          [.return_ 0x0100 (.lit (.number .nan))]
+          [
+            .return_ 0x0200
+              (.call n%"TheNumberThatRepresents"
+                [.var n%"value", .lit (.enum n%"unrestricted float")])],
         .return_ 0x03 (.lit (.enum n%"unused"))] }
 
 def «ConvertToDouble» : Alg :=
@@ -340,6 +359,7 @@ def «ConvertToDouble» : Alg :=
     params := [{ name := n%"V" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"x" (.returnIfAbrupt (.call n%"ToNumber" [.var n%"V"])),
@@ -355,6 +375,7 @@ def «ConvertToUnrestrictedDouble» : Alg :=
     params := [{ name := n%"V" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"x" (.returnIfAbrupt (.call n%"ToNumber" [.var n%"V"])),
@@ -366,10 +387,15 @@ def «ConvertUnrestrictedDoubleToJavaScript» : Alg :=
   { id := n%"ConvertUnrestrictedDoubleToJavaScript",
     clause := n%"unrestricted-double-to-es",
     params := [{ name := n%"value" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"value") (.lit (.number .nan)))
-          [.return_ 0x0100 (.lit (.number .nan))] [.return_ 0x0200 (.var n%"value")],
+          [.return_ 0x0100 (.lit (.number .nan))]
+          [
+            .return_ 0x0200
+              (.call n%"TheNumberThatRepresents"
+                [.var n%"value", .lit (.enum n%"unrestricted double")])],
         .return_ 0x03 (.lit (.enum n%"unused"))] }
 
 def «ConvertToBigInt» : Alg :=
@@ -378,6 +404,7 @@ def «ConvertToBigInt» : Alg :=
     params := [{ name := n%"V" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"x" (.returnIfAbrupt (.call n%"ToBigInt" [.var n%"V"])),
@@ -387,6 +414,7 @@ def «ConvertBigIntToJavaScript» : Alg :=
   { id := n%"ConvertBigIntToJavaScript",
     clause := n%"bigint-to-es",
     params := [{ name := n%"value" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.var n%"value")] }
 
 def «ConvertToANumericTypeOrBigInt» : Alg :=
@@ -395,6 +423,7 @@ def «ConvertToANumericTypeOrBigInt» : Alg :=
     params := [{ name := n%"V" }, { name := n%"T" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"x" (.returnIfAbrupt (.call n%"ToNumeric" [.var n%"V"])),
@@ -409,6 +438,7 @@ def «ConvertToDOMString» : Alg :=
     params := [{ name := n%"V" }, { name := n%"type" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -430,6 +460,7 @@ def «ConvertToByteString» : Alg :=
     params := [{ name := n%"V" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"x" (.returnIfAbrupt (.call n%"ToString" [.var n%"V"])),
@@ -444,6 +475,7 @@ def «ConvertToUSVString» : Alg :=
     params := [{ name := n%"V" }, { name := n%"type" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"string"
@@ -456,6 +488,7 @@ def «ConvertToObject» : Alg :=
     params := [{ name := n%"V" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.not (.isA (.var n%"V") .object)) [.throw_ 0x0100 n%"TypeError"] [],
@@ -467,6 +500,7 @@ def «ConvertToSymbol» : Alg :=
     params := [{ name := n%"V" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.not (.isA (.var n%"V") .symbol)) [.throw_ 0x0100 n%"TypeError"] [],
@@ -478,6 +512,7 @@ def «ConvertToInterface» : Alg :=
     params := [{ name := n%"V" }, { name := n%"I" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"Implements" [.var n%"V", .var n%"I"]) (.lit (.bool true)))
@@ -491,6 +526,7 @@ def «ConvertToCallbackInterface» : Alg :=
     params := [{ name := n%"V" }, { name := n%"type" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.not (.isA (.var n%"V") .object)) [.throw_ 0x0100 n%"TypeError"] [],
@@ -504,6 +540,7 @@ def «ConvertToDictionaryType» : Alg :=
     params := [{ name := n%"jsDict" }, { name := n%"D" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -559,6 +596,7 @@ def «ConvertDictionaryToJavaScript» : Alg :=
   { id := n%"ConvertDictionaryToJavaScript",
     clause := n%"dictionary-to-es",
     params := [{ name := n%"V" }, { name := n%"D" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"O" (.call n%"OrdinaryObjectCreate" [.lit (.intrinsic n%"Object.prototype")]),
@@ -587,6 +625,7 @@ def «ConvertToEnumeration» : Alg :=
     params := [{ name := n%"V" }, { name := n%"E" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"S" (.returnIfAbrupt (.call n%"ToString" [.var n%"V"])),
@@ -602,6 +641,7 @@ def «ConvertToCallbackFunction» : Alg :=
     params := [{ name := n%"V" }, { name := n%"type" }, { name := n%"treatsNonObjectAsNull" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -620,6 +660,7 @@ def «ConvertToNullable» : Alg :=
     params := [{ name := n%"V" }, { name := n%"T" }, { name := n%"treatsNonObjectAsNull" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -649,6 +690,7 @@ def «ConvertNullableToJavaScript» : Alg :=
     params := [{ name := n%"value" }, { name := n%"T" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"value") (.lit .null)) [.return_ 0x0100 (.lit .null)]
@@ -663,6 +705,7 @@ def «ConvertToSequence» : Alg :=
     params := [{ name := n%"V" }, { name := n%"T" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.not (.isA (.var n%"V") .object)) [.throw_ 0x0100 n%"TypeError"] [],
@@ -677,6 +720,7 @@ def «ConvertSequenceToJavaScript» : Alg :=
   { id := n%"ConvertSequenceToJavaScript",
     clause := n%"sequence-to-es",
     params := [{ name := n%"S" }, { name := n%"T" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"n" (.call n%"SizeOf" [.var n%"S"]),
@@ -699,6 +743,7 @@ def «CreateASequenceFromAnIterable» : Alg :=
     params := [{ name := n%"T" }, { name := n%"iterable" }, { name := n%"method" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"iteratorRecord"
@@ -722,6 +767,7 @@ def «ConvertToAsyncSequence» : Alg :=
     params := [{ name := n%"V" }, { name := n%"T" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.not (.isA (.var n%"V") .object)) [.throw_ 0x0100 n%"TypeError"] [],
@@ -746,6 +792,7 @@ def «ConvertAsyncSequenceToJavaScript» : Alg :=
   { id := n%"ConvertAsyncSequenceToJavaScript",
     clause := n%"async-sequence-to-js",
     params := [{ name := n%"V" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"V") n%"object")] }
 
 def «OpenAnAsyncSequence» : Alg :=
@@ -754,6 +801,7 @@ def «OpenAnAsyncSequence» : Alg :=
     params := [{ name := n%"sequence" }, { name := n%"T" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"iterator"
@@ -774,6 +822,7 @@ def «GetTheNextValue» : Alg :=
     params := [{ name := n%"iterator" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"nextResult"
@@ -817,6 +866,7 @@ def «CloseAnAsyncIterator» : Alg :=
     params := [{ name := n%"iterator" }, { name := n%"reason" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"iteratorRecord" (.field (.var n%"iterator") n%"underlying record"),
@@ -867,6 +917,7 @@ def «ConvertToRecord» : Alg :=
     params := [{ name := n%"O" }, { name := n%"K" }, { name := n%"V" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.not (.isA (.var n%"O") .object)) [.throw_ 0x0100 n%"TypeError"] [],
@@ -897,6 +948,7 @@ def «ConvertRecordToJavaScript» : Alg :=
   { id := n%"ConvertRecordToJavaScript",
     clause := n%"record-to-es",
     params := [{ name := n%"D" }, { name := n%"K" }, { name := n%"V" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result"
@@ -919,6 +971,7 @@ def «ConvertToPromise» : Alg :=
     params := [{ name := n%"V" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"promiseCapability"
@@ -935,6 +988,7 @@ def «ANewPromise» : Alg :=
     params := [{ name := n%"realm" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"constructor" (.field (.field (.var n%"realm") n%"Intrinsics") n%"Promise"),
@@ -946,6 +1000,7 @@ def «APromiseResolvedWith» : Alg :=
     params := [{ name := n%"x" }, { name := n%"realm" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"value" (.mustBeNormal (.call n%"ConvertAnyToJavaScript" [.var n%"x"])),
@@ -967,6 +1022,7 @@ def «APromiseRejectedWith» : Alg :=
     params := [{ name := n%"r" }, { name := n%"realm" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"constructor" (.field (.field (.var n%"realm") n%"Intrinsics") n%"Promise"),
@@ -982,6 +1038,7 @@ def «Resolve» : Alg :=
   { id := n%"Resolve",
     clause := n%"resolve",
     params := [{ name := n%"p" }, { name := n%"x", mode := .optional }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.not (.isPresent (.var n%"x"))) [.set 0x0100 (.var n%"x") (.lit .undefined)] [],
@@ -996,6 +1053,7 @@ def «Reject» : Alg :=
   { id := n%"Reject",
     clause := n%"reject",
     params := [{ name := n%"p" }, { name := n%"r" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -1012,6 +1070,7 @@ def «React» : Alg :=
       { name := n%"rejectedSteps", mode := .optional }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x00 n%"T" (.record n%"Record" [] []),
@@ -1072,6 +1131,7 @@ def «UponFulfillment» : Alg :=
     params := [{ name := n%"promise" }, { name := n%"steps" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -1096,6 +1156,7 @@ def «UponRejection» : Alg :=
     params := [{ name := n%"promise" }, { name := n%"steps" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -1117,6 +1178,7 @@ def «WaitForAll» : Alg :=
   { id := n%"WaitForAll",
     clause := n%"wait-for-all",
     params := [{ name := n%"promises" }, { name := n%"successSteps" }, { name := n%"failureSteps" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"fullfilledCount" (.record n%"Record" [n%"value"] [.lit (.math 0 1)]),
@@ -1125,10 +1187,10 @@ def «WaitForAll» : Alg :=
           (.closure false [{ name := n%"arg" }] [n%"failureSteps", n%"rejected"]
             [
               .if_ 0x0301 (.is (.field (.var n%"rejected") n%"value") (.lit (.bool true)))
-                [.return_ 0x030100 (.lit (.enum n%"unused"))] [],
+                [.return_ 0x030100 (.lit .undefined)] [],
               .set 0x0302 (.field (.var n%"rejected") n%"value") (.lit (.bool true)),
               .perform 0x0303 (.apply (.var n%"failureSteps") [.var n%"arg"]),
-              .return_ 0x0304 (.lit (.enum n%"unused"))]),
+              .return_ 0x0304 (.lit .undefined)]),
         .let_ 0x04 n%"rejectionHandler"
           (.call n%"CreateBuiltinFunction"
             [.var n%"rejectionHandlerSteps", .lit (.math 1 1), .lit (.string u%""), .list []]),
@@ -1158,7 +1220,7 @@ def «WaitForAll» : Alg :=
                     (.prim .add [.field (.var n%"fullfilledCount") n%"value", .lit (.math 1 1)]),
                   .if_ 0x090203 (.is (.field (.var n%"fullfilledCount") n%"value") (.var n%"total"))
                     [.perform 0x09020300 (.apply (.var n%"successSteps") [.var n%"result"])] [],
-                  .return_ 0x090204 (.lit (.enum n%"unused"))]),
+                  .return_ 0x090204 (.lit .undefined)]),
             .let_ 0x0903 n%"fulfillmentHandler"
               (.call n%"CreateBuiltinFunction"
                 [.var n%"fulfillmentHandler", .lit (.math 1 1), .lit (.string u%""), .list []]),
@@ -1174,6 +1236,7 @@ def «GetAPromiseForWaitingForAll» : Alg :=
     params := [{ name := n%"promises" }, { name := n%"realm" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"promise" (.returnIfAbrupt (.call n%"ANewPromise" [.var n%"realm"])),
@@ -1197,6 +1260,7 @@ def «ConvertToUnion» : Alg :=
     params := [{ name := n%"V" }, { name := n%"type" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1519,6 +1583,7 @@ def «ConvertToArrayBuffer» : Alg :=
     params := [{ name := n%"V" }, { name := n%"type" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1546,6 +1611,7 @@ def «ConvertToSharedArrayBuffer» : Alg :=
     params := [{ name := n%"V" }, { name := n%"type" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1573,6 +1639,7 @@ def «ConvertToDataView» : Alg :=
     params := [{ name := n%"V" }, { name := n%"type" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1610,6 +1677,7 @@ def «ConvertToTypedArray» : Alg :=
     params := [{ name := n%"V" }, { name := n%"type" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"T" (.var n%"type"),
@@ -1654,6 +1722,7 @@ def «CreateAnArrayBufferFromAByteSequence» : Alg :=
     params := [{ name := n%"bytes" }, { name := n%"realm" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"jsArrayBuffer"
@@ -1677,6 +1746,7 @@ def «CreateASharedArrayBufferFromAByteSequence» : Alg :=
     params := [{ name := n%"bytes" }, { name := n%"realm" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"jsSharedArrayBuffer"
@@ -1702,6 +1772,7 @@ def «CreateAnArrayBufferView» : Alg :=
     params := [{ name := n%"type" }, { name := n%"bytes" }, { name := n%"realm" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .assert 0x01
@@ -1735,6 +1806,7 @@ def «GetACopyOfTheBytesHeldByTheBufferSource» : Alg :=
     params := [{ name := n%"bufferSource" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"jsBufferSource"
@@ -1767,6 +1839,7 @@ def «ByteLength» : Alg :=
     params := [{ name := n%"bufferSource" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"jsBufferSource"
@@ -1782,6 +1855,7 @@ def «UnderlyingBuffer» : Alg :=
     params := [{ name := n%"bufferSource" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.hasSlot (.var n%"bufferSource") n%"ArrayBufferData")
@@ -1809,6 +1883,7 @@ def «WriteAByteSequence» : Alg :=
       { name := n%"startingOffset", mode := .optional }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x00 (.not (.isPresent (.var n%"startingOffset")))
@@ -1845,6 +1920,7 @@ def «WriteAByteSequenceInWebidl» : Alg :=
     params := [{ name := n%"bytes" }, { name := n%"view" }, { name := n%"startingOffset", mode := .optional }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x00 (.not (.isPresent (.var n%"startingOffset")))
@@ -1883,6 +1959,7 @@ def «DetachAnArrayBuffer» : Alg :=
     params := [{ name := n%"arrayBuffer" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"jsArrayBuffer"
@@ -1896,6 +1973,7 @@ def «IsDetached» : Alg :=
     params := [{ name := n%"bufferSource" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"jsArrayBuffer"
@@ -1912,6 +1990,7 @@ def «IsTransferable» : Alg :=
     params := [{ name := n%"bufferSource" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"jsArrayBuffer"
@@ -1935,6 +2014,7 @@ def «TransferAnArrayBuffer» : Alg :=
     params := [{ name := n%"arrayBuffer" }, { name := n%"targetRealm", mode := .optional }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"jsArrayBuffer"
@@ -1967,6 +2047,7 @@ def «ConvertToFrozenArray» : Alg :=
     params := [{ name := n%"V" }, { name := n%"T" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"values"
@@ -1979,6 +2060,7 @@ def «CreateAFrozenArray» : Alg :=
     params := [{ name := n%"values" }, { name := n%"T" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01 (.call n%"NoteTheTypesOf" [.var n%"values", .var n%"T"]),
@@ -1993,6 +2075,7 @@ def «CreateAFrozenArrayFromAnIterable» : Alg :=
     params := [{ name := n%"T" }, { name := n%"iterable" }, { name := n%"method" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"values"
@@ -2005,6 +2088,7 @@ def «TheBackingList» : Alg :=
   { id := n%"TheBackingList",
     clause := n%"js-observable-array",
     params := [{ name := n%"obj" }, { name := n%"attribute" }],
+    quantities := true,
     body := .steps
       [
         .assert 0x01

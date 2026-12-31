@@ -13,3 +13,5 @@ These substeps mutate the subpaths in _path_ in vivo.
 [definitions]
 concept-realm-settings-object: field HostDefined
 concept-realm-global: field GlobalObject
+concept-settings-object-global: operation GlobalObjectOf(settingsObject)
+environment-settings-object's-realm: operation RealmOf(settingsObject)

@@ -11,6 +11,7 @@ def «ApplicationXWwwFormUrlencodedParser» : Alg :=
   { id := n%"ApplicationXWwwFormUrlencodedParser",
     clause := n%"concept-urlencoded-parser",
     params := [{ name := n%"input" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"sequences" (.call n%"SplitAtEachByte" [.var n%"input", .lit (.math 0x26 1)]),

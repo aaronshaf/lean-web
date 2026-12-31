@@ -11,6 +11,7 @@ def «SynchronizeAListInterfaceObject» : Alg :=
   { id := n%"SynchronizeAListInterfaceObject",
     clause := n%"TermSynchronizeList",
     params := [{ name := n%"list" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -69,6 +70,7 @@ def «DetachAListElementObject» : Alg :=
   { id := n%"DetachAListElementObject",
     clause := n%"TermDetach",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"object") (.withSlot n%"SVGNumber"))
@@ -107,6 +109,7 @@ def «AttachAListElementObject» : Alg :=
   { id := n%"AttachAListElementObject",
     clause := n%"TermAttach",
     params := [{ name := n%"object" }, { name := n%"list" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"object") (.withSlot n%"SVGNumber"))
@@ -193,6 +196,7 @@ def «SVGLengthList.clear» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"thisObject") n%"read only") (.lit (.bool true)))
@@ -218,6 +222,7 @@ def «SVGLengthList.initialize» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"newItem" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"thisObject") n%"read only") (.lit (.bool true)))
@@ -251,6 +256,7 @@ def «SVGLengthList.getItem» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"index" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -268,6 +274,7 @@ def «SVGLengthList.insertItemBefore» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"newItem" }, { name := n%"index" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"thisObject") n%"read only") (.lit (.bool true)))
@@ -303,6 +310,7 @@ def «SVGLengthList.replaceItem» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"newItem" }, { name := n%"index" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"thisObject") n%"read only") (.lit (.bool true)))
@@ -344,6 +352,7 @@ def «SVGLengthList.removeItem» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"index" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"thisObject") n%"read only") (.lit (.bool true)))
@@ -383,6 +392,7 @@ def «SVGLengthList.appendItem» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"newItem" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"thisObject") n%"read only") (.lit (.bool true)))

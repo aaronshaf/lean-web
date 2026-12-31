@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>What Web IDL makes, asked of a browser</title>
+<body>
+<script src="objects.js"></script>
+<script>
+// Asks a window and a dedicated worker for the facts of `objects.js`, and evaluates each expression of `expressions.txt` in the window. The answers go to whoever serves the page, `POST /answer`
+// (`README.md`).
+
+/** The global object of another realm, as our shell's function of this name has it. */
+const newRealm = () => document.body.appendChild(document.createElement("iframe")).contentWindow;
+
+const all = () => Object.fromEntries(names.map((name) => [name, asked(name)]));
+
+const inAWorker = () =>
+  new Promise((resolve) => {
+    const text = `importScripts(${JSON.stringify(new URL("objects.js", location.href).href)}); postMessage((${all})());`;
+    const worker = new Worker(URL.createObjectURL(new Blob([text], { type: "text/javascript" })));
+    worker.onmessage = ({ data }) => resolve(data);
+    worker.onerror = (error) => resolve(`error: ${error.message}`);
+  });
+
+/** What an expression gives, or the name of what it throws. */
+const evaluated = (expression) => {
+  try {
+    return shown((0, eval)(expression));
+  } catch (error) {
+    return `throws ${error.name}`;
+  }
+};
+
+(async () => {
+  // A line is an expression, unless it is empty, a comment, or, with two spaces in front, what an expression gives.
+  const lines = (await (await fetch("expressions.txt")).text()).split("\n").filter((line) => line !== "" && !/^(#|  )/.test(line));
+  const answer = { window: all(), worker: await inAWorker(), expressions: Object.fromEntries(lines.map((line) => [line, evaluated(line)])) };
+  await fetch("/answer", { method: "POST", body: JSON.stringify(answer) });
+})();
+</script>

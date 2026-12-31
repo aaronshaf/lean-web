@@ -13,6 +13,7 @@ def «ConvertToAJavaScriptArgumentsList» : Alg :=
     params := [{ name := n%"args" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"jsArgs" (.list []),
@@ -43,6 +44,7 @@ def «CallAUserObjectsOperation» : Alg :=
       { name := n%"thisArg", mode := .optional }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"the next piece of " (.lit (.math 0 1)),
@@ -139,11 +141,12 @@ def «CreateALegacyCallbackInterfaceObject» : Alg :=
   { id := n%"CreateALegacyCallbackInterfaceObject",
     clause := n%"create-a-legacy-callback-interface-object",
     params := [{ name := n%"interface" }, { name := n%"id" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"steps"
           (.closure false [{ name := n%"passedArguments", mode := .rest }] []
-            [.throw_ 0x0101 n%"TypeError", .return_ 0x0102 (.lit (.enum n%"unused"))]),
+            [.throw_ 0x0101 n%"TypeError", .return_ 0x0102 (.lit .undefined)]),
         .let_ 0x02 n%"F"
           (.call n%"CreateBuiltinFunction"
             [.var n%"steps", .lit (.math 0 1), .var n%"id", .list [], .var n%"realm"]),

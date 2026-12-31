@@ -11,12 +11,14 @@ def «extract an origin steps of URL» : Alg :=
   { id := n%"extract an origin steps of URL",
     clause := n%"url-class",
     params := [{ name := n%"thisObject" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"OriginOfURL" [.field (.var n%"thisObject") n%"URL"])] }
 
 def «value pairs to iterate over of URLSearchParams» : Alg :=
   { id := n%"value pairs to iterate over of URLSearchParams",
     clause := n%"interface-urlsearchparams",
     params := [{ name := n%"thisObject" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"pairs" (.list []),
@@ -33,6 +35,9 @@ def «stringification behavior of URLSearchParams» : Alg :=
   { id := n%"stringification behavior of URLSearchParams",
     clause := n%"urlsearchparams-stringification-behavior",
     params := [{ name := n%"thisObject" }],
+    returns := .either [.completion .normal .any, .completion .throw_ .any],
+    completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -44,6 +49,7 @@ def «get URL.href» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"URLSerializer" [.field (.var n%"thisObject") n%"URL"])] }
 
 def «URL.toJSON» : Alg :=
@@ -52,6 +58,7 @@ def «URL.toJSON» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"URLSerializer" [.field (.var n%"thisObject") n%"URL"])] }
 
 def «get URL.origin» : Alg :=
@@ -60,6 +67,7 @@ def «get URL.origin» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -72,6 +80,7 @@ def «get URL.protocol» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -86,6 +95,7 @@ def «set URL.protocol» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -104,6 +114,7 @@ def «get URL.username» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.field (.var n%"thisObject") n%"URL") n%"username")] }
 
 def «get URL.password» : Alg :=
@@ -112,6 +123,7 @@ def «get URL.password» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.field (.var n%"thisObject") n%"URL") n%"password")] }
 
 def «get URL.pathname» : Alg :=
@@ -120,6 +132,7 @@ def «get URL.pathname» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"URLPathSerializer" [.field (.var n%"thisObject") n%"URL"])] }
 
 def «get URL.searchParams» : Alg :=
@@ -128,6 +141,7 @@ def «get URL.searchParams» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"query object")] }
 
 def «get URLSearchParams.size» : Alg :=
@@ -136,6 +150,7 @@ def «get URLSearchParams.size» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"SizeOf" [.field (.var n%"thisObject") n%"list"])] }
 
 def «URLSearchParams.get» : Alg :=
@@ -144,6 +159,7 @@ def «URLSearchParams.get» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"name" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -155,6 +171,7 @@ def «URLSearchParams.getAll» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"name" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01

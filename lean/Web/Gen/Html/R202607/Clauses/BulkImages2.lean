@@ -13,6 +13,7 @@ def «new ImageData» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"sw" }, { name := n%"sh" }, { name := n%"settings" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.or [.is (.var n%"sw") (.lit (.math 0 1)), .is (.var n%"sh") (.lit (.math 0 1))])
@@ -39,6 +40,7 @@ def «new ImageDataOfDomImagedataWithData» : Alg :=
       { name := n%"settings" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -91,6 +93,7 @@ def «InitializeAnImageDataObject» : Alg :=
       { name := n%"defaultColorSpace", mode := .optional }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isPresent (.var n%"source"))
@@ -170,6 +173,7 @@ def «TheImageDataInterfaceSerializationSteps» : Alg :=
   { id := n%"TheImageDataInterfaceSerializationSteps",
     clause := n%"the-imagedata-interface:imagedata-6",
     params := [{ name := n%"value" }, { name := n%"serialized" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"serialized") n%"Data")
@@ -186,6 +190,7 @@ def «TheImageDataInterfaceDeserializationSteps» : Alg :=
   { id := n%"TheImageDataInterfaceDeserializationSteps",
     clause := n%"the-imagedata-interface:deserialization-steps",
     params := [{ name := n%"serialized" }, { name := n%"value" }, { name := n%"targetRealm" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"value") n%"data")
@@ -202,6 +207,7 @@ def «TheImageBitmapInterfaceSerializationSteps» : Alg :=
   { id := n%"TheImageBitmapInterfaceSerializationSteps",
     clause := n%"the-imagebitmap-interface:serialization-steps",
     params := [{ name := n%"value" }, { name := n%"serialized" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -218,6 +224,7 @@ def «TheImageBitmapInterfaceDeserializationSteps» : Alg :=
   { id := n%"TheImageBitmapInterfaceDeserializationSteps",
     clause := n%"the-imagebitmap-interface:deserialization-steps",
     params := [{ name := n%"serialized" }, { name := n%"value" }, { name := n%"targetRealm" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"value") n%"bitmap") (.field (.var n%"serialized") n%"BitmapData"),
@@ -227,6 +234,7 @@ def «TheImageBitmapInterfaceTransferSteps» : Alg :=
   { id := n%"TheImageBitmapInterfaceTransferSteps",
     clause := n%"the-imagebitmap-interface:transfer-steps",
     params := [{ name := n%"value" }, { name := n%"dataHolder" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -243,6 +251,7 @@ def «TheImageBitmapInterfaceTransferReceivingSteps» : Alg :=
   { id := n%"TheImageBitmapInterfaceTransferReceivingSteps",
     clause := n%"the-imagebitmap-interface:transfer-receiving-steps",
     params := [{ name := n%"dataHolder" }, { name := n%"value" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"value") n%"bitmap") (.field (.var n%"dataHolder") n%"BitmapData"),
@@ -260,6 +269,9 @@ def «CreateAnImageBitmap» : Alg :=
       { name := n%"sw", mode := .optional },
       { name := n%"sh", mode := .optional },
       { name := n%"options" }],
+    returns := .either [.completion .normal .any, .completion .throw_ .any],
+    completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -636,6 +648,7 @@ def «CroppedToTheSourceRectangleWithFormatting» : Alg :=
       { name := n%"sw", mode := .optional },
       { name := n%"sh", mode := .optional },
       { name := n%"options" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"input" (.var n%"bitmapData"),
@@ -808,6 +821,7 @@ def «ImageBitmap.close» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"Detached") (.lit (.bool true)),
@@ -820,6 +834,7 @@ def «get ImageBitmap.width» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"thisObject") n%"Detached") (.lit (.bool true)))
@@ -832,6 +847,7 @@ def «get ImageBitmap.height» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"thisObject") n%"Detached") (.lit (.bool true)))

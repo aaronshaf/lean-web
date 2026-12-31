@@ -13,6 +13,7 @@ def «TextEncoder.encode» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"input" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.var n%"input") (.call n%"ConvertToAnIOQueue" [.var n%"input"]),
@@ -44,6 +45,7 @@ def «TextEncoder.encodeInto» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"source" }, { name := n%"destination" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"read" (.lit (.math 0 1)),

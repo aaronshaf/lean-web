@@ -11,6 +11,7 @@ def «FlattenedMemberTypes» : Alg :=
   { id := n%"FlattenedMemberTypes",
     clause := n%"dfn-flattened-union-member-types",
     params := [{ name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"T" (.var n%"type"),
@@ -32,6 +33,7 @@ def «NumberOfNullableMemberTypes» : Alg :=
   { id := n%"NumberOfNullableMemberTypes",
     clause := n%"dfn-number-of-nullable-member-types",
     params := [{ name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"T" (.var n%"type"),
@@ -57,6 +59,7 @@ def «ExtendedAttributesAssociatedWith» : Alg :=
   { id := n%"ExtendedAttributesAssociatedWith",
     clause := n%"idl-type-extended-attribute-associated-with",
     params := [{ name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"extendedAttributes" (.list []),

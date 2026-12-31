@@ -11,6 +11,7 @@ def «EvaluateTheSystemLanguageAttribute» : Alg :=
   { id := n%"EvaluateTheSystemLanguageAttribute",
     clause := n%"ConditionalProcessingSystemLanguageAttribute",
     params := [{ name := n%"V" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"tags" (.call n%"SetOfCommaSeparatedTokens" [.var n%"V"]),

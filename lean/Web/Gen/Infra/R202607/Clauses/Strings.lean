@@ -11,18 +11,21 @@ def «StringLength» : Alg :=
   { id := n%"StringLength",
     clause := n%"string-length",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.prim .stringLength [.var n%"string"])] }
 
 def «CodePointLength» : Alg :=
   { id := n%"CodePointLength",
     clause := n%"string-code-point-length",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"SizeOf" [.call n%"StringToCodePoints" [.var n%"string"]])] }
 
 def «CodePointWithIndex» : Alg :=
   { id := n%"CodePointWithIndex",
     clause := n%"string+1",
     params := [{ name := n%"string" }, { name := n%"i" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -32,6 +35,7 @@ def «ContainsAnyCodeUnitOf» : Alg :=
   { id := n%"ContainsAnyCodeUnitOf",
     clause := n%"string+1",
     params := [{ name := n%"string" }, { name := n%"units" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"i" (.lit (.math 0 1)),
@@ -50,6 +54,7 @@ def «IsAnASCIIString» : Alg :=
   { id := n%"IsAnASCIIString",
     clause := n%"ascii-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -63,6 +68,7 @@ def «IsAnIsomorphicString» : Alg :=
   { id := n%"IsAnIsomorphicString",
     clause := n%"isomorphic-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -78,6 +84,7 @@ def «IsAScalarValueString» : Alg :=
   { id := n%"IsAScalarValueString",
     clause := n%"scalar-value-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -91,6 +98,7 @@ def «ConvertToScalarValueString» : Alg :=
   { id := n%"ConvertToScalarValueString",
     clause := n%"javascript-string-convert",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result" (.list []),
@@ -105,6 +113,7 @@ def «IsCodeUnitPrefix» : Alg :=
   { id := n%"IsCodeUnitPrefix",
     clause := n%"code-unit-prefix",
     params := [{ name := n%"potentialPrefix" }, { name := n%"input" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"i" (.lit (.math 0 1)),
@@ -127,12 +136,14 @@ def «StartsWith» : Alg :=
   { id := n%"StartsWith",
     clause := n%"string-starts-with",
     params := [{ name := n%"input" }, { name := n%"potentialPrefix" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"IsCodeUnitPrefix" [.var n%"potentialPrefix", .var n%"input"])] }
 
 def «IsCodeUnitSuffix» : Alg :=
   { id := n%"IsCodeUnitSuffix",
     clause := n%"code-unit-suffix",
     params := [{ name := n%"potentialSuffix" }, { name := n%"input" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"i" (.lit (.math 1 1)),
@@ -158,12 +169,14 @@ def «EndsWith» : Alg :=
   { id := n%"EndsWith",
     clause := n%"string-ends-with",
     params := [{ name := n%"input" }, { name := n%"potentialSuffix" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"IsCodeUnitSuffix" [.var n%"potentialSuffix", .var n%"input"])] }
 
 def «IsCodeUnitLessThan» : Alg :=
   { id := n%"IsCodeUnitLessThan",
     clause := n%"code-unit-less-than",
     params := [{ name := n%"a" }, { name := n%"b" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"IsCodeUnitPrefix" [.var n%"b", .var n%"a"]) (.lit (.bool true)))
@@ -180,6 +193,7 @@ def «SmallestIndexOfAnotherCodeUnit» : Alg :=
   { id := n%"SmallestIndexOfAnotherCodeUnit",
     clause := n%"code-unit-less-than",
     params := [{ name := n%"a" }, { name := n%"b" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"n" (.lit (.math 0 1)),
@@ -193,6 +207,7 @@ def «CodeUnitSubstring» : Alg :=
   { id := n%"CodeUnitSubstring",
     clause := n%"code-unit-substring",
     params := [{ name := n%"string" }, { name := n%"start" }, { name := n%"length" }],
+    quantities := true,
     body := .steps
       [
         .assert 0x01
@@ -217,6 +232,7 @@ def «CodeUnitSubstringByPositions» : Alg :=
   { id := n%"CodeUnitSubstringByPositions",
     clause := n%"code-unit-substring-by-positions",
     params := [{ name := n%"string" }, { name := n%"start" }, { name := n%"end" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -227,6 +243,7 @@ def «CodeUnitSubstringToTheEnd» : Alg :=
   { id := n%"CodeUnitSubstringToTheEnd",
     clause := n%"code-unit-substring-to-the-end-of-the-string",
     params := [{ name := n%"string" }, { name := n%"start" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -237,6 +254,7 @@ def «CodePointSubstring» : Alg :=
   { id := n%"CodePointSubstring",
     clause := n%"code-point-substring",
     params := [{ name := n%"string" }, { name := n%"start" }, { name := n%"length" }],
+    quantities := true,
     body := .steps
       [
         .assert 0x01
@@ -261,6 +279,7 @@ def «CodePointsFromTo» : Alg :=
   { id := n%"CodePointsFromTo",
     clause := n%"code-point-substring-by-positions",
     params := [{ name := n%"string" }, { name := n%"start" }, { name := n%"end" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -271,6 +290,7 @@ def «CodePointSubstringToTheEnd» : Alg :=
   { id := n%"CodePointSubstringToTheEnd",
     clause := n%"code-point-substring-to-the-end-of-the-string",
     params := [{ name := n%"string" }, { name := n%"start" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -281,12 +301,14 @@ def «IsomorphicEncode» : Alg :=
   { id := n%"IsomorphicEncode",
     clause := n%"isomorphic-encode",
     params := [{ name := n%"input" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"BytesWithTheValuesOf" [.var n%"input"])] }
 
 def «BytesWithTheValuesOf» : Alg :=
   { id := n%"BytesWithTheValuesOf",
     clause := n%"isomorphic-encode",
     params := [{ name := n%"input" }],
+    quantities := true,
     body := .steps
       [
         .assert 0x01 (.is (.call n%"IsAnIsomorphicString" [.var n%"input"]) (.lit (.bool true))),
@@ -296,6 +318,7 @@ def «AsciiLowercase» : Alg :=
   { id := n%"AsciiLowercase",
     clause := n%"ascii-lowercase",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result" (.list []),
@@ -314,6 +337,7 @@ def «AsciiUppercase» : Alg :=
   { id := n%"AsciiUppercase",
     clause := n%"ascii-uppercase",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result" (.list []),
@@ -332,6 +356,7 @@ def «IsAnASCIICaseInsensitiveMatch» : Alg :=
   { id := n%"IsAnASCIICaseInsensitiveMatch",
     clause := n%"ascii-case-insensitive",
     params := [{ name := n%"A" }, { name := n%"B" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -343,12 +368,14 @@ def «ASCIIEncode» : Alg :=
   { id := n%"ASCIIEncode",
     clause := n%"ascii-encode",
     params := [{ name := n%"input" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"IsomorphicEncode" [.var n%"input"])] }
 
 def «ASCIIDecode» : Alg :=
   { id := n%"ASCIIDecode",
     clause := n%"ascii-decode",
     params := [{ name := n%"input" }],
+    quantities := true,
     body := .steps
       [
         .assert 0x01
@@ -360,6 +387,7 @@ def «StripNewlines» : Alg :=
   { id := n%"StripNewlines",
     clause := n%"strip-newlines",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -370,6 +398,7 @@ def «WithoutTheCodePoints» : Alg :=
   { id := n%"WithoutTheCodePoints",
     clause := n%"strip-newlines",
     params := [{ name := n%"string" }, { name := n%"codePoints" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result" (.list []),
@@ -385,6 +414,7 @@ def «WithoutTheCodePointsOf» : Alg :=
   { id := n%"WithoutTheCodePointsOf",
     clause := n%"strip-newlines",
     params := [{ name := n%"string" }, { name := n%"kinds" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result" (.list []),
@@ -398,6 +428,7 @@ def «WithoutLeadingAndTrailing» : Alg :=
   { id := n%"WithoutLeadingAndTrailing",
     clause := n%"strip-leading-and-trailing-ascii-whitespace",
     params := [{ name := n%"string" }, { name := n%"kinds" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"rest" (.call n%"StringToCodePoints" [.var n%"string"]),
@@ -430,6 +461,7 @@ def «HasLeadingOrTrailing» : Alg :=
   { id := n%"HasLeadingOrTrailing",
     clause := n%"strip-leading-and-trailing-ascii-whitespace",
     params := [{ name := n%"string" }, { name := n%"kinds" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"rest" (.call n%"StringToCodePoints" [.var n%"string"]),
@@ -450,12 +482,14 @@ def «StringWithoutItsStart» : Alg :=
   { id := n%"StringWithoutItsStart",
     clause := n%"code-point-substring-to-the-end-of-the-string",
     params := [{ name := n%"string" }, { name := n%"length" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"CodePointSubstringToTheEnd" [.var n%"string", .var n%"length"])] }
 
 def «WithoutASingleLeading» : Alg :=
   { id := n%"WithoutASingleLeading",
     clause := n%"string-starts-with",
     params := [{ name := n%"string" }, { name := n%"start" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"StartsWith" [.var n%"string", .var n%"start"]) (.lit (.bool true)))
@@ -469,6 +503,7 @@ def «NormalizeNewlines» : Alg :=
   { id := n%"NormalizeNewlines",
     clause := n%"normalize-newlines",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result" (.list []),
@@ -492,6 +527,7 @@ def «StripLeadingAndTrailingASCIIWhitespace» : Alg :=
   { id := n%"StripLeadingAndTrailingASCIIWhitespace",
     clause := n%"strip-leading-and-trailing-ascii-whitespace",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"start" (.lit (.math 0 1)),
@@ -524,6 +560,7 @@ def «StripAndCollapseASCIIWhitespace» : Alg :=
   { id := n%"StripAndCollapseASCIIWhitespace",
     clause := n%"strip-and-collapse-ascii-whitespace",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result" (.list []),
@@ -547,6 +584,7 @@ def «NewPosition» : Alg :=
   { id := n%"NewPosition",
     clause := n%"string-position-variable",
     params := [{ name := n%"input" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -556,6 +594,7 @@ def «IsPastTheEnd» : Alg :=
   { id := n%"IsPastTheEnd",
     clause := n%"string-position-variable",
     params := [{ name := n%"position" }, { name := n%"input" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -567,6 +606,7 @@ def «CodePointAtPosition» : Alg :=
   { id := n%"CodePointAtPosition",
     clause := n%"string-position-variable",
     params := [{ name := n%"position" }, { name := n%"input", mode := .optional }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.not (.isPresent (.var n%"input")))
@@ -579,6 +619,7 @@ def «AdvanceThePosition» : Alg :=
   { id := n%"AdvanceThePosition",
     clause := n%"string-position-variable",
     params := [{ name := n%"position" }, { name := n%"count" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"i" (.prim .integersFromTo [.lit (.math 1 1), .var n%"count"])
@@ -601,6 +642,7 @@ def «Appended» : Alg :=
   { id := n%"Appended",
     clause := n%"collect-a-sequence-of-code-points",
     params := [{ name := n%"target" }, { name := n%"item" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"target") (.kind .list))
@@ -614,6 +656,7 @@ def «Prepended» : Alg :=
   { id := n%"Prepended",
     clause := n%"collect-a-sequence-of-code-points",
     params := [{ name := n%"target" }, { name := n%"item" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"target") (.kind .list))
@@ -627,6 +670,7 @@ def «ConcatenationOf» : Alg :=
   { id := n%"ConcatenationOf",
     clause := n%"string-concatenate#3",
     params := [{ name := n%"parts" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -650,6 +694,7 @@ def «OneOf» : Alg :=
   { id := n%"OneOf",
     clause := n%"collect-a-sequence-of-code-points",
     params := [{ name := n%"kinds" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -660,6 +705,7 @@ def «NoneOf» : Alg :=
   { id := n%"NoneOf",
     clause := n%"collect-a-sequence-of-code-points",
     params := [{ name := n%"kinds" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -673,6 +719,7 @@ def «IsOneOf» : Alg :=
   { id := n%"IsOneOf",
     clause := n%"collect-a-sequence-of-code-points",
     params := [{ name := n%"c" }, { name := n%"kinds" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"kind" (.var n%"kinds")
@@ -690,6 +737,7 @@ def «CollectASequenceOfCodePoints» : Alg :=
   { id := n%"CollectASequenceOfCodePoints",
     clause := n%"collect-a-sequence-of-code-points",
     params := [{ name := n%"condition" }, { name := n%"input" }, { name := n%"position" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result" (.lit (.string u%"")),
@@ -712,6 +760,7 @@ def «SkipASCIIWhitespace» : Alg :=
   { id := n%"SkipASCIIWhitespace",
     clause := n%"skip-ascii-whitespace",
     params := [{ name := n%"input" }, { name := n%"position" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -726,6 +775,7 @@ def «StrictlySplit» : Alg :=
   { id := n%"StrictlySplit",
     clause := n%"strictly-split",
     params := [{ name := n%"input" }, { name := n%"delimiter" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"position" (.call n%"NewPosition" [.var n%"input"]),
@@ -751,6 +801,7 @@ def «SplitOnASCIIWhitespace» : Alg :=
   { id := n%"SplitOnASCIIWhitespace",
     clause := n%"split-on-ascii-whitespace",
     params := [{ name := n%"input" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"position" (.call n%"NewPosition" [.var n%"input"]),
@@ -773,6 +824,7 @@ def «SplitOnCommas» : Alg :=
   { id := n%"SplitOnCommas",
     clause := n%"split-on-commas",
     params := [{ name := n%"input" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"position" (.call n%"NewPosition" [.var n%"input"]),
@@ -803,6 +855,7 @@ def «Concatenate» : Alg :=
   { id := n%"Concatenate",
     clause := n%"string-concatenate",
     params := [{ name := n%"list" }, { name := n%"separator", mode := .optional }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"HasNoItems" [.var n%"list"]) (.lit (.bool true)))

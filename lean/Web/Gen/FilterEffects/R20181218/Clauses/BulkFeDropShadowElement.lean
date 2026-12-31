@@ -11,6 +11,7 @@ def «TheResultOfFeDropShadow» : Alg :=
   { id := n%"TheResultOfFeDropShadow",
     clause := n%"feDropShadowElement",
     params := [{ name := n%"input" }, { name := n%"element" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"blurred"

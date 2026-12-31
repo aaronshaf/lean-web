@@ -11,6 +11,7 @@ def «CreateASimpleException» : Alg :=
   { id := n%"CreateASimpleException",
     clause := n%"js-creating-throwing-exceptions",
     params := [{ name := n%"T" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"message" (.call n%"AnImplementationDefinedMessage" []),
@@ -26,6 +27,7 @@ def «NewDOMException» : Alg :=
   { id := n%"NewDOMException",
     clause := n%"js-creating-throwing-exceptions/2",
     params := [{ name := n%"name" }],
+    quantities := true,
     body := .steps
       [
         .assert 0x01
@@ -41,6 +43,7 @@ def «CreateAnExceptionDerivedFromDOMException» : Alg :=
   { id := n%"CreateAnExceptionDerivedFromDOMException",
     clause := n%"js-creating-throwing-exceptions/3",
     params := [{ name := n%"type" }, { name := n%"initialization" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"ex"
@@ -57,6 +60,7 @@ def «ThrowAnException» : Alg :=
     params := [{ name := n%"type" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"O" (.call n%"CreateAnException" [.var n%"type"]),

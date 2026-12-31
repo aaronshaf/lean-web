@@ -180,7 +180,7 @@ conformance/requirement-3 db157654b304841e notation
 construct-a-callback-function 39f8a8e7a9d92d3f notation
 constructor-steps da0da0dc646d37b3 notation
 create-a-named-properties-object 02261d56ba7ac960 notation
-create-a-namespace-object e3cf5c9ae4a4c16d notation
+create-a-namespace-object 545d4a9cf8099d9f notation
 create-an-interface-object f0aea05efc7d3bef notation
 create-an-interface-prototype-object 0fabc7f00dec4e3e notation
 creating-an-observable-array-exotic-object b1cf03540c68c67b notation
@@ -198,7 +198,7 @@ dfn-associated-realm 62b0a994269322eb notation
 dfn-async-iterable-declaration 58c31263dd81fb58 raster-images
 dfn-asynchronous-iterator-prototype-object d750abd3999cd759 notation
 dfn-attribute c42074a65c5ee706 raster-images
-dfn-attribute-setter a92f0a6a110f5970 notation
+dfn-attribute-setter f97db991f2f412ad notation
 dfn-buffer-source-type d9d6e38ee2cb9394 notation
 dfn-callback-context 1fd278c320d3d37e notation
 dfn-callback-function 97198a961e17e0a0 raster-images
@@ -209,8 +209,8 @@ dfn-conforming-implementation 267e5b05f3777dad notation
 dfn-conforming-javascript-implementation 77af568ddd7fb5bb notation
 dfn-conforming-set-of-idl-fragments ef571e3a35033fe1 notation
 dfn-constant 51d16ad30449312d raster-images
-dfn-convert-ecmascript-to-idl-value e652911f59fff012 notation
-dfn-convert-idl-to-javascript-value eb4463b7e5de8dc9 notation
+dfn-convert-ecmascript-to-idl-value 4a9a11aafca1ac03 notation
+dfn-convert-idl-to-javascript-value dd1077df1301cb26 notation
 dfn-create-exception d8036ed8ffea8c41 notation
 dfn-create-frozen-array b63519a7a9a576e2 parser
 dfn-default-asynchronous-iterator-object 1ded311af7cbfbca notation
@@ -493,6 +493,7 @@ header:upon-rejection 1f14958ec33afa4c notation
 header:value-of-string-literal-tokens 27de82f07a0ef327 notation
 header:wait-for-all 429fa40dcc07494a notation
 header:web-idl-arguments-list-converting 1e88373f657a1ddf notation
+helper:ANewDictionary 3d9a8ec2d210b49f notation
 helper:APromiseOfTheType ca75fd3ad62b5664 notation
 helper:AreNotTheSameAndNoObjectImplementsBoth 7d5ccc7a32aef9f0 notation
 helper:CallbackInterfacesWithConstants bda08d1ed3908abf parser
@@ -543,11 +544,12 @@ helper:IsTheStringifierUnforgeable 669918a9c96bc426 notation
 helper:IsVariadic b3eae0dc7654cb15 notation
 helper:LegacyFactoryFunctionsNamed 3d38e022c9808825 notation
 helper:LongestTypeList a99ce3041446eb30 notation
-helper:MakeAnObjectThatImplements 50196135b91d1cec notation
+helper:MakeAnObjectThatImplements b5335b63072195d5 notation
 helper:MembersNamed d47d72b2f3c5e8c3 notation
 helper:MostArguments 3016afded2b479a0 notation
 helper:NamespacesExposedIn bd5d4141517c4f05 notation
 helper:NewDictionary 36433e9fb3ab60a7 notation
+helper:NewObject 02aa2417aa1798cb notation
 helper:NoteTheSpecificType fab9ddf6f96ac72e notation
 helper:NoteTheTypesOf 8024e77848fba335 notation
 helper:ObservableArrayAttributesOf 567e24a722b05943 notation
@@ -555,7 +557,10 @@ helper:OverriddenConstructorStepsOr b574eca4816f6217 notation
 helper:ReactInEitherCase fd2a2db0e0a76879 notation
 helper:ReasonOfTheRejectedPromise b8defca0b7d09aef notation
 helper:RunSteps bef64c4b00b321b1 notation
-helper:RunTheGetterStepsOf 499f993dc05fe253 notation
+helper:RunStepsOn d45ae7e69b8ca4b5 notation
+helper:RunTheGetterStepsOf 5154e0fe5e1cfca9 notation
+helper:RunTheMethodSteps 12ff760ae53d19d0 notation
+helper:RunTheSetterStepsOf 87b9282950ce5e8a notation
 helper:SetImmutablePrototypeMethods e596329316a94d96 notation
 helper:SetTheBackingObservableArray 23ab3a33a5af9e3f notation
 helper:ShortestArgumentList d3e28a8458c2ae29 notation
@@ -569,6 +574,9 @@ helper:TheKindOfOperation 576cc3de13679db4 notation
 helper:TheMathematicalValueOfANumericLiteral 0b10ac202325556e notation
 helper:TheMemberTypeThatMatches 84f283ea0a7f8bcb notation
 helper:TheNearestInteger a3d97eb15e5fdc27 notation
+helper:TheNumberThatRepresents d3d64d251498ec67 notation
+helper:TheObjectOperatedOn 28a888504abe353f notation
+helper:TheRealmOfTheObjectOperatedOn ae351d00096b3194 notation
 helper:TheResultOfPerforming 2cf5183bcb45f5d6 notation
 helper:TheSequenceTypeIn 6065181d8ba9ce42 notation
 helper:TheSinglePrecisionNumberClosestTo 5738ceb92aaa226d notation
@@ -1166,7 +1174,7 @@ interface-prototype-object/prose-2 8bce49f5acd70be2 notation
 interface-prototype-object/prose-3 f941c67794d770ae notation
 interface-prototype-object/prose-4 757c12bd3ba41ed6 notation
 interface-prototype-object/prose-5 15cc7e51622fb9b8 notation
-interface-prototype-object/prose-6 66b6fe8892f77699 notation
+interface-prototype-object/prose-6 80c8a3940960013a notation
 internally-create-a-new-object-implementing-the-interface 0894cad80aa00d23 notation
 invoke-a-callback-function+1 8b35c6942857b588 notation
 is-a-platform-object 8d203067029543a1 notation
@@ -1338,7 +1346,7 @@ js-set-forEach/requirement-1 c355db27c2267f7a raster-images
 js-set-has/prose-1 7d18eb1a36295be1 notation
 js-set-has/requirement-1 e0be07f2a7fc96c0 raster-images
 js-set-iterator/requirement-1 b347c02373b295fc notation
-js-set-keys/requirement-1 da9ea6ee8d2910b0 notation
+js-set-keys/requirement-1 776f847e970da530 notation
 js-set-size/requirement-1 cfde8ae15cc31ec7 notation
 js-set-values/prose-1 f28c61f6148c9de1 notation
 js-set-values/requirement-1 bfe44127050b461a raster-images
@@ -1606,6 +1614,7 @@ place:web-idl-arguments-list-converting#4.1 b38523dee877781f notation
 priv-sec/prose-1 c5ad65705bf7d969 notation
 priv-sec/prose-2 2f1fd42c2d019a3c notation
 priv-sec/prose-3 757b423fef21e1ee notation
+qualified-name f2af9d1acee20314 notation
 quotaexceedederror-quota 034b148e4c0827c1 notation
 quotaexceedederror-requested e0a904a7db291007 notation
 realm-is-global-prototype-chain-mutable e19f0954c9a7cf83 notation
@@ -1617,6 +1626,8 @@ the-given-value 67db9082f05cd900 notation
 this f68852c4fce2f523 notation
 type-being-given-a-new-name 3cce7f0fb1ca117b raster-images
 type-list b5fe271732c6303a notation
+unrestricted-double-to-es da4551829b9cea2e notation
+unrestricted-float-to-es f55d68fa02d6527a notation
 value-asynchronously-iterable-declaration c0fb91dca03d732f notation
 value-pair e7931bf203c2124a notation
 value-pair-key 3b4295b40a93c567 notation

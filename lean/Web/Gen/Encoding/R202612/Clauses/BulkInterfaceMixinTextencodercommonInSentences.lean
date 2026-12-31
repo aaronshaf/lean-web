@@ -13,6 +13,7 @@ def «get TextEncoderCommon.encoding» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.lit (.string u%"utf-8"))] }
 
 end Web.Gen.Encoding.R202612

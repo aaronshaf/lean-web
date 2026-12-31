@@ -11,6 +11,7 @@ def «EqualsURL» : Alg :=
   { id := n%"EqualsURL",
     clause := n%"concept-url-equals",
     params := [{ name := n%"A" }, { name := n%"B" }, { name := n%"excludeFragments", mode := .optional }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x00 (.not (.isPresent (.var n%"excludeFragments")))

@@ -11,6 +11,7 @@ def «DecodeInEncoding» : Alg :=
   { id := n%"DecodeInEncoding",
     clause := n%"decode",
     params := [{ name := n%"ioQueue" }, { name := n%"encoding" }, { name := n%"output", mode := .optional }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x00 (.not (.isPresent (.var n%"output"))) [.set 0x0000 (.var n%"output") (.list [])]
@@ -37,6 +38,7 @@ def «BOMSniff» : Alg :=
   { id := n%"BOMSniff",
     clause := n%"bom-sniff",
     params := [{ name := n%"ioQueue" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"BOM"
@@ -77,6 +79,7 @@ def «EncodeInEncoding» : Alg :=
   { id := n%"EncodeInEncoding",
     clause := n%"encode",
     params := [{ name := n%"ioQueue" }, { name := n%"encoding" }, { name := n%"output", mode := .optional }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x00 (.not (.isPresent (.var n%"output"))) [.set 0x0000 (.var n%"output") (.list [])]
@@ -92,6 +95,7 @@ def «GetAnEncoder» : Alg :=
   { id := n%"GetAnEncoder",
     clause := n%"get-an-encoder",
     params := [{ name := n%"encoding" }],
+    quantities := true,
     body := .steps
       [
         .assert 0x01
@@ -104,6 +108,7 @@ def «EncodeOrFail» : Alg :=
   { id := n%"EncodeOrFail",
     clause := n%"encode-or-fail",
     params := [{ name := n%"ioQueue" }, { name := n%"encoder" }, { name := n%"output" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"potentialError"

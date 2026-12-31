@@ -14,6 +14,7 @@ def «set SVGNumber.value» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"thisObject") n%"read only") (.lit (.bool true)))

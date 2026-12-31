@@ -11,6 +11,7 @@ def «NewObjectImplementing» : Alg :=
   { id := n%"NewObjectImplementing",
     clause := n%"new",
     params := [{ name := n%"interface" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -23,6 +24,7 @@ def «CreateAPlatformObject» : Alg :=
     params := [{ name := n%"interface" }, { name := n%"realm" }, { name := n%"newTarget" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .assert 0x01
@@ -140,6 +142,7 @@ def «DefineTheGlobalPropertyReferences» : Alg :=
   { id := n%"DefineTheGlobalPropertyReferences",
     clause := n%"define-the-global-property-references",
     params := [{ name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"interfaces" (.call n%"InterfacesExposedIn" [.var n%"realm"]),
@@ -258,6 +261,7 @@ def «SetPrototypeOfAPlatformObject» : Alg :=
     params := [{ name := n%"O" }, { name := n%"V" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01

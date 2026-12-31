@@ -13,6 +13,7 @@ def «SVGTransformList.createSVGTransformFromMatrix» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"matrix" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"transform"
@@ -33,6 +34,7 @@ def «SVGTransformList.consolidate» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"thisObject") n%"read only") (.lit (.bool true)))

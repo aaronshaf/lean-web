@@ -11,6 +11,7 @@ def «SupportsIndexedProperties» : Alg :=
   { id := n%"SupportsIndexedProperties",
     clause := n%"dfn-support-indexed-properties",
     params := [{ name := n%"O" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"IndexedPropertyGetterOf" [.var n%"O"]) (.lit (.enum n%"none")))
@@ -21,6 +22,7 @@ def «SupportsNamedProperties» : Alg :=
   { id := n%"SupportsNamedProperties",
     clause := n%"dfn-support-named-properties",
     params := [{ name := n%"O" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"NamedPropertyGetterOf" [.var n%"O"]) (.lit (.enum n%"none")))
@@ -31,6 +33,7 @@ def «IndexedPropertyGetterOf» : Alg :=
   { id := n%"IndexedPropertyGetterOf",
     clause := n%"dfn-indexed-property-getter",
     params := [{ name := n%"O" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"interface"
@@ -46,6 +49,7 @@ def «ValueOfANamedProperty» : Alg :=
     params := [{ name := n%"O" }, { name := n%"operation" }, { name := n%"P" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.hasSlot (.var n%"O") n%"named interface")
@@ -65,6 +69,7 @@ def «IndexedPropertySetterOf» : Alg :=
   { id := n%"IndexedPropertySetterOf",
     clause := n%"dfn-indexed-property-setter",
     params := [{ name := n%"O" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"interface"
@@ -78,6 +83,7 @@ def «NamedPropertyGetterOf» : Alg :=
   { id := n%"NamedPropertyGetterOf",
     clause := n%"dfn-named-property-getter",
     params := [{ name := n%"O" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.hasSlot (.var n%"O") n%"named interface")
@@ -95,6 +101,7 @@ def «NamedPropertySetterOf» : Alg :=
   { id := n%"NamedPropertySetterOf",
     clause := n%"dfn-named-property-setter",
     params := [{ name := n%"O" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"interface"
@@ -108,6 +115,7 @@ def «NamedPropertyDeleterOf» : Alg :=
   { id := n%"NamedPropertyDeleterOf",
     clause := n%"dfn-named-property-deleter",
     params := [{ name := n%"O" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"interface"
@@ -121,6 +129,7 @@ def «SupportsIndexedOrNamedProperties» : Alg :=
   { id := n%"SupportsIndexedOrNamedProperties",
     clause := n%"dfn-legacy-platform-object",
     params := [{ name := n%"interfaces" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -136,6 +145,7 @@ def «SupportedPropertyIndicesOf» : Alg :=
   { id := n%"SupportedPropertyIndicesOf",
     clause := n%"dfn-supported-property-indices",
     params := [{ name := n%"O" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"interface"
@@ -152,6 +162,7 @@ def «IsASupportedPropertyIndex» : Alg :=
   { id := n%"IsASupportedPropertyIndex",
     clause := n%"dfn-supported-property-indices",
     params := [{ name := n%"O" }, { name := n%"index" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -164,6 +175,7 @@ def «SupportedPropertyNamesOf» : Alg :=
   { id := n%"SupportedPropertyNamesOf",
     clause := n%"dfn-supported-property-names",
     params := [{ name := n%"O" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"interface"
@@ -180,6 +192,7 @@ def «IsASupportedPropertyName» : Alg :=
   { id := n%"IsASupportedPropertyName",
     clause := n%"dfn-supported-property-names",
     params := [{ name := n%"O" }, { name := n%"P" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -195,6 +208,7 @@ def «VisibleNamedPropertiesOf» : Alg :=
   { id := n%"VisibleNamedPropertiesOf",
     clause := n%"dfn-named-property-visibility",
     params := [{ name := n%"O" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"names" (.list []),
@@ -209,6 +223,7 @@ def «ImplementsAnInterfaceThatOverridesBuiltIns» : Alg :=
   { id := n%"ImplementsAnInterfaceThatOverridesBuiltIns",
     clause := n%"LegacyOverrideBuiltIns+1",
     params := [{ name := n%"O" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -222,6 +237,7 @@ def «HasUnenumerableNamedProperties» : Alg :=
   { id := n%"HasUnenumerableNamedProperties",
     clause := n%"LegacyUnenumerableNamedProperties+1",
     params := [{ name := n%"I" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -234,6 +250,7 @@ def «IsAnUnforgeablePropertyName» : Alg :=
   { id := n%"IsAnUnforgeablePropertyName",
     clause := n%"dfn-unforgeable-property-name",
     params := [{ name := n%"P" }, { name := n%"O" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"interface"
@@ -253,6 +270,7 @@ def «ImplementsAnInterfaceThatIsGlobal» : Alg :=
   { id := n%"ImplementsAnInterfaceThatIsGlobal",
     clause := n%"Global+1",
     params := [{ name := n%"O" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01

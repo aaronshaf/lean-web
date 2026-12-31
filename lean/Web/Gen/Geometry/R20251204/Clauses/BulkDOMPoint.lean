@@ -18,6 +18,7 @@ def «new DOMPoint» : Alg :=
       { name := n%"w" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"point" (.var n%"thisObject"),
@@ -38,6 +39,7 @@ def «new DOMPointReadOnly» : Alg :=
       { name := n%"w" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"point" (.var n%"thisObject"),
@@ -51,6 +53,7 @@ def «CreateADOMPointFromADictionary» : Alg :=
   { id := n%"CreateADOMPointFromADictionary",
     clause := n%"create-a-dompoint-from-the-dictionary",
     params := [{ name := n%"other" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"point"
@@ -69,6 +72,7 @@ def «CreateADOMPointReadOnlyFromADictionary» : Alg :=
   { id := n%"CreateADOMPointReadOnlyFromADictionary",
     clause := n%"create-a-dompointreadonly-from-the-dictionary",
     params := [{ name := n%"other" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"point"
@@ -89,6 +93,7 @@ def «DOMPointReadOnly.matrixTransform» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"matrix" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"matrixObject"

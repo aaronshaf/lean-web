@@ -11,54 +11,49 @@ def «NameOfAnEncoding» : Alg :=
   { id := n%"NameOfAnEncoding",
     clause := n%"name",
     params := [{ name := n%"encoding" }],
+    quantities := true,
     body := .hostDefined }
 
 def «EncodingWithTheLabel» : Alg :=
   { id := n%"EncodingWithTheLabel",
     clause := n%"names-and-labels",
     params := [{ name := n%"label" }],
+    quantities := true,
     body := .hostDefined }
 
 def «IndexCodePoint» : Alg :=
   { id := n%"IndexCodePoint",
     clause := n%"index-code-point",
     params := [{ name := n%"pointer" }, { name := n%"index" }],
+    quantities := true,
     body := .hostDefined }
 
 def «IndexPointer» : Alg :=
   { id := n%"IndexPointer",
     clause := n%"index-pointer",
     params := [{ name := n%"codePoint" }, { name := n%"index" }],
+    quantities := true,
     body := .hostDefined }
 
 def «LastIndexPointer» : Alg :=
   { id := n%"LastIndexPointer",
     clause := n%"index-pointer",
     params := [{ name := n%"codePoint" }, { name := n%"index" }],
+    quantities := true,
     body := .hostDefined }
 
 def «LastRangeUpToThePointer» : Alg :=
   { id := n%"LastRangeUpToThePointer",
     clause := n%"index-gb18030-ranges-code-point",
     params := [{ name := n%"pointer" }],
+    quantities := true,
     body := .hostDefined }
 
 def «LastRangeUpToTheCodePoint» : Alg :=
   { id := n%"LastRangeUpToTheCodePoint",
     clause := n%"index-gb18030-ranges-pointer",
     params := [{ name := n%"codePoint" }],
-    body := .hostDefined }
-
-def «BytesOf» : Alg :=
-  { id := n%"BytesOf",
-    clause := n%"byte-sequence",
-    params := [{ name := n%"sequence" }],
-    body := .hostDefined }
-
-def «ByteSequenceOf» : Alg :=
-  { id := n%"ByteSequenceOf",
-    clause := n%"byte-sequence",
-    params := [{ name := n%"parts" }],
+    quantities := true,
     body := .hostDefined }
 
 end Web.Gen.Encoding.R202612

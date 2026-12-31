@@ -12,6 +12,7 @@ def «Big5Decoder» : Alg :=
   { id := n%"Big5Decoder",
     clause := n%"big5-decoder",
     params := [{ name := n%"coder" }, { name := n%"ioQueue" }, { name := n%"byte" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -113,6 +114,7 @@ def «Big5Encoder» : Alg :=
   { id := n%"Big5Encoder",
     clause := n%"big5-encoder",
     params := [{ name := n%"coder" }, { name := n%"unused" }, { name := n%"codePoint" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"codePoint") (.lit (.enum n%"end-of-queue")))

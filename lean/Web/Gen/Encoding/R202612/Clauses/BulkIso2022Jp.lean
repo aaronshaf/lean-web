@@ -11,6 +11,7 @@ def «ISO2022JPDecoder» : Alg :=
   { id := n%"ISO2022JPDecoder",
     clause := n%"iso-2022-jp-decoder-state+1",
     params := [{ name := n%"coder" }, { name := n%"ioQueue" }, { name := n%"byte" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -312,6 +313,7 @@ def «ISO2022JPEncoder» : Alg :=
   { id := n%"ISO2022JPEncoder",
     clause := n%"iso-2022-jp-encoder",
     params := [{ name := n%"coder" }, { name := n%"ioQueue" }, { name := n%"codePoint" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01

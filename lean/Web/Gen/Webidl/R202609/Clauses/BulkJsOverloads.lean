@@ -13,6 +13,7 @@ def «ResolveAnOverload» : Alg :=
     params := [{ name := n%"S" }, { name := n%"args" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"maxarg" (.call n%"LongestTypeList" [.var n%"S"]),

@@ -11,6 +11,7 @@ def «OriginOfURL» : Alg :=
   { id := n%"OriginOfURL",
     clause := n%"concept-url-origin",
     params := [{ name := n%"url" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"url") n%"scheme") (.lit (.string u%"blob")))

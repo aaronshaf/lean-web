@@ -190,7 +190,7 @@ NewDictionary("$d", MapOf())
   the result of converting $v to the Web IDL `$t` callback type {to-callback}
 ? ConvertToIDL($v, TheIDLType("Function"))
   the result of converting $v to the Function callback function type {to-function}
-CreateAnArrayBufferView("$t", $b, $r)
+CreateAnArrayBufferView(TheIDLType("$t"), $b, $r)
   the result of ⟦creating⟧(webidl#arraybufferview-create) a(n) `$t` object from $b in $r {view-object}
   the result of ⟦creating⟧(webidl#arraybufferview-create) a(n) `$t` from $b in $r {view}
 ? CreateAnArrayBufferFromAByteSequence($b, $r)

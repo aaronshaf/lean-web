@@ -11,6 +11,7 @@ def «TheDefaultValuesOf» : Alg :=
   { id := n%"TheDefaultValuesOf",
     clause := n%"feColorMatrixElement/1",
     params := [{ name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"type") (.lit (.string u%"matrix")))

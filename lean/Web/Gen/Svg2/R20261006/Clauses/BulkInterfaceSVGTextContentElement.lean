@@ -13,6 +13,7 @@ def «SVGTextContentElement.getNumberOfChars» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"node" (.var n%"thisObject"),
@@ -50,6 +51,7 @@ def «SVGTextContentElement.getComputedTextLength» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"count"
@@ -68,6 +70,7 @@ def «SVGTextContentElement.getSubStringLength» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"charnum" }, { name := n%"nchars" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"characters" (.call n%"TheAddressableCharactersIn" [.var n%"thisObject"]),
@@ -105,6 +108,7 @@ def «FindTheTypographicCharacterForACharacter» : Alg :=
   { id := n%"FindTheTypographicCharacterForACharacter",
     clause := n%"TermFindTypographicCharacterForCharacter",
     params := [{ name := n%"charnum" }, { name := n%"thisObject" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"characters" (.call n%"TheAddressableCharactersIn" [.var n%"thisObject"]),
@@ -130,6 +134,7 @@ def «SVGTextContentElement.getStartPositionOfChar» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"charnum" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"cluster"
@@ -152,6 +157,7 @@ def «SVGTextContentElement.getEndPositionOfChar» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"charnum" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"cluster"
@@ -178,6 +184,7 @@ def «SVGTextContentElement.getExtentOfChar» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"charnum" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"cluster"
@@ -199,6 +206,7 @@ def «SVGTextContentElement.getRotationOfChar» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"charnum" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"cluster"
@@ -218,6 +226,7 @@ def «SVGTextContentElement.getCharNumAtPosition» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"point" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"characters" (.call n%"TheCharactersIn" [.var n%"thisObject"]),
@@ -249,6 +258,7 @@ def «SVGTextContentElement.selectSubString» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"charnum" }, { name := n%"nchars" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"node" (.var n%"thisObject"),

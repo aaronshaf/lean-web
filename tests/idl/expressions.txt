@@ -1,0 +1,593 @@
+# Expressions about the objects that Web IDL makes, each with what Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 27.2 say of it, all three the same, and our machine is asked for the same (`README.md`). An
+# expression about which they differ is a case of `tests/profiles/webidl/`. Each runs as a script of its own, in a window. A comment of one word is a topic, and an expression has its number in that.
+# What it gives is written by `cargo run -p idl-tests -- answers <folder>`.
+
+# What is called without `new`, with too few arguments, or on something else (Web IDL §3.7.1, §3.7.6, §3.7.7).
+
+# calls
+URL('a:b')
+  throws TypeError
+new URL()
+  throws TypeError
+new URL('a')
+  throws TypeError
+new URL('b', 'http://example.com/a').href
+  "http://example.com/b"
+new URL('http://example.com:8080/a?b#c').host
+  "example.com:8080"
+URL.canParse()
+  throws TypeError
+URL.canParse('a:b')
+  true
+URL.canParse.call(undefined, 'a:b')
+  true
+URL.parse('a')
+  null
+(0, URL.parse)('a:b').href
+  "a:b"
+new URL.parse('a:b')
+  throws TypeError
+new URL.prototype.toJSON()
+  throws TypeError
+URL.prototype.toJSON.call({})
+  throws TypeError
+URL.prototype.toJSON.call(undefined)
+  throws TypeError
+URL.prototype.toJSON.call(new URL('a:b'), 1, 2)
+  "a:b"
+URL.prototype.toString.call(new URLSearchParams('a=1'))
+  throws TypeError
+URLSearchParams.prototype.append.call(new URL('a:b'), 'a', 'b')
+  throws TypeError
+new URLSearchParams().append('a')
+  throws TypeError
+URL.length + ' ' + URL.name
+  "1 URL"
+DOMPoint()
+  throws TypeError
+new DOMPoint(1, 2, 3, 4, 5).w
+  4
+TextDecoder.prototype.decode()
+  throws TypeError
+typeof URL
+  "function"
+
+# attributes
+URL.prototype.host
+  throws TypeError
+'host' in URL.prototype
+  true
+new URL('http://a/').hasOwnProperty('host')
+  false
+Object.getOwnPropertyDescriptor(URL.prototype, 'host').get.call({})
+  throws TypeError
+Object.getOwnPropertyDescriptor(URL.prototype, 'host').get.call(undefined)
+  throws TypeError
+Object.getOwnPropertyDescriptor(URL.prototype, 'host').set.call({}, 'a')
+  throws TypeError
+Object.getOwnPropertyDescriptor(URL.prototype, 'host').set.call(new URL('http://a/'))
+  undefined
+Object.getOwnPropertyDescriptor(URL.prototype, 'host').set.call(new URL('http://a/'), 'b', 'c')
+  undefined
+Object.getOwnPropertyDescriptor(URL.prototype, 'origin').set
+  undefined
+const url1 = new URL('http://a/'); url1.origin = 'c'; url1.origin
+  "http://a"
+'use strict'; new URL('http://a/').origin = 'c'
+  throws TypeError
+const url2 = new URL('http://a/'); url2.search = 'b=1'; url2.searchParams === url2.searchParams
+  true
+const url3 = new URL('http://a/?b=1'); url3.searchParams.append('c', '2'); url3.href
+  "http://a/?b=1&c=2"
+const url4 = new URL('http://a/'); url4.search = 'b=1'; url4.searchParams.get('b')
+  "1"
+const point1 = new DOMPoint(1); point1.x = '2.5'; point1.x
+  2.5
+const point2 = new DOMPointReadOnly(1); point2.x = 2; point2.x
+  1
+Object.getOwnPropertyDescriptor(DOMPointReadOnly.prototype, 'x').get.call(new DOMPoint(3))
+  3
+Object.getOwnPropertyDescriptor(DOMPoint.prototype, 'x').get.call(new DOMPointReadOnly(3))
+  throws TypeError
+
+# objects
+Object.prototype.toString.call(new URL('a:b'))
+  "[object URL]"
+Reflect.ownKeys(new URL('a:b')).length
+  0
+Object.isExtensible(new URL('a:b'))
+  true
+Object.getPrototypeOf(new URL('a:b')) === URL.prototype
+  true
+new URL('a:b') instanceof URL
+  true
+Object.create(URL.prototype) instanceof URL
+  true
+Object.create(URL.prototype).href
+  throws TypeError
+Object.getPrototypeOf(Reflect.construct(URL, ['a:b'], Object)) === Object.prototype
+  true
+Reflect.construct(URL, ['a:b'], Object).href
+  undefined
+new (class extends URL { get two() { return this.host + 2; } })('http://a/').two
+  "a2"
+Object.getPrototypeOf(new (class A extends URL {})('a:b')) === URL.prototype
+  false
+String(Object.assign(new URL('a:b'), { c: 1 }).c)
+  "1"
+Object.getOwnPropertyDescriptor(globalThis, 'URL').enumerable
+  false
+const old = URL; URL = 1; const is = globalThis.URL; globalThis.URL = old; is
+  1
+webkitURL === URL
+  true
+WebKitCSSMatrix === DOMMatrix
+  true
+DOMPoint.prototype instanceof DOMPointReadOnly
+  true
+Object.getPrototypeOf(DOMPoint) === DOMPointReadOnly
+  true
+new DOMPoint() instanceof DOMPointReadOnly
+  true
+new DOMPointReadOnly() instanceof DOMPoint
+  false
+new DOMMatrix() instanceof DOMMatrixReadOnly
+  true
+
+# An overload, a union, a sequence, a record (§3.2.17, §3.2.20, §3.2.25, §3.6).
+
+# overloads
+String(new URLSearchParams([['a', 'b'], ['c', 'd']]))
+  "a=b&c=d"
+String(new URLSearchParams({ b: 1, a: 2 }))
+  "b=1&a=2"
+String(new URLSearchParams('?a=1'))
+  "a=1"
+String(new URLSearchParams(null))
+  "null="
+String(new URLSearchParams(undefined))
+  ""
+String(new URLSearchParams())
+  ""
+String(new URLSearchParams(1))
+  "1="
+String(new URLSearchParams(true))
+  "true="
+String(new URLSearchParams([]))
+  ""
+String(new URLSearchParams({}))
+  ""
+new URLSearchParams([['a']])
+  throws TypeError
+new URLSearchParams([['a', 'b', 'c']])
+  throws TypeError
+new URLSearchParams([1])
+  throws TypeError
+new URLSearchParams(Symbol())
+  throws TypeError
+String(new URLSearchParams(new URLSearchParams('a=1')))
+  "a=1"
+String(new URLSearchParams(new Map([['a', 1], ['b', 2]])))
+  "a=1&b=2"
+String(new URLSearchParams(new Set(['ab', 'cd'])))
+  throws TypeError
+String(new URLSearchParams([new Set(['a', 'b'])]))
+  "a=b"
+String(new URLSearchParams(function* () { yield 'ab'; yield ['c', 'd']; }()))
+  throws TypeError
+String(new URLSearchParams({ [Symbol.iterator]: undefined, a: 1 }))
+  throws TypeError
+String(new URLSearchParams({ [Symbol.iterator]: null, a: 1 }))
+  throws TypeError
+new URLSearchParams({ [Symbol.iterator]: 1, a: 1 })
+  throws TypeError
+new URLSearchParams({ [Symbol.iterator]() { return 1; } })
+  throws TypeError
+String(new URLSearchParams(new String('a=1')))
+  throws TypeError
+String(new URLSearchParams(new Proxy({ a: 1, b: 2 }, { ownKeys: () => ['b', 'a'] })))
+  "b=2&a=1"
+String(new URLSearchParams(Object.defineProperty({ a: 1 }, 'b', { value: 2 })))
+  "a=1"
+new URLSearchParams({ [Symbol()]: 1 })
+  throws TypeError
+String(new URLSearchParams(Object.create({ a: 1 })))
+  ""
+String(new URLSearchParams({ '\uD800': '\uDC00' }))
+  "%EF%BF%BD=%EF%BF%BD"
+String(new URLSearchParams({ '\uD800': 1, '\uD801': 2 }))
+  "%EF%BF%BD=2"
+String(new URLSearchParams(() => {}))
+  ""
+String(new URLSearchParams({ get a() { throw new RangeError(); } }))
+  throws RangeError
+const log1 = []; new URLSearchParams(new Proxy({ a: 1 }, { get(o, k) { log1.push('get ' + String(k)); return o[k]; }, ownKeys(o) { log1.push('ownKeys'); return Reflect.ownKeys(o); }, getOwnPropertyDescriptor(o, k) { log1.push('descriptor ' + String(k)); return Reflect.getOwnPropertyDescriptor(o, k); } })); log1.join()
+  "get Symbol(Symbol.iterator),ownKeys,descriptor a,get a"
+new URLSearchParams('a=1').has('a', undefined)
+  true
+new URLSearchParams('a=1').has('a', '2')
+  false
+new URLSearchParams('a=1').has('a', null)
+  false
+const params1 = new URLSearchParams('a=1&a=2'); params1.delete('a', '1'); String(params1)
+  "a=2"
+const params2 = new URLSearchParams('a=1&a=2'); params2.delete('a', undefined); String(params2)
+  ""
+new URLSearchParams('a=1&a=2').getAll('a').length
+  2
+Array.isArray(new URLSearchParams('a=1').getAll('a'))
+  true
+new URLSearchParams('a=1').get('b')
+  null
+
+# strings
+new URLSearchParams('null=1').get(null)
+  "1"
+new URLSearchParams('undefined=1').get(undefined)
+  "1"
+new URLSearchParams('1=2').get(1)
+  "2"
+new URLSearchParams('a,b=2').get(['a', 'b'])
+  "2"
+new URLSearchParams().get(Symbol())
+  throws TypeError
+new URLSearchParams().get({ toString() { throw new RangeError(); } })
+  throws RangeError
+new URLSearchParams().get({ toString() { return {}; } , valueOf() { return {}; } })
+  throws TypeError
+const pairs1 = new URLSearchParams(); pairs1.append('\uD800a', 'b\uDC00'); [...pairs1][0].map((text) => [...text].map((c) => c.codePointAt(0).toString(16)).join()).join(';')
+  "fffd,61;62,fffd"
+new TextEncoder().encode('\uD800a').join()
+  "239,191,189,97"
+new TextEncoder().encode().join()
+  ""
+new TextEncoder().encode(undefined).join()
+  ""
+new TextEncoder().encode(null).join()
+  "110,117,108,108"
+new TextEncoder().encode('€').join()
+  "226,130,172"
+new TextEncoder().encode(1n).join()
+  "49"
+
+# numbers
+new DOMPoint(NaN).x
+  NaN
+new DOMPoint(Infinity).x
+  Infinity
+new DOMPoint('1e3').x
+  1000
+new DOMPoint(null).x
+  0
+new DOMPoint(undefined).x
+  0
+Object.is(new DOMPoint(-0).x, -0)
+  true
+new DOMPoint(1n)
+  throws TypeError
+new DOMPoint(Symbol())
+  throws TypeError
+new DOMPoint({ valueOf() { return 7; } }).x
+  7
+new DOMPoint([5]).x
+  5
+new DOMPoint({}).x
+  NaN
+new DOMPoint(0.1).x
+  0.1
+new DOMPoint().w
+  1
+new DOMRect(1, 2, -3, -4).left
+  -2
+new DOMRect(1, 2, -3, -4).bottom
+  2
+new DOMRect(1, 2, 3, 4).right
+  4
+
+# Iterable declarations (§3.7.9).
+
+# iterators
+JSON.stringify([...new URLSearchParams('a=1&b=2')])
+  "[[\"a\",\"1\"],[\"b\",\"2\"]]"
+JSON.stringify([...new URLSearchParams('a=1&b=2').keys()])
+  "[\"a\",\"b\"]"
+JSON.stringify([...new URLSearchParams('a=1&b=2').values()])
+  "[\"1\",\"2\"]"
+JSON.stringify([...new URLSearchParams('a=1&b=2').entries()])
+  "[[\"a\",\"1\"],[\"b\",\"2\"]]"
+URLSearchParams.prototype[Symbol.iterator] === URLSearchParams.prototype.entries
+  true
+new URLSearchParams('a=1&a=2').size
+  2
+const found1 = []; new URLSearchParams('a=1&b=2').forEach(function (value, key, all) { found1.push(value, key, typeof all, this === found1); }, found1); JSON.stringify(found1)
+  "[\"1\",\"a\",\"object\",true,\"2\",\"b\",\"object\",true]"
+const found2 = []; new URLSearchParams('a=1').forEach((...all) => found2.push(all.length)); found2.join()
+  "3"
+new URLSearchParams().forEach()
+  throws TypeError
+new URLSearchParams().forEach(1)
+  throws TypeError
+new URLSearchParams().forEach({ handleEvent() {} })
+  throws TypeError
+new URLSearchParams('a=1').forEach(() => { throw new RangeError(); })
+  throws RangeError
+new URLSearchParams('a=1').forEach(() => 1)
+  undefined
+const params3 = new URLSearchParams('a=1&b=2&c=3'); const seen3 = []; for (const [key] of params3) { seen3.push(key); if (key === 'a') params3.delete('b'); } seen3.join()
+  "a,c"
+const params4 = new URLSearchParams('a=1'); const seen4 = []; params4.forEach((value, key) => { seen4.push(key); if (seen4.length < 3) params4.append('b', '2'); }); seen4.join()
+  "a,b,b"
+Object.prototype.toString.call(new URLSearchParams().entries())
+  "[object URLSearchParams Iterator]"
+Object.getPrototypeOf(Object.getPrototypeOf(new URLSearchParams().entries())) === Object.getPrototypeOf(Object.getPrototypeOf([][Symbol.iterator]()))
+  true
+Object.getPrototypeOf(new URLSearchParams().entries()) === Object.getPrototypeOf(new URLSearchParams().keys())
+  true
+factsOf('', Object.getPrototypeOf(new URLSearchParams().entries())).map((fact) => fact.join(' = ')).join('; ')
+  "'s prototype = [object Iterator]; .next = \"next\"/0 wec; [@@toStringTag] = \"URLSearchParams Iterator\" c"
+new URLSearchParams().entries().next().done
+  true
+new URLSearchParams('a=1').keys().next().value
+  "a"
+new URLSearchParams('a=1').entries().next().value.join()
+  "a,1"
+new URLSearchParams().entries().next.call([][Symbol.iterator]())
+  throws TypeError
+new URLSearchParams().entries().next.call(new URLSearchParams().keys()).done
+  true
+const iterator1 = new URLSearchParams('a=1').keys(); iterator1.next(); iterator1.next(); iterator1.next().done
+  true
+const iterator2 = new URLSearchParams('a=1').entries(); iterator2[Symbol.iterator]() === iterator2
+  true
+URLSearchParams.prototype.entries.call({})
+  throws TypeError
+URLSearchParams.prototype.forEach.call({}, () => {})
+  throws TypeError
+
+# Dictionaries, enumerations and buffers (§3.2.17, §3.2.18, §3.2.26).
+
+# dictionaries
+new TextDecoder('utf-8', { fatal: 1 }).fatal
+  true
+new TextDecoder('utf-8', { fatal: 0, ignoreBOM: 'a' }).ignoreBOM
+  true
+new TextDecoder('utf-8', null).fatal
+  false
+new TextDecoder('utf-8', undefined).fatal
+  false
+new TextDecoder('utf-8', 1)
+  throws TypeError
+new TextDecoder('utf-8', 'a')
+  throws TypeError
+new TextDecoder('utf-8', () => {}).fatal
+  false
+new TextDecoder('utf-8', []).fatal
+  false
+new TextDecoder('utf-8', Object.create({ fatal: true })).fatal
+  true
+new TextDecoder('utf-8', { fatal: undefined }).fatal
+  false
+new TextDecoder('utf-8', { get fatal() { throw new RangeError(); } })
+  throws RangeError
+const order1 = []; new TextDecoder('utf-8', new Proxy({}, { get(_, key) { order1.push(key); } })); order1.join()
+  "fatal,ignoreBOM"
+DOMPointReadOnly.fromPoint({ x: 1, z: 3 }).z
+  3
+DOMPointReadOnly.fromPoint({ x: 1, z: 3 }).w
+  1
+DOMPointReadOnly.fromPoint().w
+  1
+DOMPointReadOnly.fromPoint(null).x
+  0
+DOMPointReadOnly.fromPoint(1)
+  throws TypeError
+DOMPoint.fromPoint(new DOMPoint(1, 2)).y
+  2
+DOMPoint.fromPoint({}) instanceof DOMPoint
+  true
+DOMPointReadOnly.fromPoint({}) instanceof DOMPoint
+  false
+DOMRect.fromRect({ x: 1, width: 5 }).right
+  6
+DOMRectReadOnly.fromRect().width
+  0
+const order2 = []; DOMPoint.fromPoint(new Proxy({}, { get(_, key) { order2.push(key); } })); order2.join()
+  "w,x,y,z"
+
+# buffers
+new TextDecoder('latin1').encoding
+  "windows-1252"
+new TextDecoder('nothing')
+  throws RangeError
+new TextDecoder().encoding
+  "utf-8"
+new TextDecoder().fatal
+  false
+new TextDecoder().decode(new Uint8Array([0xE2, 0x82, 0xAC]))
+  "€"
+new TextDecoder().decode(new Uint8Array([0xE2, 0x82, 0xAC]).buffer)
+  "€"
+new TextDecoder().decode(new DataView(new Uint8Array([0x61, 0x62, 0x63]).buffer, 1, 1))
+  "b"
+new TextDecoder().decode(new Uint16Array([0x6261]))
+  "ab"
+new TextDecoder().decode(new Uint8Array([0x61, 0x62, 0x63]).subarray(1))
+  "bc"
+new TextDecoder().decode()
+  ""
+new TextDecoder().decode(undefined)
+  ""
+new TextDecoder().decode([1])
+  throws TypeError
+new TextDecoder().decode('a')
+  throws TypeError
+new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array([0xFF]))
+  throws TypeError
+const decoder1 = new TextDecoder(); decoder1.decode(new Uint8Array([0xE2, 0x82]), { stream: true }) + decoder1.decode(new Uint8Array([0xAC]))
+  "€"
+new TextEncoder().encode('a') instanceof Uint8Array
+  true
+JSON.stringify(new TextEncoder().encodeInto('a€', new Uint8Array(3)))
+  "{\"read\":1,\"written\":1}"
+JSON.stringify(new TextEncoder().encodeInto('a€', new Uint8Array(4)))
+  "{\"read\":2,\"written\":4}"
+new TextEncoder().encodeInto('a', [])
+  throws TypeError
+new TextEncoder().encodeInto('a', new Uint16Array(3))
+  throws TypeError
+new TextEncoder().encodeInto('a', new ArrayBuffer(3))
+  throws TypeError
+new TextEncoder().encodeInto('a')
+  throws TypeError
+
+# Exceptions (§3.14, §4.4).
+
+# exceptions
+String(new DOMException('a', 'NotFoundError'))
+  "NotFoundError: a"
+new DOMException('a', 'NotFoundError').code
+  8
+new DOMException('a', 'NothingError').code
+  0
+new DOMException('a', 'EncodingError').code
+  0
+new DOMException().name
+  "Error"
+new DOMException().message
+  ""
+new DOMException(undefined, undefined).name
+  "Error"
+new DOMException(null, null).name
+  "null"
+new DOMException() instanceof Error
+  true
+DOMException()
+  throws TypeError
+Object.getPrototypeOf(DOMException.prototype) === Error.prototype
+  true
+Object.getPrototypeOf(DOMException) === Function.prototype
+  true
+Object.prototype.toString.call(new DOMException())
+  "[object DOMException]"
+DOMException.NOT_FOUND_ERR
+  8
+new DOMException().DATA_CLONE_ERR
+  25
+Object.getOwnPropertyDescriptor(DOMException.prototype, 'NOT_FOUND_ERR').writable
+  false
+Object.getOwnPropertyDescriptor(DOMException, 'NOT_FOUND_ERR').enumerable
+  true
+DOMException.prototype.name
+  throws TypeError
+DOMException.prototype.toString === Error.prototype.toString
+  true
+DOMException.prototype.hasOwnProperty('toString')
+  false
+Error.isError(new DOMException())
+  true
+Error.isError(DOMException.prototype)
+  false
+class Own extends DOMException {} new Own('a', 'AbortError').code
+  20
+
+# The [`Default`] steps of `toJSON` (§3.7.7.1.1).
+
+# json
+JSON.stringify(new URL('http://a/'))
+  "\"http://a/\""
+JSON.stringify(new DOMPoint(1, 2))
+  "{\"x\":1,\"y\":2,\"z\":0,\"w\":1}"
+JSON.stringify(new DOMPointReadOnly(1, 2, 3, 4))
+  "{\"x\":1,\"y\":2,\"z\":3,\"w\":4}"
+JSON.stringify(new DOMRect(1, 2, 3, 4))
+  "{\"x\":1,\"y\":2,\"width\":3,\"height\":4,\"top\":2,\"right\":4,\"bottom\":6,\"left\":1}"
+JSON.stringify(new DOMRectReadOnly(1, 2, -3, -4))
+  "{\"x\":1,\"y\":2,\"width\":-3,\"height\":-4,\"top\":-2,\"right\":1,\"bottom\":2,\"left\":-2}"
+JSON.stringify(new DOMPoint(NaN, Infinity))
+  "{\"x\":null,\"y\":null,\"z\":0,\"w\":1}"
+Object.getPrototypeOf(new DOMPoint().toJSON()) === Object.prototype
+  true
+DOMPointReadOnly.prototype.toJSON.call({})
+  throws TypeError
+DOMPointReadOnly.prototype.toJSON.call(new DOMPoint(1)).x
+  1
+Object.isFrozen(new DOMPoint().toJSON())
+  false
+
+# matrices
+new DOMMatrix().isIdentity
+  true
+new DOMMatrix([1, 2, 3, 4, 5, 6]).e
+  5
+new DOMMatrix([1, 2, 3])
+  throws TypeError
+new DOMMatrix([1, 2, 3, 4, 5, 6]).is2D
+  true
+new DOMMatrix(new Float32Array([1, 2, 3, 4, 5, 6])).d
+  4
+new DOMMatrixReadOnly([1, 2, 3, 4, 5, 6]).translate(1, 1).e
+  9
+new DOMMatrixReadOnly([1, 2, 3, 4, 5, 6]).translate(1, 1) instanceof DOMMatrix
+  true
+const matrix1 = new DOMMatrix(); matrix1.translateSelf(1, 2) === matrix1
+  true
+new DOMMatrix([2, 0, 0, 2, 0, 0]).inverse().a
+  0.5
+new DOMMatrix([2, 0, 0, 2, 0, 0]).multiply({ e: 3 }).e
+  6
+new DOMMatrixReadOnly([2, 0, 0, 2, 1, 1]).transformPoint({ x: 3 }).x
+  7
+DOMMatrix.fromMatrix({ a: 2, m11: 3 })
+  throws TypeError
+DOMMatrix.fromMatrix({ a: 2 }).m11
+  2
+new DOMMatrix().toFloat32Array().length
+  16
+new DOMMatrixReadOnly([1, 2, 3, 4, 5, 6]).flipX().a
+  -1
+new DOMMatrix().scale(2).a
+  2
+new DOMPoint(1, 2).matrixTransform({ e: 5 }).x
+  6
+new DOMQuad().p1 instanceof DOMPoint
+  true
+const quad1 = new DOMQuad({ x: 1 }); quad1.p1 === quad1.p1
+  true
+DOMQuad.fromRect({ x: 1, y: 2, width: 3, height: 4 }).p3.x
+  4
+new DOMQuad({ x: 1 }, { x: 5 }, { y: 7 }).getBounds().width
+  5
+
+# Another realm: whose objects a function makes, and whose errors it throws (§3.1, §3.8).
+
+# realms
+newRealm().URL === URL
+  false
+const other1 = newRealm(); Object.getPrototypeOf(new other1.URL('a:b')) === other1.URL.prototype
+  true
+const other2 = newRealm(); URL.prototype.toJSON.call(new other2.URL('a:b'))
+  "a:b"
+const other3 = newRealm(); new other3.URL('a:b') instanceof URL
+  false
+const other4 = newRealm(); try { Object.getOwnPropertyDescriptor(other4.URL.prototype, 'host').get.call({}); } catch (error) { error instanceof other4.TypeError; }
+  true
+const other5 = newRealm(); Object.getPrototypeOf(new other5.URLSearchParams().entries()) === Object.getPrototypeOf(new URLSearchParams().entries())
+  false
+const other6 = newRealm(); Object.getOwnPropertyDescriptor(URL.prototype, 'searchParams').get.call(new other6.URL('a:b')) instanceof other6.URLSearchParams
+  true
+const other7 = newRealm(); DOMPointReadOnly.prototype.matrixTransform.call(new other7.DOMPointReadOnly()) instanceof other7.DOMPoint
+  true
+const other8 = newRealm(); other8.URL.parse.call(URL, 'a:b') instanceof other8.URL
+  true
+const other9 = newRealm(); Object.getPrototypeOf(Reflect.construct(URL, ['a:b'], other9.URL)) === other9.URL.prototype
+  true
+const other10 = newRealm(); try { new other10.URL('a'); } catch (error) { error instanceof other10.TypeError; }
+  true
+const other11 = newRealm(); try { new other11.TextDecoder('nothing'); } catch (error) { error instanceof other11.RangeError; }
+  true
+const other12 = newRealm(); new other12.TextEncoder().encode('a') instanceof other12.Uint8Array
+  true
+const other13 = newRealm(); new other13.DOMException() instanceof other13.Error
+  true
+const other14 = newRealm(); new URL(new other14.URL('a:b')).href
+  "a:b"

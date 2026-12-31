@@ -11,6 +11,7 @@ def «URLSerializer» : Alg :=
   { id := n%"URLSerializer",
     clause := n%"concept-url-serializer",
     params := [{ name := n%"url" }, { name := n%"excludeFragment", mode := .optional }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x00 (.not (.isPresent (.var n%"excludeFragment")))
@@ -97,6 +98,7 @@ def «URLPathSerializer» : Alg :=
   { id := n%"URLPathSerializer",
     clause := n%"url-path-serializer",
     params := [{ name := n%"url" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"HasAnOpaquePath" [.var n%"url"]) (.lit (.bool true)))

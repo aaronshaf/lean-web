@@ -66,6 +66,8 @@ use notation::whatwg::{self, Listed, Lost, OtherKind, Standard, Step};
 use versions::{VersionSet, Versions};
 
 mod back;
+mod declared;
+mod ends;
 mod fields;
 mod names;
 mod outside;
@@ -278,6 +280,8 @@ struct Library<'a> {
     /// What the definitions mean, what the texts declare in IDL and the names of ECMA-262's operations, once somebody has asked.
     vocabulary: OnceLock<Arc<Vocabulary>>,
     idl: OnceLock<Arc<Idl>>,
+    /// What each text declares in the syntax of its time and nobody declares otherwise, by its name.
+    of_their_time: OnceLock<BTreeMap<String, Idl>>,
     language: OnceLock<Vec<Header>>,
     /// The headers of the texts that came after ECMA-262's edition.
     later: OnceLock<Vec<Header>>,
@@ -406,6 +410,7 @@ impl<'a> Library<'a> {
             called: BTreeSet::new(),
             vocabulary,
             idl,
+            of_their_time: OnceLock::new(),
             language,
             later: OnceLock::new(),
             defined: OnceLock::new(),
@@ -1478,8 +1483,16 @@ fn all_idl(library: &Library) -> Result<Arc<Idl>> {
     if let Some(known) = library.idl.get() {
         return Ok(known.clone());
     }
-    let idl = Arc::new(declarations(library)?);
+    let (idl, old) = declarations(library)?;
+    library.of_their_time.get_or_init(|| old);
+    let idl = Arc::new(idl);
     Ok(library.idl.get_or_init(|| idl).clone())
+}
+
+/// What a text declares in the syntax of its time, when it has any: only that of which something is done, and that nobody declares otherwise.
+fn idl_of_its_time<'a>(library: &'a Library, text: &str) -> Result<Option<&'a Idl>> {
+    all_idl(library)?;
+    Ok(library.of_their_time.get().and_then(|all| all.get(text)))
 }
 
 /// Where the IDL is that WPT keeps of every text. A checkout of an older commit, whose texts `coverage --check` counts with this program, may
@@ -1492,10 +1505,15 @@ fn extracts(versions: &VersionSet) -> Result<Option<PathBuf>> {
     Ok(Some(versions.directory(EXTRACTS)?.join("interfaces")))
 }
 
-fn declarations(library: &Library) -> Result<Idl> {
+/// A text whose IDL has the syntax of its time: its name, its blocks, and the names of the members that each interface had.
+type OfItsTime = (String, Vec<Idl>, BTreeMap<String, Vec<String>>);
+
+/// The declarations of all texts together, and those of each that has the syntax of its time.
+fn declarations(library: &Library) -> Result<(Idl, BTreeMap<String, Idl>)> {
     let mut idl = Idl::default();
     let mut has: BTreeSet<&str> = BTreeSet::new();
-    let mut before: Vec<Idl> = Vec::new();
+    let mut before: Vec<OfItsTime> = Vec::new();
+    let extracts = extracts(&library.versions)?;
     let texts = library.wanted(&[])?;
     // Each block by itself, beside the others, and then all of them in their order.
     let of_each = in_parallel(&texts, |web| -> Result<Vec<Result<Idl>>> {
@@ -1503,40 +1521,52 @@ fn declarations(library: &Library) -> Result<Idl> {
         Ok(blocks.iter().map(|block| Idl::of(&idl::in_text(block, &web.name))).collect())
     });
     for (web, blocks) in texts.into_iter().zip(of_each) {
-        let (mut old, mut first) = (0, String::new());
+        let (mut left, mut first) = (0, String::new());
+        let blocks = blocks?;
+        // The syntax is that of the whole text: a block that could be of today's stands among others that can't.
+        let is_old = blocks.iter().flatten().any(|block| block.is_old);
         let mut of_its_time = Idl::default();
-        for block in blocks? {
+        for block in blocks {
             match block {
-                Ok(block) if block.is_old => of_its_time.add(block),
+                Ok(block) if is_old => of_its_time.add(block),
                 Ok(block) => {
                     idl.add(block);
                     has.insert(&web.name);
                 }
                 Err(e) => {
-                    old += 1;
+                    left += 1;
                     if first.is_empty() {
                         first = format!("{e:#}");
                     }
                 }
             }
         }
-        if old > 0 {
-            eprintln!("{}: {old} blocks of IDL are not read, the first {first}", web.name);
+        if left > 0 {
+            eprintln!("{}: {left} blocks of IDL are not read, the first {first}", web.name);
         }
-        // An old text can have the syntax of its time. What newer ones and the extracts say goes first, and of the rest only what has steps is there.
-        if of_its_time.interfaces().next().is_some() {
+        // What other texts say goes first, then the next version of this one, which WPT can have, and then what only the old blocks have; and of it all only what has steps is there.
+        if is_old {
             let own: BTreeSet<String> =
                 web.sections()?.iter().flat_map(|section| outside::operations(&section.entries)).collect();
-            before.push(of_its_time.of_its_time(|interface, member| {
+            let has_steps = |interface: &str, member: &str| {
                 let [member, new] = [format!("{interface}.{member}"), format!("new {interface}")];
                 let names = [format!("get {member}"), format!("set {member}"), member];
                 names.iter().any(|name| own.contains(name))
                     || (names[2].ends_with(".constructor") && own.contains(&new))
-            }));
+            };
+            let next = extracts.as_ref().map(|all| all.join(format!("{}.idl", web.name)));
+            let has_members = of_its_time.members_by_name();
+            let mut parts = Vec::new();
+            if let Some(next) = next.filter(|path| path.is_file()) {
+                has.insert(&web.name);
+                parts.push(Idl::of(&edition::read(&next)?)?.of_its_time(has_steps));
+            }
+            parts.push(of_its_time.of_its_time(has_steps));
+            before.push((web.name.clone(), parts, has_members));
         }
     }
-    let Some(extracts) = extracts(&library.versions)? else {
-        return Ok(idl);
+    let Some(extracts) = extracts else {
+        return Ok((idl, BTreeMap::new()));
     };
     for path in edition::sorted(&extracts)? {
         let name = path.file_stem().and_then(|s| s.to_str()).context("a file has a name")?;
@@ -1547,8 +1577,14 @@ fn declarations(library: &Library) -> Result<Idl> {
             idl.add_text(&edition::read(&path)?).with_context(|| format!("in {}", path.display()))?;
         }
     }
-    before.into_iter().for_each(|old| idl.add_old(old));
-    Ok(idl)
+    let mut added = |parts: Vec<Idl>, has_members: &BTreeMap<String, Vec<String>>| {
+        let mut out = Idl::default();
+        parts.into_iter().for_each(|part| out.add(idl.add_old(part, has_members)));
+        out
+    };
+    let before = before.into_iter().map(|(name, parts, has_members)| (name, added(parts, &has_members)));
+    let before = before.collect();
+    Ok((idl, before))
 }
 
 /// The steps of a list as they are read, and how many of them are not. A step that is not read is left out with those under it.
@@ -3224,6 +3260,7 @@ fn stops(lines: &[Line], place: &str, found: &mut Found) {
 struct Lists {
     steps: String,
     operations: String,
+    slots: String,
     words: String,
     begun: String,
 }
@@ -3234,6 +3271,8 @@ impl Lists {
          # operation stops and names it. `notation web lists` writes this list, and `gen --check` compares it.\n";
     /// What stands in front of the aliases that a text begins with “Set”, which are not missing.
     const BEGUN: &str = "# The aliases that the text begins with “Set” and not with “Let”: whoever reads the steps sees here that no name is one with a mistake.\n";
+    /// What stands in front of the slots that nobody makes.
+    const SLOTS: &str = "# The slots that the steps of a member read of its object, and those that a definition names and steps read, that no text gives: they need an entry `fields X`, or a run stops there.\n";
 
     fn add(&mut self, entry: &Entry, found: &Found) {
         let [Item::Algorithm(header, lines)] = entry.clause.items.as_slice() else { return };
@@ -3260,17 +3299,30 @@ impl Lists {
         }
     }
 
+    /// The slots of a member's object that no text says it has.
+    fn add_slots(&mut self, slots: &BTreeMap<String, BTreeSet<String>>) {
+        for (slot, readers) in slots {
+            let readers = readers.iter().map(String::as_str).collect::<Vec<_>>().join(", ");
+            self.slots.push_str(&format!("{slot}: {readers}\n"));
+        }
+    }
+
     /// The file with its text.
     fn file(&self, data: &Path) -> (PathBuf, String) {
         let mut out = Lists::HEAD.to_string();
         let parts = [
             ("steps", &self.steps),
             ("operations", &self.operations),
+            ("slots", &self.slots),
             ("words", &self.words),
             ("begun with set", &self.begun),
         ];
         for (name, lines) in parts.into_iter().filter(|(_, lines)| !lines.is_empty()) {
-            let says = if name == "begun with set" { Lists::BEGUN } else { "" };
+            let says = match name {
+                "begun with set" => Lists::BEGUN,
+                "slots" => Lists::SLOTS,
+                _ => "",
+            };
             out += &format!("\n{says}[{name}]\n{lines}");
         }
         (data.join("missing.txt"), out)
@@ -3425,8 +3477,16 @@ fn check(library: &Library, names: &[&str], what: Show) -> Result<bool> {
         calls.iter().chain(&callers).for_each(|message| println!("{name}: {message}"));
         ok &= all.wrong.is_empty() && calls.is_empty() && callers.is_empty();
         lists.add_missing(&defined, web);
+        if page.is_some() {
+            lists.add_slots(&declared::missing_slots(library, web, &words)?);
+        }
         let mut files = vec![lists.file(&web.data)];
         if page.is_some() {
+            for message in declared::wrong_arguments(library, web)? {
+                println!("{name}: {message}");
+                ok = false;
+            }
+            files.extend(declared::files(library, web)?);
             let back = back::back(web, &words)?;
             for (place, text, why) in &back.wrong {
                 println!("{name}: {place}: {why}\n  standard: {text}");
@@ -3610,21 +3670,22 @@ impl Web {
 
     /// What each of its algorithms calls in the generated Lean, by its name.
     fn calls(&self) -> Result<BTreeMap<String, BTreeSet<Name>>> {
-        let parts = Web::settled(self.corrected()?)?;
+        let parts = self.settled(self.corrected()?)?;
         let edition = self.edition();
         program::calls(&target(&edition), &self.book, &parts.iter().collect::<Vec<_>>())
     }
 
     /// The Lean of some parts.
     fn generated(&self, parts: Vec<Transcribed>) -> Result<Files> {
-        let parts = Web::settled(parts)?;
+        let parts = self.settled(parts)?;
         let edition = self.edition();
         let parts: Vec<&Transcribed> = parts.iter().collect();
         program::generate(&target(&edition), &self.book, &parts, &[])
     }
 
     /// Some parts whose steps are such as the machine has them.
-    fn settled(parts: Vec<Transcribed>) -> Result<Vec<Transcribed>> {
+    fn settled(&self, parts: Vec<Transcribed>) -> Result<Vec<Transcribed>> {
+        let others = declared::algorithms_of_members(&self.data)?;
         let part = |mut part: Transcribed| -> Result<Transcribed> {
             for item in part.clauses.iter_mut().flat_map(|clause| &mut clause.items) {
                 if let Item::Algorithm(header, lines) = item
@@ -3636,9 +3697,12 @@ impl Web {
                     with_the_realm_of_this(header, lines);
                     aliases::resolve(&header.given(), lines).with_context(at)?;
                     stop_where_left_out(lines, &header.name, &[], 1);
-                    return_at_the_end(lines);
+                    ends::return_at_the_end(lines);
                     give_the_defaults(header, lines);
-                    if is_member(&header.name) && header.returns.is_none() {
+                    let is_run = is_member(&header.name)
+                        || declared::is_run_by_web_idl(&header.name)
+                        || others.contains(&header.name);
+                    if is_run && header.returns.is_none() {
                         // Its caller is an algorithm of Web IDL, which expects what a step that can throw gives.
                         header.returns = file::header("operation X(): normal(anything) | throw")?.returns;
                     }
@@ -3791,34 +3855,6 @@ fn give_the_defaults(header: &Header, lines: &mut Vec<Line>) {
     }
 }
 
-/// An algorithm of a web standard that has done its last step returns, and so do the steps of a closure:
-/// ECMA-262 writes “Return ~unused~.”, they write nothing.
-fn return_at_the_end(lines: &mut Vec<Line>) {
-    if let Some(before) = lines.pop_if(|line| line.step.is(BEFORE)) {
-        return_at_the_end(lines);
-        lines.push(before);
-        return;
-    }
-    fn close(lines: &mut [Line]) {
-        for line in lines {
-            match aliases::has_closure(&line.step) {
-                true => return_at_the_end(&mut line.body),
-                false => close(&mut line.body),
-            }
-        }
-    }
-    close(lines);
-    if let Some(last) = lines.last_mut()
-        && last.step.is("landing")
-    {
-        return return_at_the_end(&mut last.body);
-    }
-    if !lines.last().is_some_and(|line| line.step.is("return")) {
-        let step = Term::node("return", vec![Term::node("enum", vec![Term::word("unused")])]);
-        lines.push(Line { label: None, step, body: vec![] });
-    }
-}
-
 /// The intrinsic objects that the web standards' algorithms name, such as %JSON.parse%, which ECMA-262 names nowhere.
 pub fn named_intrinsics(versions: &Versions) -> Result<BTreeSet<String>> {
     let mut out = BTreeSet::new();
@@ -3843,7 +3879,8 @@ pub fn generate(versions: &Versions, compare: bool, ok: &mut bool) -> Result<gen
     let root = Path::new(".");
     let library = Library::transcribed(root, versions)?;
     let mut all = generated::Files::new();
-    let mut programs = Vec::new();
+    let (mut programs, mut declaring) = (Vec::new(), Vec::new());
+    let states = declared::first_states(&library)?;
     for web in &library.webs {
         let name = &web.name;
         let mut files = web.lean().with_context(|| format!("in {name}"))?;
@@ -3858,6 +3895,13 @@ pub fn generate(versions: &Versions, compare: bool, ok: &mut bool) -> Result<gen
             files.insert("Indexes.lean".to_string(), indexes);
         }
         let edition = web.edition();
+        let states = states.get(name).map_or(&[][..], Vec::as_slice);
+        if let Some(module) =
+            declared::module(web, &edition.namespace, states).with_context(|| format!("in {name}"))?
+        {
+            files.insert("Declared.lean".to_string(), module);
+            declaring.push(edition.namespace.clone());
+        }
         programs.push(edition.namespace);
         let inside =
             edition.lean.strip_prefix(LEAN).context("a standard is in the directory of the web's")?;
@@ -3866,18 +3910,29 @@ pub fn generate(versions: &Versions, compare: bool, ok: &mut bool) -> Result<gen
     if compare {
         *ok &= check(&Library::read(root, versions)?, &[], Show::Wrong)?;
     }
-    all.insert("Latest.lean".to_string(), latest(&programs));
+    all.insert("Latest.lean".to_string(), latest(&programs, &declaring));
     Ok(all)
 }
 
-/// The module that names the versions of the default set, so that no other does (spec 003 FR13).
-fn latest(programs: &[String]) -> String {
-    let imports: Vec<String> = programs.iter().map(|namespace| format!("{namespace}.Program")).collect();
+/// The module that names the versions of the default set, so that no other does (spec 003 FR13): `declaring` are those that declare something in IDL.
+fn latest(programs: &[String], declaring: &[String]) -> String {
+    let imports = programs.iter().map(|namespace| format!("{namespace}.Program"));
+    let imports = imports.chain(declaring.iter().map(|namespace| format!("{namespace}.Declared"))).collect();
     let mut definitions = Definitions::new();
-    let list =
-        Code::List(programs.iter().map(|namespace| code::atom(format!("{namespace}.program"))).collect());
+    let of = |all: &[String], name: &str| {
+        Code::List(all.iter().map(|namespace| code::atom(format!("{namespace}.{name}"))).collect())
+    };
     let doc = "The web standards' programs, and that of our own algorithms.";
-    code::define("programs", "List Program", doc, &list, &mut definitions);
+    code::define("programs", "List Program", doc, &of(programs, "program"), &mut definitions);
+    let doc = "What each of them declares in IDL.";
+    let kind = "List (List Web.Idl.Definition)";
+    code::define("declared", kind, doc, &of(declaring, "Declared.declarations"), &mut definitions);
+    let doc = "The algorithms that have the steps of a member and another name than the member's own.";
+    let kind = "List (List (Name × Name))";
+    code::define("otherNames", kind, doc, &of(declaring, "Declared.otherNames"), &mut definitions);
+    let doc = "The algorithms that give the objects of an interface their first state, each with the slots that it sets.";
+    let kind = "List (List (Name × Name × List Name))";
+    code::define("firstStates", kind, doc, &of(declaring, "Declared.firstStates"), &mut definitions);
     let doc = "The web standards at the versions of the default set.".to_string();
     code::module(&Module { imports, doc, definitions, ..Module::default() }, "Web.Gen.Latest")
 }
@@ -4567,18 +4622,5 @@ mod tests {
         let lean = lean_of("if x is null then\n  note \"This is slow.\"\n  perform One(x)\nreturn y");
         let lean = lean.expect("it generates");
         assert!(lean.contains("[.perform 0x0101 (.call n%\"One\"") && !lean.contains(".note"), "{lean}");
-    }
-
-    /// spec 020 FR1: the web standards leave out “return” at the end of an algorithm and of a closure.
-    #[test]
-    fn an_algorithm_returns_at_its_end() {
-        let text = "own a: b\n\n  operation A(x)\n    let f = closure()\n      #append(x, x)\n    if x is null then\n      return x\n";
-        let mut entries = parse(text).expect("the entries read");
-        let Item::Algorithm(_, lines) = &mut entries[0].clause.items[0] else { panic!("an algorithm") };
-        return_at_the_end(lines);
-        let steps: Vec<String> = lines.iter().map(|line| print::step(&line.step)).collect();
-        assert_eq!(steps, ["let f = closure()", "if x is null then", "return ~unused~"]);
-        assert_eq!(lines[0].body.len(), 2);
-        assert_eq!(lines[1].body.len(), 1);
     }
 }

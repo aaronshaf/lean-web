@@ -986,8 +986,15 @@ fn first_value(
     }
     let id = format!("the first {} of {}", called.parts()[0].text(), members.of);
     let body = writer.body_of(&id, &[Line::of(Term::node("return", vec![parts[1].clone()]))])?;
-    let fields = vec![("id", name(&id)), ("clause", name(&clause.id)), ("body", body)];
+    let mut fields = vec![("id", name(&id)), ("clause", name(&clause.id))];
+    fields.extend(quantities(writer));
+    fields.push(("body", body));
     Ok(Some((id, Code::Fields(fields))))
+}
+
+/// The standards of the web have Numbers and mathematical values together, “If _options_["quota"] is less than 0” with a `double` of Web IDL, and each of their algorithms says so (spec 011 FR16).
+fn quantities(writer: &Writer) -> Option<(&'static str, Code)> {
+    writer.web.then(|| ("quantities", boolean(true)))
 }
 
 /// A member of a Record, an object or an interface. `steps` is the algorithm that gives its first value, when it has one.
@@ -1206,6 +1213,7 @@ fn alg(writer: &Writer, clause: &str, header: &Header, id: &str, body: Code) -> 
     if header.skip_return_checks {
         fields.push(("skipReturnChecks", boolean(true)));
     }
+    fields.extend(quantities(writer));
     fields.push(("body", body));
     Ok(Code::Fields(fields))
 }

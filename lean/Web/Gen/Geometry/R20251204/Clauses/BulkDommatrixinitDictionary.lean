@@ -13,6 +13,7 @@ def «ValidateAndFixup2D» : Alg :=
     params := [{ name := n%"dict" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -182,6 +183,7 @@ def «ValidateAndFixup» : Alg :=
     params := [{ name := n%"dict" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01 (.returnIfAbrupt (.call n%"ValidateAndFixup2D" [.var n%"dict"])),

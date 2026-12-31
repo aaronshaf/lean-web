@@ -11,6 +11,7 @@ def «InterpolateFilters» : Alg :=
   { id := n%"InterpolateFilters",
     clause := n%"interpolation-of-filters+1",
     params := [{ name := n%"a" }, { name := n%"b" }, { name := n%"p" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01

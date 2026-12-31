@@ -13,6 +13,7 @@ def «get DOMException.code» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"code" (.call n%"LegacyCodeOf" [.field (.var n%"thisObject") n%"name"]),
@@ -26,6 +27,7 @@ def «LegacyCodeOf» : Alg :=
   { id := n%"LegacyCodeOf",
     clause := n%"dfn-error-names-table",
     params := [{ name := n%"name" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"rows"
@@ -74,6 +76,7 @@ def «IsInTheDOMExceptionNamesTable» : Alg :=
   { id := n%"IsInTheDOMExceptionNamesTable",
     clause := n%"dfn-error-names-table",
     params := [{ name := n%"name" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"LegacyCodeOf" [.var n%"name"]) (.lit (.enum n%"not in the table")))
@@ -84,6 +87,7 @@ def «CreateAnException» : Alg :=
   { id := n%"CreateAnException",
     clause := n%"dfn-create-exception",
     params := [{ name := n%"arguments" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.hasField (.var n%"arguments") n%"simple exception")
@@ -100,24 +104,28 @@ def «CreateAnException» : Alg :=
 def «AnImplementationDefinedMessage» : Alg :=
   { id := n%"AnImplementationDefinedMessage",
     clause := n%"js-creating-throwing-exceptions#1",
+    quantities := true,
     body := .steps [.return_ 0x01 (.lit (.string u%""))] }
 
 def «AnImplementationDefinedStringDerivedFrom» : Alg :=
   { id := n%"AnImplementationDefinedStringDerivedFrom",
     clause := n%"dom-domexception-code+2#3",
     params := [{ name := n%"stack" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.var n%"stack")] }
 
 def «AttachASerializedRepresentationOfOtherData» : Alg :=
   { id := n%"AttachASerializedRepresentationOfOtherData",
     clause := n%"dom-domexception-code+2#4",
     params := [{ name := n%"value" }, { name := n%"serialized" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.lit (.enum n%"unused"))] }
 
 def «HasOtherDataAttached» : Alg :=
   { id := n%"HasOtherDataAttached",
     clause := n%"idl-DOMException",
     params := [{ name := n%"serialized" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.hasField (.var n%"serialized") n%"other data")
@@ -128,6 +136,7 @@ def «DeserializeAndAttachOtherData» : Alg :=
   { id := n%"DeserializeAndAttachOtherData",
     clause := n%"idl-DOMException",
     params := [{ name := n%"serialized" }, { name := n%"value" }],
+    quantities := true,
     body := .steps
       [
         .assert 0x01
@@ -138,6 +147,7 @@ def «ElementSizeOf» : Alg :=
   { id := n%"ElementSizeOf",
     clause := n%"arraybufferview-create",
     params := [{ name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"type") .object)
@@ -152,6 +162,7 @@ def «TheBytesOfTheBuffer» : Alg :=
   { id := n%"TheBytesOfTheBuffer",
     clause := n%"dfn-get-buffer-source-copy",
     params := [{ name := n%"buffer" }, { name := n%"from" }, { name := n%"to" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"found" (.list []),
@@ -175,6 +186,7 @@ def «InAscendingNumericalOrder» : Alg :=
   { id := n%"InAscendingNumericalOrder",
     clause := n%"legacy-platform-object-ownpropertykeys",
     params := [{ name := n%"numbers" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -191,6 +203,7 @@ def «APromiseOfTheType» : Alg :=
   { id := n%"APromiseOfTheType",
     clause := n%"es-to-promise",
     params := [{ name := n%"promise" }, { name := n%"T" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"promise") n%"type parameter") (.var n%"T"),
@@ -200,6 +213,7 @@ def «TheTypeParameterOf» : Alg :=
   { id := n%"TheTypeParameterOf",
     clause := n%"dfn-perform-steps-once-promise-is-settled",
     params := [{ name := n%"promise" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.hasField (.var n%"promise") n%"type parameter")
@@ -212,6 +226,7 @@ def «TheResultOfPerforming» : Alg :=
     params := [{ name := n%"steps" }, { name := n%"value" }, { name := n%"T" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -226,6 +241,7 @@ def «ReactInEitherCase» : Alg :=
     params := [{ name := n%"promise" }, { name := n%"steps" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -242,6 +258,7 @@ def «WasFulfilled» : Alg :=
   { id := n%"WasFulfilled",
     clause := n%"upon-fulfillment",
     params := [{ name := n%"promise" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -254,6 +271,7 @@ def «WasRejected» : Alg :=
   { id := n%"WasRejected",
     clause := n%"upon-rejection",
     params := [{ name := n%"promise" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -268,6 +286,7 @@ def «ValueOfTheFulfilledPromise» : Alg :=
     params := [{ name := n%"promise" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .assert 0x01 (.is (.call n%"WasFulfilled" [.var n%"promise"]) (.lit (.bool true))),
@@ -282,6 +301,7 @@ def «ReasonOfTheRejectedPromise» : Alg :=
   { id := n%"ReasonOfTheRejectedPromise",
     clause := n%"upon-rejection",
     params := [{ name := n%"promise" }],
+    quantities := true,
     body := .steps
       [
         .assert 0x01 (.is (.call n%"WasRejected" [.var n%"promise"]) (.lit (.bool true))),

@@ -11,6 +11,7 @@ def «CreateANamespaceObject» : Alg :=
   { id := n%"CreateANamespaceObject",
     clause := n%"create-a-namespace-object",
     params := [{ name := n%"namespace" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"namespaceObject"
@@ -50,6 +51,11 @@ def «CreateANamespaceObject» : Alg :=
                         .lit (.bool true),
                         .lit (.bool false),
                         .lit (.bool true)]]))],
+        .if_ 0x06 (.hasField (.var n%"namespace") n%"steps after creating it")
+          [
+            .perform 0x0600
+              (.apply (.field (.var n%"namespace") n%"steps after creating it")
+                [.var n%"namespaceObject"])] [],
         .perform 0x06
           (.call n%"DefineTheClassString"
             [.var n%"namespaceObject", .call n%"ClassStringOfANamespaceObject" [.var n%"namespace"]]),

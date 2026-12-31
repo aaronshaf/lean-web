@@ -12,6 +12,7 @@ def «IsAnSVGElementNamed» : Alg :=
   { id := n%"IsAnSVGElementNamed",
     clause := n%"TermSVGElements",
     params := [{ name := n%"node" }, { name := n%"name" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -29,6 +30,7 @@ def «IsAnSVGElementNamedOneOf» : Alg :=
   { id := n%"IsAnSVGElementNamedOneOf",
     clause := n%"TermSVGElements",
     params := [{ name := n%"node" }, { name := n%"names" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -45,6 +47,7 @@ def «initial SVGNumber» : Alg :=
   { id := n%"initial SVGNumber",
     clause := n%"NumberAssociatedElement",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"SVGNumber") (.lit (.bool true)),
@@ -57,6 +60,7 @@ def «initial SVGLength» : Alg :=
   { id := n%"initial SVGLength",
     clause := n%"LengthAssociatedElement",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"SVGLength") (.lit (.bool true)),
@@ -70,6 +74,7 @@ def «initial SVGAngle» : Alg :=
   { id := n%"initial SVGAngle",
     clause := n%"AngleAssociatedElement",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"SVGAngle") (.lit (.bool true)),
@@ -82,6 +87,7 @@ def «initial SVGTransform» : Alg :=
   { id := n%"initial SVGTransform",
     clause := n%"TransformAssociatedElement",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"SVGTransform") (.lit (.bool true)),
@@ -94,6 +100,7 @@ def «initial DOMPoint of svg2» : Alg :=
   { id := n%"initial DOMPoint of svg2",
     clause := n%"PointAssociatedElement",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"associated element") (.lit (.enum n%"none")),

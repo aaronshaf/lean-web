@@ -11,6 +11,7 @@ def «UTF8Decoder» : Alg :=
   { id := n%"UTF8Decoder",
     clause := n%"utf-8-decoder",
     params := [{ name := n%"coder" }, { name := n%"ioQueue" }, { name := n%"byte" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -127,6 +128,7 @@ def «UTF8Encoder» : Alg :=
   { id := n%"UTF8Encoder",
     clause := n%"utf-8-encoder",
     params := [{ name := n%"coder" }, { name := n%"unused" }, { name := n%"codePoint" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"codePoint") (.lit (.enum n%"end-of-queue")))

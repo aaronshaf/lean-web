@@ -11,6 +11,7 @@ def «Gb18030Decoder» : Alg :=
   { id := n%"Gb18030Decoder",
     clause := n%"gb18030-decoder",
     params := [{ name := n%"coder" }, { name := n%"ioQueue" }, { name := n%"byte" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -178,6 +179,7 @@ def «Gb18030Encoder» : Alg :=
   { id := n%"Gb18030Encoder",
     clause := n%"gb18030-encoder",
     params := [{ name := n%"coder" }, { name := n%"unused" }, { name := n%"codePoint" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"codePoint") (.lit (.enum n%"end-of-queue")))

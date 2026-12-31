@@ -11,6 +11,7 @@ def «HostParser» : Alg :=
   { id := n%"HostParser",
     clause := n%"concept-host-parser",
     params := [{ name := n%"input" }, { name := n%"isOpaque", mode := .optional }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x00 (.not (.isPresent (.var n%"isOpaque")))
@@ -58,6 +59,7 @@ def «EndsInANumberChecker» : Alg :=
   { id := n%"EndsInANumberChecker",
     clause := n%"ends-in-a-number-checker",
     params := [{ name := n%"input" }],
+    quantities := true,
     body := .steps
       [
         .assert 0x01 (.not (.is (.var n%"input") (.lit (.string u%"")))),
@@ -81,6 +83,7 @@ def «IPv4Parser» : Alg :=
   { id := n%"IPv4Parser",
     clause := n%"concept-ipv4-parser",
     params := [{ name := n%"input" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"parts" (.call n%"StrictlySplit" [.var n%"input", .lit (.codePoint 0x002E)]),
@@ -146,6 +149,7 @@ def «IPv4NumberParser» : Alg :=
   { id := n%"IPv4NumberParser",
     clause := n%"ipv4-number-parser",
     params := [{ name := n%"input" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"input") (.lit (.string u%"")))
@@ -189,6 +193,7 @@ def «IPv6Parser» : Alg :=
   { id := n%"IPv6Parser",
     clause := n%"concept-ipv6-parser",
     params := [{ name := n%"input" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"address"
@@ -465,6 +470,7 @@ def «OpaqueHostParser» : Alg :=
   { id := n%"OpaqueHostParser",
     clause := n%"concept-opaque-host-parser",
     params := [{ name := n%"input" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01

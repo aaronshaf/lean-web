@@ -10,7 +10,7 @@ clause interface-inclusive-inherited-interfaces: The list of inclusive inherited
 
 clause qualified-name: The qualified name of an interface _interface_ is defined as follows:
 
-  operation QualifiedName(interface)
+  operation QualifiedNameOfAnInterface(interface)
     let identifier = interface.[[identifier]]
     if interface has field [[LegacyNamespace]] then
       let namespace = interface.[[LegacyNamespace]]

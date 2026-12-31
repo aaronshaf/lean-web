@@ -11,6 +11,7 @@ def «GetAnEncoding» : Alg :=
   { id := n%"GetAnEncoding",
     clause := n%"concept-encoding-get",
     params := [{ name := n%"label" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.var n%"label")

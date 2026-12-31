@@ -482,6 +482,29 @@ pub fn without_escapes(text: &[u8], is_x_a_byte: bool) -> Vec<u8> {
     out
 }
 
+/// A text without the tags of HTML, if it has any: `<code><a href="#x">x</a></code>` is `x`. A `<` that begins no tag stays.
+pub fn without_tags(text: &[u8]) -> Option<Vec<u8>> {
+    let mut out = Vec::with_capacity(text.len());
+    let mut at = 0;
+    let mut any = false;
+    while at < text.len() {
+        let starts_a_tag = text[at] == b'<'
+            && text.get(at + 1).is_some_and(|next| next.is_ascii_alphabetic() || *next == b'/');
+        let end = starts_a_tag.then(|| text[at..].iter().position(|byte| *byte == b'>')).flatten();
+        match end {
+            Some(length) => {
+                at += length + 1;
+                any = true;
+            }
+            None => {
+                out.push(text[at]);
+                at += 1;
+            }
+        }
+    }
+    any.then_some(out)
+}
+
 /// A text with the characters that HTML and XML write as references, if it has any: `a &lt; b`.
 pub fn without_references(text: &[u8]) -> Option<Vec<u8>> {
     const REFERENCES: [(&[u8], &[u8]); 6] = [
@@ -983,5 +1006,18 @@ mod tests {
             assert_eq!(read(written), meant, "{written}");
         }
         assert_eq!(without_escapes(b"\\xe9\\x00", true), [0xe9, 0]);
+    }
+
+    /// spec 002 FR17: what a page of HTML says is what stands between its tags; a `<` that begins none stays.
+    #[test]
+    fn tags_are_left_out() {
+        let read = |text: &str| without_tags(text.as_bytes()).map(|bytes| String::from_utf8(bytes).unwrap());
+        assert_eq!(
+            read("<c- b>attribute</c-> <a href='#x' id='y'><c- g>selectedIndex</c-></a>;").as_deref(),
+            Some("attribute selectedIndex;")
+        );
+        assert_eq!(read("a < b, 1 <2 and <b>3</b>").as_deref(), Some("a < b, 1 <2 and 3"));
+        assert_eq!(read("a < b"), None);
+        assert_eq!(read("<p>a &lt; b</p>").as_deref(), Some("a &lt; b"));
     }
 }

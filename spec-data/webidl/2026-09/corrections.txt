@@ -150,6 +150,7 @@ correction properties-that-no-step-defines
   step 6
     return namespaceObject
   becomes
+    if namespace has field [[steps after creating it]] then perform namespace.[[steps after creating it]].(namespaceObject)
     perform DefineTheClassString(namespaceObject, ClassStringOfANamespaceObject(namespace))
     return namespaceObject
 
@@ -159,3 +160,10 @@ correction slots-of-a-domexception
     if interface.[[identifier]] is "DOMException" then #append([[ErrorData]], slots)
   becomes
     if some one in InclusiveInheritedInterfaces(interface) satisfies (one.[[identifier]] is "DOMException") then perform ExtendASet(slots, « [[ErrorData]], [[Stack]] »)
+
+correction keys-of-a-setlike
+  in js-set-keys DefineTheKeysOfASetlike
+  step 1
+    let value = ! Get(target, "values")
+  becomes
+    let value = CreateBuiltinFunction(steps(return ? TheValuesStepsOfASetlike(this, A)), 0, "keys", « », realm)

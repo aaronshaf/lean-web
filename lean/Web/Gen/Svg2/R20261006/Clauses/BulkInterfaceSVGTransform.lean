@@ -13,6 +13,7 @@ def «get SVGTransform.type» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -40,6 +41,7 @@ def «get SVGTransform.angle» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -62,6 +64,7 @@ def «SVGTransform.setMatrix» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"matrix" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"thisObject") n%"read only") (.lit (.bool true)))
@@ -102,6 +105,7 @@ def «SetAnSVGTransform» : Alg :=
       { name := n%"angle", mode := .optional },
       { name := n%"cx", mode := .optional },
       { name := n%"cy", mode := .optional }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"thisObject") n%"read only") (.lit (.bool true)))
@@ -152,6 +156,7 @@ def «AfterAssigningToAnAttributeOfAnSVGMatrix» : Alg :=
   { id := n%"AfterAssigningToAnAttributeOfAnSVGMatrix",
     clause := n%"ReadOnlyMatrix+1",
     params := [{ name := n%"matrix" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"matrix") n%"reflects") (.lit (.enum n%"an SVGTransform")))

@@ -11,6 +11,7 @@ def «IsValidDomain» : Alg :=
   { id := n%"IsValidDomain",
     clause := n%"valid-domain",
     params := [{ name := n%"input" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"domain" (.call n%"DomainParser" [.var n%"input", .lit (.bool true)]),

@@ -13,6 +13,7 @@ def «SVGGraphicsElement.getCTM» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"IsInADocument" [.var n%"thisObject"]) (.lit (.bool false)))
@@ -39,6 +40,7 @@ def «SVGGraphicsElement.getScreenCTM» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"IsInADocument" [.var n%"thisObject"]) (.lit (.bool false)))

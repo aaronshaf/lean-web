@@ -11,6 +11,7 @@ def «PublicSuffix» : Alg :=
   { id := n%"PublicSuffix",
     clause := n%"host-public-suffix",
     params := [{ name := n%"host" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"IsADomain" [.var n%"host"]) (.lit (.bool false)))
@@ -32,6 +33,7 @@ def «RegistrableDomain» : Alg :=
   { id := n%"RegistrableDomain",
     clause := n%"host-registrable-domain",
     params := [{ name := n%"host" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01

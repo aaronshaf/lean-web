@@ -11,6 +11,7 @@ def «TheSerializationStepsOfDOMPoint» : Alg :=
   { id := n%"TheSerializationStepsOfDOMPoint",
     clause := n%"structured-serialization",
     params := [{ name := n%"value" }, { name := n%"serialized" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"serialized") n%"X") (.field (.var n%"value") n%"x coordinate"),
@@ -23,6 +24,7 @@ def «TheDeserializationStepsOfDOMPoint» : Alg :=
   { id := n%"TheDeserializationStepsOfDOMPoint",
     clause := n%"structured-serialization/2",
     params := [{ name := n%"serialized" }, { name := n%"value" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"value") n%"x coordinate") (.field (.var n%"serialized") n%"X"),
@@ -35,6 +37,7 @@ def «TheSerializationStepsOfDOMRect» : Alg :=
   { id := n%"TheSerializationStepsOfDOMRect",
     clause := n%"structured-serialization/3",
     params := [{ name := n%"value" }, { name := n%"serialized" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"serialized") n%"X") (.field (.var n%"value") n%"x coordinate"),
@@ -49,6 +52,7 @@ def «TheDeserializationStepsOfDOMRect» : Alg :=
   { id := n%"TheDeserializationStepsOfDOMRect",
     clause := n%"structured-serialization/4",
     params := [{ name := n%"serialized" }, { name := n%"value" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"value") n%"x coordinate") (.field (.var n%"serialized") n%"X"),
@@ -63,6 +67,7 @@ def «TheSerializationStepsOfDOMQuad» : Alg :=
   { id := n%"TheSerializationStepsOfDOMQuad",
     clause := n%"structured-serialization/5",
     params := [{ name := n%"value" }, { name := n%"serialized" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"serialized") n%"P1")
@@ -79,6 +84,7 @@ def «TheDeserializationStepsOfDOMQuad» : Alg :=
   { id := n%"TheDeserializationStepsOfDOMQuad",
     clause := n%"structured-serialization/6",
     params := [{ name := n%"serialized" }, { name := n%"value" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"value") n%"point 1")
@@ -95,6 +101,7 @@ def «TheDeserializationStepsOfDOMMatrix» : Alg :=
   { id := n%"TheDeserializationStepsOfDOMMatrix",
     clause := n%"structured-serialization/8",
     params := [{ name := n%"serialized" }, { name := n%"value" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"serialized") n%"Is2D") (.lit (.bool true)))
@@ -162,6 +169,7 @@ def «TheSerializationStepsOfDOMMatrix» : Alg :=
   { id := n%"TheSerializationStepsOfDOMMatrix",
     clause := n%"structured-serialization/7",
     params := [{ name := n%"value" }, { name := n%"serialized" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"value") n%"is 2D") (.lit (.bool true)))

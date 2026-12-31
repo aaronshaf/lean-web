@@ -10,8 +10,9 @@
 # value, a dictionary a Record, and a callback a Record with the object, its callback context and its type.
 
 [host]
-dfn-create-operation-function: host operation RunTheMethodSteps(operation, thisObject, values)
+dfn-create-operation-function: host operation PerformTheMethodSteps(operation, thisObject, values)
 dfn-interface: host operation DeclareTheInterfaces()
+dfn-idl-fragment: host operation TheIDLDeclarations()
 dfn-interface: host operation TheInterface(name)
 idl-types: host operation TheIDLType(name)
 legacy-platform-object-ownpropertykeys: host operation OwnStringKeysInOrder(O)
@@ -288,7 +289,7 @@ perform ? PerformASecurityCheck($v, $i, $k)
   perform a security check, passing $v, $i, and $k
 perform ? RunTheMethodSteps($c, $o, $v)
   perform the constructor steps of $c with $o as this and $v as the argument values
-perform ? $a.[[setter steps]].($o, $v)
+perform ? RunTheSetterStepsOf($a, $o, $v)
   perform the setter steps of $a, with $o as this and $v as the given value
 perform PrepareToRunScript($s)
   prepare to run script with $s
@@ -939,6 +940,7 @@ String
   both numbers or null. They are both initially null.
 
 [definitions]
+qualified-name: operation QualifiedNameOfAnInterface(interface)
 named-properties-object-preventextensions: operation PreventExtensionsOfANamedPropertiesObject(O)
 named-properties-object-setprototypeof: operation SetPrototypeOfANamedPropertiesObject(O, V): normal(anything) | throw
 named-properties-object-delete: operation DeleteOfANamedPropertiesObject(O, P)

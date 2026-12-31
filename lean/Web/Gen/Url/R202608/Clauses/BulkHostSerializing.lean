@@ -11,6 +11,7 @@ def «HostSerializer» : Alg :=
   { id := n%"HostSerializer",
     clause := n%"concept-host-serializer",
     params := [{ name := n%"host" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"IsAnIPv4Address" [.var n%"host"]) (.lit (.bool true)))
@@ -33,6 +34,7 @@ def «IPv4Serializer» : Alg :=
   { id := n%"IPv4Serializer",
     clause := n%"concept-ipv4-serializer",
     params := [{ name := n%"address" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"output" (.lit (.string u%"")),
@@ -55,6 +57,7 @@ def «IPv6Serializer» : Alg :=
   { id := n%"IPv6Serializer",
     clause := n%"concept-ipv6-serializer",
     params := [{ name := n%"address" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"output" (.lit (.string u%"")),
@@ -96,6 +99,7 @@ def «FindTheIPv6AddressCompressedPieceIndex» : Alg :=
   { id := n%"FindTheIPv6AddressCompressedPieceIndex",
     clause := n%"find-the-ipv6-address-compressed-piece-index",
     params := [{ name := n%"address" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"longestIndex" (.lit .null),

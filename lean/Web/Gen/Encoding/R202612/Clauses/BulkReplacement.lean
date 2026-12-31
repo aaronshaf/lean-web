@@ -11,6 +11,7 @@ def «ReplacementDecoder» : Alg :=
   { id := n%"ReplacementDecoder",
     clause := n%"replacement-decoder",
     params := [{ name := n%"coder" }, { name := n%"unused" }, { name := n%"byte" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"byte") (.lit (.enum n%"end-of-queue")))

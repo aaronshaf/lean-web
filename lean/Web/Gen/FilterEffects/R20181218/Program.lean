@@ -5,7 +5,6 @@ import Web.Gen.FilterEffects.R20181218.Clauses.BulkFeDropShadowElement
 import Web.Gen.FilterEffects.R20181218.Clauses.BulkInterpolationOfFilterFunctions
 import Web.Gen.FilterEffects.R20181218.Clauses.BulkInterpolationOfFilters
 import Web.Gen.FilterEffects.R20181218.Clauses.Tables
-import Web.Gen.FilterEffects.R20181218.Clauses.HostOperations
 
 /-! The tables of Filter Effects Module Level 1, 20181218, and its program. -/
 
@@ -15,11 +14,10 @@ open Ecma Ecma.Notation
 
 /-- The algorithms, by id. -/
 def algs : NameMap Alg :=
-  .node n%"TheDefaultValuesOf" «TheDefaultValuesOf»
-    (.node n%"ByteSequenceOf" «ByteSequenceOf» (.node n%"BytesOf" «BytesOf» .leaf .leaf)
-      (.node n%"InterpolateFilters" «InterpolateFilters» .leaf .leaf))
-    (.node n%"InterpolateAFilterFunction" «InterpolateAFilterFunction»
-      (.node n%"TheResultOfFeDropShadow" «TheResultOfFeDropShadow» .leaf .leaf) .leaf)
+  .node n%"TheResultOfFeDropShadow" «TheResultOfFeDropShadow»
+    (.node n%"TheDefaultValuesOf" «TheDefaultValuesOf»
+      (.node n%"InterpolateFilters" «InterpolateFilters» .leaf .leaf) .leaf)
+    (.node n%"InterpolateAFilterFunction" «InterpolateAFilterFunction» .leaf .leaf)
 
 /-- The syntax-directed operations, by name. -/
 def sdos : NameMap Sdo :=

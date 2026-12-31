@@ -17,6 +17,7 @@ def «ComputeABoundingBox» : Alg :=
       { name := n%"stroke" },
       { name := n%"markers" },
       { name := n%"clipped" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01

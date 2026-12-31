@@ -11,6 +11,7 @@ def «Part» : Alg :=
   { id := n%"Part",
     clause := n%"url-units",
     params := [{ name := n%"string" }, { name := n%"from" }, { name := n%"to" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.compare .gt (.var n%"from") (.var n%"to"))
@@ -21,6 +22,7 @@ def «PlaceOf» : Alg :=
   { id := n%"PlaceOf",
     clause := n%"url-units",
     params := [{ name := n%"string" }, { name := n%"c" }, { name := n%"from" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"points" (.call n%"StringToCodePoints" [.var n%"string"]),
@@ -35,6 +37,7 @@ def «BeginsWith» : Alg :=
   { id := n%"BeginsWith",
     clause := n%"url-units",
     params := [{ name := n%"string" }, { name := n%"start" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"StartsWith" [.var n%"string", .var n%"start"]) (.lit (.bool true)))
@@ -45,12 +48,14 @@ def «PartsBetween» : Alg :=
   { id := n%"PartsBetween",
     clause := n%"url-units",
     params := [{ name := n%"string" }, { name := n%"c" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"StrictlySplit" [.var n%"string", .var n%"c"])] }
 
 def «ConsistsOfURLUnits» : Alg :=
   { id := n%"ConsistsOfURLUnits",
     clause := n%"url-units",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"points" (.call n%"StringToCodePoints" [.var n%"string"]),
@@ -89,6 +94,7 @@ def «HasNoneOf» : Alg :=
   { id := n%"HasNoneOf",
     clause := n%"url-units",
     params := [{ name := n%"string" }, { name := n%"excluded" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -101,6 +107,7 @@ def «IsAValidHostString» : Alg :=
   { id := n%"IsAValidHostString",
     clause := n%"valid-host-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -115,6 +122,7 @@ def «IsAValidIPv6AddressStringInBrackets» : Alg :=
   { id := n%"IsAValidIPv6AddressStringInBrackets",
     clause := n%"valid-host-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"n" (.call n%"CodePointLength" [.var n%"string"]),
@@ -140,12 +148,14 @@ def «IsAValidDomainString» : Alg :=
   { id := n%"IsAValidDomainString",
     clause := n%"valid-domain-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"IsValidDomain" [.var n%"string"])] }
 
 def «IsAValidIPv4AddressString» : Alg :=
   { id := n%"IsAValidIPv4AddressString",
     clause := n%"valid-ipv4-address-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"parts" (.call n%"PartsBetween" [.var n%"string", .lit (.codePoint 0x002E)]),
@@ -162,6 +172,7 @@ def «IsAShortestNumber» : Alg :=
   { id := n%"IsAShortestNumber",
     clause := n%"valid-ipv4-address-string",
     params := [{ name := n%"string" }, { name := n%"radix" }, { name := n%"most" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -186,6 +197,7 @@ def «IsAValidIPv6AddressString» : Alg :=
   { id := n%"IsAValidIPv6AddressString",
     clause := n%"valid-ipv6-address-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -232,6 +244,7 @@ def «PlaceOfTheDoubleColon» : Alg :=
   { id := n%"PlaceOfTheDoubleColon",
     clause := n%"valid-ipv6-address-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"i"
@@ -251,6 +264,7 @@ def «IsAValidIPv6PiecesAndIPv4String» : Alg :=
   { id := n%"IsAValidIPv6PiecesAndIPv4String",
     clause := n%"valid-ipv6-pieces-and-ipv4-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"IsAValidIPv4AddressString" [.var n%"string"]) (.lit (.bool true)))
@@ -272,6 +286,7 @@ def «IsAValidIPv6PiecesString» : Alg :=
   { id := n%"IsAValidIPv6PiecesString",
     clause := n%"valid-ipv6-pieces-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -282,6 +297,7 @@ def «EachIsAValidIPv6Piece» : Alg :=
   { id := n%"EachIsAValidIPv6Piece",
     clause := n%"valid-ipv6-piece-string",
     params := [{ name := n%"parts" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -295,6 +311,7 @@ def «EffectivePieceLength» : Alg :=
   { id := n%"EffectivePieceLength",
     clause := n%"effective-piece-length",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"string") (.lit (.string u%""))) [.return_ 0x0100 (.lit (.math 0 1))]
@@ -314,6 +331,7 @@ def «IsAValidOpaqueHostString» : Alg :=
   { id := n%"IsAValidOpaqueHostString",
     clause := n%"valid-opaque-host-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -335,6 +353,7 @@ def «IsAValidURLString» : Alg :=
   { id := n%"IsAValidURLString",
     clause := n%"valid-url-string",
     params := [{ name := n%"string" }, { name := n%"base" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -347,6 +366,7 @@ def «CutAt» : Alg :=
   { id := n%"CutAt",
     clause := n%"url-fragment-string",
     params := [{ name := n%"string" }, { name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"place" (.call n%"PlaceOf" [.var n%"string", .var n%"c", .lit (.math 0 1)]),
@@ -366,6 +386,7 @@ def «IsAnAbsoluteURLWithFragmentString» : Alg :=
   { id := n%"IsAnAbsoluteURLWithFragmentString",
     clause := n%"absolute-url-with-fragment-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .lets 0x01 [n%"url", n%"fragment"]
@@ -382,6 +403,7 @@ def «IsAnAbsoluteURLString» : Alg :=
   { id := n%"IsAnAbsoluteURLString",
     clause := n%"absolute-url-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .lets 0x01 [n%"url", n%"query"]
@@ -416,6 +438,7 @@ def «IsAURLSchemeString» : Alg :=
   { id := n%"IsAURLSchemeString",
     clause := n%"url-scheme-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"points" (.call n%"StringToCodePoints" [.var n%"string"]),
@@ -439,6 +462,7 @@ def «IsARelativeURLWithFragmentString» : Alg :=
   { id := n%"IsARelativeURLWithFragmentString",
     clause := n%"relative-url-with-fragment-string",
     params := [{ name := n%"string" }, { name := n%"base" }],
+    quantities := true,
     body := .steps
       [
         .lets 0x01 [n%"url", n%"fragment"]
@@ -463,6 +487,7 @@ def «IsARelativeURLString» : Alg :=
   { id := n%"IsARelativeURLString",
     clause := n%"relative-url-string",
     params := [{ name := n%"string" }, { name := n%"base" }],
+    quantities := true,
     body := .steps
       [
         .lets 0x01 [n%"url", n%"query"]
@@ -486,6 +511,7 @@ def «IsASchemeRelativeSpecialURLString» : Alg :=
   { id := n%"IsASchemeRelativeSpecialURLString",
     clause := n%"scheme-relative-special-url-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -506,6 +532,7 @@ def «HostPortAndPath» : Alg :=
   { id := n%"HostPortAndPath",
     clause := n%"scheme-relative-special-url-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"n" (.call n%"CodePointLength" [.var n%"string"]),
@@ -548,6 +575,7 @@ def «IsAURLPortString» : Alg :=
   { id := n%"IsAURLPortString",
     clause := n%"url-port-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"string") (.lit (.string u%"")))
@@ -565,6 +593,7 @@ def «IsASchemeRelativeURLString» : Alg :=
   { id := n%"IsASchemeRelativeURLString",
     clause := n%"scheme-relative-url-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -593,6 +622,7 @@ def «IsAnOpaqueHostAndPortString» : Alg :=
   { id := n%"IsAnOpaqueHostAndPortString",
     clause := n%"opaque-host-and-port-string",
     params := [{ name := n%"string" }, { name := n%"host" }, { name := n%"port" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"string") (.lit (.string u%"")))
@@ -609,6 +639,7 @@ def «IsASchemeRelativeFileURLString» : Alg :=
   { id := n%"IsASchemeRelativeFileURLString",
     clause := n%"scheme-relative-file-url-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -637,6 +668,7 @@ def «IsAPathAbsoluteURLString» : Alg :=
   { id := n%"IsAPathAbsoluteURLString",
     clause := n%"path-absolute-url-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -652,6 +684,7 @@ def «EachIsAURLPathSegmentString» : Alg :=
   { id := n%"EachIsAURLPathSegmentString",
     clause := n%"path-absolute-url-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -664,6 +697,7 @@ def «IsAPathAbsoluteNonAuthorityURLString» : Alg :=
   { id := n%"IsAPathAbsoluteNonAuthorityURLString",
     clause := n%"path-absolute-non-authority-url-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -678,6 +712,7 @@ def «IsAPathRelativeURLString» : Alg :=
   { id := n%"IsAPathRelativeURLString",
     clause := n%"path-relative-url-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -689,6 +724,7 @@ def «IsAPathRelativeSchemeLessURLString» : Alg :=
   { id := n%"IsAPathRelativeSchemeLessURLString",
     clause := n%"path-relative-scheme-less-url-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .lets 0x01 [n%"scheme", n%"rest"]
@@ -705,6 +741,7 @@ def «IsAnOpaquePathURLString» : Alg :=
   { id := n%"IsAnOpaquePathURLString",
     clause := n%"opaque-path-url-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -719,6 +756,7 @@ def «IsAURLPathSegmentString» : Alg :=
   { id := n%"IsAURLPathSegmentString",
     clause := n%"url-path-segment-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -738,12 +776,14 @@ def «IsAURLQueryString» : Alg :=
   { id := n%"IsAURLQueryString",
     clause := n%"url-query-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"ConsistsOfURLUnits" [.var n%"string"])] }
 
 def «IsAURLFragmentString» : Alg :=
   { id := n%"IsAURLFragmentString",
     clause := n%"url-fragment-string",
     params := [{ name := n%"string" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"ConsistsOfURLUnits" [.var n%"string"])] }
 
 end Web.Gen.Url.R202608

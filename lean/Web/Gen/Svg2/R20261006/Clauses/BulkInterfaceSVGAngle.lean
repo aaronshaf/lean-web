@@ -13,6 +13,7 @@ def «get SVGAngle.unitType» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -30,6 +31,7 @@ def «get SVGAngle.value» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"value" (.field (.var n%"thisObject") n%"value"),
@@ -44,6 +46,7 @@ def «set SVGAngle.value» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"thisObject") n%"read only") (.lit (.bool true)))
@@ -67,6 +70,7 @@ def «get SVGAngle.valueInSpecifiedUnits» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"value" (.field (.var n%"thisObject") n%"value"),
@@ -82,6 +86,7 @@ def «set SVGAngle.valueInSpecifiedUnits» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"thisObject") n%"read only") (.lit (.bool true)))
@@ -118,6 +123,7 @@ def «get SVGAngle.valueAsString» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"value" (.field (.var n%"thisObject") n%"value"),
@@ -142,6 +148,7 @@ def «set SVGAngle.valueAsString» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"thisObject") n%"read only") (.lit (.bool true)))
@@ -175,6 +182,7 @@ def «SVGAngle.newValueSpecifiedUnits» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"unitType" }, { name := n%"valueInSpecifiedUnits" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"thisObject") n%"read only") (.lit (.bool true)))
@@ -218,6 +226,7 @@ def «SVGAngle.convertToSpecifiedUnits» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"unitType" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"thisObject") n%"read only") (.lit (.bool true)))

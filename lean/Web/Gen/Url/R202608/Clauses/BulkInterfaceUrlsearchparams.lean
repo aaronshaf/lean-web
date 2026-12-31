@@ -13,6 +13,7 @@ def «InitializeAURLSearchParamsObject» : Alg :=
     params := [{ name := n%"query" }, { name := n%"init" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"init") (.kind .list))
@@ -49,6 +50,7 @@ def «UpdateAURLSearchParamsObject» : Alg :=
   { id := n%"UpdateAURLSearchParamsObject",
     clause := n%"concept-urlsearchparams-update",
     params := [{ name := n%"query" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"query") n%"URL object") (.lit .null))
@@ -67,6 +69,7 @@ def «new URLSearchParams» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"init" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -91,6 +94,7 @@ def «URLSearchParams.append» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"name" }, { name := n%"value" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .act 0x01 .append
@@ -106,6 +110,7 @@ def «URLSearchParams.delete» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"name" }, { name := n%"value", mode := .optional }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isPresent (.var n%"value"))
@@ -125,6 +130,7 @@ def «URLSearchParams.has» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"name" }, { name := n%"value", mode := .optional }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -152,6 +158,7 @@ def «URLSearchParams.set» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"name" }, { name := n%"value" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -178,6 +185,7 @@ def «URLSearchParams.sort» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"list")

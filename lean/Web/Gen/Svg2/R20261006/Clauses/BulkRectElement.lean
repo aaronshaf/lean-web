@@ -11,6 +11,7 @@ def «TheUsedValuesOfRxAndRy» : Alg :=
   { id := n%"TheUsedValuesOfRxAndRy",
     clause := n%"RectElement",
     params := [{ name := n%"element" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -74,6 +75,7 @@ def «TheEquivalentPathOfARect» : Alg :=
       { name := n%"height" },
       { name := n%"rx" },
       { name := n%"ry" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"path" (.list []),

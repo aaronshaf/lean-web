@@ -11,6 +11,7 @@ def «PercentDecodeAByteSequence» : Alg :=
   { id := n%"PercentDecodeAByteSequence",
     clause := n%"percent-decode",
     params := [{ name := n%"input" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"output" (.call n%"ByteSequenceOf" [.list []]),
@@ -65,6 +66,7 @@ def «PercentDecodeAScalarValueString» : Alg :=
   { id := n%"PercentDecodeAScalarValueString",
     clause := n%"string-percent-decode",
     params := [{ name := n%"input" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"bytes" (.call n%"UTF8Encode" [.var n%"input"]),
@@ -74,6 +76,7 @@ def «PercentEncodeAfterEncoding» : Alg :=
   { id := n%"PercentEncodeAfterEncoding",
     clause := n%"string-percent-encode-after-encoding",
     params := [{ name := n%"encoding" }, { name := n%"input" }, { name := n%"percentEncodeSet" }],
+    quantities := true,
     body := .steps
       [
         .assert 0x01

@@ -11,6 +11,7 @@ def «GetAnOutputEncoding» : Alg :=
   { id := n%"GetAnOutputEncoding",
     clause := n%"get-an-output-encoding",
     params := [{ name := n%"encoding" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01

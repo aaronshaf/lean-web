@@ -11,6 +11,7 @@ def «ForgivingBase64Encode» : Alg :=
   { id := n%"ForgivingBase64Encode",
     clause := n%"forgiving-base64-encode",
     params := [{ name := n%"data" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -23,6 +24,7 @@ def «NumberInTheBase64Alphabet» : Alg :=
   { id := n%"NumberInTheBase64Alphabet",
     clause := n%"forgiving-base64-decode",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"IsAnASCIIUpperAlpha" [.var n%"c"]) (.lit (.bool true)))
@@ -44,6 +46,7 @@ def «AppendBits» : Alg :=
   { id := n%"AppendBits",
     clause := n%"forgiving-base64-decode",
     params := [{ name := n%"n" }, { name := n%"count" }, { name := n%"buffer" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"i" (.prim .sub [.var n%"count", .lit (.math 1 1)]),
@@ -64,6 +67,7 @@ def «AsBigEndianNumbers» : Alg :=
   { id := n%"AsBigEndianNumbers",
     clause := n%"forgiving-base64-decode",
     params := [{ name := n%"buffer" }, { name := n%"count" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"numbers" (.list []),

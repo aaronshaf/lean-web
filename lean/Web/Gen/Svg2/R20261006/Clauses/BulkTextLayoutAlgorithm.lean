@@ -12,6 +12,7 @@ def «TheSVGSpecificTextLayoutAlgorithm» : Alg :=
   { id := n%"TheSVGSpecificTextLayoutAlgorithm",
     clause := n%"TextLayoutAlgorithm/1",
     params := [{ name := n%"text" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x00 n%"inTextPath" (.record n%"Record" [] []),

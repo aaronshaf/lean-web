@@ -11,6 +11,7 @@ def «OwnExposureSet» : Alg :=
   { id := n%"OwnExposureSet",
     clause := n%"own-exposure-set",
     params := [{ name := n%"C" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.field (.var n%"C") n%"Exposed") .string)
@@ -29,6 +30,7 @@ def «ExposureSetIntersection» : Alg :=
   { id := n%"ExposureSetIntersection",
     clause := n%"exposure-set-intersection",
     params := [{ name := n%"C" }, { name := n%"H" }],
+    quantities := true,
     body := .steps
       [
         .assert 0x01
@@ -60,6 +62,7 @@ def «ExposureSet» : Alg :=
   { id := n%"ExposureSet",
     clause := n%"dfn-exposure-set",
     params := [{ name := n%"C" }],
+    quantities := true,
     body := .steps
       [
         .assert 0x01
@@ -115,6 +118,7 @@ def «IsExposed» : Alg :=
   { id := n%"IsExposed",
     clause := n%"dfn-exposed",
     params := [{ name := n%"construct" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -153,6 +157,7 @@ def «IsConditionallyExposed» : Alg :=
   { id := n%"IsConditionallyExposed",
     clause := n%"dfn-conditionally-exposed",
     params := [{ name := n%"construct" }, { name := n%"exposureCondition" }],
+    quantities := true,
     body := .steps
       [
         .assert 0x01
@@ -216,6 +221,7 @@ def «GlobalNames» : Alg :=
   { id := n%"GlobalNames",
     clause := n%"dfn-global-name",
     params := [{ name := n%"I" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.field (.var n%"I") n%"Global") .string)

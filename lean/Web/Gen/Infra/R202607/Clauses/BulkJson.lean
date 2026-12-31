@@ -13,6 +13,7 @@ def «ParseAJSONStringToAJavaScriptValue» : Alg :=
     params := [{ name := n%"string" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -26,6 +27,7 @@ def «ParseJSONBytesToAJavaScriptValue» : Alg :=
     params := [{ name := n%"bytes" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"string" (.call n%"UTF8Decode" [.var n%"bytes"]),
@@ -38,6 +40,7 @@ def «SerializeAJavaScriptValueToAJSONString» : Alg :=
     params := [{ name := n%"value" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result"
@@ -54,6 +57,7 @@ def «SerializeAJavaScriptValueToJSONBytes» : Alg :=
     params := [{ name := n%"value" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"string"
@@ -66,6 +70,7 @@ def «ParseAJSONStringToAnInfraValue» : Alg :=
     params := [{ name := n%"string" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"jsValue"
@@ -81,6 +86,7 @@ def «ParseJSONBytesToAnInfraValue» : Alg :=
     params := [{ name := n%"bytes" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"string" (.call n%"UTF8Decode" [.var n%"bytes"]),
@@ -90,6 +96,7 @@ def «ConvertAJSONDerivedJavaScriptValueToAnInfraValue» : Alg :=
   { id := n%"ConvertAJSONDerivedJavaScriptValueToAnInfraValue",
     clause := n%"convert-a-json-derived-javascript-value-to-an-infra-value",
     params := [{ name := n%"jsValue" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -133,6 +140,7 @@ def «SerializeAnInfraValueToAJSONString» : Alg :=
   { id := n%"SerializeAnInfraValueToAJSONString",
     clause := n%"serialize-an-infra-value-to-a-json-string",
     params := [{ name := n%"value" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"jsValue"
@@ -146,6 +154,7 @@ def «SerializeAnInfraValueToJSONBytes» : Alg :=
   { id := n%"SerializeAnInfraValueToJSONBytes",
     clause := n%"serialize-an-infra-value-to-json-bytes",
     params := [{ name := n%"value" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"string" (.call n%"SerializeAnInfraValueToAJSONString" [.var n%"value"]),
@@ -155,6 +164,7 @@ def «ConvertAnInfraValueToAJSONCompatibleJavaScriptValue» : Alg :=
   { id := n%"ConvertAnInfraValueToAJSONCompatibleJavaScriptValue",
     clause := n%"convert-an-infra-value-to-a-json-compatible-javascript-value",
     params := [{ name := n%"value" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"value") (.kind .mathematicalValue))

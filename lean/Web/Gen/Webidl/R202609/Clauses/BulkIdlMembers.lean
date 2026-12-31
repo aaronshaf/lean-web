@@ -11,6 +11,7 @@ def «TheValueOfAnIntegerToken» : Alg :=
   { id := n%"TheValueOfAnIntegerToken",
     clause := n%"idl-constants",
     params := [{ name := n%"token" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"S" (.var n%"token"),
@@ -48,6 +49,7 @@ def «TheValueOfADecimalToken» : Alg :=
   { id := n%"TheValueOfADecimalToken",
     clause := n%"decimal-token-value",
     params := [{ name := n%"token" }, { name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"S" (.var n%"token"),
@@ -63,6 +65,7 @@ def «TheValueOfASpecialNumber» : Alg :=
   { id := n%"TheValueOfASpecialNumber",
     clause := n%"decimal-token-value+1",
     params := [{ name := n%"token" }, { name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -115,6 +118,7 @@ def «TheValueOfAStringToken» : Alg :=
   { id := n%"TheValueOfAStringToken",
     clause := n%"value-of-string-literal-tokens",
     params := [{ name := n%"token" }, { name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"S"
@@ -142,6 +146,7 @@ def «ComputeTheEffectiveOverloadSet» : Alg :=
   { id := n%"ComputeTheEffectiveOverloadSet",
     clause := n%"compute-the-effective-overload-set",
     params := [{ name := n%"kind" }, { name := n%"A" }, { name := n%"N" }, { name := n%"I" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"S" (.list []),
@@ -235,6 +240,7 @@ def «IsDistinguishable» : Alg :=
   { id := n%"IsDistinguishable",
     clause := n%"dfn-distinguishable",
     params := [{ name := n%"one" }, { name := n%"other" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01

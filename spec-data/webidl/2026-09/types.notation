@@ -215,6 +215,7 @@ prose dfn-convert-idl-to-javascript-value: how IDL values of that type are conve
     if kind is one of (~any~, ~union type~) then return ? ConvertAnyToJavaScript(value)
     if kind is ~undefined~ then return undefined
     if IsAnIntegerType(own) is true then return #toNumber(value)
+    if kind is one of (~float~, ~double~) then return TheNumberThatRepresents(value, kind)
     if kind is ~unrestricted float~ then return ConvertUnrestrictedFloatToJavaScript(value)
     if kind is ~unrestricted double~ then return ConvertUnrestrictedDoubleToJavaScript(value)
     if kind is ~bigint~ then return ConvertBigIntToJavaScript(value)
@@ -227,6 +228,13 @@ prose dfn-convert-idl-to-javascript-value: how IDL values of that type are conve
     if kind is one of (~callback interface type~, ~callback function type~) then return value.[[object]]
     if kind is ~promise type~ then return value.[[Promise]]
     return value
+
+helper dfn-convert-idl-to-javascript-value: “the Number value that represents the same numeric value as the IDL `double` value”. What steps return is a Number that they were given, or a mathematical value that they computed, which the type of the member rounds
+
+  operation TheNumberThatRepresents(value, kind)
+    if value is a Number then return value
+    if kind is one of (~float~, ~unrestricted float~) then return TheClosestIn(~single-precision numbers, with 2^128 and its opposite~, value)
+    return #toNumber(value)
 
 helper dfn-specific-type: “The particular type of an `any` value is known as its specific type. (Values of union types also have specific types.)” Most values show it: a mathematical value is one of an integer type, a byte sequence a `ByteString`. A map is a record or a dictionary, so a dictionary has its Record in [[dictionary]]. Where a text writes one as a map, it gets that here, from the type that is declared
 
@@ -320,6 +328,15 @@ helper dfn-dictionary: “a new `RTCIceCandidateInit` dictionary whose `candidat
     perform NoteTheSpecificType(members, TheIDLType(name))
     return members
 
+helper dfn-dictionary: “a new `GPUExtent3DDict`”: each member that has a default value has it, for that is “the value that is used by default when author code or specification text does not provide a value for that member”
+
+  operation ANewDictionary(name)
+    let members = MapOf()
+    for each dictionary in InclusiveInheritedDictionaries(TheIDLType(name).[[dictionary]])
+      for each member in dictionary.[[members]] satisfying (member has field [[default value]])
+        set members[member.[[identifier]]] = ! DefaultMemberValue(member)
+    return NewDictionary(name, members)
+
 prose any-to-js: An IDL `any` value is converted to a JavaScript value according to the rules for converting the specific type of the IDL `any` value as described in the remainder of this section.
 
   operation ConvertAnyToJavaScript(value): normal(anything) | throw
@@ -381,7 +398,10 @@ prose dfn-optional-argument-default-value: If the argument's identifier is follo
   operation DefaultValueOf(construct): normal(anything) | throw
     let given = construct.[[default value]]
     if given.[[token]] is ~[]~ then return « »
-    if given.[[token]] is ~{}~ then return ? ConvertToIDL(undefined, construct.[[type]])
+    if given.[[token]] is ~{}~ then
+      note "“as if from ES null or an object with no properties”. WebGPU gives it to members of a record type, which the text does not allow for: from such an object it has no entry"
+      if WithoutAnnotations(construct.[[type]]).[[kind]] is ~record type~ then return MapOf()
+      return ? ConvertToIDL(undefined, construct.[[type]])
     if given has field [[integer]] then return TheConstantOfAType(TheValueOfAnIntegerToken(given.[[integer]]), construct.[[type]])
     if given has field [[decimal]] then return TheValueOfADecimalToken(given.[[decimal]], TypeOfANumber(construct.[[type]]))
     if given has field [[special number]] then return TheValueOfASpecialNumber(given.[[special number]], TypeOfANumber(construct.[[type]]))

@@ -328,6 +328,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "idl-tests"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "conformance",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "images-texts"
 version = "0.0.0"
 dependencies = [

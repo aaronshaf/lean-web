@@ -11,6 +11,7 @@ def «ComputeTheEquivalentTransformOfAnSVGViewport» : Alg :=
   { id := n%"ComputeTheEquivalentTransformOfAnSVGViewport",
     clause := n%"ComputingAViewportsTransform",
     params := [{ name := n%"element" }],
+    quantities := true,
     body := .steps
       [
         .lets 0x01 [n%"vbX", n%"vbY", n%"vbWidth", n%"vbHeight"]

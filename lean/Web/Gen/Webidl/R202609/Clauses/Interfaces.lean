@@ -11,6 +11,7 @@ def «InheritedInterfaces» : Alg :=
   { id := n%"InheritedInterfaces",
     clause := n%"dfn-inherited-interfaces",
     params := [{ name := n%"A" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"A") n%"inherited interface") (.lit .null))
@@ -25,6 +26,7 @@ def «TheInitialObjectsOf» : Alg :=
   { id := n%"TheInitialObjectsOf",
     clause := n%"dfn-initial-object",
     params := [{ name := n%"construct" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.not (.hasField (.var n%"realm") n%"initial objects"))
@@ -41,6 +43,7 @@ def «InterfaceObjectOf» : Alg :=
   { id := n%"InterfaceObjectOf",
     clause := n%"dfn-interface-object",
     params := [{ name := n%"interface" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"objects" (.call n%"TheInitialObjectsOf" [.var n%"interface", .var n%"realm"]),
@@ -56,6 +59,7 @@ def «InterfacePrototypeObjectOf» : Alg :=
   { id := n%"InterfacePrototypeObjectOf",
     clause := n%"dfn-interface-prototype-object",
     params := [{ name := n%"interface" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"objects" (.call n%"TheInitialObjectsOf" [.var n%"interface", .var n%"realm"]),
@@ -67,6 +71,7 @@ def «IsGlobalPrototypeChainMutable» : Alg :=
   { id := n%"IsGlobalPrototypeChainMutable",
     clause := n%"realm-is-global-prototype-chain-mutable",
     params := [{ name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -81,6 +86,7 @@ def «SetImmutablePrototypeMethods» : Alg :=
   { id := n%"SetImmutablePrototypeMethods",
     clause := n%"create-an-interface-prototype-object",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .act 0x01 .setInternalMethod
@@ -94,6 +100,7 @@ def «DefineTheClassString» : Alg :=
   { id := n%"DefineTheClassString",
     clause := n%"dfn-class-string+1",
     params := [{ name := n%"object" }, { name := n%"classString" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -111,6 +118,7 @@ def «ImplementsOneOf» : Alg :=
   { id := n%"ImplementsOneOf",
     clause := n%"dfn-exposed",
     params := [{ name := n%"object" }, { name := n%"names" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"interface"
@@ -129,6 +137,7 @@ def «HasTheExtendedAttribute» : Alg :=
   { id := n%"HasTheExtendedAttribute",
     clause := n%"dfn-conditionally-exposed",
     params := [{ name := n%"construct" }, { name := n%"name" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -143,6 +152,7 @@ def «ExposedIn» : Alg :=
   { id := n%"ExposedIn",
     clause := n%"define-the-global-property-references",
     params := [{ name := n%"realm" }, { name := n%"constructs" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -164,6 +174,7 @@ def «InterfacesExposedIn» : Alg :=
   { id := n%"InterfacesExposedIn",
     clause := n%"define-the-global-property-references",
     params := [{ name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -174,6 +185,7 @@ def «CallbackInterfacesWithConstants» : Alg :=
   { id := n%"CallbackInterfacesWithConstants",
     clause := n%"define-the-global-property-references",
     params := [{ name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -202,6 +214,7 @@ def «NamespacesExposedIn» : Alg :=
   { id := n%"NamespacesExposedIn",
     clause := n%"define-the-global-property-references",
     params := [{ name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -212,6 +225,7 @@ def «SortedByInheritance» : Alg :=
   { id := n%"SortedByInheritance",
     clause := n%"define-the-global-property-references",
     params := [{ name := n%"interfaces" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"sorted" (.list []),
@@ -229,6 +243,7 @@ def «LegacyFactoryFunctionIdentifiersOf» : Alg :=
   { id := n%"LegacyFactoryFunctionIdentifiersOf",
     clause := n%"legacyfactoryfunction-identifier",
     params := [{ name := n%"interface" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"identifiers" (.list []),
@@ -242,6 +257,7 @@ def «MembersNamed» : Alg :=
   { id := n%"MembersNamed",
     clause := n%"compute-the-effective-overload-set",
     params := [{ name := n%"members" }, { name := n%"name" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -260,6 +276,7 @@ def «LegacyFactoryFunctionsNamed» : Alg :=
   { id := n%"LegacyFactoryFunctionsNamed",
     clause := n%"compute-the-effective-overload-set",
     params := [{ name := n%"I" }, { name := n%"name" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -269,6 +286,7 @@ def «MostArguments» : Alg :=
   { id := n%"MostArguments",
     clause := n%"compute-the-effective-overload-set",
     params := [{ name := n%"callables" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"most" (.lit (.math 0 1)),
@@ -283,6 +301,7 @@ def «OptionalityValue» : Alg :=
   { id := n%"OptionalityValue",
     clause := n%"dfn-optionality-value",
     params := [{ name := n%"argument" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"argument") n%"variadic") (.lit (.bool true)))
@@ -295,6 +314,7 @@ def «IsVariadic» : Alg :=
   { id := n%"IsVariadic",
     clause := n%"dfn-variadic",
     params := [{ name := n%"callable" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -306,6 +326,7 @@ def «DistinguishingArgumentIndex» : Alg :=
   { id := n%"DistinguishingArgumentIndex",
     clause := n%"dfn-distinguishing-argument-index",
     params := [{ name := n%"entries" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"i" (.lit (.math 0 1)),
@@ -338,6 +359,7 @@ def «LongestTypeList» : Alg :=
   { id := n%"LongestTypeList",
     clause := n%"dfn-overload-resolution-algorithm",
     params := [{ name := n%"entries" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"most" (.lit (.math 0 1)),
@@ -354,6 +376,7 @@ def «ShortestArgumentList» : Alg :=
   { id := n%"ShortestArgumentList",
     clause := n%"create-an-interface-object",
     params := [{ name := n%"entries" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"least"
@@ -374,6 +397,7 @@ def «EntriesWithTypeListsOfLength» : Alg :=
   { id := n%"EntriesWithTypeListsOfLength",
     clause := n%"dfn-overload-resolution-algorithm",
     params := [{ name := n%"entries" }, { name := n%"count" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -395,6 +419,7 @@ def «HasADefaultValue» : Alg :=
   { id := n%"HasADefaultValue",
     clause := n%"dfn-overload-resolution-algorithm",
     params := [{ name := n%"callable" }, { name := n%"i" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -412,6 +437,7 @@ def «DefaultValue» : Alg :=
     params := [{ name := n%"callable" }, { name := n%"i" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -427,6 +453,7 @@ def «EntryWithOneOfTheTypes» : Alg :=
       { name := n%"i" },
       { name := n%"kinds" },
       { name := n%"V", mode := .optional }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"entry" (.var n%"entries")
@@ -446,6 +473,7 @@ def «IsOneOfTheAboveTypes» : Alg :=
   { id := n%"IsOneOfTheAboveTypes",
     clause := n%"dfn-overload-resolution-algorithm",
     params := [{ name := n%"type" }, { name := n%"kind" }, { name := n%"V", mode := .optional }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"own" (.call n%"WithoutAnnotations" [.var n%"type"]),
@@ -505,6 +533,7 @@ def «TheKindOfOperation» : Alg :=
   { id := n%"TheKindOfOperation",
     clause := n%"dfn-create-operation-function",
     params := [{ name := n%"op" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"op") n%"static") (.lit (.bool true)))
@@ -515,6 +544,7 @@ def «CategoryOf» : Alg :=
   { id := n%"CategoryOf",
     clause := n%"dfn-distinguishable",
     params := [{ name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"kind" (.field (.var n%"type") n%"kind"),
@@ -558,6 +588,7 @@ def «IsMarkedIn» : Alg :=
   { id := n%"IsMarkedIn",
     clause := n%"dfn-distinguishable",
     params := [{ name := n%"rows" }, { name := n%"one" }, { name := n%"other" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"i" (.call n%"CategoryOf" [.var n%"one"]),
@@ -587,6 +618,7 @@ def «IsSatisfied» : Alg :=
   { id := n%"IsSatisfied",
     clause := n%"dfn-distinguishable",
     params := [{ name := n%"letter" }, { name := n%"one" }, { name := n%"other" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"letter") (.lit (.string u%"(a)")))
@@ -609,6 +641,7 @@ def «InnermostType» : Alg :=
   { id := n%"InnermostType",
     clause := n%"dfn-distinguishable",
     params := [{ name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"own" (.call n%"WithoutAnnotations" [.var n%"type"]),
@@ -620,6 +653,7 @@ def «IsAUnionOrNullableUnionType» : Alg :=
   { id := n%"IsAUnionOrNullableUnionType",
     clause := n%"dfn-distinguishable",
     params := [{ name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -632,6 +666,7 @@ def «EachIsDistinguishableWithEach» : Alg :=
   { id := n%"EachIsDistinguishableWithEach",
     clause := n%"dfn-distinguishable",
     params := [{ name := n%"one" }, { name := n%"other" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"ones" (.list [.var n%"one"]),
@@ -655,6 +690,7 @@ def «IncludesANullableOrADictionaryType» : Alg :=
   { id := n%"IncludesANullableOrADictionaryType",
     clause := n%"dfn-distinguishable",
     params := [{ name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"own" (.call n%"WithoutAnnotations" [.var n%"type"]),
@@ -678,6 +714,7 @@ def «AreNotTheSameAndNoObjectImplementsBoth» : Alg :=
   { id := n%"AreNotTheSameAndNoObjectImplementsBoth",
     clause := n%"dfn-distinguishable",
     params := [{ name := n%"one" }, { name := n%"other" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -720,15 +757,23 @@ def «RunTheGetterStepsOf» : Alg :=
     params := [{ name := n%"attribute" }, { name := n%"interface" }, { name := n%"O" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
-        .let_ 0x01 n%"steps" (.call n%"TheGetterStepsOf" [.var n%"attribute", .var n%"interface"]),
-        .return_ 0x02 (.returnIfAbrupt (.apply (.var n%"steps") [.var n%"O"]))] }
+        .let_ 0x01 n%"own" (.call n%"TheGetterStepsOf" [.var n%"attribute", .var n%"interface"]),
+        .return_ 0x02
+          (.returnIfAbrupt
+            (.call n%"RunStepsOn"
+              [
+                .var n%"O",
+                .closure false [] [n%"O", n%"own"]
+                  [.return_ 0x0200 (.returnIfAbrupt (.apply (.var n%"own") [.var n%"O"]))]]))] }
 
 def «WithoutTheUnforgeable» : Alg :=
   { id := n%"WithoutTheUnforgeable",
     clause := n%"define-the-regular-attributes",
     params := [{ name := n%"members" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -750,12 +795,14 @@ def «RunSteps» : Alg :=
     params := [{ name := n%"steps" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.returnIfAbrupt (.apply (.var n%"steps") []))] }
 
 def «BackingObservableArray» : Alg :=
   { id := n%"BackingObservableArray",
     clause := n%"backing-observable-array-exotic-object",
     params := [{ name := n%"object" }, { name := n%"attribute" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -767,6 +814,7 @@ def «SetTheBackingObservableArray» : Alg :=
   { id := n%"SetTheBackingObservableArray",
     clause := n%"define-the-attributes",
     params := [{ name := n%"target" }, { name := n%"attribute" }, { name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .act 0x01 .append
@@ -779,6 +827,7 @@ def «OverriddenConstructorStepsOr» : Alg :=
   { id := n%"OverriddenConstructorStepsOr",
     clause := n%"create-an-interface-object",
     params := [{ name := n%"I" }, { name := n%"steps" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.hasField (.var n%"I") n%"overridden constructor steps")
@@ -789,6 +838,7 @@ def «TheSequenceTypeIn» : Alg :=
   { id := n%"TheSequenceTypeIn",
     clause := n%"dfn-overload-resolution-algorithm",
     params := [{ name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"own" (.call n%"InnermostType" [.var n%"type"]),
@@ -803,10 +853,103 @@ def «TheSequenceTypeIn» : Alg :=
           [.return_ 0x0500 (.lit (.enum n%"none"))] [],
         .return_ 0x06 (.call n%"WithoutAnnotations" [.var n%"found"])] }
 
+def «NewObject» : Alg :=
+  { id := n%"NewObject",
+    clause := n%"new",
+    params := [{ name := n%"interface" }, { name := n%"realm", mode := .optional }],
+    quantities := true,
+    body := .steps
+      [
+        .if_ 0x00 (.not (.isPresent (.var n%"realm"))) [.set 0x0000 (.var n%"realm") (.lit .null)]
+          [],
+        .if_ 0x01 (.is (.var n%"realm") (.lit .null))
+          [.set 0x0100 (.var n%"realm") (.call n%"TheRealmOfTheObjectOperatedOn" [])] [],
+        .return_ 0x02 (.call n%"NewObjectImplementing" [.var n%"interface", .var n%"realm"])] }
+
+def «TheRealmOfTheObjectOperatedOn» : Alg :=
+  { id := n%"TheRealmOfTheObjectOperatedOn",
+    clause := n%"new",
+    quantities := true,
+    body := .steps
+      [
+        .let_ 0x01 n%"object" (.call n%"TheObjectOperatedOn" []),
+        .if_ 0x02 (.is (.var n%"object") (.lit .null)) [.return_ 0x0200 (.prim .currentRealm [])] [],
+        .return_ 0x03 (.field (.var n%"object") n%"Realm")] }
+
+def «TheObjectOperatedOn» : Alg :=
+  { id := n%"TheObjectOperatedOn",
+    clause := n%"new",
+    quantities := true,
+    body := .steps
+      [
+        .let_ 0x01 n%"context" (.prim .runningContext []),
+        .if_ 0x02 (.hasField (.var n%"context") n%"object operated on")
+          [.return_ 0x0200 (.field (.var n%"context") n%"object operated on")] [],
+        .return_ 0x03 (.lit .null)] }
+
+def «RunStepsOn» : Alg :=
+  { id := n%"RunStepsOn",
+    clause := n%"new",
+    params := [{ name := n%"object" }, { name := n%"steps" }],
+    returns := .either [.completion .normal .any, .completion .throw_ .any],
+    completion := true,
+    quantities := true,
+    body := .steps
+      [
+        .let_ 0x01 n%"context" (.prim .runningContext []),
+        .let_ 0x02 n%"before" (.call n%"TheObjectOperatedOn" []),
+        .set 0x03 (.field (.var n%"context") n%"object operated on") (.var n%"object"),
+        .let_ 0x04 n%"result" (.call n%"Completion" [.apply (.var n%"steps") []]),
+        .set 0x05 (.field (.var n%"context") n%"object operated on") (.var n%"before"),
+        .return_ 0x06 (.returnIfAbrupt (.var n%"result"))] }
+
+def «RunTheMethodSteps» : Alg :=
+  { id := n%"RunTheMethodSteps",
+    clause := n%"dfn-create-operation-function",
+    params := [{ name := n%"operation" }, { name := n%"thisObject" }, { name := n%"values" }],
+    returns := .either [.completion .normal .any, .completion .throw_ .any],
+    completion := true,
+    quantities := true,
+    body := .steps
+      [
+        .return_ 0x01
+          (.returnIfAbrupt
+            (.call n%"RunStepsOn"
+              [
+                .var n%"thisObject",
+                .closure false [] [n%"operation", n%"thisObject", n%"values"]
+                  [
+                    .return_ 0x0100
+                      (.returnIfAbrupt
+                        (.call n%"PerformTheMethodSteps"
+                          [.var n%"operation", .var n%"thisObject", .var n%"values"]))]]))] }
+
+def «RunTheSetterStepsOf» : Alg :=
+  { id := n%"RunTheSetterStepsOf",
+    clause := n%"dfn-attribute-setter",
+    params := [{ name := n%"attribute" }, { name := n%"O" }, { name := n%"value" }],
+    returns := .either [.completion .normal .any, .completion .throw_ .any],
+    completion := true,
+    quantities := true,
+    body := .steps
+      [
+        .return_ 0x01
+          (.returnIfAbrupt
+            (.call n%"RunStepsOn"
+              [
+                .var n%"O",
+                .closure false [] [n%"O", n%"attribute", n%"value"]
+                  [
+                    .return_ 0x0100
+                      (.returnIfAbrupt
+                        (.apply (.field (.var n%"attribute") n%"setter steps")
+                          [.var n%"O", .var n%"value"]))]]))] }
+
 def «GiveTheFirstValues» : Alg :=
   { id := n%"GiveTheFirstValues",
     clause := n%"internally-create-a-new-object-implementing-the-interface",
     params := [{ name := n%"object" }, { name := n%"slots" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"slot" (.var n%"slots")
@@ -827,6 +970,7 @@ def «MakeAnObjectThatImplements» : Alg :=
   { id := n%"MakeAnObjectThatImplements",
     clause := n%"internally-create-a-new-object-implementing-the-interface",
     params := [{ name := n%"interface" }, { name := n%"slots" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"interfaces" (.call n%"InclusiveInheritedInterfaces" [.var n%"interface"]),
@@ -886,25 +1030,30 @@ def «MakeAnObjectThatImplements» : Alg :=
                 .perform 0x090100
                   (.call n%"GiveTheFirstValues"
                     [.var n%"instance", .field (.var n%"one") n%"slots of its objects"])] [],
-            .forEach 0x0902 n%"attribute" (.call n%"ObservableArrayAttributesOf" [.var n%"one"])
+            .if_ 0x0902 (.hasField (.var n%"one") n%"first states of its objects")
               [
-                .let_ 0x090201 n%"setAlgorithm"
+                .forEach 0x090201 n%"firstState"
+                  (.field (.var n%"one") n%"first states of its objects")
+                  [.perform 0x09020100 (.apply (.var n%"firstState") [.var n%"instance"])]] [],
+            .forEach 0x0903 n%"attribute" (.call n%"ObservableArrayAttributesOf" [.var n%"one"])
+              [
+                .let_ 0x090301 n%"setAlgorithm"
                   (.closure false [{ name := n%"value" }, { name := n%"index" }]
                     [n%"attribute", n%"instance"]
                     [
-                      .return_ 0x09020100
+                      .return_ 0x09030100
                         (.returnIfAbrupt
                           (.call n%"SetAnIndexedValue"
                             [.var n%"attribute", .var n%"instance", .var n%"value", .var n%"index"]))]),
-                .let_ 0x090202 n%"deleteAlgorithm"
+                .let_ 0x090302 n%"deleteAlgorithm"
                   (.closure false [{ name := n%"value" }, { name := n%"index" }]
                     [n%"attribute", n%"instance"]
                     [
-                      .return_ 0x09020200
+                      .return_ 0x09030200
                         (.returnIfAbrupt
                           (.call n%"DeleteAnIndexedValue"
                             [.var n%"attribute", .var n%"instance", .var n%"value", .var n%"index"]))]),
-                .let_ 0x090203 n%"array"
+                .let_ 0x090303 n%"array"
                   (.call n%"CreateAnObservableArrayExoticObject"
                     [
                       .var n%"realm",
@@ -912,9 +1061,9 @@ def «MakeAnObjectThatImplements» : Alg :=
                         n%"type parameter",
                       .var n%"setAlgorithm",
                       .var n%"deleteAlgorithm"]),
-                .set 0x090204 (.field (.field (.var n%"array") n%"ProxyHandler") n%"BackingList")
+                .set 0x090304 (.field (.field (.var n%"array") n%"ProxyHandler") n%"BackingList")
                   (.list []),
-                .perform 0x090205
+                .perform 0x090305
                   (.call n%"SetTheBackingObservableArray"
                     [.var n%"instance", .var n%"attribute", .var n%"array"])]],
         .return_ 0x0A (.var n%"instance")] }
@@ -929,6 +1078,7 @@ def «SetAnIndexedValue» : Alg :=
       { name := n%"index" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.hasField (.var n%"attribute") n%"set an indexed value")
@@ -949,6 +1099,7 @@ def «DeleteAnIndexedValue» : Alg :=
       { name := n%"index" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.hasField (.var n%"attribute") n%"delete an indexed value")
@@ -963,6 +1114,7 @@ def «ObservableArrayAttributesOf» : Alg :=
   { id := n%"ObservableArrayAttributesOf",
     clause := n%"backing-observable-array-exotic-object",
     params := [{ name := n%"interface" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -986,6 +1138,7 @@ def «HasTheRegularAttribute» : Alg :=
   { id := n%"HasTheRegularAttribute",
     clause := n%"js-observable-array",
     params := [{ name := n%"object" }, { name := n%"attribute" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1001,6 +1154,7 @@ def «HasDefaultMethodSteps» : Alg :=
   { id := n%"HasDefaultMethodSteps",
     clause := n%"has-default-method-steps",
     params := [{ name := n%"operation" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"operation") n%"identifier") (.lit (.string u%"toJSON")))
@@ -1017,6 +1171,7 @@ def «RunTheDefaultMethodSteps» : Alg :=
       { name := n%"values" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .assert 0x01
@@ -1031,6 +1186,7 @@ def «DeclaresADefaultToJSONOperation» : Alg :=
   { id := n%"DeclaresADefaultToJSONOperation",
     clause := n%"collect-attribute-values",
     params := [{ name := n%"I" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1046,6 +1202,7 @@ def «ExposedRegularAttributesOf» : Alg :=
   { id := n%"ExposedRegularAttributesOf",
     clause := n%"collect-attribute-values",
     params := [{ name := n%"I" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -1055,6 +1212,7 @@ def «IdentifierOfTheStringifier» : Alg :=
   { id := n%"IdentifierOfTheStringifier",
     clause := n%"js-stringifier",
     params := [{ name := n%"interface" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"interface") n%"stringifier") (.lit (.enum n%"declaration")))
@@ -1065,6 +1223,7 @@ def «TheGetterStepsOf» : Alg :=
   { id := n%"TheGetterStepsOf",
     clause := n%"dfn-inherit-getter",
     params := [{ name := n%"attribute" }, { name := n%"interface" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"attribute") n%"inherit") (.lit (.bool false)))
@@ -1086,6 +1245,7 @@ def «DefineTheStringifier» : Alg :=
   { id := n%"DefineTheStringifier",
     clause := n%"js-stringifier",
     params := [{ name := n%"interface" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1127,6 +1287,7 @@ def «IsTheStringifierUnforgeable» : Alg :=
   { id := n%"IsTheStringifierUnforgeable",
     clause := n%"js-stringifier",
     params := [{ name := n%"interface" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1141,6 +1302,7 @@ def «IsTheStringifierOnEachObject» : Alg :=
   { id := n%"IsTheStringifierOnEachObject",
     clause := n%"js-stringifier",
     params := [{ name := n%"interface" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1155,6 +1317,7 @@ def «DefineTheDeclaredProperties» : Alg :=
   { id := n%"DefineTheDeclaredProperties",
     clause := n%"js-stringifier",
     params := [{ name := n%"interface" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1173,6 +1336,7 @@ def «ValuePairsToIterateOver» : Alg :=
   { id := n%"ValuePairsToIterateOver",
     clause := n%"dfn-value-pairs-to-iterate-over",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"interface"
@@ -1190,6 +1354,7 @@ def «TheIteratorPrototypeObjectOf» : Alg :=
   { id := n%"TheIteratorPrototypeObjectOf",
     clause := n%"dfn-iterator-prototype-object",
     params := [{ name := n%"interface" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"objects" (.call n%"TheInitialObjectsOf" [.var n%"interface", .var n%"realm"]),
@@ -1203,6 +1368,7 @@ def «CreateAnIteratorPrototypeObject» : Alg :=
   { id := n%"CreateAnIteratorPrototypeObject",
     clause := n%"js-iterator-prototype-object",
     params := [{ name := n%"interface" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"object"
@@ -1243,6 +1409,7 @@ def «NewDefaultIteratorObject» : Alg :=
       { name := n%"kind" },
       { name := n%"index" },
       { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"object"
@@ -1265,6 +1432,7 @@ def «IsADefaultIteratorObject» : Alg :=
   { id := n%"IsADefaultIteratorObject",
     clause := n%"js-iterator-prototype-object",
     params := [{ name := n%"object" }, { name := n%"interface" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1280,6 +1448,7 @@ def «TheAsynchronousIteratorPrototypeObjectOf» : Alg :=
   { id := n%"TheAsynchronousIteratorPrototypeObjectOf",
     clause := n%"dfn-asynchronous-iterator-prototype-object",
     params := [{ name := n%"interface" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"objects" (.call n%"TheInitialObjectsOf" [.var n%"interface", .var n%"realm"]),
@@ -1294,6 +1463,7 @@ def «CreateAnAsynchronousIteratorPrototypeObject» : Alg :=
   { id := n%"CreateAnAsynchronousIteratorPrototypeObject",
     clause := n%"js-asynchronous-iterator-prototype-object",
     params := [{ name := n%"interface" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"object"
@@ -1355,6 +1525,7 @@ def «NewDefaultAsynchronousIteratorObject» : Alg :=
       { name := n%"kind" },
       { name := n%"isFinished" },
       { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"slots"
@@ -1382,6 +1553,7 @@ def «IsADefaultAsynchronousIteratorObject» : Alg :=
   { id := n%"IsADefaultAsynchronousIteratorObject",
     clause := n%"js-asynchronous-iterator-prototype-object",
     params := [{ name := n%"object" }, { name := n%"interface" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1397,6 +1569,7 @@ def «IsAValuePair» : Alg :=
   { id := n%"IsAValuePair",
     clause := n%"value-pair",
     params := [{ name := n%"value" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1411,6 +1584,7 @@ def «ChangeTheRealmOf» : Alg :=
   { id := n%"ChangeTheRealmOf",
     clause := n%"dfn-change-global-environment",
     params := [{ name := n%"platformObject" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"platformObject") n%"Realm") (.var n%"realm"),

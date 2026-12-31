@@ -58,6 +58,29 @@ theorem entries_are_empty_at_first :
       same (runWith [mainOfSlots] [entries n%"setlike declaration", .xs [.e n%"set entries"]]) (.xs [.xs []]) = true ∧
       (match runWith [mainOfSlots] [interface u%"M" .null [], .xs [.e n%"map entries"]] with | .stops _ => true | _ => false) = true := by decide +kernel
 
+/-- `Main ( interface )`: creates an object of an interface whose Record has [[first states of its objects]], and returns what stands in [[path]]. -/
+def mainOfFirstStates : Alg :=
+  let x (name : Name) : Expr := .var name
+  { id := n%"Main", clause := n%"case", params := [{ name := n%"interface" }]
+    body := .steps [
+      .let_ 1 n%"object" (.call n%"MakeAnObjectThatImplements" [x n%"interface", .list [.lit (.field n%"Prototype")], .lit .null]),
+      .return_ 2 (.field (x n%"object") n%"path")] }
+
+/-- `initial …` of a case: adds an item to [[path]], which the one before it has made. -/
+def begins (id : Name) (item : Utf16) (isFirst : Bool) : Alg :=
+  let path : Expr := .field (.var n%"object") n%"path"
+  { id, clause := n%"case", params := [{ name := n%"object" }]
+    body := .steps ((if isFirst then [.set 1 path (.list [])] else []) ++ [.act 2 .append [.lit (.string item), path], .return_ 3 (.lit (.enum n%"unused"))]) }
+
+/-- spec 020 FR1 (Web IDL §3.8; HTML §4.12.5.1.6, “its path must be initialized to zero subpaths”): the algorithms that give an object its first state run when it is made, those of what its interface inherits from
+first, and those of one interface in their order. -/
+theorem first_states_run_from_the_top :
+    let state (algorithms : List Name) : List (Name × V) := [(n%"first states of its objects", .xs (algorithms.map .f)), (n%"slots of its objects", .xs [slot n%"path" none])]
+    let above := interface u%"CanvasPath" .null (state [n%"initial CanvasPath"])
+    let own := interface u%"Path2D" above (state [n%"initial Path2D", n%"initial Path2D of svg2"])
+    same (runWith [mainOfFirstStates, begins n%"initial CanvasPath" u%"above" true, begins n%"initial Path2D" u%"own" false, begins n%"initial Path2D of svg2" u%"another text" false] [own])
+      (.xs [.s u%"above", .s u%"own", .s u%"another text"]) = true := by decide +kernel
+
 /-! ## `undefined` -/
 
 /-- `Main ( type )`: what steps that end without a value give, as a value of a type in JavaScript: *true* when that is *undefined*. -/

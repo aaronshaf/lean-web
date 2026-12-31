@@ -11,6 +11,7 @@ def «EUCKRDecoder» : Alg :=
   { id := n%"EUCKRDecoder",
     clause := n%"euc-kr-decoder",
     params := [{ name := n%"coder" }, { name := n%"ioQueue" }, { name := n%"byte" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -70,6 +71,7 @@ def «EUCKREncoder» : Alg :=
   { id := n%"EUCKREncoder",
     clause := n%"euc-kr-encoder",
     params := [{ name := n%"coder" }, { name := n%"unused" }, { name := n%"codePoint" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"codePoint") (.lit (.enum n%"end-of-queue")))

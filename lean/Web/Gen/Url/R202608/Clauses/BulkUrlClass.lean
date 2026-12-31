@@ -11,6 +11,7 @@ def «APIURLParser» : Alg :=
   { id := n%"APIURLParser",
     clause := n%"api-url-parser",
     params := [{ name := n%"url" }, { name := n%"base", mode := .optional }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x00 (.not (.isPresent (.var n%"base"))) [.set 0x0000 (.var n%"base") (.lit .null)] [],
@@ -28,6 +29,7 @@ def «InitializeAURLObject» : Alg :=
     params := [{ name := n%"url" }, { name := n%"urlRecord" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.not (.is (.field (.var n%"urlRecord") n%"query") (.lit .null)))
@@ -49,6 +51,7 @@ def «new URL» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"url" }, { name := n%"base", mode := .optional }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"parsedURL" (.call n%"APIURLParser" [.var n%"url", .var n%"base"]),
@@ -65,6 +68,7 @@ def «static URL.parse» : Alg :=
     params := [{ name := n%"url" }, { name := n%"base", mode := .optional }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"parsedURL" (.call n%"APIURLParser" [.var n%"url", .var n%"base"]),
@@ -81,6 +85,7 @@ def «static URL.canParse» : Alg :=
     params := [{ name := n%"url" }, { name := n%"base", mode := .optional }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"parsedURL" (.call n%"APIURLParser" [.var n%"url", .var n%"base"]),
@@ -94,6 +99,7 @@ def «set URL.href» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"parsedURL" (.call n%"BasicURLParser" [.var n%"givenValue"]),
@@ -115,6 +121,7 @@ def «set URL.username» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -130,6 +137,7 @@ def «set URL.password» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -145,6 +153,7 @@ def «get URL.host» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"url" (.field (.var n%"thisObject") n%"URL"),
@@ -167,6 +176,7 @@ def «set URL.host» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -188,6 +198,7 @@ def «get URL.hostname» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.field (.var n%"thisObject") n%"URL") n%"host") (.lit .null))
@@ -201,6 +212,7 @@ def «set URL.hostname» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -222,6 +234,7 @@ def «get URL.port» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.field (.var n%"thisObject") n%"URL") n%"port") (.lit .null))
@@ -235,6 +248,7 @@ def «set URL.port» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -259,6 +273,7 @@ def «set URL.pathname» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -282,6 +297,7 @@ def «get URL.search» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -299,6 +315,7 @@ def «set URL.search» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"url" (.field (.var n%"thisObject") n%"URL"),
@@ -330,6 +347,7 @@ def «get URL.hash» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -349,6 +367,7 @@ def «set URL.hash» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"givenValue") (.lit (.string u%"")))

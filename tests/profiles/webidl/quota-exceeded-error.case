@@ -1,0 +1,10 @@
+# not yet: firefox
+# `QuotaExceededError` is an interface that inherits from `DOMException` (Web IDL §4.4). Firefox has no such interface yet, only the name of an
+# exception. Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 27.2, Dec 31 2026.
+
+new QuotaExceededError('a', { quota: 1, requested: 2 }).requested
+
+standard, chromium, webkit:
+2
+firefox:
+throws ReferenceError

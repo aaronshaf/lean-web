@@ -11,6 +11,7 @@ def «ApplicationXWwwFormUrlencodedSerializer» : Alg :=
   { id := n%"ApplicationXWwwFormUrlencodedSerializer",
     clause := n%"concept-urlencoded-serializer",
     params := [{ name := n%"tuples" }, { name := n%"encoding", mode := .optional }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x00 (.not (.isPresent (.var n%"encoding")))

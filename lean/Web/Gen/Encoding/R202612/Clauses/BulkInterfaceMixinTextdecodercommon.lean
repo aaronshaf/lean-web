@@ -11,6 +11,7 @@ def «SerializeIOQueue» : Alg :=
   { id := n%"SerializeIOQueue",
     clause := n%"concept-td-serialize",
     params := [{ name := n%"decoder" }, { name := n%"ioQueue" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"output" (.lit (.string u%"")),

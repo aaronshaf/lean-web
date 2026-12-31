@@ -33,7 +33,7 @@ import Web.Gen.Svg2.R20261006.Clauses.BulkEventProcessing
 import Web.Gen.Svg2.R20261006.Clauses.BulkSyntax
 import Web.Gen.Svg2.R20261006.Clauses.Definitions
 import Web.Gen.Svg2.R20261006.Clauses.Tables
-import Web.Gen.Svg2.R20261006.Clauses.HostOperations
+import Web.Gen.Svg2.R20261006.Clauses.TransformMethods
 
 /-! The tables of Scalable Vector Graphics (SVG) 2, 20261006, and its program. -/
 
@@ -43,118 +43,123 @@ open Ecma Ecma.Notation
 
 /-- The algorithms, by id. -/
 def algs : NameMap Alg :=
-  .node n%"get SVGAnimatedString.baseVal" «get SVGAnimatedString.baseVal»
-    (.node n%"get SVGLength.unitType" «get SVGLength.unitType»
-      (.node n%"IsAnSVGElementNamed" «IsAnSVGElementNamed»
-        (.node n%"SetAnSVGTransform" «SetAnSVGTransform»
-          (.node n%"TheDashPositions" «TheDashPositions»
-            (.node n%"TheCapShape" «TheCapShape» (.node n%"BytesOf" «BytesOf» .leaf .leaf)
-              (.node n%"ByteSequenceOf" «ByteSequenceOf» .leaf .leaf))
-            (.node n%"initial SVGAngle" «initial SVGAngle»
-              (.node n%"TheLineJoinShape" «TheLineJoinShape» .leaf .leaf) .leaf))
-          (.node n%"get SVGAngle.value" «get SVGAngle.value»
-            (.node n%"initial SVGNumber" «initial SVGNumber»
-              (.node n%"initial SVGLength" «initial SVGLength» .leaf .leaf) .leaf)
-            (.node n%"ComputeABoundingBox" «ComputeABoundingBox»
-              (.node n%"set SVGAngle.value" «set SVGAngle.value» .leaf .leaf) .leaf)))
-        (.node n%"SVGLengthList.getItem" «SVGLengthList.getItem»
-          (.node n%"set SVGNumber.value" «set SVGNumber.value»
-            (.node n%"get SVGLength.value" «get SVGLength.value»
-              (.node n%"SVGLengthList.clear" «SVGLengthList.clear» .leaf .leaf)
-              (.node n%"set SVGLength.value" «set SVGLength.value» .leaf .leaf))
-            (.node n%"initial SVGTransform" «initial SVGTransform»
-              (.node n%"TheShiftOfACharacter" «TheShiftOfACharacter» .leaf .leaf) .leaf))
-          (.node n%"CombineTwoDashPatterns" «CombineTwoDashPatterns»
-            (.node n%"get SVGTransform.type" «get SVGTransform.type»
-              (.node n%"get SVGAngle.unitType" «get SVGAngle.unitType» .leaf .leaf) .leaf)
-            (.node n%"TheUsedValuesOfRxAndRy" «TheUsedValuesOfRxAndRy»
-              (.node n%"SVGTransform.setMatrix" «SVGTransform.setMatrix» .leaf .leaf) .leaf))))
-      (.node n%"TheIntrinsicAspectRatioOf" «TheIntrinsicAspectRatioOf»
-        (.node n%"SVGLengthList.removeItem" «SVGLengthList.removeItem»
-          (.node n%"IsAnSVGElementNamedOneOf" «IsAnSVGElementNamedOneOf»
-            (.node n%"AttachAListElementObject" «AttachAListElementObject»
-              (.node n%"get SVGTransform.angle" «get SVGTransform.angle» .leaf .leaf)
-              (.node n%"DetachAListElementObject" «DetachAListElementObject» .leaf .leaf))
-            (.node n%"SVGLengthList.initialize" «SVGLengthList.initialize»
-              (.node n%"SVGLengthList.appendItem" «SVGLengthList.appendItem» .leaf .leaf) .leaf))
-          (.node n%"initial DOMPoint of svg2" «initial DOMPoint of svg2»
-            (.node n%"TheEquivalentPathOfARect" «TheEquivalentPathOfARect»
-              (.node n%"SetTheURLOfAnSVGAElement" «SetTheURLOfAnSVGAElement» .leaf .leaf) .leaf)
-            (.node n%"SVGLengthList.replaceItem" «SVGLengthList.replaceItem»
-              (.node n%"SVGGraphicsElement.getCTM" «SVGGraphicsElement.getCTM» .leaf .leaf) .leaf)))
-        (.node n%"ParseAPresentationAttribute" «ParseAPresentationAttribute»
-          (.node n%"ProcessAUserInterfaceEvent" «ProcessAUserInterfaceEvent»
-            (.node n%"ComputeTheShapeOfTheStroke" «ComputeTheShapeOfTheStroke»
-              (.node n%"UpdateHrefOfAnSVGAElement" «UpdateHrefOfAnSVGAElement» .leaf .leaf) .leaf)
-            (.node n%"set SVGAngle.valueAsString" «set SVGAngle.valueAsString»
-              (.node n%"get SVGAngle.valueAsString" «get SVGAngle.valueAsString» .leaf .leaf) .leaf))
-          (.node n%"SVGTransformList.consolidate" «SVGTransformList.consolidate»
-            (.node n%"set SVGLength.valueAsString" «set SVGLength.valueAsString»
-              (.node n%"get SVGLength.valueAsString" «get SVGLength.valueAsString» .leaf .leaf)
-              .leaf)
-            (.node n%"get SVGAnimatedNumber.baseVal" «get SVGAnimatedNumber.baseVal»
-              (.node n%"SynchronizeAReflectingObject" «SynchronizeAReflectingObject» .leaf .leaf)
+  .node n%"SynchronizeAReflectingObject" «SynchronizeAReflectingObject»
+    (.node n%"SVGTransform.setRotate" «SVGTransform.setRotate»
+      (.node n%"get SVGLength.value" «get SVGLength.value»
+        (.node n%"initial SVGNumber" «initial SVGNumber»
+          (.node n%"initial SVGAngle" «initial SVGAngle»
+            (.node n%"TheDashPositions" «TheDashPositions»
+              (.node n%"TheCapShape" «TheCapShape» .leaf .leaf)
+              (.node n%"TheLineJoinShape" «TheLineJoinShape» .leaf .leaf))
+            (.node n%"initial SVGLength" «initial SVGLength»
+              (.node n%"SetAnSVGTransform" «SetAnSVGTransform» .leaf .leaf) .leaf))
+          (.node n%"ComputeABoundingBox" «ComputeABoundingBox»
+            (.node n%"set SVGAngle.value" «set SVGAngle.value»
+              (.node n%"get SVGAngle.value" «get SVGAngle.value» .leaf .leaf) .leaf)
+            (.node n%"SVGLengthList.clear" «SVGLengthList.clear»
+              (.node n%"IsAnSVGElementNamed" «IsAnSVGElementNamed» .leaf .leaf) .leaf)))
+        (.node n%"SVGTransform.setSkewX" «SVGTransform.setSkewX»
+          (.node n%"initial SVGTransform" «initial SVGTransform»
+            (.node n%"set SVGNumber.value" «set SVGNumber.value»
+              (.node n%"set SVGLength.value" «set SVGLength.value» .leaf .leaf)
+              (.node n%"TheShiftOfACharacter" «TheShiftOfACharacter» .leaf .leaf))
+            (.node n%"SVGTransform.setScale" «SVGTransform.setScale»
+              (.node n%"SVGLengthList.getItem" «SVGLengthList.getItem» .leaf .leaf) .leaf))
+          (.node n%"get SVGTransform.type" «get SVGTransform.type»
+            (.node n%"get SVGAngle.unitType" «get SVGAngle.unitType»
+              (.node n%"SVGTransform.setSkewY" «SVGTransform.setSkewY» .leaf .leaf) .leaf)
+            (.node n%"SVGTransform.setMatrix" «SVGTransform.setMatrix»
+              (.node n%"CombineTwoDashPatterns" «CombineTwoDashPatterns» .leaf .leaf) .leaf))))
+      (.node n%"SVGGraphicsElement.getCTM" «SVGGraphicsElement.getCTM»
+        (.node n%"SVGLengthList.appendItem" «SVGLengthList.appendItem»
+          (.node n%"AttachAListElementObject" «AttachAListElementObject»
+            (.node n%"get SVGLength.unitType" «get SVGLength.unitType»
+              (.node n%"TheUsedValuesOfRxAndRy" «TheUsedValuesOfRxAndRy» .leaf .leaf)
+              (.node n%"get SVGTransform.angle" «get SVGTransform.angle» .leaf .leaf))
+            (.node n%"IsAnSVGElementNamedOneOf" «IsAnSVGElementNamedOneOf»
+              (.node n%"DetachAListElementObject" «DetachAListElementObject» .leaf .leaf) .leaf))
+          (.node n%"SetTheURLOfAnSVGAElement" «SetTheURLOfAnSVGAElement»
+            (.node n%"SVGLengthList.removeItem" «SVGLengthList.removeItem»
+              (.node n%"SVGLengthList.initialize" «SVGLengthList.initialize» .leaf .leaf) .leaf)
+            (.node n%"initial DOMPoint of svg2" «initial DOMPoint of svg2»
+              (.node n%"TheEquivalentPathOfARect" «TheEquivalentPathOfARect» .leaf .leaf) .leaf)))
+        (.node n%"get SVGAngle.valueAsString" «get SVGAngle.valueAsString»
+          (.node n%"UpdateHrefOfAnSVGAElement" «UpdateHrefOfAnSVGAElement»
+            (.node n%"SVGTransform.setTranslate" «SVGTransform.setTranslate»
+              (.node n%"SVGLengthList.replaceItem" «SVGLengthList.replaceItem» .leaf .leaf)
+              (.node n%"TheIntrinsicAspectRatioOf" «TheIntrinsicAspectRatioOf» .leaf .leaf))
+            (.node n%"ProcessAUserInterfaceEvent" «ProcessAUserInterfaceEvent»
+              (.node n%"ComputeTheShapeOfTheStroke" «ComputeTheShapeOfTheStroke» .leaf .leaf) .leaf))
+          (.node n%"get SVGLength.valueAsString" «get SVGLength.valueAsString»
+            (.node n%"ParseAPresentationAttribute" «ParseAPresentationAttribute»
+              (.node n%"set SVGAngle.valueAsString" «set SVGAngle.valueAsString» .leaf .leaf) .leaf)
+            (.node n%"SVGTransformList.consolidate" «SVGTransformList.consolidate»
+              (.node n%"set SVGLength.valueAsString" «set SVGLength.valueAsString» .leaf .leaf)
               .leaf)))))
-    (.node n%"FindTheNonContainerGraphicsElements" «FindTheNonContainerGraphicsElements»
-      (.node n%"SVGLength.newValueSpecifiedUnits" «SVGLength.newValueSpecifiedUnits»
-        (.node n%"set SVGAnimatedInteger.baseVal" «set SVGAnimatedInteger.baseVal»
-          (.node n%"get SVGAnimatedBoolean.baseVal" «get SVGAnimatedBoolean.baseVal»
-            (.node n%"set SVGAnimatedString.baseVal" «set SVGAnimatedString.baseVal»
-              (.node n%"set SVGAnimatedNumber.baseVal" «set SVGAnimatedNumber.baseVal» .leaf .leaf)
-              (.node n%"SVGLengthList.insertItemBefore" «SVGLengthList.insertItemBefore» .leaf .leaf))
-            (.node n%"get SVGSVGElement.currentScale" «get SVGSVGElement.currentScale»
-              (.node n%"get SVGAnimatedInteger.baseVal" «get SVGAnimatedInteger.baseVal» .leaf .leaf)
+    (.node n%"set SVGAnimatedEnumeration.baseVal" «set SVGAnimatedEnumeration.baseVal»
+      (.node n%"SynchronizeAListInterfaceObject" «SynchronizeAListInterfaceObject»
+        (.node n%"get SVGAnimatedInteger.baseVal" «get SVGAnimatedInteger.baseVal»
+          (.node n%"set SVGAnimatedString.baseVal" «set SVGAnimatedString.baseVal»
+            (.node n%"get SVGAnimatedString.baseVal" «get SVGAnimatedString.baseVal»
+              (.node n%"get SVGAnimatedNumber.baseVal" «get SVGAnimatedNumber.baseVal» .leaf .leaf)
+              (.node n%"set SVGAnimatedNumber.baseVal" «set SVGAnimatedNumber.baseVal» .leaf .leaf))
+            (.node n%"get SVGAnimatedBoolean.baseVal" «get SVGAnimatedBoolean.baseVal»
+              (.node n%"SVGLengthList.insertItemBefore" «SVGLengthList.insertItemBefore» .leaf .leaf)
               .leaf))
-          (.node n%"SVGGraphicsElement.getScreenCTM" «SVGGraphicsElement.getScreenCTM»
-            (.node n%"SVGAngle.newValueSpecifiedUnits" «SVGAngle.newValueSpecifiedUnits»
-              (.node n%"set SVGSVGElement.currentScale" «set SVGSVGElement.currentScale» .leaf .leaf)
+          (.node n%"set SVGSVGElement.currentScale" «set SVGSVGElement.currentScale»
+            (.node n%"set SVGAnimatedInteger.baseVal" «set SVGAnimatedInteger.baseVal»
+              (.node n%"get SVGSVGElement.currentScale" «get SVGSVGElement.currentScale» .leaf .leaf)
               .leaf)
-            (.node n%"SVGAngle.convertToSpecifiedUnits" «SVGAngle.convertToSpecifiedUnits»
-              (.node n%"SynchronizeAListInterfaceObject" «SynchronizeAListInterfaceObject» .leaf
+            (.node n%"SVGGraphicsElement.getScreenCTM" «SVGGraphicsElement.getScreenCTM»
+              (.node n%"SVGAngle.newValueSpecifiedUnits" «SVGAngle.newValueSpecifiedUnits» .leaf
                 .leaf) .leaf)))
-        (.node n%"TheStartingCoordinateOfACharacter" «TheStartingCoordinateOfACharacter»
-          (.node n%"CheckIntersectionOrCheckEnclosure" «CheckIntersectionOrCheckEnclosure»
-            (.node n%"set SVGPreserveAspectRatio.align" «set SVGPreserveAspectRatio.align»
+        (.node n%"TheSVGSpecificTextLayoutAlgorithm" «TheSVGSpecificTextLayoutAlgorithm»
+          (.node n%"set SVGPreserveAspectRatio.align" «set SVGPreserveAspectRatio.align»
+            (.node n%"SVGLength.newValueSpecifiedUnits" «SVGLength.newValueSpecifiedUnits»
+              (.node n%"SVGAngle.convertToSpecifiedUnits" «SVGAngle.convertToSpecifiedUnits» .leaf
+                .leaf)
               (.node n%"get SVGPreserveAspectRatio.align" «get SVGPreserveAspectRatio.align» .leaf
-                .leaf) .leaf)
-            (.node n%"TheSVGSpecificTextLayoutAlgorithm" «TheSVGSpecificTextLayoutAlgorithm»
-              (.node n%"SVGLength.convertToSpecifiedUnits" «SVGLength.convertToSpecifiedUnits» .leaf
+                .leaf))
+            (.node n%"SVGLength.convertToSpecifiedUnits" «SVGLength.convertToSpecifiedUnits»
+              (.node n%"CheckIntersectionOrCheckEnclosure" «CheckIntersectionOrCheckEnclosure» .leaf
                 .leaf) .leaf))
-          (.node n%"get SVGAnimatedEnumeration.baseVal" «get SVGAnimatedEnumeration.baseVal»
-            (.node n%"get SVGAngle.valueInSpecifiedUnits" «get SVGAngle.valueInSpecifiedUnits»
-              (.node n%"EvaluateTheSystemLanguageAttribute" «EvaluateTheSystemLanguageAttribute»
-                .leaf .leaf) .leaf)
-            (.node n%"set SVGAnimatedEnumeration.baseVal" «set SVGAnimatedEnumeration.baseVal»
-              (.node n%"set SVGAngle.valueInSpecifiedUnits" «set SVGAngle.valueInSpecifiedUnits»
+          (.node n%"get SVGAngle.valueInSpecifiedUnits" «get SVGAngle.valueInSpecifiedUnits»
+            (.node n%"EvaluateTheSystemLanguageAttribute" «EvaluateTheSystemLanguageAttribute»
+              (.node n%"TheStartingCoordinateOfACharacter" «TheStartingCoordinateOfACharacter» .leaf
+                .leaf) .leaf)
+            (.node n%"set SVGAngle.valueInSpecifiedUnits" «set SVGAngle.valueInSpecifiedUnits»
+              (.node n%"get SVGAnimatedEnumeration.baseVal" «get SVGAnimatedEnumeration.baseVal»
                 .leaf .leaf) .leaf))))
-      (.node n%"AfterAssigningToAnAttributeOfAnSVGPoint" «AfterAssigningToAnAttributeOfAnSVGPoint»
-        (.node n%"SVGTextContentElement.selectSubString" «SVGTextContentElement.selectSubString»
-          (.node n%"GetIntersectionListOrGetEnclosureList" «GetIntersectionListOrGetEnclosureList»
-            (.node n%"get SVGLength.valueInSpecifiedUnits" «get SVGLength.valueInSpecifiedUnits»
-              (.node n%"SVGGeometryElement.getPointAtLength" «SVGGeometryElement.getPointAtLength»
+      (.node n%"set SVGPreserveAspectRatio.meetOrSlice" «set SVGPreserveAspectRatio.meetOrSlice»
+        (.node n%"SVGTextContentElement.getExtentOfChar" «SVGTextContentElement.getExtentOfChar»
+          (.node n%"set SVGLength.valueInSpecifiedUnits" «set SVGLength.valueInSpecifiedUnits»
+            (.node n%"SVGGeometryElement.getPointAtLength" «SVGGeometryElement.getPointAtLength»
+              (.node n%"FindTheNonContainerGraphicsElements" «FindTheNonContainerGraphicsElements»
                 .leaf .leaf)
-              (.node n%"set SVGLength.valueInSpecifiedUnits" «set SVGLength.valueInSpecifiedUnits»
+              (.node n%"get SVGLength.valueInSpecifiedUnits" «get SVGLength.valueInSpecifiedUnits»
                 .leaf .leaf))
-            (.node n%"SVGTextContentElement.getExtentOfChar" «SVGTextContentElement.getExtentOfChar»
-              (.node n%"ReserializeAReflectedContentAttribute"
-                «ReserializeAReflectedContentAttribute» .leaf .leaf) .leaf))
-          (.node n%"UpdateTheRectanglesOfAnSVGAnimatedRect" «UpdateTheRectanglesOfAnSVGAnimatedRect»
-            (.node n%"UpdateTheCurrentTranslationOfADocument"
-              «UpdateTheCurrentTranslationOfADocument»
-              (.node n%"SVGTextContentElement.getNumberOfChars"
-                «SVGTextContentElement.getNumberOfChars» .leaf .leaf) .leaf)
-            (.node n%"set SVGPreserveAspectRatio.meetOrSlice"
-              «set SVGPreserveAspectRatio.meetOrSlice»
-              (.node n%"get SVGPreserveAspectRatio.meetOrSlice"
-                «get SVGPreserveAspectRatio.meetOrSlice» .leaf .leaf) .leaf)))
+            (.node n%"ReserializeAReflectedContentAttribute" «ReserializeAReflectedContentAttribute»
+              (.node n%"GetIntersectionListOrGetEnclosureList"
+                «GetIntersectionListOrGetEnclosureList» .leaf .leaf) .leaf))
+          (.node n%"UpdateTheCurrentTranslationOfADocument" «UpdateTheCurrentTranslationOfADocument»
+            (.node n%"SVGTextContentElement.getNumberOfChars"
+              «SVGTextContentElement.getNumberOfChars»
+              (.node n%"SVGTextContentElement.selectSubString"
+                «SVGTextContentElement.selectSubString» .leaf .leaf) .leaf)
+            (.node n%"get SVGPreserveAspectRatio.meetOrSlice"
+              «get SVGPreserveAspectRatio.meetOrSlice»
+              (.node n%"UpdateTheRectanglesOfAnSVGAnimatedRect"
+                «UpdateTheRectanglesOfAnSVGAnimatedRect» .leaf .leaf) .leaf)))
         (.node n%"SVGTextContentElement.getCharNumAtPosition"
           «SVGTextContentElement.getCharNumAtPosition»
           (.node n%"FindTheIntersectingOrEnclosedDescendants"
             «FindTheIntersectingOrEnclosedDescendants»
-            (.node n%"AfterAssigningToAnAttributeOfAnSVGMatrix"
-              «AfterAssigningToAnAttributeOfAnSVGMatrix»
-              (.node n%"SVGTextContentElement.getRotationOfChar"
-                «SVGTextContentElement.getRotationOfChar» .leaf .leaf) .leaf)
+            (.node n%"SVGTextContentElement.getRotationOfChar"
+              «SVGTextContentElement.getRotationOfChar»
+              (.node n%"AfterAssigningToAnAttributeOfAnSVGPoint"
+                «AfterAssigningToAnAttributeOfAnSVGPoint» .leaf .leaf)
+              (.node n%"AfterAssigningToAnAttributeOfAnSVGMatrix"
+                «AfterAssigningToAnAttributeOfAnSVGMatrix» .leaf .leaf))
             (.node n%"SVGTextContentElement.getSubStringLength"
               «SVGTextContentElement.getSubStringLength»
               (.node n%"FindTheTypographicCharacterForACharacter"

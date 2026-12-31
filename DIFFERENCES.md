@@ -26,6 +26,7 @@ Each entry gives: the reference and the clause or API, what the reference does, 
 - **The reference**: step 7 is “Set _F_.[[Unforgeables]] to _unforgeables_”, and step 10 makes _F_.
 - **Here** ([function-that-is-not-there-yet](docs/spec-issues/function-that-is-not-there-yet.md)): step 7 does nothing, and step 10 sets the slot. The correction is in `spec-data/webidl/2026-09/corrections.txt`, and holds in every profile.
 - **Why**: read as written, no interface object can be made.
+- **Browsers**: all three have the interface objects, and `location` of a document can not be configured, as its interface says with `[LegacyUnforgeable]` (Chromium 159.0.8154.112, Firefox 162.0.2, WebKit 27.2, Dec 31 2026). The order of the two steps can not be seen.
 - **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
 - **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
 
@@ -34,6 +35,7 @@ Each entry gives: the reference and the clause or API, what the reference does, 
 - **The reference**: both steps have GetMethod(obj, …), and nothing says what _obj_ is.
 - **Here** ([method-of-an-object-that-has-no-name](docs/spec-issues/method-of-an-object-that-has-no-name.md)): both ask _V_, the value that is converted. The correction is in `spec-data/webidl/2026-09/corrections.txt`, and holds in every profile.
 - **Why**: read as written, no value can be converted to such a sequence.
+- **Browsers**: `ReadableStream.from` asks the value that it is given for `Symbol.asyncIterator` and, when that is not there, for `Symbol.iterator`, in Firefox 162.0.2 and WebKit 27.2 (Dec 31 2026). Chromium 159.0.8154.112 has no such function, and no other one takes an async sequence.
 - **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
 - **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
 
@@ -42,6 +44,7 @@ Each entry gives: the reference and the clause or API, what the reference does, 
 - **The reference**: the step takes _syncMethod_, which only the next step makes.
 - **Here** ([method-of-the-wrong-kind](docs/spec-issues/method-of-the-wrong-kind.md)): it takes _asyncMethod_. The correction is in `spec-data/webidl/2026-09/corrections.txt`, and holds in every profile.
 - **Why**: read as written, the step stops for every object with an asynchronous iterator.
+- **Browsers**: no page can tell, for nothing that they ship takes a union with an async sequence. An object with an asynchronous iterator is text for `new Response(…)` in all three (Dec 31 2026).
 - **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
 - **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
 
@@ -49,7 +52,8 @@ Each entry gives: the reference and the clause or API, what the reference does, 
 
 - **The reference**: the step uses _id_, an alias of the steps inside of the setter.
 - **Here** ([identifier-of-another-function](docs/spec-issues/identifier-of-another-function.md)): it uses the identifier of _attribute_, as the getter's step does. The correction is in `spec-data/webidl/2026-09/corrections.txt`, and holds in every profile.
-- **Why**: read as written, no setter can be made. The three browsers have the name `set id` for that of `Element.prototype.id`.
+- **Why**: read as written, no setter can be made.
+- **Browsers**: the setter of `Element.prototype.id` has the name `set id` in Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 27.2, and that of `HTMLInputElement.prototype.value` is `set value` (Dec 31 2026).
 - **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
 - **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
 
@@ -58,6 +62,7 @@ Each entry gives: the reference and the clause or API, what the reference does, 
 - **The reference**: CreateBuiltinFunction gets the List of slots, the length and the name, in this order.
 - **Here** ([arguments-in-another-order](docs/spec-issues/arguments-in-another-order.md)): it gets the length, the name and the List, as the six other functions of the same algorithm do. The correction is in `spec-data/webidl/2026-09/corrections.txt`, and holds in every profile.
 - **Why**: read as written, the length of a function is a List.
+- **Browsers**: an assignment to an index of `document.adoptedStyleSheets` and to its length works in Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 27.2 (Dec 31 2026), so the function _set_ takes its four arguments. A page can not reach the functions themselves.
 - **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
 - **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
 
@@ -66,6 +71,7 @@ Each entry gives: the reference and the clause or API, what the reference does, 
 - **The reference**: the step sets _interface_ to the interface that _I_ inherits from, and _I_ never changes.
 - **Here** ([interfaces-that-an-interface-inherits-from](docs/spec-issues/interfaces-that-an-interface-inherits-from.md)): it is the interface that _interface_ inherits from. The correction is in `spec-data/webidl/2026-09/corrections.txt`, and holds in every profile.
 - **Why**: read as written, the loop never ends.
+- **Browsers**: `toJSON()` of a `PerformanceNavigationTiming` has the attributes of all four interfaces that it goes through, those of `PerformanceEntry` first, in Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 27.2 (Dec 31 2026).
 - **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
 - **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
 
@@ -73,7 +79,8 @@ Each entry gives: the reference and the clause or API, what the reference does, 
 
 - **The reference**: the step converts to a `DOMString` without the extended attribute, which §3.4.6 has for both types.
 - **Here** ([null-for-a-usvstring](docs/spec-issues/null-for-a-usvstring.md)): the `DOMString` has the extended attributes of the type. The correction is in `spec-data/webidl/2026-09/corrections.txt`, and holds in every profile.
-- **Why**: read as written, the extended attribute does nothing there. No pinned text uses it so.
+- **Why**: read as written, the extended attribute does nothing there.
+- **Browsers**: no page can tell. No pinned text has the attribute on a `USVString`, and no IDL that web-platform-tests keeps does.
 - **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
 - **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
 
@@ -81,7 +88,8 @@ Each entry gives: the reference and the clause or API, what the reference does, 
 
 - **The reference**: the step gives the array to the object that the attribute is defined on, which is the prototype; the getter asks the object that it is called on.
 - **Here** ([observable-arrays-of-a-prototype](docs/spec-issues/observable-arrays-of-a-prototype.md)): an object gets its arrays when it is made. The correction is in `spec-data/webidl/2026-09/corrections.txt`, and holds in every profile.
-- **Why**: read as written, `document.adoptedStyleSheets` has no value. In the three browsers each document has its own.
+- **Why**: read as written, `document.adoptedStyleSheets` has no value.
+- **Browsers**: each document has an array of its own, the same one each time, and `Document.prototype.adoptedStyleSheets` throws a *TypeError*, in Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 27.2 (Dec 31 2026).
 - **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
 - **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
 
@@ -90,6 +98,7 @@ Each entry gives: the reference and the clause or API, what the reference does, 
 - **The reference**: the step asserts that the type at the index is a sequence type, and the steps before it come there with a union, a nullable type and an async sequence too.
 - **Here** ([overload-with-a-sequence-inside-of-a-type](docs/spec-issues/overload-with-a-sequence-inside-of-a-type.md)): the step is for the sequence type that the type is or has. The correction is in `spec-data/webidl/2026-09/corrections.txt`, and holds in every profile.
 - **Why**: read as written, a run stops at the assertion.
+- **Browsers**: no page can tell. Where an overloaded operation has a sequence at the deciding place, it has it as it is: `postMessage(message, transfer)` of a `MessagePort`, which takes any iterable in all three, `new MediaStream(tracks)`, `new PresentationRequest(urls)`. `new WebSocket(url, protocols)` has one inside of a union, works, and is not overloaded (Dec 31 2026).
 - **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
 - **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
 
@@ -97,7 +106,8 @@ Each entry gives: the reference and the clause or API, what the reference does, 
 
 - **The reference**: three places create an interface object, and none looks for one that is there.
 - **Here** ([objects-that-a-realm-has-once](docs/spec-issues/objects-that-a-realm-has-once.md)): the realm keeps the first one, and the others ask for it. The correction is in `spec-data/webidl/2026-09/corrections.txt`, and holds in every profile.
-- **Why**: read as written, `Text.prototype.constructor` is not `Text`. In the three browsers it is.
+- **Why**: read as written, `Text.prototype.constructor` is not `Text`.
+- **Browsers**: it is `Text` in Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 27.2, the prototype of `Text` is `CharacterData`, and that of a text node is `Text.prototype` (Dec 31 2026).
 - **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
 - **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
 
@@ -106,6 +116,7 @@ Each entry gives: the reference and the clause or API, what the reference does, 
 - **The reference**: the class string, the stringifier and what a maplike or setlike declaration brings are in sentences, and the steps that create the object have none of them.
 - **Here** ([properties-that-no-step-defines](docs/spec-issues/properties-that-no-step-defines.md)): the last step of each defines them, in this order. The correction is in `spec-data/webidl/2026-09/corrections.txt`, and holds in every profile.
 - **Why**: read as written, they would never be there.
+- **Browsers**: Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 27.2 have all of them, on `Text.prototype`, `URL.prototype`, `FontFaceSet.prototype`, `CSS` and `WebAssembly` (Dec 31 2026). In which order the properties stand is each one's own: `docs/disagreements.md` has it.
 - **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
 - **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
 
@@ -117,6 +128,14 @@ Each entry gives: the reference and the clause or API, what the reference does, 
 - **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
 - **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
 
+### The `keys` of a setlike interface are a function with that name (Web IDL §3.7.12.4)
+
+- **The reference**: the value of the property `keys` is the function object that is the value of `values`, whose name is `values`.
+- **Here** ([keys-of-a-setlike](docs/spec-issues/keys-of-a-setlike.md)): it is a function of its own with the name `keys`, which gives an iterator of the same values. The correction is in `spec-data/webidl/2026-09/corrections.txt`, and holds in every profile.
+- **Why**: WPT asserts the name for every interface with a setlike declaration (`resources/idlharness.js`), and the text allows no other than `values`. For `CustomStateSet` and `Highlight` all three browsers have two functions, for `FontFaceSet` Firefox has one.
+- **Approval**: vjeux's rule for the web above: the standards profile does what WPT asserts.
+- **Tests**: `window/CustomStateSet` in the suite `idl`; `corrections_of_the_web_standards_have_a_page_and_fit`.
+
 ## Encoding Standard
 
 ### The hooks for other standards take strings and byte sequences (Encoding §6 and §6.1), and three bytes are a queue with an end (§7.6)
@@ -124,6 +143,7 @@ Each entry gives: the reference and the clause or API, what the reference does, 
 - **The reference**: UTF-8 decode, UTF-8 decode without BOM, UTF-8 decode without BOM or fail, UTF-8 encode, decode and encode take an I/O queue and give one back.
 - **Here** ([hooks-that-take-queues](docs/spec-issues/hooks-that-take-queues.md)): what is no I/O queue becomes one first, and what comes back is the string or the byte sequence of what was pushed to the output. The lone surrogate at the end of a `TextEncoderStream` becomes the three bytes of U+FFFD with an end-of-queue behind them. The corrections are in `spec-data/encoding/2026-12/corrections.txt`, and hold in every profile.
 - **Why**: Infra, URL, Fetch and HTML give these hooks byte sequences and strings and go on with what comes back as a string or a byte sequence, and no text converts them. A page cannot see the queues.
+- **Browsers**: what a page sees of the hooks is the same in Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 27.2 (Dec 31 2026): `TextEncoderStream` gives the bytes EF BF BD for a lone surrogate at the end, `new URLSearchParams("a=%C3%A9%FF")` has “é�”, and a text that a `Response` is made of comes back with U+FFFD for the lone surrogate.
 - **Approval**: vjeux's rule above, Dec 28 2026, as the decisions inbox applied it to the web the same day. Coordinator's decision that it covers this place: Dec 30 2026.
 - **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
 

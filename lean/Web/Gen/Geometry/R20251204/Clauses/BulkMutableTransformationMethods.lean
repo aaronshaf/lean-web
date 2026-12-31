@@ -13,6 +13,7 @@ def «DOMMatrix.multiplySelf» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"other" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"otherObject"
@@ -28,6 +29,7 @@ def «DOMMatrix.preMultiplySelf» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"other" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"otherObject"
@@ -43,6 +45,7 @@ def «DOMMatrix.translateSelf» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"tx" }, { name := n%"ty" }, { name := n%"tz" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -68,6 +71,7 @@ def «DOMMatrix.scaleSelf» : Alg :=
       { name := n%"originZ" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -102,6 +106,7 @@ def «DOMMatrix.scale3dSelf» : Alg :=
       { name := n%"originZ" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -133,6 +138,7 @@ def «DOMMatrix.rotateSelf» : Alg :=
       { name := n%"rotZ", mode := .optional }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.and [.not (.isPresent (.var n%"rotY")), .not (.isPresent (.var n%"rotZ"))])
@@ -176,6 +182,7 @@ def «DOMMatrix.rotateFromVectorSelf» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"x" }, { name := n%"y" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.and [.is (.var n%"x") (.lit (.math 0 1)), .is (.var n%"y") (.lit (.math 0 1))])
@@ -203,6 +210,7 @@ def «DOMMatrix.rotateAxisAngleSelf» : Alg :=
       { name := n%"angle" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -222,6 +230,7 @@ def «DOMMatrix.skewXSelf» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"sx" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -234,6 +243,7 @@ def «DOMMatrix.skewYSelf» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"sy" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -246,6 +256,7 @@ def «DOMMatrix.invertSelf» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"isInvertible" (.call n%"IsInvertible" [.var n%"thisObject"]),
@@ -290,6 +301,7 @@ def «DOMMatrix.setMatrixValue» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"transformList" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"parsed" (.call n%"ParseAStringIntoAnAbstractMatrix" [.var n%"transformList"]),

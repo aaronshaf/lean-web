@@ -13,6 +13,7 @@ def «get SVGSVGElement.currentScale» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -28,6 +29,7 @@ def «set SVGSVGElement.currentScale» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -53,6 +55,7 @@ def «UpdateTheCurrentTranslationOfADocument» : Alg :=
   { id := n%"UpdateTheCurrentTranslationOfADocument",
     clause := n%"InterfaceSVGSVGElement/3",
     params := [{ name := n%"thisObject" }],
+    quantities := true,
     body := .steps
       [
         .lets 0x01 [n%"a", n%"b", n%"c", n%"d", n%"e", n%"f"]
@@ -74,6 +77,7 @@ def «FindTheIntersectingOrEnclosedDescendants» : Alg :=
       { name := n%"element" },
       { name := n%"rectangle" },
       { name := n%"ancestor" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result" (.list []),
@@ -140,6 +144,7 @@ def «FindTheNonContainerGraphicsElements» : Alg :=
   { id := n%"FindTheNonContainerGraphicsElements",
     clause := n%"TermFindNonContainerGraphicsElements",
     params := [{ name := n%"element" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result" (.list []),
@@ -171,6 +176,7 @@ def «GetIntersectionListOrGetEnclosureList» : Alg :=
       { name := n%"method" },
       { name := n%"rect" },
       { name := n%"referenceElement" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x0100 n%"descendants" (.list []),
@@ -223,6 +229,7 @@ def «CheckIntersectionOrCheckEnclosure» : Alg :=
       { name := n%"method" },
       { name := n%"element" },
       { name := n%"rect" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x0100 n%"descendants" (.list []),

@@ -13,6 +13,7 @@ def «get DOMException.name» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"name")] }
 
 def «get DOMException.message» : Alg :=
@@ -21,6 +22,7 @@ def «get DOMException.message» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"message")] }
 
 end Web.Gen.Webidl.R202609

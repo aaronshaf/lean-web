@@ -13,6 +13,7 @@ def «new TextEncoderStream» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"encoder")
@@ -47,6 +48,7 @@ def «EncodeAndEnqueueAChunk» : Alg :=
     params := [{ name := n%"encoder" }, { name := n%"chunk" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"input"
@@ -93,6 +95,7 @@ def «ConvertCodeUnitToScalarValue» : Alg :=
   { id := n%"ConvertCodeUnitToScalarValue",
     clause := n%"convert-code-unit-to-scalar-value",
     params := [{ name := n%"encoder" }, { name := n%"item" }, { name := n%"input" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.not (.is (.field (.var n%"encoder") n%"leading surrogate") (.lit .null)))
@@ -120,6 +123,7 @@ def «EncodeAndFlush» : Alg :=
     params := [{ name := n%"encoder" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.not (.is (.field (.var n%"encoder") n%"leading surrogate") (.lit .null)))

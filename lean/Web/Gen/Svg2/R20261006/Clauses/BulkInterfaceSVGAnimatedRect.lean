@@ -11,6 +11,7 @@ def «UpdateTheRectanglesOfAnSVGAnimatedRect» : Alg :=
   { id := n%"UpdateTheRectanglesOfAnSVGAnimatedRect",
     clause := n%"InterfaceSVGAnimatedRect",
     params := [{ name := n%"thisObject" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"value"

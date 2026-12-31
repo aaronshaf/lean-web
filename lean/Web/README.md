@@ -4,7 +4,7 @@ The web platform. `Gen/` has the algorithms of the standards, generated from the
 
 ## Use it from Lean
 
-**No page runs yet.** The web's standards are being written one by one, each whole before the next. The Infra Standard, which all others are written with, and Web IDL are the first two; Encoding, URL, DOM and Fetch come next.
+**No page runs yet.** The web's standards are being written one by one, each whole before the next. The Infra Standard, which all others are written with, Web IDL, URL and Encoding are on this page or in [Run](../Run/README.md); DOM and Fetch come next.
 
 **Run an algorithm of the Infra Standard.** `gives` runs the steps that the standard has for a definition, on values that are written as the standard writes them: `.s` is a string, `.bs` a byte sequence, `.xs` a list, `.e` a value such as failure.
 
@@ -71,6 +71,28 @@ def broken (fragment : String) : String := match definitions (fragment.toList.ma
 
 `Rules.criteria` has the seventy requirements by their names. Each is a definition with the standard's sentence above it (`Idl/Rules.lean`, `Idl/Collections.lean`, `Idl/Attributes.lean`).
 
+**Ask what the web's texts declare**, with partial interfaces and mixins put together. `Web.Gen.Latest.declared` has the IDL of every text that is written, and `Idl/Constructs.lean` sorts the members of an interface as
+Web IDL's steps want them; `every_member_is_there` says that none is lost.
+
+```lean
+import Web.Gen.Latest
+import Web.Idl.Constructs
+
+open Ecma Web.Idl
+
+/-- The operations of an interface that are not static, by the texts that are here. -/
+def operations (name : Text) : List String := match interfaceNamed Web.Gen.Latest.declared.flatten name with
+  | some interface => (interface.of .regularOperation).map fun one => String.ofList (one.identifier.map Char.ofNat)
+  | none => []
+
+#eval operations t%"TextEncoder"
+-- ["encode", "encodeInto"]
+#eval operations t%"DOMPointReadOnly"
+-- ["matrixTransform", "toJSON"]
+```
+
+**Run a script with these interfaces:** [Run](../Run/README.md) makes a realm of them. `Idl/Records.lean` gives Web IDL's steps the Records that they read, and `Idl/Bindings.lean` is what the text leaves to the host.
+
 **Bring a domain into ASCII**, as URLs do. The operation is Unicode's (UTS #46), and the [sub-project `unicode`](../../subprojects/unicode/README.md) has it with all its flags and errors; here it is on Strings as the steps of the URL Standard have them, lists of code units:
 
 ```lean
@@ -94,7 +116,7 @@ def host (domain : String) : String :=
 
 **Not there yet:**
 
-- A page: `document`, events, `fetch`, and every other object of the web.
-- Of the Infra Standard, what makes a JavaScript object from a JSON text, or reads one: that runs once pages do. The Encoding and URL Standards are written, and no program runs them yet.
+- A page: `document`, events, `fetch`, and every other object of the web but those of URL, Encoding, Geometry and what is written of HTML and SVG.
+- Of the Infra Standard, what makes a JavaScript object from a JSON text, or reads one: that runs once pages do.
 
 How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `lake build Web`. `cargo xtask coverage` says how much of each web standard is written.

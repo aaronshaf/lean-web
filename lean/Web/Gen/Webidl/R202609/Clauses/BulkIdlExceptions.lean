@@ -14,6 +14,7 @@ def «new QuotaExceededError» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"message" }, { name := n%"options" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"name") (.lit (.string u%"QuotaExceededError")),
@@ -48,6 +49,7 @@ def «QuotaExceededErrorSerializationSteps» : Alg :=
   { id := n%"QuotaExceededErrorSerializationSteps",
     clause := n%"idl-DOMException-derived-predefineds/2",
     params := [{ name := n%"value" }, { name := n%"serialized" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -61,6 +63,7 @@ def «QuotaExceededErrorDeserializationSteps» : Alg :=
   { id := n%"QuotaExceededErrorDeserializationSteps",
     clause := n%"idl-DOMException-derived-predefineds/3",
     params := [{ name := n%"value" }, { name := n%"serialized" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01

@@ -11,6 +11,7 @@ def «initial HTMLCanvasElement» : Alg :=
   { id := n%"initial HTMLCanvasElement",
     clause := n%"concept-canvas-context-mode",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"HTMLCanvasElement") (.lit (.bool true)),
@@ -27,6 +28,7 @@ def «TheBitmapOfANewObject» : Alg :=
   { id := n%"TheBitmapOfANewObject",
     clause := n%"concept-canvas-origin-clean",
     params := [{ name := n%"width" }, { name := n%"height" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -37,6 +39,7 @@ def «TheNumericValueOf» : Alg :=
   { id := n%"TheNumericValueOf",
     clause := n%"obtain-numeric-values",
     params := [{ name := n%"element" }, { name := n%"name" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"name") (.lit (.string u%"width")))
@@ -57,6 +60,7 @@ def «get HTMLCanvasElement.width» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"value"
@@ -71,6 +75,7 @@ def «get HTMLCanvasElement.height» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"value"
@@ -86,6 +91,7 @@ def «set HTMLCanvasElement.width» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -106,6 +112,7 @@ def «set HTMLCanvasElement.height» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -127,6 +134,7 @@ def «TheBitmapWithoutAContext» : Alg :=
   { id := n%"TheBitmapWithoutAContext",
     clause := n%"the-canvas-element",
     params := [{ name := n%"element" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"bitmap"
@@ -142,6 +150,7 @@ def «WhenTheSizeOfACanvasIsSet» : Alg :=
   { id := n%"WhenTheSizeOfACanvasIsSet",
     clause := n%"the-canvas-element",
     params := [{ name := n%"element" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"mode" (.field (.var n%"element") n%"canvas context mode"),
@@ -185,6 +194,7 @@ def «RepresentsEmbeddedContent» : Alg :=
   { id := n%"RepresentsEmbeddedContent",
     clause := n%"the-canvas-element",
     params := [{ name := n%"element" }, { name := n%"media" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -205,6 +215,7 @@ def «WhatACanvasRepresents» : Alg :=
   { id := n%"WhatACanvasRepresents",
     clause := n%"the-canvas-element",
     params := [{ name := n%"element" }, { name := n%"media" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -217,6 +228,7 @@ def «TheNaturalDimensionsOfACanvas» : Alg :=
   { id := n%"TheNaturalDimensionsOfACanvas",
     clause := n%"the-canvas-element",
     params := [{ name := n%"element" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -229,6 +241,7 @@ def «ThePaintSourceOfACanvas» : Alg :=
   { id := n%"ThePaintSourceOfACanvas",
     clause := n%"the-canvas-element",
     params := [{ name := n%"element" }],
+    quantities := true,
     body := .steps
       [
         .lets 0x01 [n%"width", n%"height"]
@@ -241,6 +254,7 @@ def «IsBeingUsedAsRelevantCanvasFallbackContent» : Alg :=
   { id := n%"IsBeingUsedAsRelevantCanvasFallbackContent",
     clause := n%"being-used-as-relevant-canvas-fallback-content",
     params := [{ name := n%"element" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"node" (.field (.var n%"element") n%"parent"),
@@ -264,6 +278,7 @@ def «InitialCanvasSettings» : Alg :=
   { id := n%"InitialCanvasSettings",
     clause := n%"output-bitmap",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"output bitmap") (.lit .null),
@@ -278,6 +293,7 @@ def «ANewOutputBitmap» : Alg :=
   { id := n%"ANewOutputBitmap",
     clause := n%"the-canvas-settings",
     params := [{ name := n%"width" }, { name := n%"height" }, { name := n%"context" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"bitmap"
@@ -295,6 +311,7 @@ def «AsAPixelOf» : Alg :=
   { id := n%"AsAPixelOf",
     clause := n%"concept-canvas-alpha",
     params := [{ name := n%"bitmap" }, { name := n%"color" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"bitmap") n%"alpha is fixed") (.lit (.bool false)))
@@ -306,6 +323,7 @@ def «FixTheAlphaOf» : Alg :=
   { id := n%"FixTheAlphaOf",
     clause := n%"concept-canvas-alpha",
     params := [{ name := n%"bitmap" }, { name := n%"alpha" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"alpha") (.lit (.bool true)))
@@ -330,6 +348,7 @@ def «NewTransparentBlackBitmap» : Alg :=
       { name := n%"height" },
       { name := n%"colorType" },
       { name := n%"colorSpace" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"colorType") (.lit (.string u%"float16")))
@@ -367,6 +386,7 @@ def «SetTheColorTypeOf» : Alg :=
   { id := n%"SetTheColorTypeOf",
     clause := n%"concept-canvas-color-type",
     params := [{ name := n%"bitmap" }, { name := n%"colorType" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"bitmap") n%"color type") (.var n%"colorType"))
@@ -391,6 +411,7 @@ def «ResizeTheBitmap» : Alg :=
   { id := n%"ResizeTheBitmap",
     clause := n%"concept-canvas-set-bitmap-dimensions",
     params := [{ name := n%"bitmap" }, { name := n%"width" }, { name := n%"height" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"other"
@@ -414,6 +435,7 @@ def «FillTheBitmap» : Alg :=
   { id := n%"FillTheBitmap",
     clause := n%"reset-the-rendering-context-to-its-default-state",
     params := [{ name := n%"bitmap" }, { name := n%"color" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"pixel" (.call n%"ThePixelsOf" [.var n%"bitmap"])
@@ -435,6 +457,7 @@ def «ThePixelsInTheRectangle» : Alg :=
       { name := n%"y" },
       { name := n%"w" },
       { name := n%"h" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"rectangle"
@@ -463,6 +486,7 @@ def «ClearThePixels» : Alg :=
   { id := n%"ClearThePixels",
     clause := n%"dom-context-2d-clearrect",
     params := [{ name := n%"bitmap" }, { name := n%"pixels" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"share" (.var n%"pixels")
@@ -489,6 +513,7 @@ def «ThePixelAt» : Alg :=
   { id := n%"ThePixelAt",
     clause := n%"concept-canvas-color-type",
     params := [{ name := n%"bitmap" }, { name := n%"pixel" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"bitmap") n%"data") (.lit (.enum n%"none")))
@@ -545,6 +570,7 @@ def «SetThePixel» : Alg :=
   { id := n%"SetThePixel",
     clause := n%"concept-canvas-color-type",
     params := [{ name := n%"bitmap" }, { name := n%"pixel" }, { name := n%"color" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"bitmap") n%"data") (.lit (.enum n%"none")))
@@ -609,6 +635,7 @@ def «ThePixelsOf» : Alg :=
   { id := n%"ThePixelsOf",
     clause := n%"2dcontext",
     params := [{ name := n%"bitmap" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"pixels" (.list []),
@@ -629,6 +656,7 @@ def «SetTheBitmapOfACanvas» : Alg :=
   { id := n%"SetTheBitmapOfACanvas",
     clause := n%"offscreencanvas-bitmap",
     params := [{ name := n%"canvas" }, { name := n%"bitmap" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"canvas") n%"bitmap") (.var n%"bitmap"),
@@ -643,18 +671,21 @@ def «TheWidthOfTheBitmap» : Alg :=
   { id := n%"TheWidthOfTheBitmap",
     clause := n%"the-canvas-settings",
     params := [{ name := n%"bitmap" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"bitmap") n%"width")] }
 
 def «TheHeightOfTheBitmap» : Alg :=
   { id := n%"TheHeightOfTheBitmap",
     clause := n%"the-canvas-settings",
     params := [{ name := n%"bitmap" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"bitmap") n%"height")] }
 
 def «TheDimensionsOf» : Alg :=
   { id := n%"TheDimensionsOf",
     clause := n%"the-offscreencanvas-interface:offscreencanvas-16",
     params := [{ name := n%"bitmap" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -664,6 +695,7 @@ def «HasNoPixels» : Alg :=
   { id := n%"HasNoPixels",
     clause := n%"dom-canvas-todataurl",
     params := [{ name := n%"bitmap" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"bitmap") (.lit (.enum n%"empty")))
@@ -681,6 +713,7 @@ def «CopyOfABitmap» : Alg :=
   { id := n%"CopyOfABitmap",
     clause := n%"dom-canvas-toblob",
     params := [{ name := n%"bitmap" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"copy"
@@ -716,6 +749,7 @@ def «NewOffscreenCanvasWithTheSizeOf» : Alg :=
   { id := n%"NewOffscreenCanvasWithTheSizeOf",
     clause := n%"dom-canvas-transfercontroltooffscreen",
     params := [{ name := n%"element" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"canvas"
@@ -734,6 +768,7 @@ def «NewImageBitmapWithTheDataOf» : Alg :=
   { id := n%"NewImageBitmapWithTheDataOf",
     clause := n%"dom-offscreencanvas-transfertoimagebitmap",
     params := [{ name := n%"bitmap" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"image"
@@ -745,6 +780,7 @@ def «NewBlankBitmapLike» : Alg :=
   { id := n%"NewBlankBitmapLike",
     clause := n%"dom-offscreencanvas-transfertoimagebitmap",
     params := [{ name := n%"canvas" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"before" (.field (.var n%"canvas") n%"bitmap"),
@@ -766,12 +802,14 @@ def «NewBlankBitmapLike» : Alg :=
 def «NewAnchorPoint» : Alg :=
   { id := n%"NewAnchorPoint",
     clause := n%"text-preparation-algorithm",
+    quantities := true,
     body := .steps [.return_ 0x01 (.record n%"point" [n%"x", n%"y"] [.lit (.math 0 1), .lit (.math 0 1)])] }
 
 def «TheContextReturnedFor» : Alg :=
   { id := n%"TheContextReturnedFor",
     clause := n%"dom-canvas-getcontext",
     params := [{ name := n%"object" }, { name := n%"contextId" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"object") (.withSlot n%"OffscreenCanvas"))
@@ -785,6 +823,7 @@ def «TheContextModeOf» : Alg :=
   { id := n%"TheContextModeOf",
     clause := n%"dom-canvas-getcontext",
     params := [{ name := n%"contextId" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"contextId") (.lit (.string u%"2d")))
@@ -805,6 +844,7 @@ def «CanvasSettings.getContextAttributes» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -826,12 +866,14 @@ def «get CanvasRenderingContext2D.canvas» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"canvas")] }
 
 def «InitialCanvasState» : Alg :=
   { id := n%"InitialCanvasState",
     clause := n%"drawing-state",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"drawing state stack") (.list []),
@@ -842,6 +884,7 @@ def «TheDrawingStateOf» : Alg :=
   { id := n%"TheDrawingStateOf",
     clause := n%"drawing-state",
     params := [{ name := n%"context" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -915,6 +958,7 @@ def «SetTheDrawingState» : Alg :=
   { id := n%"SetTheDrawingState",
     clause := n%"drawing-state",
     params := [{ name := n%"context" }, { name := n%"state" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"context") n%"current transformation matrix")
@@ -979,6 +1023,7 @@ def «CanvasState.save» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .act 0x01 .append
@@ -993,6 +1038,7 @@ def «CanvasState.restore» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1009,6 +1055,7 @@ def «CanvasState.reset» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01 (.call n%"ResetTheRenderingContextToItsDefaultState" [.var n%"thisObject"]),
@@ -1020,12 +1067,14 @@ def «CanvasState.isContextLost» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"context lost")] }
 
 def «ResetTheDrawingState» : Alg :=
   { id := n%"ResetTheDrawingState",
     clause := n%"reset-the-rendering-context-to-its-default-state",
     params := [{ name := n%"context" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01 (.call n%"InitialCanvasTransform" [.var n%"context"]),
@@ -1043,6 +1092,7 @@ def «EmptyTheListOfSubpaths» : Alg :=
   { id := n%"EmptyTheListOfSubpaths",
     clause := n%"reset-the-rendering-context-to-its-default-state",
     params := [{ name := n%"context" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.field (.var n%"context") n%"path") n%"subpaths") (.list []),
@@ -1052,6 +1102,7 @@ def «ClearToTransparentBlack» : Alg :=
   { id := n%"ClearToTransparentBlack",
     clause := n%"reset-the-rendering-context-to-its-default-state",
     params := [{ name := n%"context" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -1065,6 +1116,7 @@ def «initial CanvasRenderingContext2D» : Alg :=
   { id := n%"initial CanvasRenderingContext2D",
     clause := n%"2dcontext",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"CanvasRenderingContext2D") (.lit (.bool true)),
@@ -1079,6 +1131,7 @@ def «initial OffscreenCanvasRenderingContext2D» : Alg :=
   { id := n%"initial OffscreenCanvasRenderingContext2D",
     clause := n%"associated-offscreencanvas-object",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"OffscreenCanvasRenderingContext2D")
@@ -1096,18 +1149,21 @@ def «get OffscreenCanvasRenderingContext2D.canvas» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"associated OffscreenCanvas object")] }
 
 def «TheFontStyleSourceObjectOf» : Alg :=
   { id := n%"TheFontStyleSourceObjectOf",
     clause := n%"font-style-source-object",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"TheCanvasAttributeOf" [.var n%"object"])] }
 
 def «TheCanvasAttributeOf» : Alg :=
   { id := n%"TheCanvasAttributeOf",
     clause := n%"offscreencontext2d-canvas",
     params := [{ name := n%"context" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"context") (.withSlot n%"OffscreenCanvasRenderingContext2D"))
@@ -1118,6 +1174,7 @@ def «InitialCanvasPathDrawingStyles» : Alg :=
   { id := n%"InitialCanvasPathDrawingStyles",
     clause := n%"line-styles",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"lineWidth") (.lit (.math 1 1)),
@@ -1132,6 +1189,7 @@ def «InitialLineCap» : Alg :=
   { id := n%"InitialLineCap",
     clause := n%"line-styles",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"lineCap") (.lit (.string u%"butt")),
@@ -1141,6 +1199,7 @@ def «InitialLineJoin» : Alg :=
   { id := n%"InitialLineJoin",
     clause := n%"line-styles",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"lineJoin") (.lit (.string u%"miter")),
@@ -1150,6 +1209,7 @@ def «InitialMiterLimit» : Alg :=
   { id := n%"InitialMiterLimit",
     clause := n%"line-styles",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"miterLimit") (.lit (.math 10 1)),
@@ -1159,6 +1219,7 @@ def «InitialDashList» : Alg :=
   { id := n%"InitialDashList",
     clause := n%"dash-list",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"dash list") (.list []),
@@ -1168,6 +1229,7 @@ def «InitialLineDashOffset» : Alg :=
   { id := n%"InitialLineDashOffset",
     clause := n%"line-styles",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"lineDashOffset") (.lit (.math 0 1)),
@@ -1179,6 +1241,7 @@ def «get CanvasPathDrawingStyles.lineWidth» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"lineWidth")] }
 
 def «set CanvasPathDrawingStyles.lineWidth» : Alg :=
@@ -1187,6 +1250,7 @@ def «set CanvasPathDrawingStyles.lineWidth» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1208,6 +1272,7 @@ def «get CanvasPathDrawingStyles.lineCap» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"lineCap")] }
 
 def «set CanvasPathDrawingStyles.lineCap» : Alg :=
@@ -1216,6 +1281,7 @@ def «set CanvasPathDrawingStyles.lineCap» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"lineCap") (.var n%"givenValue"),
@@ -1227,6 +1293,7 @@ def «get CanvasPathDrawingStyles.lineJoin» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"lineJoin")] }
 
 def «set CanvasPathDrawingStyles.lineJoin» : Alg :=
@@ -1235,6 +1302,7 @@ def «set CanvasPathDrawingStyles.lineJoin» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"lineJoin") (.var n%"givenValue"),
@@ -1246,6 +1314,7 @@ def «get CanvasPathDrawingStyles.miterLimit» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"miterLimit")] }
 
 def «set CanvasPathDrawingStyles.miterLimit» : Alg :=
@@ -1254,6 +1323,7 @@ def «set CanvasPathDrawingStyles.miterLimit» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1275,6 +1345,7 @@ def «CanvasPathDrawingStyles.getLineDash» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"CloneOf" [.field (.var n%"thisObject") n%"dash list"])] }
 
 def «get CanvasPathDrawingStyles.lineDashOffset» : Alg :=
@@ -1283,6 +1354,7 @@ def «get CanvasPathDrawingStyles.lineDashOffset» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"lineDashOffset")] }
 
 def «set CanvasPathDrawingStyles.lineDashOffset» : Alg :=
@@ -1291,6 +1363,7 @@ def «set CanvasPathDrawingStyles.lineDashOffset» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1304,6 +1377,7 @@ def «InitialCanvasTextDrawingStyles» : Alg :=
   { id := n%"InitialCanvasTextDrawingStyles",
     clause := n%"text-styles",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"font")
@@ -1323,6 +1397,7 @@ def «InitialTextAlign» : Alg :=
   { id := n%"InitialTextAlign",
     clause := n%"dom-context-2d-textalign",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"textAlign") (.lit (.string u%"start")),
@@ -1332,6 +1407,7 @@ def «InitialTextBaseline» : Alg :=
   { id := n%"InitialTextBaseline",
     clause := n%"dom-context-2d-textbaseline",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"textBaseline") (.lit (.string u%"alphabetic")),
@@ -1341,6 +1417,7 @@ def «InitialDirection» : Alg :=
   { id := n%"InitialDirection",
     clause := n%"dom-context-2d-direction",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"direction") (.lit (.string u%"inherit")),
@@ -1350,6 +1427,7 @@ def «InitialFontKerning» : Alg :=
   { id := n%"InitialFontKerning",
     clause := n%"dom-context-2d-fontkerning",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"fontKerning") (.lit (.string u%"auto")),
@@ -1359,6 +1437,7 @@ def «InitialFontStretch» : Alg :=
   { id := n%"InitialFontStretch",
     clause := n%"dom-context-2d-fontstretch",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"fontStretch") (.lit (.string u%"normal")),
@@ -1368,6 +1447,7 @@ def «InitialFontVariantCaps» : Alg :=
   { id := n%"InitialFontVariantCaps",
     clause := n%"dom-context-2d-fontvariantcaps",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"fontVariantCaps") (.lit (.string u%"normal")),
@@ -1377,6 +1457,7 @@ def «InitialTextRendering» : Alg :=
   { id := n%"InitialTextRendering",
     clause := n%"dom-context-2d-textrendering",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"textRendering") (.lit (.string u%"auto")),
@@ -1386,6 +1467,7 @@ def «InitialLanguage» : Alg :=
   { id := n%"InitialLanguage",
     clause := n%"concept-canvastextdrawingstyles-language",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"language") (.lit (.string u%"inherit")),
@@ -1395,6 +1477,7 @@ def «InitialSpacing» : Alg :=
   { id := n%"InitialSpacing",
     clause := n%"concept-canvastextdrawingstyles-letter-spacing",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"letter spacing")
@@ -1411,6 +1494,7 @@ def «set CanvasTextDrawingStyles.font» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"parsed"
@@ -1429,6 +1513,7 @@ def «get CanvasTextDrawingStyles.font» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -1438,6 +1523,7 @@ def «TheComputedFontOf» : Alg :=
   { id := n%"TheComputedFontOf",
     clause := n%"text-styles",
     params := [{ name := n%"font" }, { name := n%"source" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"IsAnElement" [.var n%"source"]) (.lit (.bool true)))
@@ -1460,6 +1546,7 @@ def «TheFontOf» : Alg :=
   { id := n%"TheFontOf",
     clause := n%"text-styles",
     params := [{ name := n%"value" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -1476,6 +1563,7 @@ def «get CanvasTextDrawingStyles.lang» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"language")] }
 
 def «set CanvasTextDrawingStyles.lang» : Alg :=
@@ -1484,6 +1572,7 @@ def «set CanvasTextDrawingStyles.lang» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"language") (.var n%"givenValue"),
@@ -1495,6 +1584,7 @@ def «get CanvasTextDrawingStyles.textAlign» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"textAlign")] }
 
 def «set CanvasTextDrawingStyles.textAlign» : Alg :=
@@ -1503,6 +1593,7 @@ def «set CanvasTextDrawingStyles.textAlign» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"textAlign") (.var n%"givenValue"),
@@ -1514,6 +1605,7 @@ def «get CanvasTextDrawingStyles.textBaseline» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"textBaseline")] }
 
 def «set CanvasTextDrawingStyles.textBaseline» : Alg :=
@@ -1522,6 +1614,7 @@ def «set CanvasTextDrawingStyles.textBaseline» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"textBaseline") (.var n%"givenValue"),
@@ -1533,6 +1626,7 @@ def «get CanvasTextDrawingStyles.direction» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"direction")] }
 
 def «set CanvasTextDrawingStyles.direction» : Alg :=
@@ -1541,6 +1635,7 @@ def «set CanvasTextDrawingStyles.direction» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"direction") (.var n%"givenValue"),
@@ -1552,6 +1647,7 @@ def «get CanvasTextDrawingStyles.letterSpacing» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -1563,6 +1659,7 @@ def «get CanvasTextDrawingStyles.wordSpacing» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -1574,6 +1671,7 @@ def «get CanvasTextDrawingStyles.fontKerning» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"fontKerning")] }
 
 def «set CanvasTextDrawingStyles.fontKerning» : Alg :=
@@ -1582,6 +1680,7 @@ def «set CanvasTextDrawingStyles.fontKerning» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"fontKerning") (.var n%"givenValue"),
@@ -1593,6 +1692,7 @@ def «get CanvasTextDrawingStyles.fontStretch» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"fontStretch")] }
 
 def «set CanvasTextDrawingStyles.fontStretch» : Alg :=
@@ -1601,6 +1701,7 @@ def «set CanvasTextDrawingStyles.fontStretch» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"fontStretch") (.var n%"givenValue"),
@@ -1612,6 +1713,7 @@ def «get CanvasTextDrawingStyles.fontVariantCaps» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"fontVariantCaps")] }
 
 def «set CanvasTextDrawingStyles.fontVariantCaps» : Alg :=
@@ -1620,6 +1722,7 @@ def «set CanvasTextDrawingStyles.fontVariantCaps» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"fontVariantCaps") (.var n%"givenValue"),
@@ -1631,6 +1734,7 @@ def «get CanvasTextDrawingStyles.textRendering» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"textRendering")] }
 
 def «set CanvasTextDrawingStyles.textRendering» : Alg :=
@@ -1639,6 +1743,7 @@ def «set CanvasTextDrawingStyles.textRendering» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"textRendering") (.var n%"givenValue"),
@@ -1648,6 +1753,7 @@ def «InitialCanvasTransform» : Alg :=
   { id := n%"InitialCanvasTransform",
     clause := n%"current-transformation-matrix",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"current transformation matrix")
@@ -1667,6 +1773,7 @@ def «CanvasTransform.getTransform» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -1679,6 +1786,7 @@ def «CanvasTransform.resetTransform» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"current transformation matrix")
@@ -1696,6 +1804,7 @@ def «InitialCanvasFillStrokeStyles» : Alg :=
   { id := n%"InitialCanvasFillStrokeStyles",
     clause := n%"concept-canvasfillstrokestyles-fill-style",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"fill style")
@@ -1715,6 +1824,7 @@ def «CanvasFillStrokeStyles.createLinearGradient» : Alg :=
       { name := n%"y1" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"gradient"
@@ -1740,6 +1850,7 @@ def «CanvasFillStrokeStyles.createRadialGradient» : Alg :=
       { name := n%"r1" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1770,6 +1881,7 @@ def «CanvasFillStrokeStyles.createConicGradient» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"startAngle" }, { name := n%"x" }, { name := n%"y" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"gradient"
@@ -1786,6 +1898,7 @@ def «initial CanvasGradient» : Alg :=
   { id := n%"initial CanvasGradient",
     clause := n%"fill-and-stroke-styles",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"CanvasGradient") (.lit (.bool true)),
@@ -1796,6 +1909,7 @@ def «PlaceANewStop» : Alg :=
   { id := n%"PlaceANewStop",
     clause := n%"dom-canvasgradient-addcolorstop",
     params := [{ name := n%"gradient" }, { name := n%"offset" }, { name := n%"color" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"index" (.lit (.math 0 1)),
@@ -1819,6 +1933,7 @@ def «TheColorOfAGradientAt» : Alg :=
   { id := n%"TheColorOfAGradientAt",
     clause := n%"fill-and-stroke-styles",
     params := [{ name := n%"gradient" }, { name := n%"offset" }, { name := n%"colorSpace" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1857,6 +1972,7 @@ def «TheColorBetween» : Alg :=
   { id := n%"TheColorBetween",
     clause := n%"fill-and-stroke-styles",
     params := [{ name := n%"a" }, { name := n%"b" }, { name := n%"part" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"components" (.list []),
@@ -1881,6 +1997,7 @@ def «TheColorOfALinearGradientAtAPoint» : Alg :=
   { id := n%"TheColorOfALinearGradientAtAPoint",
     clause := n%"fill-and-stroke-styles",
     params := [{ name := n%"gradient" }, { name := n%"x" }, { name := n%"y" }, { name := n%"colorSpace" }],
+    quantities := true,
     body := .steps
       [
         .lets 0x01 [n%"start", n%"end"] (.field (.var n%"gradient") n%"line"),
@@ -1910,6 +2027,7 @@ def «TheCSSConicGradientOf» : Alg :=
   { id := n%"TheCSSConicGradientOf",
     clause := n%"fill-and-stroke-styles",
     params := [{ name := n%"gradient" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"adjustedStartAngle"
@@ -1938,6 +2056,7 @@ def «initial CanvasPattern» : Alg :=
   { id := n%"initial CanvasPattern",
     clause := n%"fill-and-stroke-styles",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"CanvasPattern") (.lit (.bool true)),
@@ -1957,6 +2076,7 @@ def «NewCanvasPattern» : Alg :=
   { id := n%"NewCanvasPattern",
     clause := n%"dom-context-2d-createpattern",
     params := [{ name := n%"image" }, { name := n%"repetition" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"pattern"
@@ -1970,6 +2090,7 @@ def «TheStyleToPaintWith» : Alg :=
   { id := n%"TheStyleToPaintWith",
     clause := n%"fill-and-stroke-styles",
     params := [{ name := n%"context" }, { name := n%"style" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1998,6 +2119,7 @@ def «TheRectangleAsAPath» : Alg :=
       { name := n%"y" },
       { name := n%"w" },
       { name := n%"h" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"path" (.call n%"NewPath" []),
@@ -2027,6 +2149,7 @@ def «ThePathOfTheRectangle» : Alg :=
       { name := n%"y" },
       { name := n%"w" },
       { name := n%"h" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"path" (.call n%"NewPath" []),
@@ -2089,6 +2212,7 @@ def «PaintTheRectangle» : Alg :=
       { name := n%"w" },
       { name := n%"h" },
       { name := n%"style" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -2108,6 +2232,7 @@ def «CanvasText.measureText» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"text" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .lets 0x01 [n%"glyphs", n%"physicalAlignment", n%"inlineBox"]
@@ -2167,6 +2292,7 @@ def «TheLineOfTheTextBaseline» : Alg :=
   { id := n%"TheLineOfTheTextBaseline",
     clause := n%"text-styles",
     params := [{ name := n%"inlineBox" }, { name := n%"value" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"value") (.lit (.string u%"top")))
@@ -2202,6 +2328,7 @@ def «TheTopOfTheEmBoxOf» : Alg :=
   { id := n%"TheTopOfTheEmBoxOf",
     clause := n%"text-preparation-algorithm",
     params := [{ name := n%"inlineBox" }],
+    quantities := true,
     body := .steps
       [.return_ 0x01 (.call n%"TheBaselineOf" [.var n%"inlineBox", .lit (.string u%"em-over")])] }
 
@@ -2209,6 +2336,7 @@ def «TheBottomOfTheEmBoxOf» : Alg :=
   { id := n%"TheBottomOfTheEmBoxOf",
     clause := n%"text-preparation-algorithm",
     params := [{ name := n%"inlineBox" }],
+    quantities := true,
     body := .steps
       [.return_ 0x01 (.call n%"TheBaselineOf" [.var n%"inlineBox", .lit (.string u%"em-under")])] }
 
@@ -2218,6 +2346,7 @@ def «CanvasDrawPath.beginPath» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01 (.call n%"EmptyTheListOfSubpaths" [.var n%"thisObject"]),
@@ -2227,6 +2356,7 @@ def «IntendedPath» : Alg :=
   { id := n%"IntendedPath",
     clause := n%"intended-path",
     params := [{ name := n%"context" }, { name := n%"path" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"path") (.withSlot n%"Path2D"))
@@ -2244,6 +2374,7 @@ def «CanvasDrawPath.fill» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"fillRule" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01 (.call n%"FillSteps" [.var n%"thisObject", .lit .null, .var n%"fillRule"]),
@@ -2255,6 +2386,7 @@ def «CanvasDrawPath.fillOfDomContext2dFillPath» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"path" }, { name := n%"fillRule" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01 (.call n%"FillSteps" [.var n%"thisObject", .var n%"path", .var n%"fillRule"]),
@@ -2264,6 +2396,7 @@ def «FillSteps» : Alg :=
   { id := n%"FillSteps",
     clause := n%"fill-steps",
     params := [{ name := n%"context" }, { name := n%"path" }, { name := n%"fillRule" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -2282,6 +2415,7 @@ def «CanvasDrawPath.stroke» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01 (.call n%"StrokeSteps" [.var n%"thisObject", .lit .null]),
@@ -2293,6 +2427,7 @@ def «CanvasDrawPath.strokeOfDomContext2dStrokePath» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"path" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01 (.call n%"StrokeSteps" [.var n%"thisObject", .var n%"path"]),
@@ -2302,6 +2437,7 @@ def «StrokeSteps» : Alg :=
   { id := n%"StrokeSteps",
     clause := n%"stroke-steps",
     params := [{ name := n%"context" }, { name := n%"path" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -2318,6 +2454,7 @@ def «FillAPath» : Alg :=
   { id := n%"FillAPath",
     clause := n%"fill-steps",
     params := [{ name := n%"context" }, { name := n%"path" }, { name := n%"style" }, { name := n%"fillRule" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -2337,6 +2474,7 @@ def «CanvasDrawPath.clip» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"fillRule" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01 (.call n%"ClipSteps" [.var n%"thisObject", .lit .null, .var n%"fillRule"]),
@@ -2348,6 +2486,7 @@ def «CanvasDrawPath.clipOfDomContext2dClipPath» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"path" }, { name := n%"fillRule" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01 (.call n%"ClipSteps" [.var n%"thisObject", .var n%"path", .var n%"fillRule"]),
@@ -2357,6 +2496,7 @@ def «ClipSteps» : Alg :=
   { id := n%"ClipSteps",
     clause := n%"clip-steps",
     params := [{ name := n%"context" }, { name := n%"path" }, { name := n%"fillRule" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"region" (.call n%"CloneOf" [.field (.var n%"context") n%"clipping region"]),
@@ -2375,6 +2515,7 @@ def «InitialClippingRegion» : Alg :=
   { id := n%"InitialClippingRegion",
     clause := n%"drawing-paths-to-the-canvas",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"clipping region") (.list []),
@@ -2386,6 +2527,7 @@ def «CanvasDrawPath.isPointInPath» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"x" }, { name := n%"y" }, { name := n%"fillRule" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -2403,6 +2545,7 @@ def «CanvasDrawPath.isPointInPathOfDomContext2dIspointinpathPath» : Alg :=
       { name := n%"fillRule" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -2415,6 +2558,7 @@ def «CanvasDrawPath.isPointInStroke» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"x" }, { name := n%"y" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -2426,6 +2570,7 @@ def «CanvasDrawPath.isPointInStrokeOfDomContext2dIspointinstrokePath» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"path" }, { name := n%"x" }, { name := n%"y" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -2438,6 +2583,7 @@ def «CanvasUserInterface.drawFocusIfNeeded» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"element" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -2451,6 +2597,7 @@ def «CanvasUserInterface.drawFocusIfNeededOfDomContext2dDrawfocusifneededPathEl
     params := [{ name := n%"thisObject" }, { name := n%"path" }, { name := n%"element" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -2467,6 +2614,7 @@ def «CanvasDrawImage.drawImage» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"image" }, { name := n%"dx" }, { name := n%"dy" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -2495,6 +2643,7 @@ def «CanvasDrawImage.drawImageWithASize» : Alg :=
       { name := n%"dh" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -2529,6 +2678,7 @@ def «CanvasDrawImage.drawImageWithASource» : Alg :=
       { name := n%"dh" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -2552,6 +2702,7 @@ def «TheSourceImageOf» : Alg :=
   { id := n%"TheSourceImageOf",
     clause := n%"image-sources-for-2d-rendering-contexts",
     params := [{ name := n%"image" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -2572,6 +2723,7 @@ def «TheSourceDimensionsOf» : Alg :=
   { id := n%"TheSourceDimensionsOf",
     clause := n%"image-sources-for-2d-rendering-contexts",
     params := [{ name := n%"image" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"image") (.withSlot n%"HTMLVideoElement"))
@@ -2599,6 +2751,7 @@ def «TheSizeThatIsDrawnOf» : Alg :=
   { id := n%"TheSizeThatIsDrawnOf",
     clause := n%"drawing-images",
     params := [{ name := n%"image" }, { name := n%"context" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -2617,6 +2770,7 @@ def «TheSourceWidth» : Alg :=
   { id := n%"TheSourceWidth",
     clause := n%"drawing-images",
     params := [{ name := n%"sw", mode := .optional }, { name := n%"image" }, { name := n%"context" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isPresent (.var n%"sw")) [.return_ 0x0100 (.var n%"sw")] [],
@@ -2628,6 +2782,7 @@ def «TheSourceHeight» : Alg :=
   { id := n%"TheSourceHeight",
     clause := n%"drawing-images",
     params := [{ name := n%"sh", mode := .optional }, { name := n%"image" }, { name := n%"context" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isPresent (.var n%"sh")) [.return_ 0x0100 (.var n%"sh")] [],
@@ -2643,6 +2798,7 @@ def «PaintTheRegionOfTheImage» : Alg :=
       { name := n%"image" },
       { name := n%"source" },
       { name := n%"destination" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -2670,6 +2826,7 @@ def «CanvasImageData.putImageData» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"imageData" }, { name := n%"dx" }, { name := n%"dy" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -2700,6 +2857,7 @@ def «CanvasImageData.putImageDataWithADirtyRectangle» : Alg :=
       { name := n%"dirtyHeight" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -2720,6 +2878,7 @@ def «InitialCanvasCompositing» : Alg :=
   { id := n%"InitialCanvasCompositing",
     clause := n%"concept-canvas-global-alpha",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"global alpha") (.lit (.math 1 1)),
@@ -2730,6 +2889,7 @@ def «InitialCompositingOperator» : Alg :=
   { id := n%"InitialCompositingOperator",
     clause := n%"current-compositing-and-blending-operator",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"current compositing and blending operator")
@@ -2742,6 +2902,7 @@ def «get CanvasCompositing.globalAlpha» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"global alpha")] }
 
 def «get CanvasCompositing.globalCompositeOperation» : Alg :=
@@ -2750,6 +2911,7 @@ def «get CanvasCompositing.globalCompositeOperation» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [.return_ 0x01 (.field (.var n%"thisObject") n%"current compositing and blending operator")] }
 
@@ -2757,6 +2919,7 @@ def «InitialCanvasImageSmoothing» : Alg :=
   { id := n%"InitialCanvasImageSmoothing",
     clause := n%"dom-context-2d-imagesmoothingenabled",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"imageSmoothingEnabled") (.lit (.bool true)),
@@ -2767,6 +2930,7 @@ def «InitialImageSmoothingQuality» : Alg :=
   { id := n%"InitialImageSmoothingQuality",
     clause := n%"dom-context-2d-imagesmoothingquality",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"imageSmoothingQuality") (.lit (.string u%"low")),
@@ -2778,6 +2942,7 @@ def «get CanvasImageSmoothing.imageSmoothingEnabled» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"imageSmoothingEnabled")] }
 
 def «set CanvasImageSmoothing.imageSmoothingEnabled» : Alg :=
@@ -2786,6 +2951,7 @@ def «set CanvasImageSmoothing.imageSmoothingEnabled» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"imageSmoothingEnabled") (.var n%"givenValue"),
@@ -2797,6 +2963,7 @@ def «get CanvasImageSmoothing.imageSmoothingQuality» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"imageSmoothingQuality")] }
 
 def «set CanvasImageSmoothing.imageSmoothingQuality» : Alg :=
@@ -2805,6 +2972,7 @@ def «set CanvasImageSmoothing.imageSmoothingQuality» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"imageSmoothingQuality") (.var n%"givenValue"),
@@ -2814,6 +2982,7 @@ def «InitialCanvasShadowStyles» : Alg :=
   { id := n%"InitialCanvasShadowStyles",
     clause := n%"concept-canvasshadowstyles-shadow-color",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"shadow color") (.call n%"TransparentBlack" []),
@@ -2825,6 +2994,7 @@ def «InitialShadowOffsets» : Alg :=
   { id := n%"InitialShadowOffsets",
     clause := n%"shadows",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"shadowOffsetX") (.lit (.math 0 1)),
@@ -2835,6 +3005,7 @@ def «InitialShadowBlur» : Alg :=
   { id := n%"InitialShadowBlur",
     clause := n%"shadows",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"shadowBlur") (.lit (.math 0 1)),
@@ -2846,6 +3017,7 @@ def «get CanvasShadowStyles.shadowColor» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -2857,6 +3029,7 @@ def «get CanvasShadowStyles.shadowOffsetX» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"shadowOffsetX")] }
 
 def «get CanvasShadowStyles.shadowOffsetY» : Alg :=
@@ -2865,6 +3038,7 @@ def «get CanvasShadowStyles.shadowOffsetY» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"shadowOffsetY")] }
 
 def «set CanvasShadowStyles.shadowOffsetX» : Alg :=
@@ -2873,6 +3047,7 @@ def «set CanvasShadowStyles.shadowOffsetX» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -2888,6 +3063,7 @@ def «set CanvasShadowStyles.shadowOffsetY» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -2903,6 +3079,7 @@ def «get CanvasShadowStyles.shadowBlur» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"shadowBlur")] }
 
 def «set CanvasShadowStyles.shadowBlur» : Alg :=
@@ -2911,6 +3088,7 @@ def «set CanvasShadowStyles.shadowBlur» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -2930,6 +3108,7 @@ def «AreShadowsDrawn» : Alg :=
   { id := n%"AreShadowsDrawn",
     clause := n%"when-shadows-are-drawn",
     params := [{ name := n%"context" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -2948,6 +3127,7 @@ def «InitialCanvasFilters» : Alg :=
   { id := n%"InitialCanvasFilters",
     clause := n%"concept-canvas-current-filter",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"current filter") (.lit (.string u%"none")),
@@ -2960,12 +3140,14 @@ def «get CanvasFilters.filter» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"current filter")] }
 
 def «AreTheExternalFiltersLoaded» : Alg :=
   { id := n%"AreTheExternalFiltersLoaded",
     clause := n%"filters",
     params := [{ name := n%"filter" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"reference" (.call n%"TheExternalReferencesOf" [.var n%"filter"])
@@ -2987,6 +3169,7 @@ def «SetThePixelsOfTheDirtyRectangle» : Alg :=
       { name := n%"dirtyY" },
       { name := n%"dirtyWidth" },
       { name := n%"dirtyHeight" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"y" (.var n%"dirtyY"),
@@ -3032,6 +3215,7 @@ def «TheWidthOfACanvas» : Alg :=
   { id := n%"TheWidthOfACanvas",
     clause := n%"set-an-imagebitmaprenderingcontext's-output-bitmap",
     params := [{ name := n%"canvas" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"canvas") (.withSlot n%"OffscreenCanvas"))
@@ -3042,6 +3226,7 @@ def «TheHeightOfACanvas» : Alg :=
   { id := n%"TheHeightOfACanvas",
     clause := n%"set-an-imagebitmaprenderingcontext's-output-bitmap",
     params := [{ name := n%"canvas" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"canvas") (.withSlot n%"OffscreenCanvas"))
@@ -3052,12 +3237,14 @@ def «WeakReferenceTo» : Alg :=
   { id := n%"WeakReferenceTo",
     clause := n%"offscreencanvas-placeholder",
     params := [{ name := n%"element" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.record n%"weak reference" [n%"WeakRefTarget"] [.var n%"element"])] }
 
 def «initial ImageBitmapRenderingContext» : Alg :=
   { id := n%"initial ImageBitmapRenderingContext",
     clause := n%"concept-imagebitmaprenderingcontext-output-bitmap",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"ImageBitmapRenderingContext") (.lit (.bool true)),
@@ -3071,6 +3258,7 @@ def «TheContentsOfACanvas» : Alg :=
   { id := n%"TheContentsOfACanvas",
     clause := n%"concept-imagebitmaprenderingcontext-alpha",
     params := [{ name := n%"canvas" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"context" (.field (.var n%"canvas") n%"rendering context"),
@@ -3090,12 +3278,14 @@ def «get ImageBitmapRenderingContext.canvas» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"canvas")] }
 
 def «initial OffscreenCanvas» : Alg :=
   { id := n%"initial OffscreenCanvas",
     clause := n%"offscreencanvas-context-mode",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"OffscreenCanvas") (.lit (.bool true)),
@@ -3111,6 +3301,7 @@ def «WhenTheSizeOfAnOffscreenCanvasIsSet» : Alg :=
   { id := n%"WhenTheSizeOfAnOffscreenCanvasIsSet",
     clause := n%"dom-offscreencanvas-width",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"object") n%"context mode") (.lit (.enum n%"2d")))
@@ -3165,6 +3356,7 @@ def «get OffscreenCanvas.width» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"width")] }
 
 def «set OffscreenCanvas.width» : Alg :=
@@ -3173,6 +3365,7 @@ def «set OffscreenCanvas.width» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"width") (.var n%"givenValue"),
@@ -3185,6 +3378,7 @@ def «get OffscreenCanvas.height» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"height")] }
 
 def «set OffscreenCanvas.height» : Alg :=
@@ -3193,6 +3387,7 @@ def «set OffscreenCanvas.height» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"height") (.var n%"givenValue"),
@@ -3203,6 +3398,7 @@ def «PushTheBitmapToThePlaceholder» : Alg :=
   { id := n%"PushTheBitmapToThePlaceholder",
     clause := n%"offscreencanvas-placeholder",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"reference" (.field (.var n%"object") n%"placeholder canvas element"),
@@ -3221,6 +3417,7 @@ def «SerializeTheBitmapAsAFile» : Alg :=
   { id := n%"SerializeTheBitmapAsAFile",
     clause := n%"a-serialisation-of-the-bitmap-as-a-file",
     params := [{ name := n%"bitmap" }, { name := n%"type" }, { name := n%"quality", mode := .optional }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"format" (.call n%"TheFormatForTheType" [.var n%"type"]),
@@ -3240,6 +3437,7 @@ def «TheFormatForTheType» : Alg :=
   { id := n%"TheFormatForTheType",
     clause := n%"serialising-bitmaps-to-a-file",
     params := [{ name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"lower" (.call n%"ASCIILowercase" [.var n%"type"]),
@@ -3254,6 +3452,7 @@ def «TheUserAgentSupportsTheImageType» : Alg :=
   { id := n%"TheUserAgentSupportsTheImageType",
     clause := n%"serialising-bitmaps-to-a-file",
     params := [{ name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -3269,6 +3468,7 @@ def «ConvertToPremultiplied» : Alg :=
   { id := n%"ConvertToPremultiplied",
     clause := n%"convert-to-premultiplied",
     params := [{ name := n%"color" }],
+    quantities := true,
     body := .steps
       [
         .lets 0x01 [n%"red", n%"green", n%"blue", n%"alpha"] (.var n%"color"),
@@ -3284,6 +3484,7 @@ def «ConvertFromPremultiplied» : Alg :=
   { id := n%"ConvertFromPremultiplied",
     clause := n%"convert-from-premultiplied",
     params := [{ name := n%"color" }],
+    quantities := true,
     body := .steps
       [
         .lets 0x01 [n%"red", n%"green", n%"blue", n%"alpha"] (.var n%"color"),
@@ -3308,6 +3509,7 @@ def «IsInsideThePath» : Alg :=
       { name := n%"x" },
       { name := n%"y" },
       { name := n%"fillRule" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -3323,6 +3525,7 @@ def «IsOutsideByTheNonzeroWindingRule» : Alg :=
   { id := n%"IsOutsideByTheNonzeroWindingRule",
     clause := n%"dom-context-2d-fillrule-nonzero",
     params := [{ name := n%"path" }, { name := n%"x" }, { name := n%"y" }],
+    quantities := true,
     body := .steps
       [
         .lets 0x01 [n%"one", n%"other"]
@@ -3335,6 +3538,7 @@ def «IsOutsideByTheEvenOddRule» : Alg :=
   { id := n%"IsOutsideByTheEvenOddRule",
     clause := n%"dom-context-2d-fillrule-evenodd",
     params := [{ name := n%"path" }, { name := n%"x" }, { name := n%"y" }],
+    quantities := true,
     body := .steps
       [
         .lets 0x01 [n%"one", n%"other"]
@@ -3349,6 +3553,7 @@ def «IsOutsideThePath» : Alg :=
   { id := n%"IsOutsideThePath",
     clause := n%"fill-rule",
     params := [{ name := n%"path" }, { name := n%"x" }, { name := n%"y" }, { name := n%"fillRule" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"fillRule") (.lit (.string u%"evenodd")))
@@ -3362,6 +3567,7 @@ def «WithOpenSubpathsClosed» : Alg :=
   { id := n%"WithOpenSubpathsClosed",
     clause := n%"fill-steps",
     params := [{ name := n%"path" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"out" (.call n%"CopyOfAPath" [.var n%"path"]),
@@ -3373,6 +3579,7 @@ def «TheInterpolationQualityOf» : Alg :=
   { id := n%"TheInterpolationQualityOf",
     clause := n%"dom-context-2d-imagesmoothingquality-low",
     params := [{ name := n%"context" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"context") n%"imageSmoothingEnabled") (.lit (.bool false)))
@@ -3384,6 +3591,7 @@ def «TheLevelOfAQuality» : Alg :=
   { id := n%"TheLevelOfAQuality",
     clause := n%"dom-context-2d-imagesmoothingquality-high",
     params := [{ name := n%"quality" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"quality") (.lit (.string u%"low")))
@@ -3396,6 +3604,7 @@ def «TheFontFacesToDrawWith» : Alg :=
   { id := n%"TheFontFacesToDrawWith",
     clause := n%"text-styles",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"source" (.call n%"TheFontSourceOf" [.var n%"object"]),
@@ -3423,6 +3632,7 @@ def «TheInlineBoxOf» : Alg :=
       { name := n%"direction" },
       { name := n%"font" },
       { name := n%"target" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"properties"
@@ -3450,6 +3660,7 @@ def «TheDefaultImageOf» : Alg :=
   { id := n%"TheDefaultImageOf",
     clause := n%"image-sources-for-2d-rendering-contexts",
     params := [{ name := n%"media" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.not (.hasField (.var n%"media") n%"frames")) [.return_ 0x0100 (.var n%"media")]
@@ -3462,6 +3673,7 @@ def «TheColorOfAGradientOnTheBitmap» : Alg :=
   { id := n%"TheColorOfAGradientOnTheBitmap",
     clause := n%"fill-and-stroke-styles",
     params := [{ name := n%"context" }, { name := n%"gradient" }, { name := n%"x" }, { name := n%"y" }],
+    quantities := true,
     body := .steps
       [
         .lets 0x01 [n%"u", n%"v"]
@@ -3497,6 +3709,7 @@ def «TheColorOfARadialGradientAtAPoint» : Alg :=
   { id := n%"TheColorOfARadialGradientAtAPoint",
     clause := n%"fill-and-stroke-styles",
     params := [{ name := n%"gradient" }, { name := n%"x" }, { name := n%"y" }, { name := n%"colorSpace" }],
+    quantities := true,
     body := .steps
       [
         .lets 0x01 [n%"start", n%"end"] (.field (.var n%"gradient") n%"circles"),
@@ -3522,6 +3735,7 @@ def «ThePointBefore» : Alg :=
   { id := n%"ThePointBefore",
     clause := n%"current-transformation-matrix",
     params := [{ name := n%"m" }, { name := n%"x" }, { name := n%"y" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"determinant"
@@ -3553,6 +3767,7 @@ def «TheResultOfTheFilter» : Alg :=
   { id := n%"TheResultOfTheFilter",
     clause := n%"filters",
     params := [{ name := n%"context" }, { name := n%"image" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"filters"
@@ -3576,6 +3791,7 @@ def «TheFontSizeForTheFilter» : Alg :=
   { id := n%"TheFontSizeForTheFilter",
     clause := n%"filters",
     params := [{ name := n%"context" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"source" (.call n%"TheFontStyleSourceObjectOf" [.var n%"context"]),
@@ -3591,6 +3807,7 @@ def «CompositeWithinTheClippingRegion» : Alg :=
   { id := n%"CompositeWithinTheClippingRegion",
     clause := n%"drawing-model",
     params := [{ name := n%"image" }, { name := n%"context" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"bitmap" (.field (.var n%"context") n%"output bitmap"),
@@ -3627,6 +3844,7 @@ def «ThePartInTheClippingRegion» : Alg :=
   { id := n%"ThePartInTheClippingRegion",
     clause := n%"drawing-model",
     params := [{ name := n%"region" }, { name := n%"pixel" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"part" (.lit (.math 1 1)),
@@ -3647,6 +3865,7 @@ def «MixedByThePart» : Alg :=
   { id := n%"MixedByThePart",
     clause := n%"drawing-model",
     params := [{ name := n%"from" }, { name := n%"to" }, { name := n%"part" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"components" (.list []),
@@ -3673,6 +3892,7 @@ def «AsShownOnTheOutputDevice» : Alg :=
   { id := n%"AsShownOnTheOutputDevice",
     clause := n%"colour-spaces-and-colour-correction",
     params := [{ name := n%"bitmap" }, { name := n%"device" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -3683,6 +3903,7 @@ def «AnImageFileOf» : Alg :=
   { id := n%"AnImageFileOf",
     clause := n%"serialising-bitmaps-to-a-file",
     params := [{ name := n%"bitmap" }, { name := n%"format" }, { name := n%"quality" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"pixels"
@@ -3702,6 +3923,7 @@ def «WithoutAlphaWhereTheTypeHasNone» : Alg :=
   { id := n%"WithoutAlphaWhereTheTypeHasNone",
     clause := n%"serialising-bitmaps-to-a-file",
     params := [{ name := n%"bitmap" }, { name := n%"format" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"format") (.lit (.string u%"image/jpeg")))
@@ -3712,6 +3934,7 @@ def «InTheColorSpaceOfTheFile» : Alg :=
   { id := n%"InTheColorSpaceOfTheFile",
     clause := n%"serialising-bitmaps-to-a-file",
     params := [{ name := n%"bitmap" }, { name := n%"format" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"SupportsColorProfiles" [.var n%"format"]) (.lit (.bool true)))
@@ -3722,6 +3945,7 @@ def «TheBitDepthForTheFile» : Alg :=
   { id := n%"TheBitDepthForTheFile",
     clause := n%"serialising-bitmaps-to-a-file",
     params := [{ name := n%"bitmap" }, { name := n%"format" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -3736,12 +3960,14 @@ def «AsStoredInTheOutputBitmap» : Alg :=
   { id := n%"AsStoredInTheOutputBitmap",
     clause := n%"premultiplied-alpha-and-the-2d-rendering-context",
     params := [{ name := n%"color" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"ConvertToPremultiplied" [.var n%"color"])] }
 
 def «ThePixelOfAnImageData» : Alg :=
   { id := n%"ThePixelOfAnImageData",
     clause := n%"concept-imagedata-bitmap-representation",
     params := [{ name := n%"imageData" }, { name := n%"x" }, { name := n%"y" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"start"
@@ -3770,6 +3996,7 @@ def «TheColorOfTheElements» : Alg :=
   { id := n%"TheColorOfTheElements",
     clause := n%"dom-imagedatapixelformat-rgba-unorm8",
     params := [{ name := n%"elements" }, { name := n%"pixelFormat" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"pixelFormat") (.lit (.string u%"rgba-float16")))
@@ -3787,6 +4014,7 @@ def «TheColorOfFloatElements» : Alg :=
   { id := n%"TheColorOfFloatElements",
     clause := n%"dom-imagedatapixelformat-rgba-float16",
     params := [{ name := n%"elements" }],
+    quantities := true,
     body := .steps
       [
         .lets 0x01 [n%"red", n%"green", n%"blue", n%"alpha"] (.var n%"elements"),
@@ -3796,6 +4024,7 @@ def «TheBitmapOfAnImageData» : Alg :=
   { id := n%"TheBitmapOfAnImageData",
     clause := n%"concept-imagedata-bitmap-representation",
     params := [{ name := n%"imageData" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"rows" (.list []),
@@ -3820,6 +4049,7 @@ def «IsFullyDecodable» : Alg :=
   { id := n%"IsFullyDecodable",
     clause := n%"concept-imagebitmap-good",
     params := [{ name := n%"image" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -3831,6 +4061,7 @@ def «initial ImageBitmap» : Alg :=
   { id := n%"initial ImageBitmap",
     clause := n%"the-imagebitmap-interface",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"object") n%"ImageBitmap") (.lit (.bool true)),
@@ -3843,6 +4074,7 @@ def «ScaledPixelated» : Alg :=
   { id := n%"ScaledPixelated",
     clause := n%"the-imagebitmap-interface",
     params := [{ name := n%"image" }, { name := n%"width" }, { name := n%"height" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"wide"
@@ -3862,6 +4094,7 @@ def «TheIntegerMultipleClosestTo» : Alg :=
   { id := n%"TheIntegerMultipleClosestTo",
     clause := n%"the-imagebitmap-interface",
     params := [{ name := n%"natural" }, { name := n%"target" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"times" (.prim .floor [.prim .div [.var n%"target", .var n%"natural"]]),
@@ -3883,6 +4116,7 @@ def «ScaledToTheSize» : Alg :=
   { id := n%"ScaledToTheSize",
     clause := n%"dom-resizequality-low",
     params := [{ name := n%"image" }, { name := n%"width" }, { name := n%"height" }, { name := n%"quality" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"quality") (.lit (.string u%"pixelated")))
@@ -3901,6 +4135,7 @@ def «TheLevelOfAResizeQuality» : Alg :=
   { id := n%"TheLevelOfAResizeQuality",
     clause := n%"dom-resizequality-high",
     params := [{ name := n%"quality" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"quality") (.lit (.string u%"low")))
@@ -3913,12 +4148,14 @@ def «TheFallbackContentOf» : Alg :=
   { id := n%"TheFallbackContentOf",
     clause := n%"the-canvas-element",
     params := [{ name := n%"element" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"element") n%"children")] }
 
 def «TheColorOfAStyleAt» : Alg :=
   { id := n%"TheColorOfAStyleAt",
     clause := n%"fill-and-stroke-styles",
     params := [{ name := n%"context" }, { name := n%"style" }, { name := n%"x" }, { name := n%"y" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"IsACSSColor" [.var n%"style"]) (.lit (.bool true)))
@@ -3947,6 +4184,7 @@ def «TheEventTypeOfAnOffscreenCanvasHandler» : Alg :=
   { id := n%"TheEventTypeOfAnOffscreenCanvasHandler",
     clause := n%"the-offscreencanvas-interface",
     params := [{ name := n%"handler" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"handler") (.lit (.string u%"oncontextlost")))

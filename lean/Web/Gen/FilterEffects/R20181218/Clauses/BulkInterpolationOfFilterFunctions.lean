@@ -11,6 +11,7 @@ def «InterpolateAFilterFunction» : Alg :=
   { id := n%"InterpolateAFilterFunction",
     clause := n%"interpolation-of-filter-functions+1",
     params := [{ name := n%"name" }, { name := n%"Va" }, { name := n%"Vb" }, { name := n%"p" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"name") (.lit (.string u%"blur")))

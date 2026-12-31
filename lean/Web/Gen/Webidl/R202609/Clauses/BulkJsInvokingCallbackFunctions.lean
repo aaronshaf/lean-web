@@ -17,6 +17,7 @@ def «InvokeACallbackFunction» : Alg :=
       { name := n%"thisArg", mode := .optional }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"the next piece of " (.lit (.math 0 1)),
@@ -116,6 +117,7 @@ def «ConstructACallbackFunctionTypeValue» : Alg :=
     params := [{ name := n%"callable" }, { name := n%"args" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"the next piece of " (.lit (.math 0 1)),

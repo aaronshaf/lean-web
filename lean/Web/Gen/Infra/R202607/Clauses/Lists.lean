@@ -11,6 +11,7 @@ def «SetItemAt» : Alg :=
   { id := n%"SetItemAt",
     clause := n%"map-set",
     params := [{ name := n%"things" }, { name := n%"index" }, { name := n%"value" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"things") (.record n%"ordered map"))
@@ -22,6 +23,7 @@ def «IsAnItemOf» : Alg :=
   { id := n%"IsAnItemOf",
     clause := n%"list-contain",
     params := [{ name := n%"item" }, { name := n%"things" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"things") (.record n%"ordered map"))
@@ -42,6 +44,7 @@ def «HasTheIndex» : Alg :=
   { id := n%"HasTheIndex",
     clause := n%"list-contain",
     params := [{ name := n%"list" }, { name := n%"index" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -56,6 +59,7 @@ def «Exists» : Alg :=
   { id := n%"Exists",
     clause := n%"list-contain",
     params := [{ name := n%"things" }, { name := n%"index" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"things") (.record n%"ordered map"))
@@ -68,6 +72,7 @@ def «HasNoItems» : Alg :=
   { id := n%"HasNoItems",
     clause := n%"list-is-empty",
     params := [{ name := n%"things" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"things") (.record n%"ordered map"))
@@ -80,6 +85,7 @@ def «SizeOf» : Alg :=
   { id := n%"SizeOf",
     clause := n%"list-size",
     params := [{ name := n%"things" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"things") (.record n%"ordered map"))
@@ -90,6 +96,7 @@ def «CloneOf» : Alg :=
   { id := n%"CloneOf",
     clause := n%"list-clone",
     params := [{ name := n%"thing" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"thing") (.record n%"ordered map"))
@@ -100,6 +107,7 @@ def «RemoveItem» : Alg :=
   { id := n%"RemoveItem",
     clause := n%"list-remove",
     params := [{ name := n%"item" }, { name := n%"things" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"things") (.record n%"ordered map"))
@@ -118,6 +126,7 @@ def «PairsOf» : Alg :=
   { id := n%"PairsOf",
     clause := n%"map-iterate",
     params := [{ name := n%"map" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"map") (.record n%"ordered map"))
@@ -141,6 +150,7 @@ def «AreTheSame» : Alg :=
   { id := n%"AreTheSame",
     clause := n%"tuple",
     params := [{ name := n%"a" }, { name := n%"b" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"a") (.var n%"b")) [.return_ 0x0100 (.lit (.bool true))] [],
@@ -171,6 +181,7 @@ def «ItemsOf» : Alg :=
   { id := n%"ItemsOf",
     clause := n%"tuple",
     params := [{ name := n%"thing" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.not (.isA (.var n%"thing") (.record n%"tuple")))
@@ -186,6 +197,7 @@ def «ItemAt» : Alg :=
   { id := n%"ItemAt",
     clause := n%"list-item",
     params := [{ name := n%"things" }, { name := n%"index" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"things") (.record n%"ordered map"))
@@ -198,6 +210,7 @@ def «RemoveItemsThat» : Alg :=
   { id := n%"RemoveItemsThat",
     clause := n%"list-remove",
     params := [{ name := n%"condition" }, { name := n%"list" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"sizeBefore" (.call n%"SizeOf" [.var n%"list"]),
@@ -210,6 +223,7 @@ def «RemoveAllThatMatch» : Alg :=
   { id := n%"RemoveAllThatMatch",
     clause := n%"list-remove#2",
     params := [{ name := n%"condition" }, { name := n%"list" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"item" (.call n%"CloneOf" [.var n%"list"])
@@ -223,6 +237,7 @@ def «ReplaceAllThatMatch» : Alg :=
   { id := n%"ReplaceAllThatMatch",
     clause := n%"list-replace",
     params := [{ name := n%"condition" }, { name := n%"replacement" }, { name := n%"list" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"i"
@@ -241,6 +256,7 @@ def «ReplaceItem» : Alg :=
   { id := n%"ReplaceItem",
     clause := n%"list-replace",
     params := [{ name := n%"item" }, { name := n%"replacement" }, { name := n%"list" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -256,6 +272,7 @@ def «IndicesOf» : Alg :=
   { id := n%"IndicesOf",
     clause := n%"list-get-the-indices",
     params := [{ name := n%"list" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -265,6 +282,7 @@ def «ReverseAList» : Alg :=
   { id := n%"ReverseAList",
     clause := n%"list-reverse",
     params := [{ name := n%"list" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"reversed" (.list []),
@@ -276,6 +294,7 @@ def «SortInAscendingOrder» : Alg :=
   { id := n%"SortInAscendingOrder",
     clause := n%"list-sort-in-ascending-order",
     params := [{ name := n%"list" }, { name := n%"lessThanAlgo" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"sorted" (.list []),
@@ -301,6 +320,7 @@ def «SortInDescendingOrder» : Alg :=
   { id := n%"SortInDescendingOrder",
     clause := n%"list-sort-in-descending-order",
     params := [{ name := n%"list" }, { name := n%"lessThanAlgo" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"sorted" (.list []),
@@ -325,6 +345,7 @@ def «Emptied» : Alg :=
   { id := n%"Emptied",
     clause := n%"list-empty",
     params := [{ name := n%"target" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"target") (.record n%"ordered map"))
@@ -345,6 +366,7 @@ def «PushOnto» : Alg :=
   { id := n%"PushOnto",
     clause := n%"stack-push",
     params := [{ name := n%"item" }, { name := n%"stack" }],
+    quantities := true,
     body := .steps
       [.act 0x01 .append [.var n%"item", .var n%"stack"], .return_ 0x02 (.lit (.enum n%"unused"))] }
 
@@ -352,6 +374,7 @@ def «PopFrom» : Alg :=
   { id := n%"PopFrom",
     clause := n%"stack-pop",
     params := [{ name := n%"stack" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"HasNoItems" [.var n%"stack"]) (.lit (.bool true)))
@@ -364,6 +387,7 @@ def «PeekInto» : Alg :=
   { id := n%"PeekInto",
     clause := n%"stack-peek",
     params := [{ name := n%"stack" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"HasNoItems" [.var n%"stack"]) (.lit (.bool true)))
@@ -374,6 +398,7 @@ def «EnqueueIn» : Alg :=
   { id := n%"EnqueueIn",
     clause := n%"queue-enqueue",
     params := [{ name := n%"item" }, { name := n%"queue" }],
+    quantities := true,
     body := .steps
       [.act 0x01 .append [.var n%"item", .var n%"queue"], .return_ 0x02 (.lit (.enum n%"unused"))] }
 
@@ -381,6 +406,7 @@ def «DequeueFrom» : Alg :=
   { id := n%"DequeueFrom",
     clause := n%"queue-dequeue",
     params := [{ name := n%"queue" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"HasNoItems" [.var n%"queue"]) (.lit (.bool true)))
@@ -393,6 +419,7 @@ def «AddToSet» : Alg :=
   { id := n%"AddToSet",
     clause := n%"set-append",
     params := [{ name := n%"item" }, { name := n%"set" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -404,6 +431,7 @@ def «ExtendASet» : Alg :=
   { id := n%"ExtendASet",
     clause := n%"set-extend",
     params := [{ name := n%"A" }, { name := n%"B" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"item" (.var n%"B")
@@ -414,6 +442,7 @@ def «PrependToSet» : Alg :=
   { id := n%"PrependToSet",
     clause := n%"set-prepend",
     params := [{ name := n%"item" }, { name := n%"set" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -425,6 +454,7 @@ def «ReplaceInSet» : Alg :=
   { id := n%"ReplaceInSet",
     clause := n%"set-replace",
     params := [{ name := n%"set" }, { name := n%"item" }, { name := n%"replacement" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"isReplaced" (.lit (.bool false)),
@@ -453,6 +483,7 @@ def «IsASubset» : Alg :=
   { id := n%"IsASubset",
     clause := n%"set-subset",
     params := [{ name := n%"set" }, { name := n%"superset" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"item" (.var n%"set")
@@ -467,12 +498,14 @@ def «IsASuperset» : Alg :=
   { id := n%"IsASuperset",
     clause := n%"set-superset",
     params := [{ name := n%"superset" }, { name := n%"set" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.call n%"IsASubset" [.var n%"set", .var n%"superset"])] }
 
 def «IsAnEqualSet» : Alg :=
   { id := n%"IsAnEqualSet",
     clause := n%"set-equal",
     params := [{ name := n%"A" }, { name := n%"B" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -487,6 +520,7 @@ def «Intersection» : Alg :=
   { id := n%"Intersection",
     clause := n%"set-intersection",
     params := [{ name := n%"A" }, { name := n%"B" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"set" (.list []),
@@ -500,6 +534,7 @@ def «Union» : Alg :=
   { id := n%"Union",
     clause := n%"set-union",
     params := [{ name := n%"A" }, { name := n%"B" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"set" (.call n%"CloneOf" [.var n%"A"]),
@@ -511,6 +546,7 @@ def «Difference» : Alg :=
   { id := n%"Difference",
     clause := n%"set-difference",
     params := [{ name := n%"A" }, { name := n%"B" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"set" (.list []),
@@ -525,6 +561,7 @@ def «TheRange» : Alg :=
   { id := n%"TheRange",
     clause := n%"the-range",
     params := [{ name := n%"n" }, { name := n%"m" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"set" (.list []),
@@ -536,6 +573,7 @@ def «TheExclusiveRange» : Alg :=
   { id := n%"TheExclusiveRange",
     clause := n%"the-exclusive-range",
     params := [{ name := n%"n" }, { name := n%"m" }],
+    quantities := true,
     body := .steps
       [.return_ 0x01 (.call n%"TheRange" [.var n%"n", .prim .sub [.var n%"m", .lit (.math 1 1)]])] }
 
@@ -543,6 +581,7 @@ def «MapOf» : Alg :=
   { id := n%"MapOf",
     clause := n%"ordered-map",
     params := [{ name := n%"entries", mode := .rest }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"map" (.record n%"ordered map" [n%"entries"] [.list []]),
@@ -560,6 +599,7 @@ def «EntryWithKey» : Alg :=
   { id := n%"EntryWithKey",
     clause := n%"map-entry",
     params := [{ name := n%"map" }, { name := n%"key" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"entry" (.field (.var n%"map") n%"entries")
@@ -580,6 +620,7 @@ def «MapHas» : Alg :=
   { id := n%"MapHas",
     clause := n%"map-exists",
     params := [{ name := n%"map" }, { name := n%"key" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -591,6 +632,7 @@ def «MapGet» : Alg :=
   { id := n%"MapGet",
     clause := n%"map-get",
     params := [{ name := n%"map" }, { name := n%"key" }, { name := n%"default", mode := .optional }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -605,6 +647,7 @@ def «MapSet» : Alg :=
   { id := n%"MapSet",
     clause := n%"map-set",
     params := [{ name := n%"map" }, { name := n%"key" }, { name := n%"value" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"entry" (.call n%"EntryWithKey" [.var n%"map", .var n%"key"]),
@@ -621,6 +664,7 @@ def «RemoveEntriesThat» : Alg :=
   { id := n%"RemoveEntriesThat",
     clause := n%"map-remove",
     params := [{ name := n%"condition" }, { name := n%"map" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -631,6 +675,7 @@ def «MapRemove» : Alg :=
   { id := n%"MapRemove",
     clause := n%"map-remove",
     params := [{ name := n%"map" }, { name := n%"key" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -647,6 +692,7 @@ def «ClearAMap» : Alg :=
   { id := n%"ClearAMap",
     clause := n%"map-clear",
     params := [{ name := n%"map" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"map") n%"entries") (.list []),
@@ -656,6 +702,7 @@ def «MapKeys» : Alg :=
   { id := n%"MapKeys",
     clause := n%"map-getting-the-keys",
     params := [{ name := n%"map" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"keys" (.list []),
@@ -667,6 +714,7 @@ def «MapValues» : Alg :=
   { id := n%"MapValues",
     clause := n%"map-getting-the-values",
     params := [{ name := n%"map" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"values" (.list []),
@@ -678,6 +726,7 @@ def «CloneAMap» : Alg :=
   { id := n%"CloneAMap",
     clause := n%"map-clone",
     params := [{ name := n%"map" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"clone" (.call n%"MapOf" []),
@@ -691,6 +740,7 @@ def «SortAMapInAscendingOrder» : Alg :=
   { id := n%"SortAMapInAscendingOrder",
     clause := n%"map-sort-in-ascending-order",
     params := [{ name := n%"map" }, { name := n%"lessThanAlgo" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"sorted" (.call n%"MapOf" []),
@@ -709,6 +759,7 @@ def «SortAMapInDescendingOrder» : Alg :=
   { id := n%"SortAMapInDescendingOrder",
     clause := n%"map-sort-in-descending-order",
     params := [{ name := n%"map" }, { name := n%"lessThanAlgo" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"sorted" (.call n%"MapOf" []),

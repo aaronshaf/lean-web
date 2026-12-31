@@ -11,6 +11,7 @@ def «SharedUTF16Decoder» : Alg :=
   { id := n%"SharedUTF16Decoder",
     clause := n%"shared-utf-16-decoder",
     params := [{ name := n%"coder" }, { name := n%"ioQueue" }, { name := n%"byte" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01

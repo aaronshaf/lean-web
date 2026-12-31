@@ -15,6 +15,7 @@ def «ProcessAQueue» : Alg :=
       { name := n%"input" },
       { name := n%"output" },
       { name := n%"mode" }],
+    quantities := true,
     body := .steps
       [
         .repeat_ 0x01
@@ -40,6 +41,7 @@ def «ProcessAnItem» : Alg :=
       { name := n%"input" },
       { name := n%"output" },
       { name := n%"mode" }],
+    quantities := true,
     body := .steps
       [
         .assert 0x01

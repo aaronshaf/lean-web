@@ -13,6 +13,7 @@ def «new TextDecoderStream» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"label" }, { name := n%"options" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"encoding" (.call n%"GetAnEncoding" [.var n%"label"]),
@@ -43,6 +44,7 @@ def «SetUpATextDecoderStream» : Alg :=
       { name := n%"ignoreBOM", mode := .optional }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x00 (.not (.isPresent (.var n%"encoding")))
@@ -86,6 +88,7 @@ def «DecodeAndEnqueueAChunk» : Alg :=
     params := [{ name := n%"decoder" }, { name := n%"chunk" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"bufferSource"
@@ -130,6 +133,7 @@ def «FlushAndEnqueue» : Alg :=
     params := [{ name := n%"decoder" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"output" (.list [.lit (.enum n%"end-of-queue")]),

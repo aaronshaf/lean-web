@@ -38,24 +38,23 @@ open Ecma Ecma.Notation
 
 /-- The algorithms, by id. -/
 def algs : NameMap Alg :=
-  .node n%"DecodeInEncoding" «DecodeInEncoding»
+  .node n%"EncodeInEncoding" «EncodeInEncoding»
     (.node n%"EUCJPDecoder" «EUCJPDecoder»
-      (.node n%"TheBytesIn" «TheBytesIn»
-        (.node n%"BOMSniff" «BOMSniff»
+      (.node n%"TheItemsOf" «TheItemsOf»
+        (.node n%"PushEach" «PushEach»
           (.node n%"Read" «Read» (.node n%"Push" «Push» (.node n%"Peek" «Peek» .leaf .leaf) .leaf)
-            (.node n%"Restore" «Restore» (.node n%"BytesOf" «BytesOf» .leaf .leaf) .leaf))
-          (.node n%"WaitUntil" «WaitUntil»
-            (.node n%"IsAnError" «IsAnError» (.node n%"PushEach" «PushEach» .leaf .leaf) .leaf)
-            (.node n%"ReadAnItem" «ReadAnItem» .leaf .leaf)))
+            (.node n%"BOMSniff" «BOMSniff» (.node n%"Restore" «Restore» .leaf .leaf) .leaf))
+          (.node n%"ReadAnItem" «ReadAnItem»
+            (.node n%"WaitUntil" «WaitUntil» (.node n%"IsAnError" «IsAnError» .leaf .leaf) .leaf)
+            (.node n%"TheBytesIn" «TheBytesIn» .leaf .leaf)))
         (.node n%"Big5Encoder" «Big5Encoder»
-          (.node n%"UTF8Encode" «UTF8Encode»
-            (.node n%"UTF8Decode" «UTF8Decode» (.node n%"TheItemsOf" «TheItemsOf» .leaf .leaf) .leaf)
-            (.node n%"Big5Decoder" «Big5Decoder» (.node n%"AsAnIOQueue" «AsAnIOQueue» .leaf .leaf)
-              .leaf))
+          (.node n%"AsAnIOQueue" «AsAnIOQueue»
+            (.node n%"UTF8Encode" «UTF8Encode» (.node n%"UTF8Decode" «UTF8Decode» .leaf .leaf) .leaf)
+            (.node n%"Big5Decoder" «Big5Decoder» .leaf .leaf))
           (.node n%"UTF8Decoder" «UTF8Decoder»
             (.node n%"TheStringIn" «TheStringIn» (.node n%"CodeUnitsOf" «CodeUnitsOf» .leaf .leaf)
               .leaf) (.node n%"UTF8Encoder" «UTF8Encoder» .leaf .leaf))))
-      (.node n%"ByteSequenceOf" «ByteSequenceOf»
+      (.node n%"EncodeAndFlush" «EncodeAndFlush»
         (.node n%"IndexPointer" «IndexPointer»
           (.node n%"EUCKREncoder" «EUCKREncoder»
             (.node n%"EUCKRDecoder" «EUCKRDecoder»
@@ -66,43 +65,42 @@ def algs : NameMap Alg :=
             (.node n%"GetAnEncoding" «GetAnEncoding»
               (.node n%"IndexWithout" «IndexWithout» .leaf .leaf) .leaf)
             (.node n%"ProcessAnItem" «ProcessAnItem» .leaf .leaf)))
-        (.node n%"FlushAndEnqueue" «FlushAndEnqueue»
-          (.node n%"Gb18030Encoder" «Gb18030Encoder»
-            (.node n%"Gb18030Decoder" «Gb18030Decoder»
-              (.node n%"EncodeAndFlush" «EncodeAndFlush» .leaf .leaf) .leaf)
-            (.node n%"IndexCodePoint" «IndexCodePoint» .leaf .leaf))
-          (.node n%"new TextDecoder" «new TextDecoder»
-            (.node n%"ShiftJISEncoder" «ShiftJISEncoder»
-              (.node n%"ShiftJISDecoder" «ShiftJISDecoder» .leaf .leaf) .leaf)
-            (.node n%"new TextEncoder" «new TextEncoder» .leaf .leaf)))))
-    (.node n%"UTF8DecodeWithoutBOM" «UTF8DecodeWithoutBOM»
-      (.node n%"ConvertToAnIOQueue" «ConvertToAnIOQueue»
-        (.node n%"LastIndexPointer" «LastIndexPointer»
-          (.node n%"ISO2022JPEncoder" «ISO2022JPEncoder»
-            (.node n%"ISO2022JPDecoder" «ISO2022JPDecoder»
-              (.node n%"EncodeInEncoding" «EncodeInEncoding» .leaf .leaf) .leaf)
-            (.node n%"ItemsUntilTheEnd" «ItemsUntilTheEnd»
-              (.node n%"IndexBig5Pointer" «IndexBig5Pointer» .leaf .leaf) .leaf))
-          (.node n%"SingleByteDecoder" «SingleByteDecoder»
-            (.node n%"SerializeIOQueue" «SerializeIOQueue»
-              (.node n%"NameOfAnEncoding" «NameOfAnEncoding» .leaf .leaf) .leaf)
-            (.node n%"SingleByteEncoder" «SingleByteEncoder» .leaf .leaf)))
-        (.node n%"GetAnOutputEncoding" «GetAnOutputEncoding»
-          (.node n%"TextDecoder.decode" «TextDecoder.decode»
-            (.node n%"SharedUTF16Decoder" «SharedUTF16Decoder»
-              (.node n%"ReplacementDecoder" «ReplacementDecoder» .leaf .leaf) .leaf)
-            (.node n%"TextEncoder.encode" «TextEncoder.encode» .leaf .leaf))
-          (.node n%"EncodingWithTheLabel" «EncodingWithTheLabel»
-            (.node n%"XUserDefinedEncoder" «XUserDefinedEncoder»
-              (.node n%"XUserDefinedDecoder" «XUserDefinedDecoder» .leaf .leaf) .leaf)
-            (.node n%"IndexShiftJISPointer" «IndexShiftJISPointer» .leaf .leaf))))
+        (.node n%"ShiftJISDecoder" «ShiftJISDecoder»
+          (.node n%"IndexCodePoint" «IndexCodePoint»
+            (.node n%"Gb18030Encoder" «Gb18030Encoder»
+              (.node n%"Gb18030Decoder" «Gb18030Decoder» .leaf .leaf) .leaf)
+            (.node n%"FlushAndEnqueue" «FlushAndEnqueue» .leaf .leaf))
+          (.node n%"new TextEncoder" «new TextEncoder»
+            (.node n%"new TextDecoder" «new TextDecoder»
+              (.node n%"ShiftJISEncoder" «ShiftJISEncoder» .leaf .leaf) .leaf)
+            (.node n%"DecodeInEncoding" «DecodeInEncoding» .leaf .leaf)))))
+    (.node n%"new TextDecoderStream" «new TextDecoderStream»
+      (.node n%"ReplacementDecoder" «ReplacementDecoder»
+        (.node n%"NameOfAnEncoding" «NameOfAnEncoding»
+          (.node n%"IndexBig5Pointer" «IndexBig5Pointer»
+            (.node n%"ISO2022JPEncoder" «ISO2022JPEncoder»
+              (.node n%"ISO2022JPDecoder" «ISO2022JPDecoder» .leaf .leaf) .leaf)
+            (.node n%"LastIndexPointer" «LastIndexPointer»
+              (.node n%"ItemsUntilTheEnd" «ItemsUntilTheEnd» .leaf .leaf) .leaf))
+          (.node n%"SingleByteEncoder" «SingleByteEncoder»
+            (.node n%"SingleByteDecoder" «SingleByteDecoder»
+              (.node n%"SerializeIOQueue" «SerializeIOQueue» .leaf .leaf) .leaf)
+            (.node n%"ConvertToAnIOQueue" «ConvertToAnIOQueue» .leaf .leaf)))
+        (.node n%"XUserDefinedDecoder" «XUserDefinedDecoder»
+          (.node n%"TextEncoder.encode" «TextEncoder.encode»
+            (.node n%"TextDecoder.decode" «TextDecoder.decode»
+              (.node n%"SharedUTF16Decoder" «SharedUTF16Decoder» .leaf .leaf) .leaf)
+            (.node n%"GetAnOutputEncoding" «GetAnOutputEncoding» .leaf .leaf))
+          (.node n%"IndexShiftJISPointer" «IndexShiftJISPointer»
+            (.node n%"EncodingWithTheLabel" «EncodingWithTheLabel»
+              (.node n%"XUserDefinedEncoder" «XUserDefinedEncoder» .leaf .leaf) .leaf)
+            (.node n%"UTF8DecodeWithoutBOM" «UTF8DecodeWithoutBOM» .leaf .leaf))))
       (.node n%"IndexGb18030RangesPointer" «IndexGb18030RangesPointer»
         (.node n%"CreateAUint8ArrayObject" «CreateAUint8ArrayObject»
-          (.node n%"DecodeAndEnqueueAChunk" «DecodeAndEnqueueAChunk»
-            (.node n%"new TextEncoderStream" «new TextEncoderStream»
-              (.node n%"new TextDecoderStream" «new TextDecoderStream» .leaf .leaf) .leaf)
-            (.node n%"TextEncoder.encodeInto" «TextEncoder.encodeInto»
-              (.node n%"EncodeAndEnqueueAChunk" «EncodeAndEnqueueAChunk» .leaf .leaf) .leaf))
+          (.node n%"EncodeAndEnqueueAChunk" «EncodeAndEnqueueAChunk»
+            (.node n%"DecodeAndEnqueueAChunk" «DecodeAndEnqueueAChunk»
+              (.node n%"new TextEncoderStream" «new TextEncoderStream» .leaf .leaf) .leaf)
+            (.node n%"TextEncoder.encodeInto" «TextEncoder.encodeInto» .leaf .leaf))
           (.node n%"AnInstanceOfTheDecoderOf" «AnInstanceOfTheDecoderOf»
             (.node n%"SetUpATextDecoderStream" «SetUpATextDecoderStream»
               (.node n%"LastRangeUpToThePointer" «LastRangeUpToThePointer» .leaf .leaf) .leaf)

@@ -11,6 +11,7 @@ def «IsARelativeURLStringOfTheScheme» : Alg :=
   { id := n%"IsARelativeURLStringOfTheScheme",
     clause := n%"url-writing/1",
     params := [{ name := n%"string" }, { name := n%"base" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01

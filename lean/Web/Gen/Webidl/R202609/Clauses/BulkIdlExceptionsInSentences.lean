@@ -13,6 +13,7 @@ def «get QuotaExceededError.quota» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"quota")] }
 
 def «get QuotaExceededError.requested» : Alg :=
@@ -21,6 +22,7 @@ def «get QuotaExceededError.requested» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"requested")] }
 
 end Web.Gen.Webidl.R202609

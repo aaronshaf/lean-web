@@ -18,6 +18,7 @@ def «new DOMRect» : Alg :=
       { name := n%"height" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"rect" (.var n%"thisObject"),
@@ -38,6 +39,7 @@ def «new DOMRectReadOnly» : Alg :=
       { name := n%"height" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"rect" (.var n%"thisObject"),
@@ -51,6 +53,7 @@ def «CreateADOMRectFromADictionary» : Alg :=
   { id := n%"CreateADOMRectFromADictionary",
     clause := n%"create-a-domrect-from-the-dictionary",
     params := [{ name := n%"other" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"rect"
@@ -69,6 +72,7 @@ def «CreateADOMRectReadOnlyFromADictionary» : Alg :=
   { id := n%"CreateADOMRectReadOnlyFromADictionary",
     clause := n%"create-a-domrectreadonly-from-the-dictionary",
     params := [{ name := n%"other" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"rect"

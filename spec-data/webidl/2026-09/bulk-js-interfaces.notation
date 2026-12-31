@@ -264,7 +264,7 @@ clause dfn-attribute-setter: The attribute setter is created as follows, given a
           else let idlValue = S
         else
           let idlValue = ? ConvertToIDLFor(V, attribute.[[type]], TreatsNonObjectAsNull(attribute.[[type]]))
-      perform ? attribute.[[setter steps]].(idlObject, idlValue)
+      perform ? RunTheSetterStepsOf(attribute, idlObject, idlValue)
       return undefined
     let name = #stringConcat("set ", id)
     let F = CreateBuiltinFunction(steps, 1, name, « », realm)

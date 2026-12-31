@@ -13,6 +13,7 @@ def «new TextEncoder» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.note 0x01, .return_ 0x02 (.lit (.enum n%"unused"))] }
 
 end Web.Gen.Encoding.R202612

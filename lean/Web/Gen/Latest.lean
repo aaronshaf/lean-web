@@ -20,6 +20,13 @@ import Web.Gen.Uts35.R49.Program
 import Web.Gen.Uts46.R1800.Program
 import Web.Gen.Woff.R20121213.Program
 import Web.Gen.Woff2.R20240808.Program
+import Web.Gen.Webidl.R202609.Declared
+import Web.Gen.Html.R202607.Declared
+import Web.Gen.Url.R202608.Declared
+import Web.Gen.Encoding.R202612.Declared
+import Web.Gen.Geometry.R20251204.Declared
+import Web.Gen.FilterEffects.R20181218.Declared
+import Web.Gen.Svg2.R20261006.Declared
 
 /-! The web standards at the versions of the default set. -/
 
@@ -51,5 +58,38 @@ def programs : List Program :=
     Web.Gen.Uts46.R1800.program,
     Web.Gen.Woff.R20121213.program,
     Web.Gen.Woff2.R20240808.program]
+
+/-- What each of them declares in IDL. -/
+def declared : List (List Web.Idl.Definition) :=
+  [
+    Web.Gen.Webidl.R202609.Declared.declarations,
+    Web.Gen.Html.R202607.Declared.declarations,
+    Web.Gen.Url.R202608.Declared.declarations,
+    Web.Gen.Encoding.R202612.Declared.declarations,
+    Web.Gen.Geometry.R20251204.Declared.declarations,
+    Web.Gen.FilterEffects.R20181218.Declared.declarations,
+    Web.Gen.Svg2.R20261006.Declared.declarations]
+
+/-- The algorithms that have the steps of a member and another name than the member's own. -/
+def otherNames : List (List (Name × Name)) :=
+  [
+    Web.Gen.Webidl.R202609.Declared.otherNames,
+    Web.Gen.Html.R202607.Declared.otherNames,
+    Web.Gen.Url.R202608.Declared.otherNames,
+    Web.Gen.Encoding.R202612.Declared.otherNames,
+    Web.Gen.Geometry.R20251204.Declared.otherNames,
+    Web.Gen.FilterEffects.R20181218.Declared.otherNames,
+    Web.Gen.Svg2.R20261006.Declared.otherNames]
+
+/-- The algorithms that give the objects of an interface their first state, each with the slots that it sets. -/
+def firstStates : List (List (Name × Name × List Name)) :=
+  [
+    Web.Gen.Webidl.R202609.Declared.firstStates,
+    Web.Gen.Html.R202607.Declared.firstStates,
+    Web.Gen.Url.R202608.Declared.firstStates,
+    Web.Gen.Encoding.R202612.Declared.firstStates,
+    Web.Gen.Geometry.R20251204.Declared.firstStates,
+    Web.Gen.FilterEffects.R20181218.Declared.firstStates,
+    Web.Gen.Svg2.R20261006.Declared.firstStates]
 
 end Web.Gen.Latest

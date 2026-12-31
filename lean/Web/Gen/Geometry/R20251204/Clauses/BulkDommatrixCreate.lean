@@ -11,6 +11,7 @@ def «CreateA2dMatrix» : Alg :=
   { id := n%"CreateA2dMatrix",
     clause := n%"create-a-2d-matrix",
     params := [{ name := n%"type" }, { name := n%"init" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"matrix" (.call n%"NewObject" [.var n%"type"]),
@@ -43,6 +44,7 @@ def «CreateA3dMatrix» : Alg :=
   { id := n%"CreateA3dMatrix",
     clause := n%"create-a-3d-matrix",
     params := [{ name := n%"type" }, { name := n%"init" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"matrix" (.call n%"NewObject" [.var n%"type"]),
@@ -87,6 +89,7 @@ def «new DOMMatrix» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"init", mode := .optional }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.not (.isPresent (.var n%"init")))
@@ -206,6 +209,7 @@ def «new DOMMatrixReadOnly» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"init", mode := .optional }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.not (.isPresent (.var n%"init")))
@@ -326,6 +330,7 @@ def «CreateADOMMatrixFromA2DDictionary» : Alg :=
     params := [{ name := n%"other" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01 (.returnIfAbrupt (.call n%"ValidateAndFixup2D" [.var n%"other"])),
@@ -349,6 +354,7 @@ def «CreateADOMMatrixReadOnlyFromA2DDictionary» : Alg :=
     params := [{ name := n%"other" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01 (.returnIfAbrupt (.call n%"ValidateAndFixup2D" [.var n%"other"])),
@@ -371,6 +377,7 @@ def «CreateADOMMatrixFromADictionary» : Alg :=
     params := [{ name := n%"other" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01 (.returnIfAbrupt (.call n%"ValidateAndFixup" [.var n%"other"])),
@@ -421,6 +428,7 @@ def «CreateADOMMatrixReadOnlyFromADictionary» : Alg :=
     params := [{ name := n%"other" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01 (.returnIfAbrupt (.call n%"ValidateAndFixup" [.var n%"other"])),
@@ -470,6 +478,7 @@ def «static DOMMatrix.fromFloat32Array» : Alg :=
     params := [{ name := n%"array32" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -498,6 +507,7 @@ def «static DOMMatrixReadOnly.fromFloat32Array» : Alg :=
     params := [{ name := n%"array32" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -525,6 +535,7 @@ def «static DOMMatrix.fromFloat64Array» : Alg :=
     params := [{ name := n%"array64" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -553,6 +564,7 @@ def «static DOMMatrixReadOnly.fromFloat64Array» : Alg :=
     params := [{ name := n%"array64" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01

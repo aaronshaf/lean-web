@@ -180,7 +180,7 @@ BytesOf($a)
   bytes $a, in order
 ConvertCodeUnitToScalarValue($a, $b, $c)
   the result of executing the ⟦convert code unit to scalar value⟧(#convert-code-unit-to-scalar-value) algorithm with $a, $b and $c
-CreateAnArrayBufferView("Uint8Array", $a, $b)
+CreateAnArrayBufferView(TheIDLType("Uint8Array"), $a, $b)
   the result of ⟦creating⟧(webidl#arraybufferview-create) a ⟦`Uint8Array`⟧(webidl#idl-Uint8Array) object from $a in $b
 GetAnEncoder($a)
   the result of ⟦getting an encoder⟧(#get-an-encoder) from $a

@@ -13,6 +13,7 @@ def «get SVGAnimatedInteger.baseVal» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"value"
@@ -41,6 +42,7 @@ def «set SVGAnimatedInteger.baseVal» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"givenValue" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"value" (.var n%"givenValue"),

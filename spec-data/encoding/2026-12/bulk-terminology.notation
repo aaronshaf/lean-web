@@ -42,4 +42,4 @@ clause create-a-uint8array-object: To create a `Uint8Array` object, given _ioQue
 
   operation CreateAUint8ArrayObject(ioQueue, realm): normal | throw
     let bytes = ByteSequenceOf(ItemsUntilTheEnd(ioQueue))
-    return CreateAnArrayBufferView("Uint8Array", bytes, realm)
+    return CreateAnArrayBufferView(TheIDLType("Uint8Array"), bytes, realm)

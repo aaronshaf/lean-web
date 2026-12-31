@@ -18,6 +18,7 @@ def «new DOMQuad» : Alg :=
       { name := n%"p4" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"point1" (.call n%"CreateADOMPointFromADictionary" [.var n%"p1"]),
@@ -36,6 +37,7 @@ def «CreateADOMQuadFromADOMRectInitDictionary» : Alg :=
   { id := n%"CreateADOMQuadFromADOMRectInitDictionary",
     clause := n%"create-a-domquad-from-the-domrectinit-dictionary",
     params := [{ name := n%"other" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"x" (.call n%"ItemAt" [.var n%"other", .lit (.string u%"x")]),
@@ -83,6 +85,7 @@ def «CreateADOMQuadFromADOMQuadInitDictionary» : Alg :=
   { id := n%"CreateADOMQuadFromADOMQuadInitDictionary",
     clause := n%"create-a-domquad-from-the-domquadinit-dictionary",
     params := [{ name := n%"other" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -136,6 +139,7 @@ def «DOMQuad.getBounds» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"bounds"

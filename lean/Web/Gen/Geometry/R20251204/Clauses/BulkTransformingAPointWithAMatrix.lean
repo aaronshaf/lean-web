@@ -11,6 +11,7 @@ def «TransformAPointWithAMatrix» : Alg :=
   { id := n%"TransformAPointWithAMatrix",
     clause := n%"transform-a-point-with-a-matrix",
     params := [{ name := n%"point" }, { name := n%"matrix" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"x" (.field (.var n%"point") n%"x coordinate"),

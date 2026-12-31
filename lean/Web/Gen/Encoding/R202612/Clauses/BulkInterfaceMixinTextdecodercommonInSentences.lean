@@ -13,6 +13,7 @@ def «get TextDecoderCommon.encoding» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -25,6 +26,7 @@ def «get TextDecoderCommon.fatal» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"thisObject") n%"error mode") (.lit (.string u%"fatal")))
@@ -37,6 +39,7 @@ def «get TextDecoderCommon.ignoreBOM» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"thisObject") n%"ignore BOM")] }
 
 end Web.Gen.Encoding.R202612

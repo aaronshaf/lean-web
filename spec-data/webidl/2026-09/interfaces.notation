@@ -304,8 +304,8 @@ helper dfn-distinguishable: “The two identified interface-like types are not t
 helper js-stringifier: “the result of running the getter steps of the attribute (or those listed in the getter steps of the inherited attribute, if this attribute is declared to inherit its getter), with _O_ as this”
 
   operation RunTheGetterStepsOf(attribute, interface, O): normal(anything) | throw
-    let steps = TheGetterStepsOf(attribute, interface)
-    return ? steps.(O)
+    let own = TheGetterStepsOf(attribute, interface)
+    return ? RunStepsOn(O, steps(return ? own.(O)))
 
 helper define-the-regular-attributes: “Remove from _attributes_ all the attributes that are unforgeable.”
 
@@ -343,9 +343,53 @@ helper dfn-overload-resolution-algorithm: the sequence type that a type is, or t
     if found is ~none~ then return ~none~
     return WithoutAnnotations(found)
 
+# A new object (§3.8).
+
+helper new: “a new `DOMPoint` object”, where a text says nothing of its realm: “It is the responsibility of specifications using Web IDL to state which realm (or, by proxy, which global object) each platform object is associated with.” The steps of a member have the realm of their object put in (`with_the_realm_of_this` in `crates/notation/`), and any others give one of the realm of the object that is operated on (`docs/open-points.md`)
+
+  operation NewObject(interface, optional realm = null)
+    if realm is null then set realm = TheRealmOfTheObjectOperatedOn()
+    return NewObjectImplementing(interface, realm)
+
+helper new: “the object being operated on (usually the this value of the current method)” (HTML §8.1.3), for the steps that the steps of a member call: the running execution context is that of the member's function, which has the object. Without one, in a static operation, it is the current realm
+
+  operation TheRealmOfTheObjectOperatedOn()
+    let object = TheObjectOperatedOn()
+    if object is null then return #currentRealm()
+    return object.[[Realm]]
+
+helper new: that object, or null when no steps of a member run
+
+  operation TheObjectOperatedOn()
+    let context = #runningContext()
+    if context has field [[object operated on]] then return context.[[object operated on]]
+    return null
+
+helper new: runs steps of a member with its object. They can ask another object for a property, whose getter runs in the same execution context (§3.9), so the object is there again after them
+
+  operation RunStepsOn(object, steps): normal(anything) | throw
+    let context = #runningContext()
+    let before = TheObjectOperatedOn()
+    set context.[[object operated on]] = object
+    let result = Completion(steps.())
+    set context.[[object operated on]] = before
+    return ? result
+
+helper dfn-create-operation-function: “performing the method steps of _operation_ with _idlObject_ as this and _values_ as the argument values”, and the steps of a constructor in the same way
+
+  operation RunTheMethodSteps(operation, thisObject, values): normal(anything) | throw
+    return ? RunStepsOn(thisObject, steps(return ? PerformTheMethodSteps(operation, thisObject, values)))
+
+helper dfn-attribute-setter: “Perform the setter steps of _attribute_, with _idlObject_ as this and _idlValue_ as the given value.”
+
+  operation RunTheSetterStepsOf(attribute, O, value): normal(anything) | throw
+    return ? RunStepsOn(O, steps(return ? attribute.[[setter steps]].(O, value)))
+
 # What each object of an interface has: “Each `DOMException` object has an associated name and message” (§4.4). `web whole` reads these sentences
 # into the entries of the kind `fields`, and the Record of an interface has in [[slots of its objects]] what all texts say of it: Records with the
-# [[name]] of a slot and, where a text says what is in it at first, with the [[first value]] or the [[steps of its first value]].
+# [[name]] of a slot and, where a text says what is in it at first, with the [[first value]] or the [[steps of its first value]]. A text can say more
+# than a value: “its path must be initialized to zero subpaths” (HTML §4.12.5.1.6) is an algorithm `initial Path2D`, and the Record has those in
+# [[first states of its objects]].
 
 helper internally-create-a-new-object-implementing-the-interface: gives an object the first value of each slot that the texts say it has
 
@@ -375,6 +419,8 @@ helper internally-create-a-new-object-implementing-the-interface: “MakeBasicOb
     if instance has slot [[backing observable arrays]] then set instance.[[backing observable arrays]] = « »
     for each one in #reverse(interfaces)
       if one has field [[slots of its objects]] then perform GiveTheFirstValues(instance, one.[[slots of its objects]])
+      if one has field [[first states of its objects]] then
+        for each firstState in one.[[first states of its objects]] do perform firstState.(instance)
       for each attribute in ObservableArrayAttributesOf(one)
         let setAlgorithm = steps(given value, index: return ? SetAnIndexedValue(attribute, instance, value, index))
         let deleteAlgorithm = steps(given value, index: return ? DeleteAnIndexedValue(attribute, instance, value, index))

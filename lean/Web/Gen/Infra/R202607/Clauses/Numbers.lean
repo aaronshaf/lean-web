@@ -11,6 +11,7 @@ def «IsAn8BitUnsignedInteger» : Alg :=
   { id := n%"IsAn8BitUnsignedInteger",
     clause := n%"8-bit-unsigned-integer",
     params := [{ name := n%"x" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -27,6 +28,7 @@ def «IsA16BitUnsignedInteger» : Alg :=
   { id := n%"IsA16BitUnsignedInteger",
     clause := n%"16-bit-unsigned-integer",
     params := [{ name := n%"x" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -43,6 +45,7 @@ def «IsA32BitUnsignedInteger» : Alg :=
   { id := n%"IsA32BitUnsignedInteger",
     clause := n%"32-bit-unsigned-integer",
     params := [{ name := n%"x" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -59,6 +62,7 @@ def «IsA64BitUnsignedInteger» : Alg :=
   { id := n%"IsA64BitUnsignedInteger",
     clause := n%"64-bit-unsigned-integer",
     params := [{ name := n%"x" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -75,6 +79,7 @@ def «IsA128BitUnsignedInteger» : Alg :=
   { id := n%"IsA128BitUnsignedInteger",
     clause := n%"128-bit-unsigned-integer",
     params := [{ name := n%"x" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -91,6 +96,7 @@ def «IsAn8BitSignedInteger» : Alg :=
   { id := n%"IsAn8BitSignedInteger",
     clause := n%"8-bit-signed-integer",
     params := [{ name := n%"x" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -108,6 +114,7 @@ def «IsA16BitSignedInteger» : Alg :=
   { id := n%"IsA16BitSignedInteger",
     clause := n%"16-bit-signed-integer",
     params := [{ name := n%"x" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -125,6 +132,7 @@ def «IsA32BitSignedInteger» : Alg :=
   { id := n%"IsA32BitSignedInteger",
     clause := n%"32-bit-signed-integer",
     params := [{ name := n%"x" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -142,6 +150,7 @@ def «IsA64BitSignedInteger» : Alg :=
   { id := n%"IsA64BitSignedInteger",
     clause := n%"64-bit-signed-integer",
     params := [{ name := n%"x" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -159,6 +168,7 @@ def «IsAByte» : Alg :=
   { id := n%"IsAByte",
     clause := n%"byte",
     params := [{ name := n%"x" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -174,12 +184,14 @@ def «Value» : Alg :=
   { id := n%"Value",
     clause := n%"byte-value",
     params := [{ name := n%"byte" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.var n%"byte")] }
 
 def «IsAnASCIIByte» : Alg :=
   { id := n%"IsAnASCIIByte",
     clause := n%"ascii-byte",
     params := [{ name := n%"x" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -195,6 +207,7 @@ def «CodePointValue» : Alg :=
   { id := n%"CodePointValue",
     clause := n%"code-point-value",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.var n%"c")] }
 
 end Web.Gen.Infra.R202607

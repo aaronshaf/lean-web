@@ -11,6 +11,7 @@ def «ForgivingBase64Decode» : Alg :=
   { id := n%"ForgivingBase64Decode",
     clause := n%"forgiving-base64-decode",
     params := [{ name := n%"data" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.var n%"data")

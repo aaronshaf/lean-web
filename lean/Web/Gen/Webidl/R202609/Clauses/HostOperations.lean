@@ -7,43 +7,44 @@ namespace Web.Gen.Webidl.R202609
 
 open Ecma Ecma.Notation
 
-def «RunTheMethodSteps» : Alg :=
-  { id := n%"RunTheMethodSteps",
+def «PerformTheMethodSteps» : Alg :=
+  { id := n%"PerformTheMethodSteps",
     clause := n%"dfn-create-operation-function",
     params := [{ name := n%"operation" }, { name := n%"thisObject" }, { name := n%"values" }],
+    quantities := true,
     body := .hostDefined }
 
 def «DeclareTheInterfaces» : Alg :=
-  { id := n%"DeclareTheInterfaces", clause := n%"dfn-interface", body := .hostDefined }
+  { id := n%"DeclareTheInterfaces",
+    clause := n%"dfn-interface",
+    quantities := true,
+    body := .hostDefined }
+
+def «TheIDLDeclarations» : Alg :=
+  { id := n%"TheIDLDeclarations",
+    clause := n%"dfn-idl-fragment",
+    quantities := true,
+    body := .hostDefined }
 
 def «TheInterface» : Alg :=
   { id := n%"TheInterface",
     clause := n%"dfn-interface",
     params := [{ name := n%"name" }],
+    quantities := true,
     body := .hostDefined }
 
 def «TheIDLType» : Alg :=
   { id := n%"TheIDLType",
     clause := n%"idl-types",
     params := [{ name := n%"name" }],
+    quantities := true,
     body := .hostDefined }
 
 def «OwnStringKeysInOrder» : Alg :=
   { id := n%"OwnStringKeysInOrder",
     clause := n%"legacy-platform-object-ownpropertykeys",
     params := [{ name := n%"O" }],
-    body := .hostDefined }
-
-def «BytesOf» : Alg :=
-  { id := n%"BytesOf",
-    clause := n%"byte-sequence",
-    params := [{ name := n%"sequence" }],
-    body := .hostDefined }
-
-def «ByteSequenceOf» : Alg :=
-  { id := n%"ByteSequenceOf",
-    clause := n%"byte-sequence",
-    params := [{ name := n%"parts" }],
+    quantities := true,
     body := .hostDefined }
 
 end Web.Gen.Webidl.R202609

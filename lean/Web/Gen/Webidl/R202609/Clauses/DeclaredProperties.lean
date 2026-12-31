@@ -11,6 +11,7 @@ def «DefineTheMaplikeMembers» : Alg :=
   { id := n%"DefineTheMaplikeMembers",
     clause := n%"js-maplike",
     params := [{ name := n%"A" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.not (.hasField (.var n%"A") n%"maplike declaration"))
@@ -43,6 +44,7 @@ def «DefineTheSetlikeMembers» : Alg :=
   { id := n%"DefineTheSetlikeMembers",
     clause := n%"js-setlike",
     params := [{ name := n%"A" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.not (.hasField (.var n%"A") n%"setlike declaration"))
@@ -73,6 +75,7 @@ def «DefineTheSizeOfAMaplike» : Alg :=
   { id := n%"DefineTheSizeOfAMaplike",
     clause := n%"js-map-size",
     params := [{ name := n%"A" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"G"
@@ -100,6 +103,7 @@ def «DefineTheIteratorOfAMaplike» : Alg :=
   { id := n%"DefineTheIteratorOfAMaplike",
     clause := n%"js-map-iterator",
     params := [{ name := n%"A" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"value"
@@ -119,6 +123,7 @@ def «DefineTheEntriesOfAMaplike» : Alg :=
   { id := n%"DefineTheEntriesOfAMaplike",
     clause := n%"js-map-entries",
     params := [{ name := n%"A" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"value"
@@ -142,6 +147,7 @@ def «DefineTheKeysOfAMaplike» : Alg :=
   { id := n%"DefineTheKeysOfAMaplike",
     clause := n%"js-map-keys",
     params := [{ name := n%"A" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"value"
@@ -165,6 +171,7 @@ def «DefineTheValuesOfAMaplike» : Alg :=
   { id := n%"DefineTheValuesOfAMaplike",
     clause := n%"js-map-values",
     params := [{ name := n%"A" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"value"
@@ -188,6 +195,7 @@ def «DefineTheForEachOfAMaplike» : Alg :=
   { id := n%"DefineTheForEachOfAMaplike",
     clause := n%"js-map-forEach",
     params := [{ name := n%"A" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"value"
@@ -213,6 +221,7 @@ def «DefineTheGetOfAMaplike» : Alg :=
   { id := n%"DefineTheGetOfAMaplike",
     clause := n%"js-map-get",
     params := [{ name := n%"A" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"value"
@@ -237,6 +246,7 @@ def «DefineTheHasOfAMaplike» : Alg :=
   { id := n%"DefineTheHasOfAMaplike",
     clause := n%"js-map-has",
     params := [{ name := n%"A" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"value"
@@ -261,6 +271,7 @@ def «DefineTheSetOfAMaplike» : Alg :=
   { id := n%"DefineTheSetOfAMaplike",
     clause := n%"js-map-set",
     params := [{ name := n%"A" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -293,6 +304,7 @@ def «DefineTheDeleteOfAMaplike» : Alg :=
   { id := n%"DefineTheDeleteOfAMaplike",
     clause := n%"js-map-delete",
     params := [{ name := n%"A" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -324,6 +336,7 @@ def «DefineTheClearOfAMaplike» : Alg :=
   { id := n%"DefineTheClearOfAMaplike",
     clause := n%"js-map-clear",
     params := [{ name := n%"A" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -354,6 +367,7 @@ def «DefineTheSizeOfASetlike» : Alg :=
   { id := n%"DefineTheSizeOfASetlike",
     clause := n%"js-set-size",
     params := [{ name := n%"A" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"G"
@@ -381,6 +395,7 @@ def «DefineTheIteratorOfASetlike» : Alg :=
   { id := n%"DefineTheIteratorOfASetlike",
     clause := n%"js-set-iterator",
     params := [{ name := n%"A" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"value"
@@ -400,6 +415,7 @@ def «DefineTheEntriesOfASetlike» : Alg :=
   { id := n%"DefineTheEntriesOfASetlike",
     clause := n%"js-set-entries",
     params := [{ name := n%"A" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"value"
@@ -423,10 +439,20 @@ def «DefineTheKeysOfASetlike» : Alg :=
   { id := n%"DefineTheKeysOfASetlike",
     clause := n%"js-set-keys",
     params := [{ name := n%"A" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"value"
-          (.mustBeNormal (.call n%"Get" [.var n%"target", .lit (.string u%"values")])),
+          (.call n%"CreateBuiltinFunction"
+            [
+              .closure false [] [n%"A"]
+                [
+                  .return_ 0x0100
+                    (.returnIfAbrupt (.call n%"TheValuesStepsOfASetlike" [.thisValue, .var n%"A"]))],
+              .lit (.math 0 1),
+              .lit (.string u%"keys"),
+              .list [],
+              .var n%"realm"]),
         .perform 0x02
           (.mustBeNormal
             (.call n%"CreateDataPropertyOrThrow"
@@ -437,6 +463,7 @@ def «DefineTheValuesOfASetlike» : Alg :=
   { id := n%"DefineTheValuesOfASetlike",
     clause := n%"js-set-values",
     params := [{ name := n%"A" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"value"
@@ -460,6 +487,7 @@ def «DefineTheForEachOfASetlike» : Alg :=
   { id := n%"DefineTheForEachOfASetlike",
     clause := n%"js-set-forEach",
     params := [{ name := n%"A" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"value"
@@ -485,6 +513,7 @@ def «DefineTheHasOfASetlike» : Alg :=
   { id := n%"DefineTheHasOfASetlike",
     clause := n%"js-set-has",
     params := [{ name := n%"A" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"value"
@@ -509,6 +538,7 @@ def «DefineTheAddOfASetlike» : Alg :=
   { id := n%"DefineTheAddOfASetlike",
     clause := n%"js-set-add",
     params := [{ name := n%"A" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -540,6 +570,7 @@ def «DefineTheDeleteOfASetlike» : Alg :=
   { id := n%"DefineTheDeleteOfASetlike",
     clause := n%"js-set-delete",
     params := [{ name := n%"A" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -572,6 +603,7 @@ def «DefineTheClearOfASetlike» : Alg :=
   { id := n%"DefineTheClearOfASetlike",
     clause := n%"js-set-clear",
     params := [{ name := n%"A" }, { name := n%"target" }, { name := n%"realm" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -602,6 +634,7 @@ def «DeclaresAMember» : Alg :=
   { id := n%"DeclaresAMember",
     clause := n%"js-map-set",
     params := [{ name := n%"A" }, { name := n%"name" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -614,12 +647,14 @@ def «ClassStringOfAnInterfacePrototypeObject» : Alg :=
   { id := n%"ClassStringOfAnInterfacePrototypeObject",
     clause := n%"interface-prototype-object",
     params := [{ name := n%"interface" }],
-    body := .steps [.return_ 0x01 (.call n%"QualifiedName" [.var n%"interface"])] }
+    quantities := true,
+    body := .steps [.return_ 0x01 (.call n%"QualifiedNameOfAnInterface" [.var n%"interface"])] }
 
 def «ClassStringOfANamedPropertiesObject» : Alg :=
   { id := n%"ClassStringOfANamedPropertiesObject",
     clause := n%"named-properties-object",
     params := [{ name := n%"interface" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -630,6 +665,7 @@ def «ClassStringOfANamespaceObject» : Alg :=
   { id := n%"ClassStringOfANamespaceObject",
     clause := n%"namespace-object",
     params := [{ name := n%"namespace" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.var n%"namespace") n%"identifier")] }
 
 end Web.Gen.Webidl.R202609

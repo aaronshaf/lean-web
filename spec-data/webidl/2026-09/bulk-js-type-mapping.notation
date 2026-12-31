@@ -128,7 +128,7 @@ clause unrestricted-float-to-es: The result of converting an IDL `unrestricted f
 
   operation ConvertUnrestrictedFloatToJavaScript(value)
     if value is NaN𝔽 then return NaN𝔽
-    else return value
+    else return TheNumberThatRepresents(value, ~unrestricted float~)
 
 clause es-to-double: A JavaScript value _V_ is converted to an IDL `double` value by running the following algorithm:
 
@@ -148,7 +148,7 @@ clause unrestricted-double-to-es: The result of converting an IDL `unrestricted 
 
   operation ConvertUnrestrictedDoubleToJavaScript(value)
     if value is NaN𝔽 then return NaN𝔽
-    else return value
+    else return TheNumberThatRepresents(value, ~unrestricted double~)
 
 clause es-to-bigint: A JavaScript value _V_ is converted to an IDL `bigint` value by running the following algorithm:
 

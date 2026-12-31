@@ -11,6 +11,7 @@ def «SetTheURLOfAnSVGAElement» : Alg :=
   { id := n%"SetTheURLOfAnSVGAElement",
     clause := n%"InterfaceSVGAElement",
     params := [{ name := n%"thisObject" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"url") (.lit .null),
@@ -56,6 +57,7 @@ def «UpdateHrefOfAnSVGAElement» : Alg :=
   { id := n%"UpdateHrefOfAnSVGAElement",
     clause := n%"InterfaceSVGAElement/2",
     params := [{ name := n%"thisObject" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01

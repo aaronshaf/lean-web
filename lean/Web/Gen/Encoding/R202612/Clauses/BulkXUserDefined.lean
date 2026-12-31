@@ -11,6 +11,7 @@ def «XUserDefinedDecoder» : Alg :=
   { id := n%"XUserDefinedDecoder",
     clause := n%"x-user-defined-decoder",
     params := [{ name := n%"coder" }, { name := n%"unused" }, { name := n%"byte" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"byte") (.lit (.enum n%"end-of-queue")))
@@ -24,6 +25,7 @@ def «XUserDefinedEncoder» : Alg :=
   { id := n%"XUserDefinedEncoder",
     clause := n%"x-user-defined-encoder",
     params := [{ name := n%"coder" }, { name := n%"unused" }, { name := n%"codePoint" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"codePoint") (.lit (.enum n%"end-of-queue")))

@@ -71,15 +71,25 @@ const RENAMED: &[(&str, &str)] = &[
     ("Unforgeable", "LegacyUnforgeable"),
 ];
 
-/// An extended attribute: `[Exposed=(Window,Worker)]`, `[PutForwards=href]`, `[Reflect="class"]`.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// An extended attribute: `[Exposed=(Window,Worker)]`, `[PutForwards=href]`, `[Reflect="class"]`. Two are the same wherever they lead.
+#[derive(Clone, Debug)]
 pub struct Extended {
     pub name: String,
     /// What follows the `=`: one identifier, string or `*`, or a list of them.
     pub values: Vec<String>,
     /// The arguments: `[LegacyFactoryFunction=Image(…)]`.
     pub arguments: Vec<Argument>,
+    /// The definition that the first of its values leads to: `html#dom-image`.
+    pub link: String,
 }
+
+impl PartialEq for Extended {
+    fn eq(&self, other: &Extended) -> bool {
+        (&self.name, &self.values, &self.arguments) == (&other.name, &other.values, &other.arguments)
+    }
+}
+
+impl Eq for Extended {}
 
 /// A type, with the extended attributes that apply to it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -253,7 +263,7 @@ pub struct Idl {
     pub enumerations: BTreeMap<String, Vec<String>>,
     pub typedefs: BTreeMap<String, Type>,
     pub callbacks: BTreeMap<String, Callback>,
-    /// Whether something is in the syntax of its time, which Web IDL has no more: `in float x`, `raises (DOMException)`, several parents, `void`, `[Constructor]`, `implements`.
+    /// Whether something is in the syntax of its time, which Web IDL has no more: `in float x`, `raises (DOMException)`, several parents, `[Constructor]`, `implements`.
     pub is_old: bool,
 }
 
@@ -273,40 +283,55 @@ impl Idl {
         Ok(())
     }
 
-    /// The interfaces of old blocks that something is done of, with these members only: each is one of a window's, as all were then. One that is the second parent of another is a mixin,
-    /// also where it stands first, and whoever has it has its parents too: `SVGGElement : SVGElement, SVGTransformable`, and `SVGTransformable : SVGLocatable`.
+    /// What of old blocks, or of the next version of their text, something is done of, with these members only: each interface is one of a window's, as all were then. One that is the second parent of
+    /// another is a mixin, also where it stands first, and whoever has it has its parents too: `SVGGElement : SVGElement, SVGTransformable`, and `SVGTransformable : SVGLocatable`. The steps of a
+    /// mixin's member have its name, or that of an interface that includes it.
     pub fn of_its_time(mut self, has_steps: impl Fn(&str, &str) -> bool) -> Idl {
-        let mixins: std::collections::BTreeSet<String> = self.includes.values().flatten().cloned().collect();
+        let named = self.includes.values().flatten().chain(self.mixins.keys());
+        let mixins: std::collections::BTreeSet<String> = named.cloned().collect();
         for (name, one) in &mut self.interfaces {
             if one.parent.as_ref().is_some_and(|parent| mixins.contains(parent) || mixins.contains(name)) {
                 let parent = one.parent.take().expect("it is there");
                 add(self.includes.entry(name.clone()).or_default(), parent);
             }
         }
-        let includes = self.includes.keys().map(|name| (name.clone(), self.all_mixins_of(name))).collect();
-        let mut out = Idl { said: self.said, dictionaries: self.dictionaries, includes, ..Idl::default() };
-        for (name, mut one) in self.interfaces {
-            let is_done = |member: &Member| match member.kind {
-                MemberKind::Constructor { .. } => has_steps(&name, "constructor"),
-                _ => has_steps(&name, member.name()),
+        let includes: BTreeMap<String, Vec<String>> =
+            self.includes.keys().map(|name| (name.clone(), self.all_mixins_of(name))).collect();
+        let is_done_of_a_host = |mixin: &str, member: &str| {
+            let hosts = includes.iter().filter(|(_, all)| all.iter().any(|one| one == mixin));
+            hosts.map(|(host, _)| host).any(|host| has_steps(host, member))
+        };
+        let (mut interfaces, mut mixed) = (BTreeMap::new(), BTreeMap::new());
+        for (name, mut one) in self.interfaces.into_iter().chain(self.mixins) {
+            let is_a_mixin = mixins.contains(&name);
+            let is_done = |member: &Member| {
+                let named = match member.kind {
+                    MemberKind::Constructor { .. } => "constructor",
+                    _ => member.name(),
+                };
+                has_steps(&name, named) || is_a_mixin && is_done_of_a_host(&name, named)
             };
-            one.members.retain(is_done);
-            if one.members.is_empty() {
+            if !one.members.iter().any(is_done) {
+                continue;
+            }
+            // A constant needs no steps.
+            one.members
+                .retain(|member| matches!(member.kind, MemberKind::Constant { .. }) || is_done(member));
+            if is_a_mixin {
+                mixed.insert(name, one);
                 continue;
             }
             if !one.extended.iter().any(|extended| extended.name == "Exposed") {
-                let values = vec!["Window".to_string()];
-                one.extended.push(Extended { name: "Exposed".to_string(), values, arguments: vec![] });
+                let (name, values) = ("Exposed".to_string(), vec!["Window".to_string()]);
+                one.extended.push(Extended { name, values, arguments: vec![], link: String::new() });
             }
-            match mixins.contains(&name) {
-                true => out.mixins.insert(name, one),
-                false => out.interfaces.insert(name, one),
-            };
+            interfaces.insert(name, one);
         }
-        if out.interfaces.is_empty() && out.mixins.is_empty() {
-            out.dictionaries.clear();
+        if interfaces.is_empty() && mixed.is_empty() {
+            self.dictionaries.clear();
         }
-        out
+        let (said, dictionaries) = (self.said, self.dictionaries);
+        Idl { said, dictionaries, includes, interfaces, mixins: mixed, ..Idl::default() }
     }
 
     /// The mixins that an interface includes, and those that these include.
@@ -324,9 +349,35 @@ impl Idl {
         out
     }
 
-    /// Add what `of_its_time` gave. An interface that is there gets the members that it has not. One with the name that a newer text gives another as an alias takes the name back: Geometry has
-    /// `[LegacyWindowAlias=SVGPoint] interface DOMPoint`, and SVG 2 says that no browser has it so.
-    pub fn add_old(&mut self, mut old: Idl) {
+    /// An old mixin that today is one interface, from which others inherit that had it: “Turned SVGLocatable and SVGTransformable into SVGGraphicsElement” (SVG 2, changes). It is the only one that
+    /// has members of the mixin itself, `has`, and what is left of the mixin is its alone.
+    fn became(&self, mixin: &str, hosts: &[&str], has: &[String]) -> Option<&str> {
+        let is_above = |name: &str, host: &str| {
+            std::iter::successors(self.parent_of(host), |above| self.parent_of(above))
+                .any(|above| above == name)
+        };
+        let has_one = |one: &&Interface| {
+            one.name != mixin && one.members.iter().any(|member| has.iter().any(|name| name == member.name()))
+        };
+        let mut found = self.interfaces.values().filter(has_one).map(|one| one.name.as_str());
+        let (Some(name), None) = (found.next(), found.next()) else { return None };
+        hosts.iter().any(|host| is_above(name, host)).then_some(name)
+    }
+
+    /// The names of the members that each mixin of old blocks has.
+    pub fn members_by_name(&self) -> BTreeMap<String, Vec<String>> {
+        let names = |one: &Interface| one.members.iter().map(|member| member.name().to_string()).collect();
+        self.interfaces
+            .values()
+            .chain(self.mixins.values())
+            .map(|one| (one.name.clone(), names(one)))
+            .collect()
+    }
+
+    /// Add what `of_its_time` gave, and say what of it is new here. An interface that is there gets the members that it has not. One with the name that a newer text gives another as an alias takes
+    /// the name back: Geometry has `[LegacyWindowAlias=SVGPoint] interface DOMPoint`, and SVG 2 says that no browser has it so. `has` are the members of the old mixins, also those that nobody has
+    /// written steps for.
+    pub fn add_old(&mut self, mut old: Idl, has: &BTreeMap<String, Vec<String>>) -> Idl {
         for one in self.interfaces.values_mut() {
             for extended in one.extended.iter_mut().filter(|extended| extended.name == "LegacyWindowAlias") {
                 extended.values.retain(|alias| !old.interfaces.contains_key(alias));
@@ -334,31 +385,46 @@ impl Idl {
             one.extended
                 .retain(|extended| extended.name != "LegacyWindowAlias" || !extended.values.is_empty());
         }
+        for mixin in old.mixins.keys() {
+            let hosts: Vec<&str> = old
+                .includes
+                .iter()
+                .filter(|(_, all)| all.contains(mixin))
+                .map(|(name, _)| name.as_str())
+                .collect();
+            let has = has.get(mixin).map_or(&[][..], Vec::as_slice);
+            if let Some(name) = self.became(mixin, &hosts, has).map(str::to_string) {
+                old.includes.values_mut().for_each(|all| all.retain(|one| one != mixin));
+                old.includes.entry(name).or_default().push(mixin.clone());
+            }
+        }
+        // An interface that is there has the mixins that its own text gives it, and those that only the old one has.
         let is_there = |name: &String, idl: &Idl| idl.mixins.contains_key(name);
         let includes = std::mem::take(&mut old.includes);
         for (name, mut mixins) in includes {
+            let is_new = old.interfaces.contains_key(&name) && !self.interfaces.contains_key(&name);
+            let has: Vec<String> = self.mixins_of(&name).map(str::to_string).collect();
             mixins.retain(|mixin| {
-                old.mixins.contains_key(mixin)
-                    || (old.interfaces.contains_key(&name) && is_there(mixin, self))
+                !has.contains(mixin) && (old.mixins.contains_key(mixin) || is_new && is_there(mixin, self))
             });
-            if !mixins.is_empty()
-                && (old.interfaces.contains_key(&name) || self.interfaces.contains_key(&name))
-            {
+            if !mixins.is_empty() && (is_new || self.interfaces.contains_key(&name)) {
                 old.includes.insert(name, mixins);
             }
         }
         for (name, mut one) in std::mem::take(&mut old.interfaces) {
             if !self.interfaces.contains_key(&name) {
-                self.interfaces.entry(name).or_insert(one);
+                old.interfaces.insert(name, one);
                 continue;
             }
             let has: Vec<String> = self.members_of(&name).map(|member| member.name().to_string()).collect();
             one.members.retain(|member| !has.iter().any(|known| known == member.name()));
             if !one.members.is_empty() {
-                self.partials.entry(name).or_default().push(one);
+                old.partials.entry(name).or_default().push(one);
             }
         }
-        self.add(old);
+        old.mixins.retain(|name, _| !self.mixins.contains_key(name));
+        self.add(old.clone());
+        old
     }
 
     /// Add the IDL of another standard. What is declared here already stays as it is, because the standard itself says it;
@@ -421,11 +487,15 @@ impl Idl {
         whole.into_iter().chain(self.partials.get(name).into_iter().flatten()).flat_map(|one| &one.members)
     }
 
+    /// Every definition that has members, the partial ones among them.
+    pub fn parts(&self) -> impl Iterator<Item = &Interface> {
+        let whole = [&self.interfaces, &self.mixins, &self.namespaces, &self.callback_interfaces];
+        whole.into_iter().flat_map(BTreeMap::values).chain(self.partials.values().flatten())
+    }
+
     /// Every member that is declared.
     pub fn members(&self) -> impl Iterator<Item = &Member> {
-        let whole = [&self.interfaces, &self.mixins, &self.namespaces, &self.callback_interfaces];
-        let whole = whole.into_iter().flat_map(BTreeMap::values);
-        whole.chain(self.partials.values().flatten()).flat_map(|one| &one.members)
+        self.parts().flat_map(|one| &one.members)
     }
 
     /// The names of the interfaces, mixins and namespaces whose member leads to the same definition as this one, but for its own: “The ⟦`x`⟧ attribute”
@@ -465,12 +535,173 @@ impl Idl {
     pub fn mixins_of(&self, name: &str) -> impl Iterator<Item = &str> {
         self.includes.get(name).into_iter().flatten().map(String::as_str)
     }
+
+    /// The interfaces that include a mixin.
+    pub fn hosts_of(&self, mixin: &str) -> impl Iterator<Item = &str> {
+        self.includes
+            .iter()
+            .filter(move |(_, all)| all.iter().any(|one| one == mixin))
+            .map(|(name, _)| name.as_str())
+    }
+
+    /// The interface that another one inherits from.
+    pub fn parent_of(&self, name: &str) -> Option<&str> {
+        self.interfaces.get(name)?.parent.as_deref()
+    }
 }
 
 /// Add a part once: a page repeats all of its IDL in an index at its end.
 fn add<T: PartialEq>(parts: &mut Vec<T>, part: T) {
     if !parts.contains(&part) {
         parts.push(part);
+    }
+}
+
+/// Declarations in the syntax of today's Web IDL, for what is read by its grammar (`lean/Web/Idl/Parse.lean`). What this module's reading of IDL keeps too little of is an error.
+impl Idl {
+    pub fn written(&self) -> Result<String> {
+        let mut out: Vec<String> = Vec::new();
+        for (name, one) in &self.interfaces {
+            let parent = one.parent.as_ref().map_or(String::new(), |parent| format!(" : {parent}"));
+            out.push(format!(
+                "{}interface {name}{parent} {}",
+                extended_written(&one.extended, "\n")?,
+                members_written(one)?
+            ));
+        }
+        for (name, one) in &self.mixins {
+            // That there is no interface object is what a mixin means (Web IDL §2.3).
+            let has_none = |extended: &&Extended| extended.name != "LegacyNoInterfaceObject";
+            let extended: Vec<Extended> = one.extended.iter().filter(has_none).cloned().collect();
+            out.push(format!(
+                "{}interface mixin {name} {}",
+                extended_written(&extended, "\n")?,
+                members_written(one)?
+            ));
+        }
+        for (name, parts) in &self.partials {
+            for one in parts {
+                // Where the whole of it is exposed is said there.
+                out.push(format!("partial interface {name} {}", members_written(one)?));
+            }
+        }
+        for (name, one) in &self.dictionaries {
+            let parent = one.parent.as_ref().map_or(String::new(), |parent| format!(" : {parent}"));
+            let field = |field: &Field| -> Result<String> {
+                let required = if field.required { "required " } else { "" };
+                let default =
+                    field.default.as_ref().map_or(String::new(), |value| format!(" = {}", value.written()));
+                Ok(format!("  {required}{} {}{default};\n", field.ty.written()?, field.name))
+            };
+            let fields: String = one.members.iter().map(field).collect::<Result<_>>()?;
+            out.push(format!("dictionary {name}{parent} {{\n{fields}}};"));
+        }
+        for (name, mixins) in &self.includes {
+            out.extend(mixins.iter().map(|mixin| format!("{name} includes {mixin};")));
+        }
+        ensure!(
+            self.namespaces.is_empty()
+                && self.enumerations.is_empty()
+                && self.typedefs.is_empty()
+                && self.callbacks.is_empty()
+                && self.callback_interfaces.is_empty(),
+            "a namespace, an enumeration, a typedef or a callback is not written"
+        );
+        Ok(out.join("\n\n") + if out.is_empty() { "" } else { "\n" })
+    }
+}
+
+fn extended_written(all: &[Extended], behind: &str) -> Result<String> {
+    let one = |one: &Extended| -> Result<String> {
+        let values = match one.values.as_slice() {
+            [] => String::new(),
+            [value] => format!("={value}"),
+            values => format!("=({})", values.join(",")),
+        };
+        let arguments =
+            if one.arguments.is_empty() { String::new() } else { arguments_written(&one.arguments)? };
+        Ok(format!("{}{values}{arguments}", one.name))
+    };
+    let all = all.iter().map(one).collect::<Result<Vec<String>>>()?;
+    Ok(if all.is_empty() { String::new() } else { format!("[{}]{behind}", all.join(", ")) })
+}
+
+fn members_written(of: &Interface) -> Result<String> {
+    let mut out = String::from("{\n");
+    for member in &of.members {
+        let word = if member.is_static { "static " } else { "" };
+        let written = match &member.kind {
+            MemberKind::Constant { name, ty, value } => {
+                format!("const {} {name} = {}", ty.written()?, value.written())
+            }
+            MemberKind::Attribute { name, ty, read_only } => {
+                format!(
+                    "{word}{}attribute {} {name}",
+                    if *read_only { "readonly " } else { "" },
+                    ty.written()?
+                )
+            }
+            MemberKind::Operation { name, returns, arguments, special: None } => {
+                format!("{word}{} {name}{}", returns.written()?, arguments_written(arguments)?)
+            }
+            MemberKind::Constructor { arguments } => format!("constructor{}", arguments_written(arguments)?),
+            MemberKind::Stringifier => "stringifier".to_string(),
+            other => bail!("a member of `{}` is not written: {other:?}", of.name),
+        };
+        out += &format!("  {}{written};\n", extended_written(&member.extended, " ")?);
+    }
+    Ok(out + "};")
+}
+
+fn arguments_written(all: &[Argument]) -> Result<String> {
+    let one = |one: &Argument| -> Result<String> {
+        let (optional, more) =
+            (if one.optional { "optional " } else { "" }, if one.variadic { "..." } else { "" });
+        let default = one.default.as_ref().map_or(String::new(), |value| format!(" = {}", value.written()));
+        Ok(format!("{optional}{}{more} {}{default}", one.ty.written()?, one.name))
+    };
+    Ok(format!("({})", all.iter().map(one).collect::<Result<Vec<String>>>()?.join(", ")))
+}
+
+impl Type {
+    fn written(&self) -> Result<String> {
+        let all = |types: &[Type], between: &str| -> Result<String> {
+            Ok(types.iter().map(Type::written).collect::<Result<Vec<_>>>()?.join(between))
+        };
+        let kind = match &self.kind {
+            Kind::Named(name) | Kind::Plain(name) => name.clone(),
+            Kind::Integer(8, signed) => if *signed { "byte" } else { "octet" }.to_string(),
+            Kind::Integer(bits, signed) => {
+                let word = match bits {
+                    16 => "short",
+                    32 => "long",
+                    _ => "long long",
+                };
+                format!("{}{word}", if *signed { "" } else { "unsigned " })
+            }
+            Kind::Float(unrestricted, is_float) => {
+                let word = if *is_float { "float" } else { "double" };
+                format!("{}{word}", if *unrestricted { "unrestricted " } else { "" })
+            }
+            Kind::Nullable(inner) => format!("{}?", inner.written()?),
+            Kind::Union(members) => format!("({})", all(members, " or ")?),
+            Kind::Of(word, of) => format!("{word}<{}>", all(of, ", ")?),
+        };
+        Ok(format!("{}{kind}", extended_written(&self.extended, " ")?))
+    }
+}
+
+impl Value {
+    fn written(&self) -> String {
+        match self {
+            Value::Null => "null".to_string(),
+            Value::Undefined => "undefined".to_string(),
+            Value::Bool(is) => is.to_string(),
+            Value::Number(as_it_is) => as_it_is.clone(),
+            Value::Text(text) => format!("\"{text}\""),
+            Value::List => "[]".to_string(),
+            Value::Dictionary => "{}".to_string(),
+        }
     }
 }
 
@@ -484,6 +715,11 @@ pub fn blocks(page: &Element) -> Vec<String> {
 /// A block whose links to its own text have the name of that text: `dom#dom-node-appendchild`.
 pub fn in_text(block: &str, name: &str) -> String {
     block.replace(&format!("{LINK}#"), &format!("{LINK}{name}#"))
+}
+
+/// The words of a block, without where they lead.
+pub fn without_links(block: &str) -> String {
+    block.split(LINK).step_by(2).collect()
 }
 
 /// The text of the IDL blocks in an element: `<pre class="… idl …">`, and `<pre><code class="idl">`. An example
@@ -655,7 +891,8 @@ impl Parser {
             return Ok(out);
         }
         loop {
-            let mut one = Extended { name: self.identifier()?, values: vec![], arguments: vec![] };
+            let name = self.identifier()?;
+            let mut one = Extended { name, values: vec![], arguments: vec![], link: String::new() };
             if let Some((_, today)) = RENAMED.iter().find(|(then, _)| *then == one.name) {
                 (one.name, self.is_old) = (today.to_string(), true);
             }
@@ -672,7 +909,9 @@ impl Parser {
                         self.take(",");
                     }
                 } else {
-                    one.values.push(self.next()?.text);
+                    let value = self.next()?;
+                    one.link = value.link;
+                    one.values.push(value.text);
                 }
             }
             if self.is("(") {
@@ -718,10 +957,8 @@ impl Parser {
             "short" => Kind::Integer(16, !unsigned),
             "long" if self.take("long") => Kind::Integer(64, !unsigned),
             "long" => Kind::Integer(32, !unsigned),
-            "void" => {
-                self.is_old = true;
-                Kind::Plain("undefined".to_string())
-            }
+            // The name that this type had before (`docs/spec-issues/idl-of-its-time.md`). Everything else in a block with it can be of today.
+            "void" => Kind::Plain("undefined".to_string()),
             "float" => Kind::Float(unrestricted, true),
             "double" => Kind::Float(unrestricted, false),
             "sequence" | "async_sequence" | "Promise" | "record" | "FrozenArray" | "ObservableArray" => {
@@ -1040,7 +1277,7 @@ mod tests {
         );
     }
 
-    /// spec 020 FR2: a block in the syntax of its time is read: what a member throws, `in`, several parents, `void`, `[Constructor]`, `implements`. What has steps is there, what a newer text
+    /// spec 020 FR2: a block in the syntax of its time is read: what a member throws, `in`, several parents, `[Constructor]`, `implements`. What has steps is there, what a newer text
     /// says of an interface stays, and one that another implements is its mixin.
     #[test]
     fn old_blocks_are_read() {
@@ -1049,7 +1286,7 @@ mod tests {
              [NoInterfaceObject] interface Part { DOMString type; }; New implements Part; [Constructor(long a)] interface New { attribute long b; attribute long c; };",
         );
         let old = old.expect("it reads");
-        assert!(old.is_old && !Idl::of("interface A { undefined b(long c); };").expect("it reads").is_old);
+        assert!(old.is_old && !Idl::of("interface A { void b(long c); };").expect("it reads").is_old);
         assert_eq!(
             (old.interfaces["Old"].parent.as_deref(), old.all_mixins_of("Old")),
             (Some("Base"), vec!["Other".to_string()])
@@ -1063,7 +1300,12 @@ mod tests {
             old.of_its_time(|interface, member| done.contains(&format!("{interface}.{member}").as_str()));
         assert_eq!(old.interfaces["Old"].members.len(), 1);
         let mut all = Idl::of("[Exposed=Window] interface New { attribute long b; }; [LegacyWindowAlias=(Old,Older), Exposed=Window] interface Newer { };").expect("it reads");
-        all.add_old(old);
+        let added = all.add_old(old, &BTreeMap::new());
+        // What nobody else declares, for the text's own file.
+        let own = |all: Vec<&String>| all.into_iter().cloned().collect::<Vec<_>>().join(" ");
+        assert_eq!(own(added.interfaces.keys().collect()), "Old");
+        assert_eq!(own(added.partials.keys().collect()), "New");
+        assert_eq!(own(added.mixins.keys().collect()), "Part");
         let names =
             |name: &str| all.members_of(name).map(|member| member.name().to_string()).collect::<Vec<_>>();
         assert_eq!(
@@ -1085,6 +1327,58 @@ mod tests {
         for wrong in ["interface A { void b() raises; };", "interface A { attribute long b throws(C); };"] {
             assert!(Idl::of(wrong).is_err(), "{wrong}");
         }
+    }
+
+    /// spec 020 FR2: what is written in today's syntax reads as the same again, and what this reading of IDL keeps too little of is refused.
+    #[test]
+    fn old_blocks_are_written_in_todays_syntax() {
+        let of = |text: &str| Idl::of(text).expect("it reads");
+        let old = of(
+            "[Constructor(in unsigned long long a, optional float b)] interface Old : Base { const unsigned short ONE = 1; attribute float x setraises(DOMException); static Old? \
+             of(in octet a, any... rest) raises(E); readonly attribute (long or sequence<DOMString>) y; };\
+             dictionary Init : More { required unrestricted double a; boolean b = false; sequence<long> c = []; DOMString d = \"e\"; };",
+        );
+        let written = old.written().expect("it can be written");
+        assert!(
+            written.starts_with(
+                "interface Old : Base {\n  const unsigned short ONE = 1;\n  attribute float x;\n"
+            ),
+            "{written}"
+        );
+        assert!(
+            written.contains("  static Old? of(octet a, any... rest);\n")
+                && written.contains("  constructor(unsigned long long a, optional float b);\n"),
+            "{written}"
+        );
+        let again = of(&written);
+        assert!(!again.is_old);
+        assert_eq!(again.interfaces, old.interfaces);
+        assert_eq!(again.dictionaries, old.dictionaries);
+        for kept_too_short in
+            ["interface A { iterable<long>; };", "enum E { \"a\" };", "callback C = undefined ();"]
+        {
+            assert!(of(kept_too_short).written().is_err(), "{kept_too_short}");
+        }
+    }
+
+    /// spec 020 FR2: a mixin that has become an interface gives it what is left of it, as `SVGLocatable` became `SVGGraphicsElement`, and steps under the name of an interface are its mixin's.
+    #[test]
+    fn a_mixin_can_have_become_an_interface() {
+        let old = || {
+            Idl::of("interface A : Element, Located { }; interface B : Element, Located { }; interface Located { readonly attribute A near; long box(); };").expect("it reads")
+        };
+        let has = old().members_by_name();
+        let near = |interface: &str, member: &str| interface == "A" && member == "near";
+        let mut all = Idl::of("interface Element { }; interface Drawn : Element { long box(); }; interface A : Drawn { }; interface B : Drawn { };").expect("it reads");
+        let added = all.add_old(old().of_its_time(near), &has);
+        assert_eq!(added.includes, BTreeMap::from([("Drawn".to_string(), vec!["Located".to_string()])]));
+        assert_eq!(all.members_of("Located").map(Member::name).collect::<Vec<_>>(), ["near"]);
+        // Nobody has another member of it, so each that had it has it still.
+        let mut others =
+            Idl::of("interface Element { }; interface A : Element { }; interface B : Element { };")
+                .expect("it reads");
+        let added = others.add_old(old().of_its_time(near), &has);
+        assert_eq!(added.includes.keys().collect::<Vec<_>>(), ["A", "B"]);
     }
 
     /// spec 020 FR2: an interface has the members of its definition and of its partial ones, and names its mixins.

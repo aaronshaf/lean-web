@@ -289,6 +289,12 @@ name = "lean-web-images"
 srcDir = "subprojects/images/lean"
 root = "Images.Run.Main"
 
+# Scripts in a realm with the interfaces of the web and nothing else of a page (spec 020 FR2).
+[[lean_exe]]
+name = "lean-web-idl"
+srcDir = "lean"
+root = "Run.InterfacesMain"
+
 # Images in files of boxes. Its classes are made from texts that are sold, so nothing builds it by itself (spec 003 FR8).
 [[lean_exe]]
 name = "lean-web-heif"

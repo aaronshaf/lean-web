@@ -11,6 +11,7 @@ def «ReadAnItem» : Alg :=
   { id := n%"ReadAnItem",
     clause := n%"concept-stream-read",
     params := [{ name := n%"ioQueue" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"HasNoItems" [.var n%"ioQueue"]) (.lit (.bool true)))
@@ -37,6 +38,7 @@ def «Read» : Alg :=
   { id := n%"Read",
     clause := n%"terminology/2",
     params := [{ name := n%"number" }, { name := n%"ioQueue" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"readItems" (.list []),
@@ -49,6 +51,7 @@ def «Peek» : Alg :=
   { id := n%"Peek",
     clause := n%"i-o-queue-peek",
     params := [{ name := n%"number" }, { name := n%"ioQueue" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01
@@ -79,6 +82,7 @@ def «Push» : Alg :=
   { id := n%"Push",
     clause := n%"concept-stream-push",
     params := [{ name := n%"item" }, { name := n%"ioQueue" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -102,6 +106,7 @@ def «ConvertToAnIOQueue» : Alg :=
   { id := n%"ConvertToAnIOQueue",
     clause := n%"to-i-o-queue-convert",
     params := [{ name := n%"input" }],
+    quantities := true,
     body := .steps
       [
         .assert 0x01
@@ -122,12 +127,13 @@ def «CreateAUint8ArrayObject» : Alg :=
     params := [{ name := n%"ioQueue" }, { name := n%"realm" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"bytes"
           (.call n%"ByteSequenceOf" [.call n%"ItemsUntilTheEnd" [.var n%"ioQueue"]]),
         .return_ 0x02
           (.call n%"CreateAnArrayBufferView"
-            [.lit (.string u%"Uint8Array"), .var n%"bytes", .var n%"realm"])] }
+            [.call n%"TheIDLType" [.lit (.string u%"Uint8Array")], .var n%"bytes", .var n%"realm"])] }
 
 end Web.Gen.Encoding.R202612

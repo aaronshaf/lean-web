@@ -13,6 +13,7 @@ def «new DOMException» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"message" }, { name := n%"name" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"thisObject") n%"name") (.var n%"name"),
@@ -23,6 +24,7 @@ def «DOMExceptionSerializationSteps» : Alg :=
   { id := n%"DOMExceptionSerializationSteps",
     clause := n%"dom-domexception-code+2",
     params := [{ name := n%"value" }, { name := n%"serialized" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"serialized") n%"Name") (.field (.var n%"value") n%"name"),
@@ -38,6 +40,7 @@ def «DOMExceptionDeserializationSteps» : Alg :=
   { id := n%"DOMExceptionDeserializationSteps",
     clause := n%"idl-DOMException/3",
     params := [{ name := n%"value" }, { name := n%"serialized" }],
+    quantities := true,
     body := .steps
       [
         .set 0x01 (.field (.var n%"value") n%"name") (.field (.var n%"serialized") n%"Name"),

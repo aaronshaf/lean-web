@@ -28,7 +28,7 @@ use crate::layout;
 use crate::literals::{
     Base, LEAST, LEAST_NUMBERS, Literal, decimals, decoded, files_of_rust, hex, in_lists, is_binary64,
     joined, literals, literals_of_data, literals_of_rust, number, sequences, strings_of_rust,
-    without_escapes, without_references, words,
+    without_escapes, without_references, without_tags, words,
 };
 use crate::modules::{self, Module};
 use crate::programs::Programs;
@@ -1328,6 +1328,13 @@ impl<'a> Index<'a> {
         // As HTML writes these characters.
         if let Some(plain) = without_references(text) {
             self.in_bytes(&plain, &mut found);
+        }
+        // And what a page says between its tags: the IDL of the HTML Standard has a link on nearly every name, `<a href=…>Element</a>`.
+        if let Some(plain) = without_tags(text) {
+            self.in_bytes(&plain, &mut found);
+            if let Some(plain) = without_references(&plain) {
+                self.in_bytes(&plain, &mut found);
+            }
         }
         in_lists(text, &mut |bytes| {
             self.in_bytes(bytes, &mut found);

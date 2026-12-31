@@ -11,6 +11,7 @@ def «CombineTwoDashPatterns» : Alg :=
   { id := n%"CombineTwoDashPatterns",
     clause := n%"interpolationDashPattern",
     params := [{ name := n%"start" }, { name := n%"end" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01

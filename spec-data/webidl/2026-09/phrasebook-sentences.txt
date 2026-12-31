@@ -205,11 +205,11 @@ let T = type
   Let _T_ be the union type.
 if value is NaN𝔽 then return NaN𝔽
   If the IDL `unrestricted float` value is a NaN, then the Number value is NaN.
-else return value
+else return TheNumberThatRepresents(value, ~unrestricted float~)
   Otherwise, the Number value is the one that represents the same numeric value as the IDL `unrestricted float` value.
 if value is NaN𝔽 then return NaN𝔽
   If the IDL `unrestricted double` value is a NaN, then the Number value is NaN.
-else return value
+else return TheNumberThatRepresents(value, ~unrestricted double~)
   Otherwise, the Number value is the one that represents the same numeric value as the IDL `unrestricted double` value.
 return value
   Return the `BigInt` value that represents the same numeric value as the IDL `bigint` value.

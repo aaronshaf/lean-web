@@ -11,6 +11,7 @@ def «UTF8Decode» : Alg :=
   { id := n%"UTF8Decode",
     clause := n%"utf-8-decode",
     params := [{ name := n%"ioQueue" }, { name := n%"output", mode := .optional }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x00 (.not (.isPresent (.var n%"output"))) [.set 0x0000 (.var n%"output") (.list [])]
@@ -37,6 +38,7 @@ def «UTF8DecodeWithoutBOM» : Alg :=
   { id := n%"UTF8DecodeWithoutBOM",
     clause := n%"utf-8-decode-without-bom",
     params := [{ name := n%"ioQueue" }, { name := n%"output", mode := .optional }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x00 (.not (.isPresent (.var n%"output"))) [.set 0x0000 (.var n%"output") (.list [])]
@@ -55,6 +57,7 @@ def «UTF8DecodeWithoutBOMOrFail» : Alg :=
   { id := n%"UTF8DecodeWithoutBOMOrFail",
     clause := n%"utf-8-decode-without-bom-or-fail",
     params := [{ name := n%"ioQueue" }, { name := n%"output", mode := .optional }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x00 (.not (.isPresent (.var n%"output"))) [.set 0x0000 (.var n%"output") (.list [])]

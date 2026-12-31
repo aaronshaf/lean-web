@@ -11,6 +11,7 @@ def «IsALeadingSurrogate» : Alg :=
   { id := n%"IsALeadingSurrogate",
     clause := n%"leading-surrogate",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -26,6 +27,7 @@ def «IsATrailingSurrogate» : Alg :=
   { id := n%"IsATrailingSurrogate",
     clause := n%"trailing-surrogate",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -41,6 +43,7 @@ def «IsASurrogate» : Alg :=
   { id := n%"IsASurrogate",
     clause := n%"surrogate",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -55,6 +58,7 @@ def «IsAScalarValue» : Alg :=
   { id := n%"IsAScalarValue",
     clause := n%"scalar-value",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -70,6 +74,7 @@ def «IsANoncharacter» : Alg :=
   { id := n%"IsANoncharacter",
     clause := n%"noncharacter",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -123,6 +128,7 @@ def «IsAnASCIICodePoint» : Alg :=
   { id := n%"IsAnASCIICodePoint",
     clause := n%"ascii-code-point",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -138,6 +144,7 @@ def «IsAnASCIITabOrNewline» : Alg :=
   { id := n%"IsAnASCIITabOrNewline",
     clause := n%"ascii-tab-or-newline",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -150,6 +157,7 @@ def «IsASCIIWhitespace» : Alg :=
   { id := n%"IsASCIIWhitespace",
     clause := n%"ascii-whitespace",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -167,6 +175,7 @@ def «IsAC0Control» : Alg :=
   { id := n%"IsAC0Control",
     clause := n%"c0-control",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -182,6 +191,7 @@ def «IsAC0ControlOrSpace» : Alg :=
   { id := n%"IsAC0ControlOrSpace",
     clause := n%"c0-control-or-space",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -196,6 +206,7 @@ def «IsAControl» : Alg :=
   { id := n%"IsAControl",
     clause := n%"control",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -214,6 +225,7 @@ def «IsAnASCIIDigit» : Alg :=
   { id := n%"IsAnASCIIDigit",
     clause := n%"ascii-digit",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -229,6 +241,7 @@ def «IsAnASCIIUpperHexDigit» : Alg :=
   { id := n%"IsAnASCIIUpperHexDigit",
     clause := n%"ascii-upper-hex-digit",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -247,6 +260,7 @@ def «IsAnASCIILowerHexDigit» : Alg :=
   { id := n%"IsAnASCIILowerHexDigit",
     clause := n%"ascii-lower-hex-digit",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -265,6 +279,7 @@ def «IsAnASCIIHexDigit» : Alg :=
   { id := n%"IsAnASCIIHexDigit",
     clause := n%"ascii-hex-digit",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -279,6 +294,7 @@ def «IsAnASCIIUpperAlpha» : Alg :=
   { id := n%"IsAnASCIIUpperAlpha",
     clause := n%"ascii-upper-alpha",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -294,6 +310,7 @@ def «IsAnASCIILowerAlpha» : Alg :=
   { id := n%"IsAnASCIILowerAlpha",
     clause := n%"ascii-lower-alpha",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -309,6 +326,7 @@ def «IsAnASCIIAlpha» : Alg :=
   { id := n%"IsAnASCIIAlpha",
     clause := n%"ascii-alpha",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -323,6 +341,7 @@ def «IsAnASCIIAlphanumeric» : Alg :=
   { id := n%"IsAnASCIIAlphanumeric",
     clause := n%"ascii-alphanumeric",
     params := [{ name := n%"c" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01

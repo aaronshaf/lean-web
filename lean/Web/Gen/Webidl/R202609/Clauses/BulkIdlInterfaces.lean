@@ -11,6 +11,7 @@ def «InclusiveInheritedInterfaces» : Alg :=
   { id := n%"InclusiveInheritedInterfaces",
     clause := n%"interface-inclusive-inherited-interfaces",
     params := [{ name := n%"I" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result" (.list []),
@@ -21,10 +22,11 @@ def «InclusiveInheritedInterfaces» : Alg :=
             .set 0x0302 (.var n%"interface") (.field (.var n%"interface") n%"inherited interface")],
         .return_ 0x04 (.var n%"result")] }
 
-def «QualifiedName» : Alg :=
-  { id := n%"QualifiedName",
+def «QualifiedNameOfAnInterface» : Alg :=
+  { id := n%"QualifiedNameOfAnInterface",
     clause := n%"qualified-name",
     params := [{ name := n%"interface" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"identifier" (.field (.var n%"interface") n%"identifier"),

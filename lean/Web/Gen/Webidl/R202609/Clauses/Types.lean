@@ -11,6 +11,7 @@ def «IsAnIntegerType» : Alg :=
   { id := n%"IsAnIntegerType",
     clause := n%"dfn-integer-type",
     params := [{ name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -31,6 +32,7 @@ def «IsANumericType» : Alg :=
   { id := n%"IsANumericType",
     clause := n%"dfn-numeric-type",
     params := [{ name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -50,6 +52,7 @@ def «IsAPrimitiveType» : Alg :=
   { id := n%"IsAPrimitiveType",
     clause := n%"dfn-primitive-type",
     params := [{ name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -65,6 +68,7 @@ def «IsAStringType» : Alg :=
   { id := n%"IsAStringType",
     clause := n%"dfn-string-type",
     params := [{ name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -81,6 +85,7 @@ def «IsABufferType» : Alg :=
   { id := n%"IsABufferType",
     clause := n%"buffer-types",
     params := [{ name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -93,6 +98,7 @@ def «IsABufferViewType» : Alg :=
   { id := n%"IsABufferViewType",
     clause := n%"buffer-view-types",
     params := [{ name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -105,6 +111,7 @@ def «IsABufferSourceType» : Alg :=
   { id := n%"IsABufferSourceType",
     clause := n%"dfn-buffer-source-type",
     params := [{ name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -119,6 +126,7 @@ def «IsAnObjectType» : Alg :=
   { id := n%"IsAnObjectType",
     clause := n%"dfn-object-type",
     params := [{ name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -134,6 +142,7 @@ def «IsOfTheKind» : Alg :=
   { id := n%"IsOfTheKind",
     clause := n%"idl-types",
     params := [{ name := n%"type" }, { name := n%"kind" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"type") n%"kind") (.var n%"kind"))
@@ -152,6 +161,7 @@ def «WithoutAnnotations» : Alg :=
   { id := n%"WithoutAnnotations",
     clause := n%"dfn-inner-type",
     params := [{ name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"type") n%"kind") (.lit (.enum n%"annotated type")))
@@ -163,12 +173,14 @@ def «MemberTypes» : Alg :=
   { id := n%"MemberTypes",
     clause := n%"dfn-union-member-type",
     params := [{ name := n%"type" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.field (.call n%"WithoutAnnotations" [.var n%"type"]) n%"member types")] }
 
 def «IncludesANullableType» : Alg :=
   { id := n%"IncludesANullableType",
     clause := n%"dfn-includes-a-nullable-type",
     params := [{ name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"type") n%"kind") (.lit (.enum n%"nullable type")))
@@ -189,6 +201,7 @@ def «IncludesUndefined» : Alg :=
   { id := n%"IncludesUndefined",
     clause := n%"dfn-includes-undefined",
     params := [{ name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"type") n%"kind") (.lit (.enum n%"undefined")))
@@ -211,6 +224,7 @@ def «ThoseApplicableToTypes» : Alg :=
   { id := n%"ThoseApplicableToTypes",
     clause := n%"extended-attributes-applicable-to-types",
     params := [{ name := n%"attributes" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -236,6 +250,7 @@ def «TypeOfKind» : Alg :=
   { id := n%"TypeOfKind",
     clause := n%"dfn-flattened-union-member-types",
     params := [{ name := n%"types" }, { name := n%"kind" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"type" (.var n%"types")
@@ -250,6 +265,7 @@ def «IncludesTypeOfKind» : Alg :=
   { id := n%"IncludesTypeOfKind",
     clause := n%"dfn-flattened-union-member-types",
     params := [{ name := n%"types" }, { name := n%"kind" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -261,6 +277,7 @@ def «InterfaceTypeImplementedBy» : Alg :=
   { id := n%"InterfaceTypeImplementedBy",
     clause := n%"es-to-union",
     params := [{ name := n%"types" }, { name := n%"V" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -276,6 +293,7 @@ def «TypedArrayTypeNamed» : Alg :=
   { id := n%"TypedArrayTypeNamed",
     clause := n%"es-to-union",
     params := [{ name := n%"types" }, { name := n%"name" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"type" (.var n%"types")
@@ -295,6 +313,7 @@ def «ConvertToBigIntOrNumeric» : Alg :=
     params := [{ name := n%"V" }, { name := n%"types" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -306,6 +325,7 @@ def «IsAJSONType» : Alg :=
   { id := n%"IsAJSONType",
     clause := n%"dfn-json-types",
     params := [{ name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"kind" (.field (.var n%"type") n%"kind"),
@@ -347,6 +367,7 @@ def «HasOnlyJSONTypes» : Alg :=
   { id := n%"HasOnlyJSONTypes",
     clause := n%"dfn-json-types",
     params := [{ name := n%"dictionary" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"one" (.call n%"InclusiveInheritedDictionaries" [.var n%"dictionary"])
@@ -361,6 +382,7 @@ def «DeclaresAToJSONOperation» : Alg :=
   { id := n%"DeclaresAToJSONOperation",
     clause := n%"dfn-json-types",
     params := [{ name := n%"interface" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -376,6 +398,7 @@ def «ConvertToIDL» : Alg :=
     params := [{ name := n%"V" }, { name := n%"type" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -389,6 +412,7 @@ def «ConvertToIDLFor» : Alg :=
     params := [{ name := n%"V" }, { name := n%"type" }, { name := n%"treatsNonObjectAsNull" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"own" (.call n%"WithoutAnnotations" [.var n%"type"]),
@@ -544,6 +568,7 @@ def «TreatsNonObjectAsNull» : Alg :=
   { id := n%"TreatsNonObjectAsNull",
     clause := n%"es-to-callback-function",
     params := [{ name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"own" (.call n%"WithoutAnnotations" [.var n%"type"]),
@@ -561,6 +586,7 @@ def «ConvertToJavaScript» : Alg :=
     params := [{ name := n%"value" }, { name := n%"type" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .perform 0x01 (.call n%"NoteTheSpecificType" [.var n%"value", .var n%"type"]),
@@ -572,52 +598,73 @@ def «ConvertToJavaScript» : Alg :=
           [.return_ 0x0500 (.lit .undefined)] [],
         .if_ 0x06 (.is (.call n%"IsAnIntegerType" [.var n%"own"]) (.lit (.bool true)))
           [.return_ 0x0600 (.prim .toNumber [.var n%"value"])] [],
-        .if_ 0x07 (.is (.var n%"kind") (.lit (.enum n%"unrestricted float")))
-          [.return_ 0x0700 (.call n%"ConvertUnrestrictedFloatToJavaScript" [.var n%"value"])] [],
-        .if_ 0x08 (.is (.var n%"kind") (.lit (.enum n%"unrestricted double")))
-          [.return_ 0x0800 (.call n%"ConvertUnrestrictedDoubleToJavaScript" [.var n%"value"])] [],
-        .if_ 0x09 (.is (.var n%"kind") (.lit (.enum n%"bigint")))
-          [.return_ 0x0900 (.call n%"ConvertBigIntToJavaScript" [.var n%"value"])] [],
-        .if_ 0x0A (.is (.var n%"kind") (.lit (.enum n%"ByteString")))
-          [.return_ 0x0A00 (.call n%"IsomorphicDecode" [.var n%"value"])] [],
-        .if_ 0x0B (.is (.var n%"kind") (.lit (.enum n%"dictionary type")))
-          [
-            .return_ 0x0B00
-              (.call n%"ConvertDictionaryToJavaScript"
-                [.var n%"value", .field (.var n%"own") n%"dictionary"])] [],
-        .if_ 0x0C (.is (.var n%"kind") (.lit (.enum n%"nullable type")))
+        .if_ 0x07 (.isOneOf (.var n%"kind") [.lit (.enum n%"float"), .lit (.enum n%"double")])
+          [.return_ 0x0700 (.call n%"TheNumberThatRepresents" [.var n%"value", .var n%"kind"])] [],
+        .if_ 0x08 (.is (.var n%"kind") (.lit (.enum n%"unrestricted float")))
+          [.return_ 0x0800 (.call n%"ConvertUnrestrictedFloatToJavaScript" [.var n%"value"])] [],
+        .if_ 0x09 (.is (.var n%"kind") (.lit (.enum n%"unrestricted double")))
+          [.return_ 0x0900 (.call n%"ConvertUnrestrictedDoubleToJavaScript" [.var n%"value"])] [],
+        .if_ 0x0A (.is (.var n%"kind") (.lit (.enum n%"bigint")))
+          [.return_ 0x0A00 (.call n%"ConvertBigIntToJavaScript" [.var n%"value"])] [],
+        .if_ 0x0B (.is (.var n%"kind") (.lit (.enum n%"ByteString")))
+          [.return_ 0x0B00 (.call n%"IsomorphicDecode" [.var n%"value"])] [],
+        .if_ 0x0C (.is (.var n%"kind") (.lit (.enum n%"dictionary type")))
           [
             .return_ 0x0C00
+              (.call n%"ConvertDictionaryToJavaScript"
+                [.var n%"value", .field (.var n%"own") n%"dictionary"])] [],
+        .if_ 0x0D (.is (.var n%"kind") (.lit (.enum n%"nullable type")))
+          [
+            .return_ 0x0D00
               (.returnIfAbrupt
                 (.call n%"ConvertNullableToJavaScript"
                   [.var n%"value", .field (.var n%"own") n%"inner type"]))] [],
-        .if_ 0x0D (.is (.var n%"kind") (.lit (.enum n%"sequence type")))
+        .if_ 0x0E (.is (.var n%"kind") (.lit (.enum n%"sequence type")))
           [
-            .return_ 0x0D00
+            .return_ 0x0E00
               (.call n%"ConvertSequenceToJavaScript"
                 [.var n%"value", .field (.var n%"own") n%"type parameter"])] [],
-        .if_ 0x0E (.is (.var n%"kind") (.lit (.enum n%"async sequence type")))
-          [.return_ 0x0E00 (.call n%"ConvertAsyncSequenceToJavaScript" [.var n%"value"])] [],
-        .if_ 0x0F (.is (.var n%"kind") (.lit (.enum n%"record type")))
+        .if_ 0x0F (.is (.var n%"kind") (.lit (.enum n%"async sequence type")))
+          [.return_ 0x0F00 (.call n%"ConvertAsyncSequenceToJavaScript" [.var n%"value"])] [],
+        .if_ 0x10 (.is (.var n%"kind") (.lit (.enum n%"record type")))
           [
-            .return_ 0x0F00
+            .return_ 0x1000
               (.call n%"ConvertRecordToJavaScript"
                 [
                   .var n%"value",
                   .field (.var n%"own") n%"key type",
                   .field (.var n%"own") n%"value type"])] [],
-        .if_ 0x10
+        .if_ 0x11
           (.isOneOf (.var n%"kind")
             [.lit (.enum n%"callback interface type"), .lit (.enum n%"callback function type")])
-          [.return_ 0x1000 (.field (.var n%"value") n%"object")] [],
-        .if_ 0x11 (.is (.var n%"kind") (.lit (.enum n%"promise type")))
-          [.return_ 0x1100 (.field (.var n%"value") n%"Promise")] [],
-        .return_ 0x12 (.var n%"value")] }
+          [.return_ 0x1100 (.field (.var n%"value") n%"object")] [],
+        .if_ 0x12 (.is (.var n%"kind") (.lit (.enum n%"promise type")))
+          [.return_ 0x1200 (.field (.var n%"value") n%"Promise")] [],
+        .return_ 0x13 (.var n%"value")] }
+
+def «TheNumberThatRepresents» : Alg :=
+  { id := n%"TheNumberThatRepresents",
+    clause := n%"dfn-convert-idl-to-javascript-value",
+    params := [{ name := n%"value" }, { name := n%"kind" }],
+    quantities := true,
+    body := .steps
+      [
+        .if_ 0x01 (.isA (.var n%"value") .number) [.return_ 0x0100 (.var n%"value")] [],
+        .if_ 0x02
+          (.isOneOf (.var n%"kind") [.lit (.enum n%"float"), .lit (.enum n%"unrestricted float")])
+          [
+            .return_ 0x0200
+              (.call n%"TheClosestIn"
+                [
+                  .lit (.enum n%"single-precision numbers, with 2^128 and its opposite"),
+                  .var n%"value"])] [],
+        .return_ 0x03 (.prim .toNumber [.var n%"value"])] }
 
 def «NoteTheSpecificType» : Alg :=
   { id := n%"NoteTheSpecificType",
     clause := n%"dfn-specific-type",
     params := [{ name := n%"value" }, { name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"own" (.call n%"WithoutAnnotations" [.var n%"type"]),
@@ -688,6 +735,7 @@ def «TheMemberTypeThatMatches» : Alg :=
   { id := n%"TheMemberTypeThatMatches",
     clause := n%"dfn-specific-type",
     params := [{ name := n%"value" }, { name := n%"types" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"value") (.kind .list))
@@ -708,6 +756,7 @@ def «NoteTheTypesOf» : Alg :=
   { id := n%"NoteTheTypesOf",
     clause := n%"dfn-specific-type",
     params := [{ name := n%"values" }, { name := n%"T" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"item" (.var n%"values")
@@ -718,6 +767,7 @@ def «IsAValueOfTheIDLType» : Alg :=
   { id := n%"IsAValueOfTheIDLType",
     clause := n%"idl-types",
     params := [{ name := n%"value" }, { name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"own" (.call n%"WithoutAnnotations" [.var n%"type"]),
@@ -1051,11 +1101,36 @@ def «NewDictionary» : Alg :=
   { id := n%"NewDictionary",
     clause := n%"dfn-dictionary",
     params := [{ name := n%"name" }, { name := n%"members" }],
+    quantities := true,
     body := .steps
       [
         .perform 0x01
           (.call n%"NoteTheSpecificType" [.var n%"members", .call n%"TheIDLType" [.var n%"name"]]),
         .return_ 0x02 (.var n%"members")] }
+
+def «ANewDictionary» : Alg :=
+  { id := n%"ANewDictionary",
+    clause := n%"dfn-dictionary",
+    params := [{ name := n%"name" }],
+    quantities := true,
+    body := .steps
+      [
+        .let_ 0x01 n%"members" (.call n%"MapOf" []),
+        .forEach 0x02 n%"dictionary"
+          (.call n%"InclusiveInheritedDictionaries"
+            [.field (.call n%"TheIDLType" [.var n%"name"]) n%"dictionary"])
+          [
+            .forEach 0x0201 n%"member" (.field (.var n%"dictionary") n%"members")
+              [
+                .if_ 0x0201 (.not (.hasField (.var n%"member") n%"default value"))
+                  [.continue_ 0x0201] [],
+                .perform 0x020101
+                  (.call n%"SetItemAt"
+                    [
+                      .var n%"members",
+                      .field (.var n%"member") n%"identifier",
+                      .mustBeNormal (.call n%"DefaultMemberValue" [.var n%"member"])])]],
+        .return_ 0x03 (.call n%"NewDictionary" [.var n%"name", .var n%"members"])] }
 
 def «ConvertAnyToJavaScript» : Alg :=
   { id := n%"ConvertAnyToJavaScript",
@@ -1063,6 +1138,7 @@ def «ConvertAnyToJavaScript» : Alg :=
     params := [{ name := n%"value" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"value") (.lit (.enum n%"unused")))
@@ -1103,6 +1179,7 @@ def «HasACodeUnitAbove» : Alg :=
   { id := n%"HasACodeUnitAbove",
     clause := n%"es-to-ByteString",
     params := [{ name := n%"string" }, { name := n%"n" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1115,6 +1192,7 @@ def «TheNearestInteger» : Alg :=
   { id := n%"TheNearestInteger",
     clause := n%"abstract-opdef-converttoint",
     params := [{ name := n%"exact" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"below" (.prim .floor [.var n%"exact"]),
@@ -1133,6 +1211,7 @@ def «InheritedDictionaries» : Alg :=
   { id := n%"InheritedDictionaries",
     clause := n%"dfn-inherited-dictionaries",
     params := [{ name := n%"D" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"D") n%"inherited dictionary") (.lit .null))
@@ -1146,6 +1225,7 @@ def «InclusiveInheritedDictionaries» : Alg :=
   { id := n%"InclusiveInheritedDictionaries",
     clause := n%"es-to-dictionary",
     params := [{ name := n%"D" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result" (.call n%"InheritedDictionaries" [.var n%"D"]),
@@ -1156,6 +1236,7 @@ def «InLexicographicalOrder» : Alg :=
   { id := n%"InLexicographicalOrder",
     clause := n%"es-to-dictionary",
     params := [{ name := n%"members" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -1174,6 +1255,7 @@ def «DefaultMemberValue» : Alg :=
     params := [{ name := n%"member" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps [.return_ 0x01 (.returnIfAbrupt (.call n%"DefaultValueOf" [.var n%"member"]))] }
 
 def «DefaultValueOf» : Alg :=
@@ -1182,6 +1264,7 @@ def «DefaultValueOf» : Alg :=
     params := [{ name := n%"construct" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"given" (.field (.var n%"construct") n%"default value"),
@@ -1189,7 +1272,12 @@ def «DefaultValueOf» : Alg :=
           [.return_ 0x0200 (.list [])] [],
         .if_ 0x03 (.is (.field (.var n%"given") n%"token") (.lit (.enum n%"{}")))
           [
-            .return_ 0x0300
+            .if_ 0x0301
+              (.is
+                (.field (.call n%"WithoutAnnotations" [.field (.var n%"construct") n%"type"])
+                  n%"kind") (.lit (.enum n%"record type"))) [.return_ 0x030100 (.call n%"MapOf" [])]
+              [],
+            .return_ 0x0302
               (.returnIfAbrupt
                 (.call n%"ConvertToIDL" [.lit .undefined, .field (.var n%"construct") n%"type"]))]
           [],
@@ -1228,6 +1316,7 @@ def «TypeOfANumber» : Alg :=
   { id := n%"TypeOfANumber",
     clause := n%"dfn-optional-argument-default-value",
     params := [{ name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"own" (.call n%"WithoutAnnotations" [.var n%"type"]),
@@ -1249,6 +1338,7 @@ def «TypeOfAString» : Alg :=
   { id := n%"TypeOfAString",
     clause := n%"dfn-optional-argument-default-value",
     params := [{ name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"own" (.call n%"WithoutAnnotations" [.var n%"type"]),
@@ -1270,6 +1360,7 @@ def «TheConstantOfAType» : Alg :=
   { id := n%"TheConstantOfAType",
     clause := n%"idl-constants",
     params := [{ name := n%"integer" }, { name := n%"type" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1286,6 +1377,7 @@ def «TheIntegerInBase» : Alg :=
   { id := n%"TheIntegerInBase",
     clause := n%"idl-constants",
     params := [{ name := n%"S" }, { name := n%"base" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"digits" (.call n%"WithoutASingleLeading" [.var n%"S", .lit (.string u%"-")]),
@@ -1301,6 +1393,7 @@ def «TheMathematicalValueOfANumericLiteral» : Alg :=
   { id := n%"TheMathematicalValueOfANumericLiteral",
     clause := n%"decimal-token-value",
     params := [{ name := n%"S" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"negative" (.call n%"StartsWith" [.var n%"S", .lit (.string u%"-")]),
@@ -1319,6 +1412,7 @@ def «TheSinglePrecisionNumberClosestTo» : Alg :=
   { id := n%"TheSinglePrecisionNumberClosestTo",
     clause := n%"decimal-token-value",
     params := [{ name := n%"x" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.compare .lt (.var n%"x") (.lit (.math 0 1)))
@@ -1348,6 +1442,7 @@ def «TheClosestIn» : Alg :=
   { id := n%"TheClosestIn",
     clause := n%"es-to-float",
     params := [{ name := n%"S" }, { name := n%"x" }],
+    quantities := true,
     body := .steps
       [
         .assert 0x01
@@ -1362,6 +1457,7 @@ def «Implements» : Alg :=
   { id := n%"Implements",
     clause := n%"implements",
     params := [{ name := n%"value" }, { name := n%"interface" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"IsAPlatformObject" [.var n%"value"]) (.lit (.bool false)))
@@ -1380,6 +1476,7 @@ def «IsAPlatformObject» : Alg :=
   { id := n%"IsAPlatformObject",
     clause := n%"is-a-platform-object",
     params := [{ name := n%"value" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
@@ -1391,6 +1488,7 @@ def «AssociatedRealm» : Alg :=
   { id := n%"AssociatedRealm",
     clause := n%"dfn-associated-realm",
     params := [{ name := n%"object" }, { name := n%"context" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.hasSlot (.var n%"object") n%"Realm")
@@ -1401,6 +1499,7 @@ def «TheUnderspecifiedRealmOf» : Alg :=
   { id := n%"TheUnderspecifiedRealmOf",
     clause := n%"dfn-associated-realm",
     params := [{ name := n%"object" }, { name := n%"context" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.hasSlot (.var n%"object") n%"BoundTargetFunction")

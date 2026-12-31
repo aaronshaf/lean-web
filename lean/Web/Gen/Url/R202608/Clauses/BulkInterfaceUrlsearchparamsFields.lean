@@ -10,6 +10,7 @@ open Ecma Ecma.Notation
 def «the first list of URLSearchParams» : Alg :=
   { id := n%"the first list of URLSearchParams",
     clause := n%"concept-urlsearchparams-list",
+    quantities := true,
     body := .steps [.return_ 0x01 (.list [])] }
 
 end Web.Gen.Url.R202608

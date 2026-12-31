@@ -11,6 +11,7 @@ def «PushEach» : Alg :=
   { id := n%"PushEach",
     clause := n%"concept-stream-push",
     params := [{ name := n%"what" }, { name := n%"ioQueue" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"item" (.call n%"TheItemsOf" [.var n%"what"])
@@ -21,6 +22,7 @@ def «Restore» : Alg :=
   { id := n%"Restore",
     clause := n%"concept-stream-prepend",
     params := [{ name := n%"what" }, { name := n%"ioQueue" }],
+    quantities := true,
     body := .steps
       [
         .forEach 0x01 n%"item" (.prim .reverse [.call n%"TheItemsOf" [.var n%"what"]])
@@ -31,6 +33,7 @@ def «ItemsUntilTheEnd» : Alg :=
   { id := n%"ItemsUntilTheEnd",
     clause := n%"from-i-o-queue-convert",
     params := [{ name := n%"ioQueue" }],
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"items" (.list []),
@@ -46,6 +49,7 @@ def «ScalarValueFromSurrogates» : Alg :=
   { id := n%"ScalarValueFromSurrogates",
     clause := n%"scalar-value-from-surrogates",
     params := [{ name := n%"leading" }, { name := n%"trailing" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -64,6 +68,7 @@ def «UTF8Encode» : Alg :=
   { id := n%"UTF8Encode",
     clause := n%"utf-8-encode",
     params := [{ name := n%"ioQueue" }, { name := n%"output", mode := .optional }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x00 (.not (.isPresent (.var n%"output"))) [.set 0x0000 (.var n%"output") (.list [])]
@@ -75,6 +80,7 @@ def «TheItemsOf» : Alg :=
   { id := n%"TheItemsOf",
     clause := n%"to-i-o-queue-convert",
     params := [{ name := n%"input" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"input") (.kind .list))
@@ -89,6 +95,7 @@ def «WaitUntil» : Alg :=
   { id := n%"WaitUntil",
     clause := n%"concept-stream-read",
     params := [{ name := n%"condition" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.apply (.var n%"condition") []) (.lit (.bool true)))
@@ -100,6 +107,7 @@ def «AsAnIOQueue» : Alg :=
   { id := n%"AsAnIOQueue",
     clause := n%"specification-hooks",
     params := [{ name := n%"input" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isA (.var n%"input") (.kind .list)) [.return_ 0x0100 (.var n%"input")] [],
@@ -109,6 +117,7 @@ def «TheBytesIn» : Alg :=
   { id := n%"TheBytesIn",
     clause := n%"specification-hooks",
     params := [{ name := n%"output" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -119,6 +128,7 @@ def «TheStringIn» : Alg :=
   { id := n%"TheStringIn",
     clause := n%"specification-hooks",
     params := [{ name := n%"output" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -129,12 +139,14 @@ def «CodeUnitsOf» : Alg :=
   { id := n%"CodeUnitsOf",
     clause := n%"encode-and-enqueue-a-chunk",
     params := [{ name := n%"input" }],
+    quantities := true,
     body := .steps [.return_ 0x01 (.prim .codeUnits [.var n%"input"])] }
 
 def «IsAnError» : Alg :=
   { id := n%"IsAnError",
     clause := n%"error",
     params := [{ name := n%"result" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"result") (.lit (.enum n%"error")))
@@ -146,6 +158,7 @@ def «IndexWithout» : Alg :=
   { id := n%"IndexWithout",
     clause := n%"index-pointer",
     params := [{ name := n%"index" }, { name := n%"first" }, { name := n%"last" }],
+    quantities := true,
     body := .steps
       [
         .return_ 0x01
@@ -156,6 +169,7 @@ def «AnInstanceOfTheDecoderOf» : Alg :=
   { id := n%"AnInstanceOfTheDecoderOf",
     clause := n%"decoder",
     params := [{ name := n%"encoding" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"encoding") (.lit (.enum n%"UTF-8")))
@@ -289,6 +303,7 @@ def «AnInstanceOfTheEncoderOf» : Alg :=
   { id := n%"AnInstanceOfTheEncoderOf",
     clause := n%"encoder",
     params := [{ name := n%"encoding" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.var n%"encoding") (.lit (.enum n%"UTF-8")))

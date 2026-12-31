@@ -13,6 +13,7 @@ def «new TextDecoder» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"label" }, { name := n%"options" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"encoding" (.call n%"GetAnEncoding" [.var n%"label"]),
@@ -33,6 +34,7 @@ def «TextDecoder.decode» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"input", mode := .optional }, { name := n%"options" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.field (.var n%"thisObject") n%"do not flush") (.lit (.bool false)))

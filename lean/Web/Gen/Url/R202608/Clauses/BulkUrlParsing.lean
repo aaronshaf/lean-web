@@ -14,6 +14,7 @@ def «URLParser» : Alg :=
       { name := n%"input" },
       { name := n%"base", mode := .optional },
       { name := n%"encoding", mode := .optional }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x00 (.not (.isPresent (.var n%"base"))) [.set 0x0000 (.var n%"base") (.lit .null)] [],
@@ -40,6 +41,7 @@ def «BasicURLParser» : Alg :=
       { name := n%"encoding", mode := .optional },
       { name := n%"url", mode := .optional },
       { name := n%"stateOverride", mode := .optional }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x00 (.not (.isPresent (.var n%"base"))) [.set 0x0000 (.var n%"base") (.lit .null)] [],

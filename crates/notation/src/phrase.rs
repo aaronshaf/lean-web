@@ -823,11 +823,12 @@ impl Phrasebook {
         Ok(out)
     }
 
-    /// This phrasebook with the phrases of another after its own. Who has to call the other's operations is told once, in its own.
+    /// This phrasebook with the phrases of another after its own. Who has to call the other's operations is told once, in its own; and so is what the host does, for a program declares an
+    /// operation once, whatever others are linked to it.
     pub fn then(self, more: Phrasebook) -> Phrasebook {
         let general = more.phrases.into_iter().map(|p| Phrase { general: true, ..p }).collect();
-        // The callers and the tables that a text names are its own.
-        self.with(Phrasebook { phrases: general, callers: vec![], tables: vec![], ..more })
+        // The callers and the tables that a text names are its own, and so is what the host does.
+        self.with(Phrasebook { phrases: general, callers: vec![], tables: vec![], host: vec![], ..more })
     }
 
     /// Two phrasebooks as one.

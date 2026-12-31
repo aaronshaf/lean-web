@@ -11,6 +11,7 @@ def «SynchronizeAReflectingObject» : Alg :=
   { id := n%"SynchronizeAReflectingObject",
     clause := n%"TermSynchronize",
     params := [{ name := n%"object" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.is (.call n%"IsAListInterfaceObject" [.var n%"object"]) (.lit (.bool true)))
@@ -24,6 +25,7 @@ def «ReserializeAReflectedContentAttribute» : Alg :=
   { id := n%"ReserializeAReflectedContentAttribute",
     clause := n%"TermReserialize",
     params := [{ name := n%"attribute" }, { name := n%"specificValue", mode := .optional }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.isPresent (.var n%"specificValue"))

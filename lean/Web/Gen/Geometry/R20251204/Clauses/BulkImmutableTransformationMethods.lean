@@ -13,6 +13,7 @@ def «DOMMatrixReadOnly.translate» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"tx" }, { name := n%"ty" }, { name := n%"tz" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result" (.call n%"ANewDOMMatrixWithTheValuesOf" [.var n%"thisObject"]),
@@ -34,6 +35,7 @@ def «DOMMatrixReadOnly.scale» : Alg :=
       { name := n%"originZ" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .if_ 0x01 (.not (.isPresent (.var n%"scaleY")))
@@ -57,6 +59,7 @@ def «DOMMatrixReadOnly.scaleNonUniform» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"scaleX" }, { name := n%"scaleY" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result" (.call n%"ANewDOMMatrixWithTheValuesOf" [.var n%"thisObject"]),
@@ -83,6 +86,7 @@ def «DOMMatrixReadOnly.scale3d» : Alg :=
       { name := n%"originZ" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result" (.call n%"ANewDOMMatrixWithTheValuesOf" [.var n%"thisObject"]),
@@ -101,6 +105,7 @@ def «DOMMatrixReadOnly.rotate» : Alg :=
       { name := n%"rotZ", mode := .optional }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result" (.call n%"ANewDOMMatrixWithTheValuesOf" [.var n%"thisObject"]),
@@ -115,6 +120,7 @@ def «DOMMatrixReadOnly.rotateFromVector» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"x" }, { name := n%"y" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result" (.call n%"ANewDOMMatrixWithTheValuesOf" [.var n%"thisObject"]),
@@ -134,6 +140,7 @@ def «DOMMatrixReadOnly.rotateAxisAngle» : Alg :=
       { name := n%"angle" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result" (.call n%"ANewDOMMatrixWithTheValuesOf" [.var n%"thisObject"]),
@@ -148,6 +155,7 @@ def «DOMMatrixReadOnly.skewX» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"sx" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result" (.call n%"ANewDOMMatrixWithTheValuesOf" [.var n%"thisObject"]),
@@ -161,6 +169,7 @@ def «DOMMatrixReadOnly.skewY» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"sy" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result" (.call n%"ANewDOMMatrixWithTheValuesOf" [.var n%"thisObject"]),
@@ -174,6 +183,7 @@ def «DOMMatrixReadOnly.multiply» : Alg :=
     params := [{ name := n%"thisObject" }, { name := n%"other" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result" (.call n%"ANewDOMMatrixWithTheValuesOf" [.var n%"thisObject"]),
@@ -188,6 +198,7 @@ def «DOMMatrixReadOnly.flipX» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result" (.call n%"ANewDOMMatrixWithTheValuesOf" [.var n%"thisObject"]),
@@ -214,6 +225,7 @@ def «DOMMatrixReadOnly.flipY» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result" (.call n%"ANewDOMMatrixWithTheValuesOf" [.var n%"thisObject"]),
@@ -240,6 +252,7 @@ def «DOMMatrixReadOnly.inverse» : Alg :=
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
+    quantities := true,
     body := .steps
       [
         .let_ 0x01 n%"result" (.call n%"ANewDOMMatrixWithTheValuesOf" [.var n%"thisObject"]),
@@ -252,6 +265,7 @@ def «StringificationBehaviorOfDOMMatrixReadOnly» : Alg :=
   { id := n%"StringificationBehaviorOfDOMMatrixReadOnly",
     clause := n%"dommatrixreadonly-stringification-behavior",
     params := [{ name := n%"thisObject" }],
+    quantities := true,
     body := .steps
       [
         .if_ 0x01
