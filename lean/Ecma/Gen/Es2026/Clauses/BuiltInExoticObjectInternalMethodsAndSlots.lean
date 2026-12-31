@@ -66,6 +66,8 @@ def «BoundFunctionCreate» : Alg :=
             [
               .list [.lit (.field n%"Prototype"), .lit (.field n%"Extensible")],
               .prim .slotsOf [.lit (.enum n%"bound function exotic object")]]),
+        .if_ 0x02 (.pred .has [.lit (.enum n%"name-of-a-bound-function")])
+          [.act 0x0200 .append [.lit (.field n%"InitialName"), .var n%"internalSlotsList"]] [],
         .let_ 0x03 n%"obj" (.call n%"MakeBasicObject" [.var n%"internalSlotsList"]),
         .set 0x04 (.field (.var n%"obj") n%"Prototype") (.var n%"proto"),
         .act 0x05 .setInternalMethod

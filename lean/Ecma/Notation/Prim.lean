@@ -762,8 +762,10 @@ inductive Pred where
   | hostSupports
   /-- “the host is a web browser” (§7.3.28) -/
   | hostIsBrowser
-  /-- “Optionally, …”: whether the implementation takes a step the standard leaves to it (§10.2.9) -/
+  /-- “an implementation may perform the following steps”: whether it takes a step that the standard leaves to it (§9.12) -/
   | implementationDecides
+  /-- “Optionally, set `a`.[[InitialName]] to _name_”: whether the implementation keeps the prefix of `a`, a getter or setter, there (§10.2.9) -/
+  | keepsPrefix
 deriving DecidableEq, Repr, Inhabited
 
 /-- Primitives that are steps: they change the state and give no value. -/

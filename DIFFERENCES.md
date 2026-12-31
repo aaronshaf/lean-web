@@ -432,6 +432,24 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/promise-try-without-a-wrap.js`; test262: the 4 runs of `built-ins/Promise/try/avoids-wrap.js` and `avoids-wrap-for-subclass.js` fail without the correction and pass with it.
 
+### The text of a built-in function whose name is no property name, by profile (ES2026 §20.2.3.5, step 3)
+
+- **The reference**: the text “must have the syntax of a |NativeFunction|”, and what matches |NativeFunctionAccessor?| |PropertyName| in it must be the function's [[InitialName]]. Both can not hold for the getters of `RegExp`'s `$&`, `$+`, `` $` `` and `$'` (RegExp Legacy Features).
+- **Here** ([text-of-an-odd-name](docs/spec-issues/text-of-an-odd-name.md)): with the profiles `test262` and `strict-spec` the text has the syntax and no name, `function () { [native code] }`. The profiles `v8`, `spidermonkey` and `javascriptcore` write the name all the same, as `function get $&() { [native code] }`.
+- **Why**: test262 asks for the syntax of every built-in function, and each engine profile does what its engine does.
+- **The engines**: all three write the name.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `Run.NativeTextsTest.odd_names`; test262's `built-ins/Function/prototype/toString/built-in-function-object.js`; `tests/profiles/text-of-an-odd-name.js`.
+
+### The name in the text of a bound function, with `javascriptcore` (ES2026 §10.4.1.3, step 2)
+
+- **The reference**: a bound function has no [[InitialName]], so its text is any that has the syntax of a |NativeFunction|.
+- **Here** ([name-of-a-bound-function](docs/spec-issues/name-of-a-bound-function.md)): with the profile `javascriptcore` its text has the *"name"* that the target had when it was bound, also where that is no |PropertyName|: `function a b() {`.
+- **Why**: JavaScriptCore does so.
+- **The engines**: V8 and SpiderMonkey write no name.
+- **Approval**: vjeux's rule at the top of this page: each engine profile does what its live engine does, checked by running it.
+- **Tests**: `corrections_have_a_page_and_fit`; `profiles_list_corrections_that_ask`; `tests/profiles/text-of-a-bound-function.js`.
+
 ### Who called a function, by profile (`get-functionprototypecaller` of Legacy reflection features for functions, step 7)
 
 - **The reference**: it is the function right below on the stack of execution contexts, and *null* when that is a built-in function, `eval`, strict, a generator or an async function, or of another realm.

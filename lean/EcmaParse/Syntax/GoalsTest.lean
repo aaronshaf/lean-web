@@ -15,14 +15,15 @@ def parse (nt : Name) : Expr := .call n%"ParseText" [.var n%"text", nonterminal 
 
 def alg (id : Name) (body : Body) : Alg := { id, clause := id, params := [], body }
 
-/-- In the steps of an operation: of its own, behind a name, in a List that a call passes on, in a loop, in a condition, and in a closure. -/
+/-- In the steps of an operation: of its own, behind a name, in a List that a call passes on, in a loop, in a condition, in a closure, and by the text of a function. -/
 def steps : List Step := [
   .let_ 1 n%"node" (parse n%"InAStep"),
   .let_ 2 n%"goal" (nonterminal n%"BehindAName"),
   .perform 3 (.call n%"ParseOneOf" [.list [nonterminal n%"FirstOfAList", nonterminal n%"SecondOfAList"], .var n%"text"]),
   .while_ 4 (.is (parse n%"InALoop") (goal n%"WithArguments" 3)) [
     .return_ 5 (.closure false [] [] [.return_ 6 (parse n%"InAClosure")])],
-  .return_ 7 (.call n%"SomethingElse" [nonterminal n%"NotAGoal"])]
+  .perform 7 (.prim .nativeFunctionSource [.var n%"function"]),
+  .return_ 8 (.call n%"SomethingElse" [nonterminal n%"NotAGoal"])]
 
 def program : Program where
   algs := .node n%"Steps" (alg n%"Steps" (.steps steps))
@@ -38,7 +39,7 @@ def program : Program where
 /-- Every goal symbol of the program. -/
 def goals : List (Name × Nat) := [
   (n%"InAStep", 0), (n%"BehindAName", 0), (n%"FirstOfAList", 0), (n%"SecondOfAList", 0), (n%"InALoop", 0), (n%"WithArguments", 3),
-  (n%"InAClosure", 0), (n%"InADefault", 0), (n%"InAFill", 0), (n%"InARule", 0), (n%"Otherwise", 0), (n%"InAnError", 0),
+  (n%"InAClosure", 0), (n%"PropertyName", 0), (n%"InADefault", 0), (n%"InAFill", 0), (n%"InARule", 0), (n%"Otherwise", 0), (n%"InAnError", 0),
   (n%"InACondition", 0), (n%"Covered", 0)]
 
 /-- spec 015 FR9: the goal symbols that a program parses with are found wherever they stand, and a nonterminal that is an argument of

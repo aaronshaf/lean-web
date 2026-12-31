@@ -92,7 +92,9 @@ open Ecma
   annexB := p.annexB
   has := fun x => p.corrections.any (Nat.beq x)
   seenAsCaller := p.callers.of
-  nativeCode := p.nativeCode
+  keepsPrefix := p.nativeTexts.keepsPrefix
+  nativeText := p.nativeTexts.text
+  hasNativeSyntax := p.nativeTexts == .standard
   approximatePower := match p.mathFunctions with
     | .v8 => fun x y => some (V8.power x y)
     | .unknown => Binary64.power

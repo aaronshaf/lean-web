@@ -498,7 +498,7 @@ def «SetFunctionName» : Alg :=
             .if_ 0x0502 (.hasSlot (.var n%"F") n%"InitialName")
               [
                 .note 0x050201,
-                .if_ 0x050202 (.pred .implementationDecides [])
+                .if_ 0x050202 (.pred .keepsPrefix [.var n%"F"])
                   [.set 0x05020200 (.field (.var n%"F") n%"InitialName") (.var n%"name")] []] []] [],
         .perform 0x06
           (.mustBeNormal

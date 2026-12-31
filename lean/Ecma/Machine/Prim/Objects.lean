@@ -66,15 +66,46 @@ def symbolRegistry (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (V
   | [], .list r => pure (.list r) σ
   | _, _ => badArgs σ
 
-/-- `function map() { [native code] }`: the name is that of the function, and what is after the parentheses is
-the engine's. A function without a name has none here. -/
-def nativeFunctionSource (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+/-- What a function is known by: the algorithm of its behaviour when it is a built-in function object (§10.3), and otherwise that of its [[Call]]. -/
+def algorithmOf (σ : M.Store) (f : Ref) : Option Name :=
+  match M.field σ f n%"Behaviour" with
+  | .alg a | .closure a _ => some a
+  | _ => match M.field σ f n%"Call" with
+    | .alg a => some a
+    | _ => none
+
+/-- The name of a getter or setter without the prefix that SetFunctionName puts in front of it (§10.2.9). No other name of a table has a space. -/
+def withoutPrefix (name : List Nat) : List Nat :=
+  let start := name.take 4
+  match start == (u%"get ").units || start == (u%"set ").units with
+  | true => name.drop 4
+  | false => name
+
+/-- Whether a name can stand in the text of a |NativeFunction|: as its |PropertyName|, with a |NativeFunctionAccessor| in front of it or without one (§20.2.3.5). A parser that does
+not have this goal symbol stops the run; those of ECMA-262 have it (`goals_known`). -/
+def isNativeName (E : Env M) (name : List Nat) : Except Fault Bool :=
+  match E.prog.parser.parse n%"PropertyName" 0 false (withoutPrefix name) with
+  | .ok _ => .ok true
+  | .error (.syntaxError _) => .ok false
+  | .error (.unsupported what) => .error (.unsupported what)
+  | .error .limit => .error (.limit n%"parser")
+
+/-- `function map() { [native code] }`: the text of a function that is not written in the program has its [[InitialName]] as the name, and the rest is the
+implementation's. "The representation must have the syntax of a |NativeFunction|", and for a model that holds to it (`Ops.hasNativeSyntax`) a name that can not stand
+there is left out. -/
+def nativeFunctionSource (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
-  | [.obj f] =>
-    let name := match M.field σ f n%"InitialName" with
-      | .str s => M.strUnits s
-      | _ => []
-    newString ((u%"function ").units ++ name ++ (u%"()").units ++ M.nativeCode.units) σ
+  | [.obj f] => match algorithmOf σ f with
+    | some a =>
+      let text (name : List Nat) := newString (M.nativeText a name) σ
+      match M.field σ f n%"InitialName", M.hasNativeSyntax with
+      | .str s, false => text (M.strUnits s)
+      | .str s, true => match isNativeName E (M.strUnits s) with
+        | .ok true => text (M.strUnits s)
+        | .ok false => text []
+        | .error why => .fail why σ
+      | _, _ => text []
+    | none => badArgs σ
   | _ => badArgs σ
 
 /-- Every engine's is a comma, without a space, whatever the locale. -/

@@ -247,7 +247,7 @@ clause sec-setfunctionname
       set name = #stringConcat(prefix, <0x0020 SPACE>, name)
       if F has slot [[InitialName]] then
         note "The choice in the following step is made independently each time this Abstract Operation is invoked."
-        if #implementationDecides() then set F.[[InitialName]] = name
+        if #keepsPrefix(F) then set F.[[InitialName]] = name
     perform ! DefinePropertyOrThrow(F, "name", Property Descriptor { [[Value]]: name, [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true })
     return ~unused~
 

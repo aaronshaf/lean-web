@@ -31,6 +31,8 @@ def sourceGoals : List (Name × Nat) :=
    (n%"FormalParameters", 2), (n%"FormalParameters", 3), (n%"FunctionExpression", 0),
    (n%"GeneratorExpression", 0), (n%"AsyncFunctionExpression", 0),
    (n%"AsyncGeneratorExpression", 0),
+   -- the name in the text of a function that is not written in the program (§20.2.3.5)
+   (n%"PropertyName", 0),
    -- supplemental grammars, with every value of [Yield, Await]
    (n%"CallMemberExpression", 0), (n%"CallMemberExpression", 1), (n%"CallMemberExpression", 2),
    (n%"CallMemberExpression", 3), (n%"ParenthesizedExpression", 0), (n%"ParenthesizedExpression", 1),

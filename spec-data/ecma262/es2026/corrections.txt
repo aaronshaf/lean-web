@@ -587,3 +587,12 @@ correction promise-try-without-a-wrap
         return promiseCapability.[[Promise]]
       return ? PromiseResolve(C, status.[[Value]])
     let promiseCapability = ? NewPromiseCapability(C)
+
+# In JavaScriptCore the text of a bound function has the name that its target had when it was bound: SetFunctionName puts it into the slot.
+correction name-of-a-bound-function
+  in sec-boundfunctioncreate BoundFunctionCreate
+  step 2
+    let internalSlotsList = #listConcat(« [[Prototype]], [[Extensible]] », #slotsOf(~bound function exotic object~))
+  becomes
+    let internalSlotsList = #listConcat(« [[Prototype]], [[Extensible]] », #slotsOf(~bound function exotic object~))
+    if #has(~name-of-a-bound-function~) then #append([[InitialName]], internalSlotsList)

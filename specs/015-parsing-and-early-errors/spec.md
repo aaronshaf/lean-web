@@ -31,7 +31,7 @@ Section numbers are those of ES2026, and counts are those of its published text 
 | patterns | §22.2.1 | 59 | code points; code units without the flags `u` and `v` | `Pattern`, with `UnicodeMode`, `UnicodeSetsMode` and `NamedCaptureGroups` |
 | numeric strings | §7.1.4.1, §7.1.14.1 | 8 | code points | `StringNumericLiteral`, `StringIntegerLiteral`; and `StrDecimalLiteral` and `HexDigits` on their own (FR11) |
 | offsets of time zones | §21.4.1.33 | 8 | code points | `UTCOffset` |
-| text of built-in functions | §20.2.3.5 | 2 | tokens | never: what `toString` gives has to be a `NativeFunction` (spec 012 FR8) |
+| text of built-in functions | §20.2.3.5 | 2 | tokens | never as a whole: `toString` makes a text of this form, and asks whether a name can stand in it as a `PropertyName` (FR11, spec 012 FR8) |
 | comments of HTML | §B.1.1 | 14 | code points | in the place of the same nonterminals of §12.4, for scripts only |
 | patterns of the web | §B.1.2 | 13 | code points or code units | in the place of the same nonterminals of §22.2.1, and more alternatives |
 | statements of the web | §B.3.3, §B.3.5 | 2 | tokens | more alternatives of `IfStatement` and `ForInOfStatement`, for code that is not strict |
@@ -113,6 +113,7 @@ Two formats that algorithms read are no grammars: the numbers of `parseInt` (§1
     | StringToNumber (§7.1.4.1.1), StringToBigInt (§7.1.14), `parseFloat` (§19.2.4) | `StringNumericLiteral`, `StringIntegerLiteral`, `StrDecimalLiteral` |
     | ParseHexOctet (§19.2.6.7), for `decodeURI` and `decodeURIComponent`; `unescape` (§B.2.1.2) | `HexDigits`, without `_` |
     | IsTimeZoneOffsetString (§21.4.1.33.1) and ParseTimeZoneOffsetString (§21.4.1.33.2) | `UTCOffset` |
+    | `Function.prototype.toString` for a function that is not written in the program (§20.2.3.5): its name, without `get` or `set` in front | `PropertyName` |
     | conditions on one code point that “is matched by” a nonterminal: escapes in names (§12.7.1.1), names of groups (§22.2.1.1), `^` and `$` with the flag `m` (§22.2.2.4), `RegExp.escape` (§22.2.5.1) | `IdentifierStartChar`, `IdentifierPartChar`, `UnicodeIDStart`, `UnicodeIDContinue`, `LineTerminator`, `WhiteSpace`, `SyntaxCharacter`, `DecimalDigit`, `AsciiLetter` |
 
     Direct `eval` has early errors of its own, by where it is called: `new.target`, `super` and `arguments` (§19.2.1.1). What the host reads from files, and how it makes text of bytes, is the host's part (spec 020, spec 021).

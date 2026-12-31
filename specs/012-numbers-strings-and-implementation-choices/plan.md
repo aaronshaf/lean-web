@@ -29,6 +29,7 @@ Lane: numerics (built by the machine agent). Order of work; each task names the 
 - **The ports of fdlibm keep Sun's and V8's notices** in the file, as their licenses ask.
 - **`Math.pow` is not V8's code** but the platform's C library. The model answers as Node does on Linux: glibc's algorithm is Arm's, which has a license that allows a port, and with the operations that the compiler fuses on a processor that can, the results are Node's to the last bit (`EcmaEngine/V8/Libm.lean`). On macOS and Windows they can differ in the last place.
 - **A profile that does not know an answer says so** (`MathFunctions.unknown`, `OtherDates.unknown`), and the run stops with the name of the function.
+- **The text of a built-in function is the profile's** (`EcmaEngine.NativeTexts`), by the algorithm of the function, as the engines' answers for callers are (`EcmaEngine.Callers`). The standard asks for two things that can not both hold for `RegExp`'s `$&`, so `test262` and `strict-spec` have the syntax, and the profiles of the engines the name ([the page](../../docs/spec-issues/text-of-an-odd-name.md)). Every function that can be reached from the global object was compared with each engine on Dec 31 2026.
 
 ## Not yet
 

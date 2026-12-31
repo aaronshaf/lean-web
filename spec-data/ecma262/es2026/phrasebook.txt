@@ -1514,8 +1514,8 @@ let $x = job closure() captures ($cs...)
 # “The length of” a List, where it is that of a String everywhere else (§19.2.6.7).
 assert #listLength(Octets) is n
   Assert: The length of _Octets_ is _n_.
-if #implementationDecides() then $s
-  Optionally, $s. {optionally}
+if #keepsPrefix($f) then set $f.[[InitialName]] = $n
+  Optionally, set $f.[[InitialName]] to $n. {optionally}
 if not #isSuspended($c) then #suspend($c)
   If $c is not already suspended, suspend $c.
 if $c then

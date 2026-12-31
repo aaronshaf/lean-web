@@ -17,6 +17,7 @@ def corrections : List Name :=
     n%"filter-keeps-zero",
     n%"limit-of-an-iterator",
     n%"loaded-modules-of-a-realm",
+    n%"name-of-a-bound-function",
     n%"pair-around-last-index",
     n%"promise-try-without-a-wrap",
     n%"split-in-javascriptcore",

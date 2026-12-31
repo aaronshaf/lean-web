@@ -1,5 +1,6 @@
 import Ecma.Ops
 import EcmaEngine.Callers
+import EcmaEngine.NativeTexts
 
 /-!
 # Profiles
@@ -68,8 +69,8 @@ structure Profile where
   corrections : List Name := []
   /-- How it finds out who called a function, where a function says that (`caller-of-a-function`). -/
   callers : Callers
-  /-- What stands after `()` in the source text of a function that has none of its own (§20.2.3.5). -/
-  nativeCode : Utf16
+  /-- The source text of a function that is not written in the program (§20.2.3.5). -/
+  nativeTexts : NativeTexts
   /-- How `Math.sin` and its companions are computed (§21.3.2), and powers (§6.1.6.1.3). -/
   mathFunctions : MathFunctions
   /-- What Date.parse makes of other formats than the standard's (§21.4.3.2). -/
@@ -86,9 +87,6 @@ deriving DecidableEq, Repr
 
 namespace Profile
 
-/-- The `NativeFunction` syntax on three lines, as SpiderMonkey and JavaScriptCore write it. -/
-def nativeCodeOnItsLine : Utf16 := u%" {\n    [native code]\n}"
-
 /-- V8, as Node and Chromium run it. The stack depth is the order of magnitude of its default stack; the
 other limits are V8's own. It has no proper tail calls (§15.10.3; DIFFERENCES.md). -/
 def v8 : Profile where
@@ -101,7 +99,7 @@ def v8 : Profile where
     n%"empty-match-inside-a-pair", n%"iterators-of-the-draft", n%"legacy-features-of-every-match", n%"legacy-features-of-every-object", n%"legacy-setters-in-v8",
     n%"loaded-modules-of-a-realm", n%"no-buffer-boundaries", n%"no-deferred-imports", n%"no-keyed-promises", n%"no-source-phase-imports", n%"no-stack-on-the-prototype", n%"pair-around-last-index", n%"split-in-v8", n%"split-of-a-v-pattern", n%"stack-trace-accessor", n%"temporal-days-in-v8", n%"temporal-days-out-of-order"]
   callers := .v8
-  nativeCode := u%" { [native code] }"
+  nativeTexts := .v8
   mathFunctions := .v8
   otherDates := .v8
   dayLimits := some (1000000, 10000000)
@@ -122,7 +120,7 @@ def spidermonkey : Profile where
     n%"legacy-features-of-every-object", n%"legacy-properties-in-spidermonkey", n%"limit-of-an-iterator", n%"loaded-modules-of-a-realm", n%"no-deferred-imports",
     n%"promise-try-without-a-wrap", n%"replace-one-by-one", n%"stack-in-spidermonkey", n%"temporal-days-in-spidermonkey", n%"temporal-days-out-of-order"]
   callers := .spidermonkey
-  nativeCode := nativeCodeOnItsLine
+  nativeTexts := .spidermonkey
   mathFunctions := .unknown
   otherDates := .unknown
   dayLimits := none
@@ -138,10 +136,10 @@ def javascriptcore : Profile where
   annexB := true
   corrections := [n%"arguments-of-another-realm", n%"atomics-error-after-a-resize", n%"caller-of-a-function", n%"caller-on-the-prototype", n%"capture-stack-trace-takes-none",
     n%"deferred-imports-in-javascriptcore", n%"empty-match-inside-a-pair", n%"filter-keeps-zero", n%"legacy-features-of-every-match",
-    n%"limit-of-an-iterator", n%"loaded-modules-of-a-realm", n%"multiline-in-javascriptcore", n%"no-buffer-boundaries", n%"no-keyed-promises",
+    n%"limit-of-an-iterator", n%"loaded-modules-of-a-realm", n%"multiline-in-javascriptcore", n%"name-of-a-bound-function", n%"no-buffer-boundaries", n%"no-keyed-promises",
     n%"no-source-phase-imports", n%"no-stack-on-the-prototype", n%"promise-try-without-a-wrap", n%"replace-one-by-one", n%"replace-one-by-one-in-javascriptcore", n%"split-in-javascriptcore", n%"stack-trace-without-asking", n%"sticky-replace-from-the-start", n%"temporal-days-in-javascriptcore", n%"temporal-days-out-of-order"]
   callers := .javascriptcore
-  nativeCode := nativeCodeOnItsLine
+  nativeTexts := .javascriptcore
   mathFunctions := .unknown
   otherDates := .unknown
   dayLimits := none
@@ -156,7 +154,7 @@ def test262 : Profile where
   corrections := [n%"caller-of-a-function", n%"data-view-out-of-bounds", n%"limit-of-an-iterator", n%"loaded-modules-of-a-realm", n%"no-tests-of-captured-stacks",
     n%"own-caller-of-a-function", n%"promise-try-without-a-wrap"]
   callers := .spidermonkey
-  nativeCode := v8.nativeCode
+  nativeTexts := .standard
   mathFunctions := .v8
   otherDates := .v8
   dayLimits := none

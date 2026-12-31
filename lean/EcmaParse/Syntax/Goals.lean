@@ -4,8 +4,8 @@ import EcmaParse.Grammar.Every
 /-!
 # The goal symbols that a program parses with
 
-An algorithm hands a text to the parser in three ways: “ParseText(_text_, |N|)” (§11.1.6), “_cp_ is matched by |N|”, and “… is a
-valid JSON text” (§25.5.2.1). `Goals.All known P` finds the nonterminals of all of them in a whole program, with their
+An algorithm hands a text to the parser in four ways: “ParseText(_text_, |N|)” (§11.1.6), “_cp_ is matched by |N|”, “… is a
+valid JSON text” (§25.5.2.1), and by asking for the text of a function that is not written in the program, whose name has to be a |PropertyName| (§20.2.3.5). `Goals.All known P` finds the nonterminals of all of them in a whole program, with their
 parameters, and asks whether `known` holds of them, so that an edition can be checked to know them all (`Edition.isGoal`). One that
 it does not know stops a run as unsupported.
 -/
@@ -34,6 +34,7 @@ nonterminal is one where it is an argument of ParseText. -/
 def expr : Expr → Bool
   | .lit (.goal nt args) => known nt args
   | .var _ | .lit _ | .thisValue | .newTarget | .thisNode | .child _ _ => true
+  | .prim .nativeFunctionSource es => known n%"PropertyName" 0 && exprs es
   | .list es | .record _ _ es | .prim _ es => exprs es
   | .field e _ | .returnIfAbrupt e | .mustBeNormal e => expr e
   | .index e i => expr e && expr i
@@ -128,6 +129,7 @@ mutual
 def inExpr : Expr → List (Name × Nat)
   | .lit (.goal nt args) => [(nt, args)]
   | .var _ | .lit _ | .thisValue | .newTarget | .thisNode | .child _ _ => []
+  | .prim .nativeFunctionSource es => (n%"PropertyName", 0) :: inExprs es
   | .list es | .record _ _ es | .prim _ es => inExprs es
   | .field e _ | .returnIfAbrupt e | .mustBeNormal e => inExpr e
   | .index e i => inExpr e ++ inExpr i

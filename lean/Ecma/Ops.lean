@@ -301,9 +301,13 @@ structure Ops extends Sorts where
   /-- How the *"caller"* of a function shows a built-in function, by its algorithm, or another kind of code: `eval`, `generator` (and async functions), `iterator` for a generator of the text,
   `field` for the initializer of a class field, and `defaultConstructor` for the constructor of a class that has none. -/
   seenAsCaller : Name → SeenAs
-  /-- What stands after `()` in the source text of a function that has none of its own: "`{ [native code] }`" with
-  the engine's white space (§20.2.3.5). -/
-  nativeCode : Utf16
+  /-- Whether the [[InitialName]] of a getter or setter, by its algorithm, keeps its prefix: "Optionally, set _F_.[[InitialName]] to _name_" (§10.2.9). -/
+  keepsPrefix : Name → Bool
+  /-- "an implementation-defined String source code representation" of a function that is not written in the program (§20.2.3.5), in code units: of one that is built in
+  by its algorithm, of another by that of its [[Call]], and with the code units of its name, or none. -/
+  nativeText : Name → (name : List Nat) → List Nat
+  /-- Whether each such text has "the syntax of a |NativeFunction|", and so no name where the [[InitialName]] is no |PropertyName|. -/
+  hasNativeSyntax : Bool
   /-- "an implementation-approximated Number value representing the result of raising ℝ(_base_) to the ℝ(_exponent_) power", for a finite
   _base_ that is not 0 and a finite _exponent_ that is not 0 (§6.1.6.1.3); `none` where the
   model does not know what the implementation answers. -/

@@ -42,10 +42,16 @@ def functionMethods (E : Env M) (isConstructor : Bool) : List (Name × Value M) 
   | true => [call, (n%"Construct", Prim.methodOf E n%"built-in function object" n%"Construct")]
   | false => [call]
 
+/-- The [[InitialName]] of a function of a table: its name, and for a getter or setter that has the prefix only where the implementation keeps it (§10.2.9). -/
+def initialName (f : FunctionObject) : M.Str :=
+  match M.keepsPrefix f.alg with
+  | true => M.strLit f.name
+  | false => M.strOfUnits (Prim.withoutPrefix f.name.units)
+
 /-- The internal slots and methods of a built-in function object (§10.3.4). -/
 def functionFields (E : Env M) (realm : Ref) (proto : Value M) (extensible : Bool) (f : FunctionObject) :
     List (Name × Value M) :=
-  [(n%"Prototype", proto), (n%"Extensible", .bool extensible), (n%"InitialName", .str (M.strLit f.name)),
+  [(n%"Prototype", proto), (n%"Extensible", .bool extensible), (n%"InitialName", .str (initialName f)),
     (n%"Realm", .record realm), (n%"Async", .bool f.async), (n%"Behaviour", .alg f.alg)] ++
     functionMethods E f.constructor
 

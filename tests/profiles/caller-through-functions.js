@@ -37,6 +37,13 @@ at('hasInstance', function () { ({}) instanceof { [Symbol.hasInstance]: put }; }
 at('elements', function () { const [a] = Object.defineProperty([1], 0, { get: put }); });
 at('next of a helper', function () { Iterator.prototype.map.call({ next: put }, (x) => x).next(); });
 at('next of a wrapper', function () { Iterator.from({ next: put }).next(); });
+// The functions that `Promise.all` and its companions listen with call what the promise is settled with.
+for (const [name, isRejected] of [['all', false], ['allSettled', false], ['allSettled', true], ['any', true]]) {
+  let listeners;
+  class Listening { constructor(run) { run(put, put); } static resolve() { return { then(...given) { listeners = given; } }; } }
+  Promise[name].call(Listening, [1]);
+  at(`${name}, ${isRejected ? 'rejected' : 'fulfilled'}`, function () { listeners[Number(isRejected)](1); });
+}
 /* v8:
 "eval" "it"
 "eval as a function" "it"
@@ -70,6 +77,10 @@ at('next of a wrapper', function () { Iterator.from({ next: put }).next(); });
 "elements" "null"
 "next of a helper" "null"
 "next of a wrapper" "null"
+"all, fulfilled" "it"
+"allSettled, fulfilled" "it"
+"allSettled, rejected" "it"
+"any, rejected" "it"
 spidermonkey, test262:
 "eval" "it"
 "eval as a function" "it"
@@ -103,6 +114,10 @@ spidermonkey, test262:
 "elements" "it"
 "next of a helper" "it"
 "next of a wrapper" "it"
+"all, fulfilled" "it"
+"allSettled, fulfilled" "it"
+"allSettled, rejected" "it"
+"any, rejected" "it"
 javascriptcore:
 "eval" "null"
 "eval as a function" "null"
@@ -136,4 +151,8 @@ javascriptcore:
 "elements" "it"
 "next of a helper" "null"
 "next of a wrapper" "it"
+"all, fulfilled" "null"
+"allSettled, fulfilled" "null"
+"allSettled, rejected" "null"
+"any, rejected" "null"
 */

@@ -51,7 +51,7 @@ def pastInV8 : List Name := [
   n%"%Uint8Array.fromBase64%", n%"%Uint8Array.fromHex%", n%"%Uint8Array.prototype.setFromBase64%", n%"%Uint8Array.prototype.setFromHex%",
   n%"%Uint8Array.prototype.toBase64%", n%"%Uint8Array.prototype.toHex%", n%"%decodeURI%", n%"%decodeURIComponent%", n%"%encodeURI%", n%"%encodeURIComponent%",
   n%"%escape%", n%"%eval%", n%"%get Object.prototype.__proto__%", n%"%set Object.prototype.__proto__%", n%"%unescape%",
-  n%"PerformPromiseAll#01", n%"PerformPromiseAllSettled#01", n%"PerformPromiseAllSettled#02", n%"PerformPromiseAny#01"]
+  n%"CreatePromiseAllResolveElement#01", n%"PerformPromiseAllSettled#01", n%"PerformPromiseAllSettled#02", n%"PerformPromiseAny#01"]
 
 /-- The functions of promises that V8 gives as the caller themselves: the two that a promise is settled with, and those that `finally` makes. -/
 def seenInV8 : List Name := [n%"CreateResolvingFunctions#01", n%"CreateResolvingFunctions#02", n%"%Promise.prototype.finally%#01", n%"%Promise.prototype.finally%#03"]

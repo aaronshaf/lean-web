@@ -662,8 +662,11 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
   | .hostSupports, _ => .ok M.annexB
   -- No profile is a web browser's yet.
   | .hostIsBrowser, _ => .ok false
-  -- "Optionally, set _F_.[[InitialName]] to _name_" (§10.2.9): every profile does.
+  -- "an implementation may perform the following steps" (§9.12): every profile does.
   | .implementationDecides, _ => .ok true
+  | .keepsPrefix, [.obj f] => match Prim.algorithmOf σ f with
+    | some a => .ok (M.keepsPrefix a)
+    | none => badTest
   | .canCreateDataBlock, [.math (.int (.ofNat n))] | .canCreateSharedDataBlock, [.math (.int (.ofNat n))] =>
     .ok (Prim.fitsBlock M n)
   | .isJsonText, [v] => match Prim.codePointsVal σ v with
