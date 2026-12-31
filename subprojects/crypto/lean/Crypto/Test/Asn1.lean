@@ -287,6 +287,12 @@ def withIn (body : String) (tags : String := "AUTOMATIC TAGS") : String := s!"M 
 def isOnBothSides (all : List (String × String × String)) : Bool :=
   all.all fun (rule, right, wrong) => broken (withIn right) == some [] && (broken (withIn wrong)).any (·.contains rule)
 
+/-- C.6.2: `hasSomeValue` for INTEGER scans parent constraints too (X.680, C.6.2). -/
+def parent_value_in_includes_child : Bool :=
+  broken (withIn "Parent ::= INTEGER (10) Child ::= INTEGER (ALL EXCEPT 0) X ::= Parent (INCLUDES Child)") == some []
+
+#guard parent_value_in_includes_child
+
 /-- spec 063 FR8: a constraint lets a value through or not as X.680 says on either side of each rule that its second reading named. Each pair has a module that is right
 and one that breaks the rule. -/
 def reading_of_x680 : Bool := isOnBothSides [

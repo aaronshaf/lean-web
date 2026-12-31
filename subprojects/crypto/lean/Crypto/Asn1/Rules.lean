@@ -348,7 +348,7 @@ def wrongElements (spec : Spec) (fuel : Nat) (scope : Scope) (parent : Form) (is
       | .boolean => anyOf [.boolean true, .boolean false]
       | .null => anyOf [.null]
       | .integer _ =>
-        let numbers := it.constraints.flatMap fun (place, .mk constraint _) => match constraint with
+        let numbers := (it.constraints ++ parent.constraints).flatMap fun (place, .mk constraint _) => match constraint with
           | .subtype root _ => numbersIn spec 8 place it root
           | .relation set _ => numbersInTable spec 8 place it set
           | _ => [0]
