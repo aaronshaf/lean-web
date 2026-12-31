@@ -28,6 +28,11 @@ deriving Repr, DecidableEq, Inhabited
 /-- What holds for an image that has no property for its colors, as if there were an `nclx` one with these numbers (ISO/IEC 23000-22, 7.3.6.4). -/
 def Nclx.unsaid : Nclx := { primaries := 1, transfer := 13, «matrix» := 5, isFull := true }
 
+/-- The same for the numbers that say nothing: 2 stands for that, and a reader may take the default then (ISO/IEC 23000-22, 7.3.6.4). Beside a profile the first two are 2, for the profile says them (ISO/IEC 23008-12, 6.5.5.1). -/
+def Nclx.known (own : Nclx) : Nclx :=
+  let or (n unsaid : Nat) : Nat := if n = 2 then unsaid else n
+  { own with primaries := or own.primaries unsaid.primaries, transfer := or own.transfer unsaid.transfer, «matrix» := or own.matrix unsaid.matrix }
+
 /-- What is said of one channel (ISO/IEC 23008-12, 6.5.6.3 with Table 14 of its second amendment). -/
 structure ChannelInformation where
   bits : Nat

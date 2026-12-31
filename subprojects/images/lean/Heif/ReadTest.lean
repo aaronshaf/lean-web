@@ -1,5 +1,5 @@
 import Codecs.Av1.DecodeTest
-import Heif.Read
+import Heif.Sequence
 
 /-!
 # Tests of images in files of boxes
@@ -63,9 +63,15 @@ def alphaName : String := "urn:mpeg:mpegB:cicp:systems:auxiliary:alpha"
 def small (id : Nat) (more : List (Bool × ByteArray) := []) : Part := { id, data := slope, properties := [ispe 8 8, av1C] ++ more }
 def wide (id : Nat) (more : List (Bool × ByteArray) := []) : Part := { id, data := edges, properties := [ispe 16 8, av1C] ++ more }
 
+/-- The item that a file shows, with its number; or why there is none. -/
+def item? (data : ByteArray) (limits : Images.Limits := {}) : Except Stop (Nat × Item) := do
+  match ← (← open_ data .text limits).choose .still with
+  | .item id own => return (id, own)
+  | .sequence id _ => throw (.noImage id)
+
 /-- What a file shows: its item, how wide and how high it is, and the rows of each plane; or why nothing. -/
 def shown (data : ByteArray) (limits : Images.Limits := {}) : Except Stop (Nat × Nat × Nat × List (List (List Nat))) := do
-  let (id, own) ← (← source data .text limits).shown
+  let (id, own) ← item? data limits
   let rows (p : Codecs.Plane) := (List.range p.height).map fun y => (List.range p.width).map fun x => (p.sample x y).toNat
   return (id, own.image.width, own.image.height, own.image.planes.toList.map rows)
 
@@ -235,7 +241,7 @@ def images_are_computed : Bool :=
 
 /-- The samples of the transparency, and whether the colors are multiplied by it. -/
 def alpha (data : ByteArray) : Option (List (List Nat) × Bool) := do
-  let (_, own) ← ((source data).bind (·.shown)).toOption
+  let (_, own) ← (item? data).toOption
   let (_, p) ← own.image.alpha?
   return ((List.range p.height).map fun y => (List.range p.width).map fun x => (p.sample x y).toNat, own.isPremultiplied)
 
@@ -257,16 +263,18 @@ def alternatives_are_tried : Bool :=
 
 /-- spec 066 FR5, FR13 (ISO/IEC 23000-22, 7.3.6.4; ISO/IEC 23008-12, 6.5.5.1): the colors by `colr`, or by the default, also where a number is 2. Those of the bitstream count for nothing. Files 055 to 060. -/
 def colors_are_said : Bool :=
-  let of (more : List (Bool × ByteArray)) : Option (Space × Nat × Option Bool) := (picture (file [small 1 more])).toOption.map fun p => (p.space, p.matrix, p.isFull)
+  let of (more : List (Bool × ByteArray)) : Option (Space × Nat × Option Bool) := (item? (file [small 1 more])).toOption.map fun (_, own) => let p := own.picture; (p.space, p.matrix, p.isFull)
   let icc : Bool × ByteArray := (false, boxBytes "colr" (u32 (code "prof") ++ ⟨#[1, 2, 3]⟩))
   of [] == some (.codePoints 1 13, 5, some true) && of [nclx 9 16 9 false] == some (.codePoints 9 16, 9, some false) && of [nclx 2 2 2 true] == some (.codePoints 1 13, 5, some true) &&
   of [icc] == some (.profile ⟨#[1, 2, 3]⟩, 5, some true) && of [icc, nclx 2 2 1 false] == some (.profile ⟨#[1, 2, 3]⟩, 1, some false) && of [nclx 1 1 1 true, nclx 1 1 1 true] == none
 
-/-- spec 066 FR5, FR13 (ISO/IEC 23000-22, 7.3.6.5; ISO/IEC 23008-12, 6.5.4.1): how large an image is meant to be when its pixels are no squares. Browsers draw them as squares: file 049. -/
+/-- spec 066 FR5, FR13 (ISO/IEC 23000-22, 7.3.6.5; ISO/IEC 23008-12, 6.5.1, 6.5.4.1): how large an image is meant to be when its pixels are no squares. Browsers draw them as squares: file 039. -/
 def pixels_have_a_shape : Bool :=
-  let of (more : List (Bool × ByteArray)) := (picture (file [wide 1 more])).toOption.map (·.display?)
+  let of (more : List (Bool × ByteArray)) := (item? (file [wide 1 more])).toOption.map (·.2.picture.display?)
   let pasp (across down : Nat) : Bool × ByteArray := (false, boxBytes "pasp" (u32 across ++ u32 down))
-  of [] == some none && of [pasp 5 5] == some none && of [pasp 2 1] == some (some (32, 8)) && of [pasp 1 2] == some (some (16, 16)) && of [pasp 10 11] == some (some (16, 9)) && of [pasp 0 1] == some none
+  of [] == some none && of [pasp 5 5] == some none && of [pasp 2 1] == some (some (32, 8)) && of [pasp 1 2] == some (some (16, 16)) && of [pasp 10 11] == some (some (16, 9)) && of [pasp 0 1] == some none &&
+  -- It is said of the pixels before they are turned: what is twice as wide lying is twice as high standing.
+  of [pasp 2 1, irot 1] == some (some (8, 32)) && of [pasp 2 1, irot 2] == some (some (32, 8)) && of [pasp 1 2, irot 3] == some (some (16, 16)) && of [pasp 2 1, imir 1] == some (some (32, 8))
 
 /-! ## The short form (ISO/IEC 23008-12, second amendment, Annex O) -/
 
@@ -293,7 +301,7 @@ def short_files_are_expanded : Bool :=
   let once := turned luma
   [luma, luma.map (·.reverse), turned once, luma.reverse, once.reverse, turned (turned once), once.map (·.reverse), once].zipIdx.all (fun (rows, orientation) => plane (short orientation) 0 == rows) &&
   alpha (short 0 true) == some (luma, true) && alpha (short 7 true) == some (once, true) &&
-  ((picture (short 0)).toOption.map fun p => (p.space, p.matrix, p.isFull)) == some (.codePoints 1 13, 6, some true) &&
+  ((item? (short 0)).toOption.map fun (_, own) => let p := own.picture; (p.space, p.matrix, p.isFull)) == some (.codePoints 1 13, 6, some true) &&
   why (short 0 (minor := "")) == some .brand && why (short 0 (minor := "heic")) == some .brand
 
 /-- spec 066 FR5 (O.4.3 to O.4.8): what the `MetaBox` has that the short form stands for: items, references, the group and where the data are. An image with a gain map is none that is read here, so the base one is shown. -/
@@ -313,8 +321,8 @@ def short_files_have_all_items : Bool := match source (short 5 true true) with
     channels? (propertiesOf own s.around.file 1) == some [{ bits := 8, channel := some 2, subsampling := some (0, 0) }, { bits := 8, channel := some 3, subsampling := some (1, 1), place := some (1/2, 1/2) },
       { bits := 8, channel := some 4, subsampling := some (1, 1), place := some (1/2, 1/2) }] &&
     -- Between four pixels as it is coded, and nowhere that a property could say once it's turned.
-    [short 0, short 5].map (fun data => ((source data).bind (·.shown)).toOption.map (·.2.image.chromaPlace?)) == [some (some (1/2, 1/2)), some none] &&
-    (s.shown.toOption.map (·.1)) == some 1
+    [short 0, short 5].map (fun data => (item? data).toOption.map (·.2.image.chromaPlace?)) == [some (some (1/2, 1/2)), some none] &&
+    ((File.choose { brands := s.brands, around := s.around, items := .ok s, movie := none } .still).toOption.map fun | .item id _ => id | .sequence id _ => 100 + id) == some 1
 
 end Heif.ReadTest
 

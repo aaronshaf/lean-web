@@ -108,11 +108,13 @@ fn lean_name(name: &str) -> String {
 }
 
 /// The names in a class, each once with the type of what stands under it, so that Lean refuses a name that the class does not have. A loop has that of its counter. What is there
-/// with several types has the first one.
+/// with several types has the first one, but a number that one version has with a sign is an integer.
 fn names_of(all: &[Member], out: &mut Vec<(String, &'static str)>) {
     fn add(out: &mut Vec<(String, &'static str)>, name: &str, of: &'static str) {
-        if !out.iter().any(|(own, _)| own == name) {
-            out.push((name.to_string(), of));
+        match out.iter_mut().find(|(own, _)| own == name) {
+            Some((_, own)) if *own == "Nat" && of == "Int" => *own = of,
+            Some(_) => {}
+            None => out.push((name.to_string(), of)),
         }
     }
     for own in all {

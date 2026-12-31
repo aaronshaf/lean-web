@@ -562,7 +562,7 @@ def CompositionOffsetBox.i : Name (List Fields) := ⟨"i"⟩
 def CompositionOffsetBox.sample_count : Name Nat := ⟨"sample_count"⟩
 
 /-- `sample_offset` -/
-def CompositionOffsetBox.sample_offset : Name Nat := ⟨"sample_offset"⟩
+def CompositionOffsetBox.sample_offset : Name Int := ⟨"sample_offset"⟩
 
 /-- 8.6.1.4.2 -/
 def CompositionToDecodeBox : Class where
@@ -1263,7 +1263,7 @@ def TrackRunBox.sample_size : Name Nat := ⟨"sample_size"⟩
 def TrackRunBox.sample_flags : Name Nat := ⟨"sample_flags"⟩
 
 /-- `sample_composition_time_offset` -/
-def TrackRunBox.sample_composition_time_offset : Name Nat := ⟨"sample_composition_time_offset"⟩
+def TrackRunBox.sample_composition_time_offset : Name Int := ⟨"sample_composition_time_offset"⟩
 
 /-- 8.8.9.2 -/
 def MovieFragmentRandomAccessBox : Class where
@@ -4141,7 +4141,7 @@ def VisualSampleEntry : Class where
     .field { kind := (.class_ ⟨"PixelAspectRatioBox", []⟩), name := "pasp", isOptional := true }]
 
 /-- `pre_defined` -/
-def VisualSampleEntry.pre_defined : Name Nat := ⟨"pre_defined"⟩
+def VisualSampleEntry.pre_defined : Name Int := ⟨"pre_defined"⟩
 
 /-- `reserved` -/
 def VisualSampleEntry.reserved : Name Nat := ⟨"reserved"⟩

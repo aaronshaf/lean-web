@@ -330,6 +330,9 @@ def Writer.number (own : Writer) (width value : Nat) : Writer :=
 def Writer.whole (own : Writer) (b : ByteArray) : Writer :=
   if own.count = 0 then { own with bytes := own.bytes ++ b } else b.toList.foldl (fun own b => own.number 8 b.toNat) own
 
+/-- The bytes, the last one with zeros behind its bits if there are fewer than eight: a class ends with a whole byte, whatever its fields have (ISO/IEC 14496-12, 8.7.3.3.2). -/
+def Writer.finished (own : Writer) : ByteArray := (own.number ((8 - own.count) % 8) 0).bytes
+
 /-! ## Classes among each other -/
 
 /-- What a program reads by: the classes of the texts by their names, and what stands beside them. -/
@@ -732,8 +735,8 @@ def fuelFor (bytes : Nat) : Nat := 16 * bytes + 4096
 def writeClassTo (own : Language) (class_ : Class) (known : Known) (value : Read) : Option ByteArray := do
   let fuel := fuelFor value.2.size + (sizeOfFields value.1)
   let (left, _, out) ← writeClass own fuel class_ known value.1 {}
-  guard (left.isEmpty && out.count = 0)
-  return out.bytes ++ value.2
+  guard left.isEmpty
+  return out.finished ++ value.2
 where
   /-- At least as many as there are values in it. -/
   sizeOfFields (all : Fields) : Nat := (all.map fun (_, value) => sizeOfValue 64 value).sum + 4096
@@ -747,8 +750,8 @@ def readClassOf (own : Language) (class_ : Class) (known : Known) (data : ByteAr
   match readClass own data (8 * data.size) (fuelFor data.size) class_ known 0 with
   | none => none
   | some (all, after) =>
-    let value : Read := (all, data.extract (after.place / 8) data.size)
-    if after.place % 8 = 0 ∧ writeClassTo own class_ known value = some data then some value else none
+    let value : Read := (all, data.extract ((after.place + 7) / 8) data.size)
+    if writeClassTo own class_ known value = some data then some value else none
 
 private theorem readClassOf_some {own : Language} {class_ : Class} {known : Known} {data : ByteArray} {value : Read}
     (h : readClassOf own class_ known data = some value) : writeClassTo own class_ known value = some data := by
@@ -757,7 +760,7 @@ private theorem readClassOf_some {own : Language} {class_ : Class} {known : Know
   · cases h
   · dsimp only at h
     split at h
-    · next hw => cases h; exact hw.2
+    · next hw => cases h; exact hw
     · cases h
 
 /-- spec 066 FR18: the bytes of a class and its value, both ways, for each class of a text at once: what is written is read again, and what is read is what was there. -/

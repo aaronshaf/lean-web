@@ -2,6 +2,7 @@ import Codecs.Av1.Decode
 import Heif.Mini
 import Heif.Transform
 import Images.Limits
+import Mp4.Tracks
 import Raster.Luma
 
 /-!
@@ -16,6 +17,25 @@ image, which another item can take as its input. An item that nothing here can r
 namespace Heif
 
 open Raster Raster.Sdl Mp4 Images
+
+/-- Why a track is not shown. -/
+inductive NoTrack where
+  /-- There is none, or it says that it is not there (ISO/IEC 14496-12, 8.3.2.3). -/
+  | missing
+  /-- Its handler is none for pictures (7.2.2), or it has no samples. -/
+  | noPictures
+  /-- Its tables do not say where its samples are. -/
+  | noSamples (why : NoSamples)
+  /-- It is not said how its samples are coded, or that is not known. -/
+  | unknown
+  /-- What it says of itself is against the text. -/
+  | wrong
+  /-- The bytes of a sample are not there. -/
+  | noData (sample : Nat) (why : NoData)
+  /-- Its codec does not decode a sample. -/
+  | codec (sample : Nat)
+  | limit (of : Limit)
+deriving Repr, DecidableEq, Inhabited
 
 /-- Why there is no image. -/
 inductive Stop where
@@ -42,6 +62,8 @@ inductive Stop where
   /-- An item that is made of itself. -/
   | cycle
   | limit (of : Limit)
+  /-- A track that is asked for is not shown. -/
+  | track (id : Nat) (why : NoTrack)
 deriving Repr, DecidableEq, Inhabited
 
 /-- Whether an item is passed over when it is one of several alternatives, and the next one is tried: that is so for whatever a reader cannot decode, and for what is beyond the limits that it was given
@@ -72,9 +94,19 @@ structure Item where
   light : Option (Nat × Nat) := none
   /-- How wide and how high a pixel is: 1 and 1 where nothing says it. -/
   aspect : Nat × Nat := (1, 1)
+  /-- How large a track wants its pictures: that goes before the shape of a pixel (ISO/IEC 14496-12, 8.3.2.1). -/
+  size? : Option (Nat × Nat) := none
   /-- Whether the colors are multiplied by the transparency. -/
   isPremultiplied : Bool := false
 deriving Inhabited
+
+/-- One with its transparency, which is made as large as the image where it has another size (6.9.1). Its chroma counts for nothing, and the nearest sample is taken where there are fewer or more. -/
+def Item.withAlpha (own alpha : Item) (isPremultiplied : Bool) : Item :=
+  let (w, h) := (own.image.width, own.image.height)
+  let (aw, ah) := (alpha.image.width, alpha.image.height)
+  let plane := if (aw, ah) = (w, h) then alpha.image.planes.getD 0 default
+    else Image.plane w h fun x y => alpha.image.sample 0 ((2 * x + 1) * aw / (2 * w)) ((2 * y + 1) * ah / (2 * h))
+  { own with image := { own.image with alpha? := some (alpha.image.bitDepth, plane) }, isPremultiplied }
 
 /-- A file, and what there is to read it by. -/
 structure Source where
@@ -98,13 +130,13 @@ def properties? (s : Source) (item : Nat) : Option (List Owned) :=
 def areDistinct (all : List Owned) : Bool := (all.map fun one => (one.type, one.own matches .profile _)).Nodup
 
 /-- The image as it lies by its properties, one after the other as the item has them (6.3). Of those that are not essential any set can be applied; here it is all of them. None when an aperture cannot be. -/
-def lie (all : List Owned) (image : Image) : Option Image := do
+def lie (all : List Owned) (image : Image) : Option (Image × Orientation) := do
   let l ← all.foldlM (init := Laid.whole image.width image.height) fun l one => match one.own with
     | .rotation angle => some (l.turned angle)
     | .mirror axis => some (l.mirrored axis)
     | .aperture own => do return l.cropped (← (← own).crop? l.size.1 l.size.2)
     | _ => some l
-  return if l = .whole image.width image.height then image else image.laid l
+  return (if l = .whole image.width image.height then image else image.laid l, l.orientation)
 
 /-- The frame of a coded image: of the operating point that `a1op` names, or of the first one, the layer that `lsel` names, or the last one (AVIF 2.3.2). -/
 def frame? (s : Source) (item : Nat) (all : List Owned) (data : ByteArray) : Except Stop Codecs.Frame := do
@@ -134,13 +166,8 @@ def alphaOf? (s : Source) (item : Nat) : Option Nat := (s.own.referring item "au
   | some all => (auxiliary? all).any fun type => s.profile.alpha.any (·.toUTF8 == type)
   | none => false
 
-/-- What the numbers of the colors mean where they say nothing: 2 stands for that, and a reader may take the default then (7.3.6.4). -/
-def colorsOf (all : List Owned) : Nclx := match nclx? all with
-  | none => .unsaid
-  | some own =>
-    let or (n unsaid : Nat) : Nat := if n = 2 then unsaid else n
-    -- Beside a profile the first two are 2, for the profile says them (6.5.5.1).
-    { own with primaries := or own.primaries Nclx.unsaid.primaries, transfer := or own.transfer Nclx.unsaid.transfer, «matrix» := or own.matrix Nclx.unsaid.matrix }
+/-- What holds for the colors of an item: without a property the default (7.3.6.4). -/
+def colorsOf (all : List Owned) : Nclx := ((nclx? all).getD .unsaid).known
 
 /-- The color of an overlay's canvas as samples of an image: red, green, blue and alpha have 16 bits each, and the first three are those of sRGB (6.6.2.2.3). -/
 def fillOf (colors : Nclx) (bits : Nat) (isMonochrome : Bool) (own : List Nat) : Array UInt16 × UInt16 :=
@@ -167,8 +194,9 @@ def output (s : Source) : (steps : Nat) → (item : Nat) → Except Stop Item
     let own ← reconstructed s steps item all
     -- `ispe` says the size of the reconstructed image (6.5.3.3).
     if own.image.width != width || own.image.height != height then throw (.wrong item)
-    let some image := lie all own.image | throw (.wrong item)
-    return { own with image, colors := colorsOf all, profile := profile? all, light := light? all, aspect := (aspect? all).getD (1, 1) }
+    let some (image, orientation) := lie all own.image | throw (.wrong item)
+    -- What says how something is is about the image before it is turned (6.5.1), and so is the shape of a pixel.
+    return { own with image, colors := colorsOf all, profile := profile? all, light := light? all, aspect := orientation.aspect ((aspect? all).getD (1, 1)) }
 
 def reconstructed (s : Source) : (steps : Nat) → (item : Nat) → List Owned → Except Stop Item
   | 0, _, _ => .error .cycle
@@ -233,7 +261,7 @@ def outputs (s : Source) : (steps : Nat) → (items : List Nat) → Except Stop 
     let one ← withAlpha s steps item
     return one :: (← outputs s steps more)
 
-/-- An item with its transparency, which is made as large as the image where it has another size (6.9.1). -/
+/-- An item with its transparency. -/
 def withAlpha (s : Source) : (steps : Nat) → (item : Nat) → Except Stop Item
   | 0, _ => .error .cycle
   | steps + 1, item => do
@@ -241,31 +269,11 @@ def withAlpha (s : Source) : (steps : Nat) → (item : Nat) → Except Stop Item
     match alphaOf? s item with
     | none => return own
     | some other =>
-      let alpha ← output s steps other
-      let (w, h) := (own.image.width, own.image.height)
-      let (aw, ah) := (alpha.image.width, alpha.image.height)
-      -- Its chroma counts for nothing (6.9.1). The nearest sample is taken where there are fewer or more.
-      let plane := if (aw, ah) = (w, h) then alpha.image.planes.getD 0 default
-        else Image.plane w h fun x y => alpha.image.sample 0 ((2 * x + 1) * aw / (2 * w)) ((2 * y + 1) * ah / (2 * h))
-      return { own with image := { own.image with alpha? := some (alpha.image.bitDepth, plane) }, isPremultiplied := (s.own.refersTo item "prem").contains other }
+      return own.withAlpha (← output s steps other) ((s.own.refersTo item "prem").contains other)
 end
 
 /-- How deep items can be made of others: each step takes one that was not there before, and `outputs` counts the items of a list, too. -/
 def steps (s : Source) : Nat := 4 * (s.own.infos.length + (s.own.references.map (·.to.length)).sum + 4)
-
-/-- The item that is shown: of the group of alternatives with the primary item the first one in its order that can be read, and without such a group the primary item itself
-(ISO/IEC 23000-22, 6.6). A primary item is shown also when it says that it is hidden, which it must not (ISO/IEC 23008-12, 6.4.2): all three browsers do it. -/
-def shown (s : Source) : Except Stop (Nat × Item) := do
-  let some primary := s.own.primary | throw .noPrimary
-  let candidates := match s.own.groups.find? fun one => one.type = code "altr" && one.entities.contains primary with
-    | some group => if s.profile.hasAlternatives then group.entities else [primary]
-    | none => [primary]
-  let rec try_ : List Nat → Stop → Except Stop (Nat × Item)
-    | [], why => .error why
-    | item :: more, _ => match withAlpha s s.steps item with
-      | .ok own => .ok (item, own)
-      | .error why => if why.isPassedOver then try_ more why else .error why
-  try_ candidates (.noImage primary)
 
 end Source
 
@@ -279,9 +287,9 @@ def source (file : ByteArray) (profile : Profile := .text) (limits : Limits := {
   let short := if (first? all "meta").isSome then none else (first? all "mini").bind fun box => (Mini.expand file brands box).map fun file => (file, (fileBoxes file).all)
   let (file, all) := short.getD (file, all)
   let some brands := fileType? file all | throw .brand
-  if !brands.has "avif" then throw .brand
-  let some own := (first? all "meta").bind (·.meta? file) | throw .noItems
+  let some own := (known? all file "meta" Mp4.Gen.Iso14496_12.MetaBox).bind (·.meta? file) | throw .noItems
   if own.handler != some (code "pict") then throw .noItems
+  if !brands.has "avif" then throw .brand
   return { own, around := { file }, brands, profile, limits }
 
 /-- What a renderer gets from an item (ISO/IEC 23000-22, 6.7): its planes, with what their numbers mean. A profile goes before the numbers of H.273. -/
@@ -298,13 +306,11 @@ def Item.picture (own : Item) : Picture where
   -- One side stays as it is, and the other one gets longer.
   display? :=
     let (across, down) := own.aspect
-    if across = down || across = 0 || down = 0 then none
-    else if down < across then some ((roundAway ((own.image.width * across : Nat) / (down : Rat))).toNat, own.image.height)
-    else some (own.image.width, (roundAway ((own.image.height * down : Nat) / (across : Rat))).toNat)
+    let size := own.size?.getD <|
+      if across = down || across = 0 || down = 0 then (own.image.width, own.image.height)
+      else if down < across then ((roundAway ((own.image.width * across : Nat) / (down : Rat))).toNat, own.image.height)
+      else (own.image.width, (roundAway ((own.image.height * down : Nat) / (across : Rat))).toNat)
+    if size = (own.image.width, own.image.height) then none else some size
   light? := own.light.map fun (maximum, average) => { maximum := if maximum = 0 then none else some maximum, maximumOfAverages := if average = 0 then none else some average }
-
-/-- The still image of a file. -/
-def picture (file : ByteArray) (profile : Profile := .text) (limits : Limits := {}) : Except Stop Picture := do
-  return (← (← source file profile limits).shown).2.picture
 
 end Heif

@@ -83,6 +83,7 @@ pub const TEXTS: &[Text] = &[
     text("iso13818-3", &["iso13818-3.pdf"], How::Numbered),
     text("iso23008-12", &["iso23008-12.pdf", "amendment-1.pdf", "amendment-2.pdf"], How::Tagged),
     text("iso23000-22", &["iso23000-22.pdf"], How::Tagged),
+    text("iso21496-1", &["iso21496-1.pdf"], How::Tagged),
 ];
 
 /// What the names of glyphs stand for.

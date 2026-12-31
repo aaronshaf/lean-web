@@ -63,6 +63,13 @@ def loops_end : Bool :=
   ((read broken [3, 0, 9]).map fun own => (own.get (⟨"end"⟩ : Name Nat), (own.get (⟨"i"⟩ : Name (List Fields))).length)) == some (9, 2) &&
   is behind [8, 9, 7, 1] [("", own [8, 9, 7]), ("end", num 1)] && is count [8, 9, 7] [("[]", own [8, 9]), ("end", num 7)]
 
+/-- spec 066 FR5 (ISO/IEC 14496-12, 8.7.3.3.2): a class whose fields end in the middle of a byte has zeros behind them, and what stands behind it begins with the next byte. -/
+def classes_end_with_a_byte : Bool :=
+  let lid : Class := { name := "Lid", body := [u 8 "count", .for_ "i" (some (n 0)) (some (.two .less (v "i") (v "count"))) (some (.two .plus (v "i") (n 1))) [u 4 "own"]] }
+  let own (all : List Int) : Value := .list (all.map fun n => .record [("own", num n)])
+  is lid [3, 0x12, 0x30] [("count", num 3), ("i", own [1, 2, 3])] && is lid [2, 0x12] [("count", num 2), ("i", own [1, 2])] && (read lid [3, 0x12, 0x31]).isNone && (read lid [3, 0x12]).isNone &&
+  ((lid.layout (.of [lid])).read ⟨#[3, 0x12, 0x30, 9]⟩ 0 4).map (·.1.2) == some ⟨#[9]⟩
+
 /-- spec 066 FR5: padding goes up to the next whole byte, is nothing at one, and has zeros. -/
 def padding_is_zero : Bool :=
   let lid : Class := { name := "Lid", body := [u 8 "count", .field { kind := .unsigned (v "count"), name := "own" }, .field { kind := .padding, name := "trailing_bits" }, u 8 "end"] }
@@ -118,6 +125,7 @@ open Raster.Sdl.Test
 #guard arrays_have_their_ends
 #guard members_have_records
 #guard loops_end
+#guard classes_end_with_a_byte
 #guard padding_is_zero
 #guard full_boxes_have_versions
 #guard classes_stand_in_others

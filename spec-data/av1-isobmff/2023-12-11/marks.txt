@@ -28,6 +28,10 @@ brands/requirement-4 out it is for whoever writes a file, and a reader takes any
   #bfe6ea8dc1509c5d
 brands/requirement-5 out it is for whoever writes a file, and a reader takes any
   #f80a29db2a6cb2dc
+brands/requirement-6 Mp4.movie?, Mp4.samplesOf
+  #bf962c6a3830fb10
+av1sampleentry Heif.entry?, Heif.File.pictures
+  #fb06d45ecb7abfea
 width out it is for whoever writes a file, and a reader takes any
   #bfd37bd9f5518f64
 height out it is for whoever writes a file, and a reader takes any
@@ -38,6 +42,10 @@ av1sampleentry-semantics/requirement-1 out it is for whoever writes a file, and 
   #d7ce68ec8d460a2b
 compressorname reader
   #4a65eed8c8b64647
+config Heif.entry?, Heif.File.pictures
+  #2a6b509260a27ca6
+av1sampleentry-semantics/requirement-2 Heif.entry?
+  #d8a09214c1f2b20a
 av1codecconfigurationbox Heif.Property.of, Heif.configuration?
   #d656a6be61a49dae
 marker out it is for whoever writes a file, and a reader takes any
@@ -76,6 +84,10 @@ av1codecconfigurationbox-semantics/prose-3 out it is for whoever writes a file, 
   #67fe36bf10ff54aa
 av1codecconfigurationbox-semantics/requirement-2 out it is for whoever writes a file, and a reader takes any
   #566977ea54c31092
+configobus Heif.entry?, Heif.Pictures.step
+  #19300c7d88387f1b
+av1codecconfigurationbox-semantics/prose-4 Heif.Pictures.step
+  #30fd8434e0d47135
 av1codecconfigurationbox-semantics/requirement-3 out it is for whoever writes a file, and a reader takes any
   #a606def7c36936e5
 av1codecconfigurationbox-semantics/requirement-4 out it is for whoever writes a file, and a reader takes any
@@ -100,6 +112,34 @@ av1codecconfigurationbox-semantics/requirement-12 out it is for whoever writes a
   #376d590ff7df8f10
 av1codecconfigurationbox-semantics/requirement-13 out it is for whoever writes a file, and a reader takes any
   #f11c69625dcc2f34
+av1codecconfigurationbox-semantics/requirement-14 Heif.Pictures.output
+  #ac7aa38f0a73eed8
+av1-sample Heif.Pictures.step
+  #467b16cdde279b88
+sampleformat/requirement-1 Heif.Pictures.step, Codecs.Av1.decode
+  #cec4916acbd245fc
+sampleformat/requirement-2 Heif.Pictures.step, Codecs.Av1.decode
+  #4c86f7d9ec4a4572
+sampleformat/requirement-3 out it is for whoever writes a file, and a reader takes any
+  #d3c25a844e813b06
+sampleformat/requirement-4 out it is for whoever writes a file, and a reader takes any
+  #b47dc7e16a841207
+sampleformat/requirement-5 out it is for whoever writes a file, and a reader takes any
+  #d3654d19e61e94ce
+sampleformat/requirement-6 out it is for whoever writes a file, and a reader takes any
+  #c4cc9bec8a90257b
+sampleformat/prose-1 out it is for whoever writes a file, and a reader takes any
+  #d44bb15a06ef2825
+sampleformat/prose-2 out it is for whoever writes a file, and a reader takes any
+  #542dbf0fc679f8fa
+sampleformat/requirement-7 out it is for whoever writes a file, and a reader takes any
+  #9a590cedddf138f9
+sampleformat/requirement-8 out it is for whoever writes a file, and a reader takes any
+  #c0276ce8b78fe104
+sampleformat/requirement-9 out it is for whoever writes a file, and a reader takes any
+  #6fa63c663d8d2994
+sampleformat/prose-3 reader
+  #880fd85d0b934411
 cmaf/prose-1 reader
   #ac7c04f41ada33cc
 cmaf/requirement-1 out it is for whoever writes a file, and a reader takes any
@@ -124,6 +164,50 @@ cmaf/prose-7 out it is for whoever writes a file, and a reader takes any
   #c995a87c64a8e296
 cmaf/requirement-4 out it is for whoever writes a file, and a reader takes any
   #9fbe991bae76d687
+CommonEncryption/requirement-1 out it is for whoever writes a file, and a reader takes any
+  #d2988837fdea82ed
+CommonEncryption/prose-1 out it is for whoever writes a file, and a reader takes any
+  #67a8057ad28a3251
+CommonEncryption/prose-2 out it is for whoever writes a file, and a reader takes any
+  #b30b6af9f8481f31
+CommonEncryption/prose-3 out it is for whoever writes a file, and a reader takes any
+  #3cc962486c6cce1c
+subsample-encryption/prose-1 head
+  #81b38c5a9954096d
+subsample-encryption/requirement-1 out it is for whoever writes a file, and a reader takes any
+  #4704429a4767c042
+subsample-encryption/requirement-2 out it is for whoever writes a file, and a reader takes any
+  #5d4014a9a4a8c916
+subsample-encryption/requirement-3 out it is for whoever writes a file, and a reader takes any
+  #57c88691b149569e
+subsample-encryption/requirement-4 out it is for whoever writes a file, and a reader takes any
+  #efb99737589ee9f4
+subsample-encryption/requirement-5 out it is for whoever writes a file, and a reader takes any
+  #97b3e78aee522ddc
+subsample-encryption/requirement-6 out it is for whoever writes a file, and a reader takes any
+  #1467e0d66dfd42c1
+subsample-encryption/requirement-7 out it is for whoever writes a file, and a reader takes any
+  #0a436aac3455cdff
+subsample-encryption/prose-2 head
+  #617b66bbdfd9078d
+subsample-encryption/requirement-8 out it is for whoever writes a file, and a reader takes any
+  #253d85594e38c3f3
+subsample-encryption/requirement-9 out it is for whoever writes a file, and a reader takes any
+  #a01b15ae6d8b5b9d
+subsample-encryption/requirement-10 out it is for whoever writes a file, and a reader takes any
+  #037b09cf994030ea
+subsample-encryption/prose-3 head
+  #004969b5747e6355
+subsample-encryption/requirement-11 out it is for whoever writes a file, and a reader takes any
+  #377fae1687259450
+subsample-encryption/requirement-12 out it is for whoever writes a file, and a reader takes any
+  #e278fd7f8afe53b6
+subsample-encryption/requirement-13 out it is for whoever writes a file, and a reader takes any
+  #a246c0df9dc42d7d
+subsample-encryption/requirement-14 out it is for whoever writes a file, and a reader takes any
+  #73c53295445266d9
+subsample-encryption/requirement-15 out it is for whoever writes a file, and a reader takes any
+  #43edbea621124776
 subsample-encryption-illustration/prose-1 reader
   #7fb069c06f0ce3c6
 subsample-encryption-illustration/prose-2 reader

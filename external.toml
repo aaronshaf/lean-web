@@ -4742,6 +4742,17 @@ files = { "iso23000-22.pdf" = "sha256:50cfa7b53239bb65758d4cb3c5a40ed11cd5254f44
 hash = "sha256:e38350ae4378e0efc48037de7f0e31bb74cf38410aedc1062b9b688fc7e7ebd1"
 license = "ISO's, all rights reserved (\"COPYRIGHT PROTECTED DOCUMENT\")"
 
+[iso21496-1]
+title = "ISO 21496-1:2025, Digital photography — Gain map metadata for image conversion — Part 1: Dynamic range conversion"
+used-by = ["coverage"]
+latest = { fixed = "ISO sells each edition by itself" }
+
+[iso21496-1.versions.2025]
+by-hand = "https://www.iso.org/store.html"
+files = { "iso21496-1.pdf" = "sha256:636e44e700ffa5cc84fcbbb7b57cf7d9f5094bd6362c5d840c8aea8d65b658cd" }
+hash = "sha256:0a16ea4bddbf73e0aa44bda120e69ad388eef806dc2e5dc4be2ce9b15097d95b"
+license = "ISO's, all rights reserved (\"COPYRIGHT PROTECTED DOCUMENT\")"
+
 [iso14496-1]
 title = "ISO/IEC 14496-1:2026, Coding of audio-visual objects — Part 1: Systems"
 used-by = ["coverage"]

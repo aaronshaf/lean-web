@@ -115,26 +115,34 @@
 6.6/17 reader
 6.6/18 reader
 6.6/19 reader
-6.6/20 Heif.Source.shown
+6.6/20 Heif.File.choose, Heif.Sequence.picture
+6.6/21 Heif.Sequence.parts, Mp4.Track.timeline
 6.6/22 Heif.Item
 6.6/23 Heif.Item.picture
 6.6/24 reader
 6.6/25 head
 6.6/26 head
 6.6/27 head
-6.6/29 Heif.Source.shown
+6.6/28 Heif.File.firstOf, Heif.File.choose
+6.6/29 Heif.File.choose, Heif.File.firstOf
+6.6/30 Heif.File.firstOf, Heif.File.choose
 6.6/31 reader
 6.6/32 reader
 6.6/33 reader
 6.6/34 reader
 6.6/35 head
-6.6/36 Heif.Source.shown
+6.6/36 Heif.File.choose
+6.6/37 Heif.File.choose
 6.6/38 Heif.Source.withAlpha
+6.6/39 Heif.File.choose
 6.6/40 head
+6.6/41 Heif.File.sequence, Heif.File.alphaOf?
+6.6/42 Heif.File.sequence, Heif.File.alphaOf?
+6.6/43 Heif.File.sequence, Heif.File.alphaOf?
 6.6/44 Heif.Source.withAlpha, Heif.Source.alphaOf?
 6.6/45 Heif.Source.withAlpha, Heif.Source.alphaOf?
 6.6/46 Heif.Source.withAlpha, Heif.Source.alphaOf?
-6.6/47 Heif.Source.shown
+6.6/47 Heif.File.choose
 6.6/48 reader
 6.6/49 head
 6.6/50 Heif.Stop
@@ -142,6 +150,7 @@
 6.6/52 reader
 6.6/53 Heif.Source.output
 6.6/55 Heif.Source.output
+6.6/57 Heif.Pictures.output, Heif.Pictures.step
 6.6/58 Heif.Item
 6.6/59 reader
 6.6/60 Heif.Source.fillOf
@@ -156,6 +165,7 @@
 6.7/9 out it says what others may consider
 6.7/10 head
 6.7/11 head
+6.7/12 Mp4.Track.timeline
 6.7/13 reader
 6.7/14 Heif.Item.picture, Heif.Source.colorsOf
 6.7/15 reader
@@ -170,7 +180,7 @@
 6.7/24 text compositing#simplealphacompositing
 6.7/25 text compositing#simplealphacompositing
 7.1/1 out it is for whoever writes a file, and a reader takes any
-7.1/2 Heif.source, Heif.Source.shown
+7.1/2 Heif.source, Heif.File.choose
 7.1/3 reader
 7.1/4 Mp4.first?, Heif.Property.of
 7.2.1.1/1 reader
@@ -337,23 +347,36 @@
 7.3.11.4.2/10 reader
 7.3.11.4.2/11 reader
 7.3.12.1/1 reader
-7.3.12.1/2 Mp4.groupsOf, Heif.Source.shown
-7.3.12.2/1 Heif.Source.shown
+7.3.12.1/2 Mp4.groupsOf, Heif.File.choose
+7.3.12.2/1 Heif.File.choose, Heif.File.firstOf
 7.3.12.2/2 reader
 7.3.12.2/3 reader
 7.3.12.2/4 reader
 7.3.12.2/5 reader
 7.3.12.2/6 reader
-7.3.12.3/1 Heif.Source.shown
+7.3.12.3/1 Heif.File.choose
 7.4.1/1 reader
 7.4.1/2 reader
 7.4.1/3 out it is for whoever writes a file, and a reader takes any
 7.4.1/4 reader
+7.4.2/1 head
+7.4.2/2 Heif.File.candidates
+7.4.2/3 Heif.File.alphaOf?
+7.4.2/4 reader
 7.4.2/5 out it is for whoever writes a file, and a reader takes any
+7.4.3/1 Heif.Pictures.size?
+7.4.4.1/1 Heif.Pictures.output
+7.4.4.2/1 Heif.light?, Heif.Pictures.output
+7.4.6/1 out it is for whoever writes a file, and a reader takes any
+7.4.6/2 out it is for whoever writes a file, and a reader takes any
 8.2.1/1 out it is for whoever writes a file, and a reader takes any
 8.2.1/2 out it is for whoever writes a file, and a reader takes any
 8.2.1/3 reader
 8.2.1/4 reader
+8.6/1 Mp4.Track.timeline
+8.6/2 Mp4.Edit.parts
+8.6/4 head
+8.6/5 Mp4.Track.plays
 8.8/1 out it is for whoever writes a file, and a reader takes any
 8.8/2 reader
 8.8/3 reader

@@ -96,6 +96,26 @@ def Image.encode (image : Image) (encoder : Encoder) (others : List ChunkData) :
 def Reference.represent (r : Reference) (c : Choice) : Option Represented
 ```
 
+AVIF is in `Heif`, on the boxes of `Mp4` and the pictures of `Codecs.Av1`:
+
+```lean
+namespace Heif
+
+structure File where (brands : FileType) (around : Around) (items : Except Stop Source) (movie : Option Movie) …
+def open_ (file : ByteArray) (profile : Profile := .text) (limits : Limits := {}) : Except Stop File
+
+/-- What somebody asks for: whatever is there first, a picture, a sequence, or one by its number; and what they get. -/
+inductive Asked where | any | still | moving | item (id : Nat) | track (id : Nat)
+inductive Chosen where | item (id : Nat) (own : Item) | sequence (id : Nat) (own : Sequence)
+def File.choose (f : File) (asked : Asked) : Except Stop Chosen      -- or why there is nothing to see
+def File.ofElement (f : File) : Asked                               -- what an image element asks for
+
+def Item.picture (own : Item) : Raster.Picture                      -- planes with their alpha, and what their numbers mean
+def Sequence.parts (own : Sequence) : List Part                     -- the samples one after the other, and for how many seconds
+/-- The picture of a sample. The state has the decoders, so that the next sample needs only its own bytes. -/
+def Sequence.picture (own : Sequence) (around : Around) (limits : Limits) (sample : Nat) (s : State) : Except NoTrack (Item × State)
+```
+
 **What comes**, on the types for pixels of spec 065 FR11:
 
 ```lean
@@ -244,7 +264,7 @@ T.81 defines its coders by flow charts, 71 of them, so each is read from what it
 
 **The rule** (spec 006 DEC-16). A section counts when one of the three pinned browsers does what it says with its default settings, also when only one of them does. What none of them does is left out. `spec-data/scope.txt` has this section by section, each line with its reason, and `cargo xtask coverage` counts by it. Any line can go again: all of these texts are among the inputs.
 
-**How it was asked.** On Dec 30 and 31 2026 a program of ours wrote 285 files, each with one feature of these texts, from pictures of four colors that libavif 1.4.0 had coded. An image element and a canvas of Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 2413 showed them, and `ImageDecoder` gave the frames of the sequences. `tests/profiles/heif/` has what each file asks (`features.txt`: its name, the place in the texts, and what would show the feature) and what each browser gave. WebKit is the pinned Linux build here; Safari on a Mac also reads what its system reads, as HEIC. A property was asked twice: beside a picture, where it could change what one sees, and as one that a reader has to know, where whoever doesn't know it refuses the file. "No engine" below says that nothing changed in all three and that all three refused the second one. In doubt a section counts.
+**How it was asked.** On Dec 30 and 31 2026 a program of ours wrote 326 files, each with one feature of these texts, from pictures of four colors that libavif 1.4.0 had coded. An image element and a canvas of Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 2413 showed them, and `ImageDecoder` gave the frames of the sequences. `tests/profiles/heif/` has what each file asks (`features.txt`: its name, the place in the texts, and what would show the feature) and what each browser gave. WebKit is the pinned Linux build here; Safari on a Mac also reads what its system reads, as HEIC. A property was asked twice: beside a picture, where it could change what one sees, and as one that a reader has to know, where whoever doesn't know it refuses the file. "No engine" below says that nothing changed in all three and that all three refused the second one. In doubt a section counts.
 
 **What counts although not all of them do it.** Only Chromium: pictures laid on each other (`iovl`), a picture that is another one with more transformations (`iden`), sums and products of pictures (`sato`), gain maps (`tmap`), alternatives (`altr`), the short form (`mini`), and cutting (`clap`). Chromium and WebKit: grids (`grid`), layers (`lsel`, `a1op`), and HEVC's name for transparency. Chromium and Firefox: turning and mirroring (`irot`, `imir`), and how often a sequence is repeated.
 
@@ -266,6 +286,7 @@ T.81 defines its coders by flow charts, 71 of them, so each is read from what it
 | Depth | How far away each point is | A picture with a map of depth: no engine shows or uses it. In a sequence Firefox and WebKit take the map for transparency, which no text asks for | HEIF 6.9.2; two definitions of AVIF | 6 |
 | Text and fonts | Letters on a picture as letters | An item of text: no engine | HEIF 6.10 | 65 |
 | Notes in other formats | Exif, XMP, MPEG-7, IPTC and T.35 in these files, more than one box of notes, and addresses of items inside of a file. A page can't ask an image for them. That Exif turns no picture here is in | Exif with an orientation and with a density, XMP, XML, `meco`, `it35`, and `#item_ID=2` behind an address: no engine | HEIF 6.7, 8.2, 8.3 and Annex A; MIAF 7.3.10 and 7.6 in part; ISO/IEC 14496-12, 8.11.2, 8.11.7 to 8.11.10, 8.11.13 and 8.11.15 to 8.11.17 | 161 |
+| More of the container | Brands in more than one box, and those of a track; groups of tracks; tracks that lie one over another; how fast a file is read, and which samples help with a jump; boxes that are compressed; items that a fragment changes, and those that are protected | `etyp`, `ttyp`, `trgr`, `pdin`, `stsh`, `stdp`, `padb`, `cslg`, a compressed `moov`, a `meta` in a fragment, `ipro`: no engine | ISO/IEC 14496-12, 5.3, 8.1.3, 8.3.4, 8.3.5, 8.6.1.4, 8.6.3, 8.16 and parts of 8.3.2, 8.3.3, 8.4.5, 8.11 and 8.15 | 211 |
 | Sums | Whether the bytes of an item are still those that were written | A wrong sum in `mint`: no engine minds | HEIF 8.4 | 22 |
 | More of sequences | Tracks that are turned or have thumbnails, what a frame needs of others, hidden frames, frames in fragments, playing backwards or after a pause, sound | `tkhd`'s matrix, `thmb`, `refs`, `ccst` that is not there, `moof`, and edit lists with a pause, a part, another speed and the way back: no engine. Chromium and Firefox count the repetitions, which is in | HEIF 7.2.1, 7.2.3, 7.4, 7.5.2 and a part of 7.3; parts of MIAF 7.2.2, 7.4 and 8.6, and MIAF 7.5 | 91 |
 | Brands that nobody goes by | What a file promises to have | `mif2`, `avio` and `MA1B` without `avif`: refused. `1pic`, `MiPr`, `MiAn`, `MiBu`, `MiAB`, `MiAC`, `MiCm` and `MA1A` beside it: no engine minds | HEIF 10.2.3 and 10.2.5; MIAF 10.2 to 10.6; AVIF 8 and two sentences of its 6 | 116 |

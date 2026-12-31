@@ -76,7 +76,19 @@ layered-image-indexing-property-description/requirement-1 Heif.Property.of
   #e80fc913e998bf26
 layer_size Heif.Property.of
   #ecedff1551562fea
+av1-image-sequence Heif.Pictures.step, Heif.File.pictures
+  #41909f47bcff0f68
+image-sequences/requirement-1 out it is for whoever writes a file, and a reader takes any
+  #6af11e269dbe91a4
+image-sequences/requirement-2 Heif.File.isVisual
+  #9d99b034ad576180
+image-sequences/requirement-3 out it is for whoever writes a file, and a reader takes any
+  #3f905bd391543ccd
+image-sequences/requirement-4 out it is for whoever writes a file, and a reader takes any
+  #0e25d07d2a5fdfa9
 av1-auxiliary-image-item Heif.Source.alphaOf?, Heif.auxiliary?
+  #41f52ffc92c017a9
+av1-auxiliary-image-sequence Heif.File.alphaOf?
   #41f52ffc92c017a9
 auxiliary-images/requirement-1 out it is for whoever writes a file, and a reader takes any
   #bafe82ff4ea60eff
@@ -86,11 +98,13 @@ auxiliary-images/requirement-3 out it is for whoever writes a file, and a reader
   #f702d908d1548b1a
 av1-alpha-image-item Heif.Source.alphaOf?, Heif.Profile
   #e7dddea48e327360
+av1-alpha-image-sequence Heif.File.alphaOf?
+  #e7dddea48e327360
 auxiliary-images/requirement-4 Heif.Source.withAlpha
   #60585bb91543cf01
 grid-derived-image-item Heif.Source.reconstructed, Heif.Image.grid?
   #8bf2303fcefe1b0b
-tone-map-derived-image-item Heif.Source.shown, Heif.Profile
+tone-map-derived-image-item Heif.File.choose, Heif.Profile
   #15c56a208a1f3c06
 sample-transform-derived-image-item Heif.Source.reconstructed, Heif.Transform.Program.image?
   #fd451ceab5eb1d92
@@ -160,9 +174,9 @@ sample-transform-constraints/requirement-5 Heif.Transform.Program.isValid, Heif.
   #df490566c1dd257f
 sample-transform-constraints/requirement-6 Heif.Transform.Program.isValid, Heif.Stop.isPassedOver
   #2bbe1667b028b20f
-groups/requirement-1 Heif.Source.shown
+groups/requirement-1 Heif.File.choose
   #fe7bd43d8eb0f5cf
-altr-group/requirement-1 Heif.Source.shown
+altr-group/requirement-1 Heif.File.choose, Heif.File.firstOf
   #54bc12fa7b05d4e6
 brands-overview/requirement-1 Heif.source
   #6a2d447dcc25b8a1
@@ -180,6 +194,8 @@ image-and-image-collection-brand/requirement-3 out it is for whoever writes a fi
   #23b4dea761a6866b
 image-and-image-collection-brand/requirement-4 out it is for whoever writes a file, and a reader takes any
   #5ae8f77356d4d770
+avif-image-sequence-brand-avis Heif.open_, Heif.File.ofElement
+  #c60f50adc0a9e2c2
 image-sequence-brand/requirement-1 out it is for whoever writes a file, and a reader takes any
   #31a2a18dfee6b33e
 image-sequence-brand/requirement-2 out it is for whoever writes a file, and a reader takes any

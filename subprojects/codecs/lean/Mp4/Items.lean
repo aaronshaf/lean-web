@@ -30,7 +30,9 @@ deriving DecidableEq, Inhabited
 
 /-- An entry of the table (8.7.2.2). The lowest flag says that the data are in the same file, and then nothing else is there (8.7.2.3). -/
 def Box.source (own : Box) (data : ByteArray) : Source :=
-  if own.type == code "url " || own.type == code "urn " then
+  -- One with another version still has its number (4.2.2).
+  if !isKnown DataEntryBaseBox (own.version data) then .other own.type
+  else if own.type == code "url " || own.type == code "urn " then
     if own.flags data % 2 = 1 then .own
     else if own.type == code "url " then .elsewhere none (((own.read data DataEntryUrlBox).map (·.get DataEntryUrlBox.location)).getD .empty)
     else match own.read data DataEntryUrnBox with
@@ -42,7 +44,7 @@ def Box.source (own : Box) (data : ByteArray) : Source :=
   else .other own.type
 
 /-- The table of a `DataInformationBox` (8.7.1), whose entries have the numbers 1, 2 and so on. -/
-def Box.sources (own : Box) (data : ByteArray) : List Source := match first? (own.inside data).all "dref" with
+def Box.sources (own : Box) (data : ByteArray) : List Source := match known? (own.inside data).all data "dref" DataReferenceBox with
   -- Version, flags and the number of entries stand before them.
   | some table => (table.inside data 8).all.map (·.source data)
   | none => []
@@ -165,10 +167,9 @@ def referencesOf (own : Box) (data : ByteArray) : List Reference := (own.inside 
   if own.version data = 0 then (box.read data SingleItemTypeReferenceBox).map fun fields => {
     type := box.type, from_ := fields.get SingleItemTypeReferenceBox.from_item_ID
     to := (fields.get SingleItemTypeReferenceBox.j).map (·.get SingleItemTypeReferenceBox.to_item_ID) }
-  else if own.version data = 1 then (box.read data SingleItemTypeReferenceBoxLarge).map fun fields => {
+  else (box.read data SingleItemTypeReferenceBoxLarge).map fun fields => {
     type := box.type, from_ := fields.get SingleItemTypeReferenceBoxLarge.from_item_ID
     to := (fields.get SingleItemTypeReferenceBoxLarge.j).map (·.get SingleItemTypeReferenceBoxLarge.to_item_ID) }
-  else none
 
 /-- `ipma` (8.11.14.2). -/
 def associationsOf (own : Fields) : List (Nat × List Association) := (own.get ItemPropertyAssociationBox.i).map fun item =>
@@ -183,16 +184,14 @@ def groupsOf (own : Box) (data : ByteArray) : List Group := (own.inside data).al
 /-- By their numbers: the first one counts, for a number is that of one item only (8.11.1.1). -/
 def byNumber {α : Type} (all : List (Nat × α)) : Std.HashMap Nat α := all.foldl (init := {}) fun out (n, x) => out.insertIfNew n x
 
-/-- What a `MetaBox` says (8.11.1). A box that it can have once is read where it stands first; one of another version than the text has is not there (4.2.2). -/
+/-- What a `MetaBox` says (8.11.1). A box that it can have once is read where it stands first. -/
 def Box.meta? (own : Box) (data : ByteArray) : Option Meta := do
-  guard (own.type == code "meta" && own.payload + 4 ≤ own.stop && own.version data = 0)
+  guard (own.type == code "meta" && own.payload + 4 ≤ own.stop && isKnown MetaBox (own.version data))
   let found := own.inside data 4
-  let one (type : String) (class_ : Class) : Option (Box × Fields) := do
-    let box ← first? found.all type
-    return (box, ← box.read data class_)
+  let one := read? found.all data
   let locations := ((one "iloc" ItemLocationBox).map fun (_, fields) => locationsOf fields).getD []
   -- Its entries stand behind their number, which has 16 bits or 32.
-  let entries := match first? found.all "iinf" with
+  let entries := match known? found.all data "iinf" ItemInfoBox with
     | some box => if box.version data = 0 then (box.inside data 6).all else (box.inside data 8).all
     | none => []
   let infos := entries.filterMap fun box => if box.type == code "infe" then (box.read data ItemInfoEntry).map (infoOf box data) else none
@@ -205,8 +204,8 @@ def Box.meta? (own : Box) (data : ByteArray) : Option Meta := do
     primary := (one "pitm" PrimaryItemBox).map fun (_, fields) => fields.get PrimaryItemBox.item_ID
     sources := ((first? found.all "dinf").map (·.sources data)).getD []
     locations, infos, associations
-    protections := ((first? found.all "ipro").map fun box => (box.inside data 6).all).getD []
-    references := ((first? found.all "iref").map (referencesOf · data)).getD []
+    protections := ((known? found.all data "ipro" ItemProtectionBox).map fun box => (box.inside data 6).all).getD []
+    references := ((known? found.all data "iref" ItemReferenceBox).map (referencesOf · data)).getD []
     properties := (container.map fun box => (box.inside data).all).getD []
     itemData := first? found.all "idat"
     groups := ((first? found.all "grpl").map (groupsOf · data)).getD []
@@ -232,12 +231,8 @@ def propertiesOf (own : Meta) (item : Nat) : List (Bool × Box) :=
 
 /-- The first property of an item with a type, by its class. -/
 def property? (own : Meta) (item : Nat) (data : ByteArray) (type : String) (class_ : Class) : Option Fields := do
-  let (_, box) ← (own.propertiesOf item).find? fun (_, box) => box.type == code type
+  let (_, box) ← (own.propertiesOf item).find? fun (_, box) => box.type == code type && isKnown class_ (box.version data)
   box.read data class_
-
-/-- The kind of thing that an item is: its own handler, or that of all (8.11.1.1, 8.11.16). -/
-def handlerOf (own : Meta) (item : Nat) (data : ByteArray) : Option Nat :=
-  ((own.property? item data "hdlp" HandlerProperty).map (·.get HandlerProperty.handler_type)).or own.handler
 
 end Meta
 

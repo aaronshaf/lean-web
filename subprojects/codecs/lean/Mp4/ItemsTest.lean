@@ -104,6 +104,30 @@ def items_refer_and_have_properties : Bool :=
   of [full "ipma" 0 0 (join [u32 1, u16 1, u8 1, u8 9])] 1 == [] && of [full "ipma" 0 0 (join [u32 1, u16 1, u8 1, u8 1]), full "ipma" 0 1 (join [u32 1, u16 2, u8 1, u16 3])] 2 == [(false, "bbbb")] &&
   grpl.groups == [{ type := code "altr", id := 9, entities := [4, 1] }, { type := code "ster", id := 8, entities := [] }]
 
+/-- spec 068 FR1 (4.2.2): what is about items in a box whose version the text does not have is as if it were not there, and the next box of the type counts. Files 319 to 321 and 323. -/
+def boxes_of_unknown_versions_are_passed_over : Bool :=
+  let pitm (version item : Nat) := full "pitm" version 0 (if version = 0 then u16 item else u32 item)
+  let iinf (version item : Nat) := full "iinf" version 0 (join [if version = 0 then u16 1 else u32 1, full "infe" 2 0 (join [u16 item, u16 0, u32 (code "av01"), u8 0])])
+  let iref (version item : Nat) := full "iref" version 0 (boxBytes "dimg" (if version = 0 then join [u16 1, u16 1, u16 item] else join [u32 1, u16 1, u32 item]))
+  let hdlr (version : Nat) (type : String) := full "hdlr" version 0 (join [u32 0, u32 (code type), u32 0, u32 0, u32 0, u8 0])
+  let dinf (all : List ByteArray) := boxBytes "dinf" (join all)
+  let url (version : Nat) := full "url " version 1 .empty
+  let iprp (version : Nat) := boxBytes "iprp" (join [boxBytes "ipco" (boxBytes "aaaa" .empty), full "ipma" version 0 (join [u32 1, u16 1, u8 1, u8 1])])
+  let altr (version : Nat) := boxBytes "grpl" (full "altr" version 0 (join [u32 9, u32 1, u32 4]))
+  (metaOf (file [pitm 2 7])).primary == none && (metaOf (file [pitm 2 7, pitm 1 8, pitm 0 9])).primary == some 8 &&
+  (metaOf (file [iinf 2 7])).infos.length == 0 && (metaOf (file [iinf 2 7, iinf 0 8])).infos.map (·.id) == [8] &&
+  (metaOf (file [iref 2 7])).references == [] && (metaOf (file [iref 2 7, iref 1 8])).refersTo 1 "dimg" == [8] &&
+  (metaOf (file [hdlr 1 "pict"])).handler == none && (metaOf (file [hdlr 1 "vide", hdlr 0 "pict"])).handler == some (code "pict") &&
+  (metaOf (file [dinf [full "dref" 1 0 (u32 1 ++ url 0), full "dref" 0 0 (u32 2 ++ url 1 ++ url 0)]])).sources == [.other (code "url "), .own] &&
+  ((metaOf (file [iprp 2])).propertiesOf 1).length == 0 && ((metaOf (file [iprp 0])).propertiesOf 1).length == 1 && (metaOf (file [altr 1])).groups == [] && (metaOf (file [altr 0])).groups.length == 1 &&
+  -- The box around them, too.
+  (metaOf (full "meta" 1 0 (pitm 0 7))).primary == none
+
+/-- spec 068 FR1 (4.2.2): the text has each class whose version is a parameter in the list of the versions, by its name, and no other. -/
+def versions_are_those_of_the_classes : Bool :=
+  let own := Gen.Iso14496_12.classes.filter fun class_ => class_.parent.any fun call => call.class_ == "FullBox" && (call.arguments[1]?).any fun (_, value) => value matches .name _
+  own.all (fun class_ => (versions.lookup class_.name).isSome) && versions.all (fun (name, _) => own.any (·.name == name)) && (versions.map (·.1)).Nodup
+
 end Mp4.ItemsTest
 
 open Mp4.ItemsTest
@@ -116,3 +140,5 @@ open Mp4.ItemsTest
 #guard places_have_versions
 #guard items_say_what_they_are
 #guard items_refer_and_have_properties
+#guard boxes_of_unknown_versions_are_passed_over
+#guard versions_are_those_of_the_classes

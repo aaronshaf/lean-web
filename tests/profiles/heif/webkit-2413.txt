@@ -283,3 +283,44 @@
 283-pq-cclv.avif	64x64 red #00e300 #0013ff white
 284-pq-amve.avif	64x64 red #00e300 #0013ff white
 285-pq-reve.avif	64x64 red #00e300 #0013ff white
+286-has-etyp.avif	64x64 red green blue white
+287-needs-etyp.avif	refused
+288-brand-by-etyp.avif	refused
+289-seq-brand-by-etyp.avif	refused
+290-seq-ttyp.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+291-seq-trgr.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+292-seq-alpha-of-a-group.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+293-seq-altr-of-tracks.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+294-seq-not-in-movie.avif	64x64 yellow cyan magenta gray; frames yellow yellow yellow, repeated for ever
+295-seq-wide.avif	128x64 red green blue white; frames red yellow red, repeated for ever
+296-seq-shape.avif	2x1 #333532 #c9cbc8 #333532 #c9cbc8; frames #333532 #a4a6a3 #333532, repeated for ever
+297-seq-ticks.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+298-seq-hidden-sample.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+299-seq-other-order.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+300-seq-co64.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+301-seq-stz2.avif	refused
+302-seq-imda.avif	refused
+303-seq-two-entries.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+304-seq-two-depths.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+305-seq-encv.avif	refused
+306-seq-resv.avif	refused
+307-seq-more-tables.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+308-seq-more-boxes.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+309-seq-compressed-movie.avif	refused
+310-seq-movie-turned.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+311-item-in-a-fragment.avif	64x64 red green blue white
+312-seq-edit-zero.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+313-seq-edit-zero-from.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+314-seq-edit-zero-late.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+315-seq-edit-zero-repeated.avif	refused
+316-seq-stss-1.avif	refused
+317-seq-ctts-2.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+318-seq-elst-2.avif	refused
+319-iref-2.avif	64x64 red green blue white
+320-altr-1.avif	64x64 red green blue white
+321-ipma-2.avif	refused
+322-pixi-1.avif	refused
+323-two-hdlr.avif	refused
+324-seq-entry-smaller.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+325-seq-entry-larger.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+326-seq-picture-smaller.avif	64x64 red green blue white; frames red #ff7f00 red, repeated for ever

@@ -12,6 +12,9 @@ namespace Heif
 
 open Raster
 
+/-- How wide and how high a pixel is as it lies: after one quarter of a turn or three it is the other way round. -/
+def _root_.Raster.Orientation.aspect (o : Orientation) (own : Nat × Nat) : Nat × Nat := o.size own.1 own.2
+
 /-- A part of an image, and how it lies. -/
 structure Laid where
   part : Crop

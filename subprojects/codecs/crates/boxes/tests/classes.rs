@@ -99,6 +99,18 @@ fn definitions_have_names() {
     );
 }
 
+/// spec 066 FR5: a number that one version of a class has with a sign is an integer in all of them, whichever comes first, and one that has none anywhere is a natural number.
+#[test]
+fn numbers_have_a_sign_in_every_version() {
+    let all = lean(
+        "class Lids(version) {\n  if (version == 1) { unsigned int(5) lid; unsigned int(6) shade; signed int(7) place; }\n  else { signed int(5) lid; unsigned int(6) shade; unsigned int(7) place; }\n}",
+    );
+    for (name, of) in [("lid", "Int"), ("shade", "Nat"), ("place", "Int")] {
+        let line = format!("Name {of} := ⟨\"{name}\"⟩");
+        assert_eq!(all.iter().filter(|own| own.contains(&line)).count(), 1, "{line}: {all:?}");
+    }
+}
+
 /// spec 066 FR5: what is no class is refused, with its line or its name.
 #[test]
 fn what_cannot_be_read_is_refused() {

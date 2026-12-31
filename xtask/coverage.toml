@@ -246,7 +246,7 @@
     "optimized-routines",
     "skia/drawing",
 ]
-"Images" = ["avif", "gif89a", "iso23000-22", "iso23008-12", "sdk-api", "skia/images", "win32-docs"]
+"Images" = ["avif", "gif89a", "iso21496-1", "iso23000-22", "iso23008-12", "sdk-api", "skia/images", "win32-docs"]
 "PDF" = ["dct-filters", "t4", "t6", "t800", "t803", "t88"]
 "Codecs" = [
     "ebu-tech-3306",

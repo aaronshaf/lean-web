@@ -13,6 +13,12 @@ h222-0 only 2.1, 2.2, 2.3, 2.4, 2.6.8, 2.6.9, 2.6.16, 2.6.17, 2.6.28, 2.6.29, 2.
 iso14496-12 without 9, 11, A, B, D, G, H, J: nothing that a browser or Node does reaches it: hint tracks, how the format is extended, and informative annexes
 iso14496-12 without 8.11.2, 8.11.7, 8.11.8, 8.11.9, 8.11.10, 8.11.13, 8.11.15, 8.11.16, 8.11.17: nothing that a browser or Node does reaches it: XML and other metadata, more than one box of it, and addresses of items inside of a file
 iso14496-12 without 8.15.4: nothing that a browser or Node does reaches it: which tracks of sound belong together
+iso14496-12 without 5.3, 8.3.5: nothing that a browser or Node does reaches it: brands in more than one box, and those of a track (files 286 to 290 of `tests/profiles/heif/features.txt`)
+iso14496-12 without 8.3.3.3/5-5, 8.3.4, 8.15.3.3/9-10: nothing that a browser or Node does reaches it: groups of tracks, and numbers that stand for one (files 291 and 292)
+iso14496-12 without 8.3.2.1/35-35, 8.3.2.3/27-28: nothing that a browser or Node does reaches it: tracks that lie one over another; each shows one of them (file 249)
+iso14496-12 without 8.1.3, 8.3.3.4, 8.4.5.2, 8.6.1.4, 8.6.3: nothing that a browser or Node does reaches it: how fast a file is read, tracks and samples that help with a jump, the header of a track that is neither picture nor sound, and advice on times of decoding (files 307 and 308)
+iso14496-12 without 8.16: nothing that a browser or Node does reaches it: boxes that are compressed (file 309)
+iso14496-12 without 8.11.1.1/22-22, 8.11.3.2.5/7-8, 8.11.6.1/4-5: nothing that a browser or Node does reaches it: items that a fragment changes, and items that are protected, which nobody unlocks (files 12 and 311)
 iso14496-15 only 1, 2, 3, 4, 5, 8, E: nothing that a browser or Node does reaches it: scalable and multiview video, VVC, EVC and LCEVC
 iso14496-1 only 6.2.1, 6.2.2, 6.2.6: nothing that a browser or Node does reaches it: scenes, streams of objects and their clocks; an `esds` box has three of its descriptors
 iso23001-7 without 11, A: nothing that a browser or Node does reaches it: the same as XML, and a scheme that hides start codes

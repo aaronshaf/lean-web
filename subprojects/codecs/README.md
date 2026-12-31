@@ -114,6 +114,32 @@ def headers : ByteArray := ⟨#[
 -- Except.ok [(1, ["7.4.2.1.1/31"])]
 ```
 
+**What is in an MP4 file,** box by box, and in every file whose format is made of it, such as AVIF. `Mp4` is a library of its own, `lake build Mp4`, for its standard is sold. The fields of a box are read by the class that the standard gives it, under the names that they have there:
+
+```lean
+import Compression.Bytes
+import Mp4.Tracks
+
+open Mp4 Mp4.Gen.Iso14496_12
+
+/-- The header of a movie of three seconds, with 1,000 units in each. -/
+def file := Compression.hex "0000 0010 6674 7970 6d70 3431 0000 0000 0000 0074 6d6f 6f76 0000 006c 6d76 6864 0000 0000 0000 0000 0000 0000 0000 03e8
+  0000 0bb8 0001 0000 0100 0000 0000 0000 0000 0000 0001 0000 0000 0000 0000 0000 0000 0000 0001 0000 0000 0000 0000 0000 0000 0000 4000 0000
+  0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0001"
+
+def movie := first? (fileBoxes file).all "moov"
+
+#eval (fileBoxes file).all.map fun box => (characters box.type, box.stop - box.payload)
+-- [("ftyp", 8), ("moov", 108)]
+#eval do
+  let header ← first? ((← movie).inside file).all "mvhd"
+  let fields ← header.read file MovieHeaderBox
+  some (fields.get MovieHeaderBox.timescale, fields.get MovieHeaderBox.duration)
+-- some (1000, 3000)
+```
+
+`movie?` reads the tables of its tracks: where each sample is, when it is decoded and shown, and by which entry (`Track.samples`); `Track.timeline` is what a track shows by its edits. `Box.meta?` has the items of a file, with their properties, references and groups, and `Meta.bytes` the data of one. A movie in fragments isn't read yet.
+
 What the specification says in its own notation is there as data too: every syntax table, every function in pseudo-code, every table of numbers and every name for a number.
 
 ```lean
@@ -146,12 +172,13 @@ def halve : Stmt := .give (some (.choice (.between .gt (.name "n") (.num 1)) (.b
 ```
 
 **Not there yet:** H.264's pictures, every other codec, every container, and color ([spec 068](specs/068-media-codecs/spec.md) has them all).
+**Not there yet:** every other codec, every other container, and color ([spec 068](specs/068-media-codecs/spec.md) has them all).
 
 ## What is where
 
 - [Spec 068](specs/068-media-codecs/spec.md) says what it has to do, and which tests hold it to that. Its [plan](specs/068-media-codecs/plan.md) has the order of the work.
-- `lean/Codecs/` is its library, `Codecs`. It may import `Raster`, `Compression` and `Crypto`, and Lean's own library. `Codecs/Gen/` is generated from the texts.
-- `crates/` has its Rust tools: `codecs-notation` reads the texts, `codecs-c` the programs in C that some of them have, and `codecs-tests` has the suites. `cargo xtask conformance codecs/notation` compares everything that the library has of a text with the text, sign by sign; `codecs/av1` and `codecs/vp8` decode the streams of dav1d's test data and of libvpx's test vectors and compare the sums of their samples, and `codecs/vp9` those of `tests/profiles/vp9-bitstream/`.
+- `lean/Codecs/` is its library, `Codecs`. It may import `Raster`, `Compression` and `Crypto`, and Lean's own library. `Codecs/Gen/` is generated from the texts. `lean/Mp4/` is a library of its own, `Mp4`, with the boxes of ISO/IEC 14496-12.
+- `crates/` has its Rust tools: `codecs-notation` reads the texts, `codecs-c` the programs in C that some of them have, `boxes` the classes of boxes, and `codecs-tests` has the suites. `cargo xtask conformance codecs/notation` compares everything that the library has of a text with the text, sign by sign; `codecs/av1` and `codecs/vp8` decode the streams of dav1d's test data and of libvpx's test vectors and compare the sums of their samples, and `codecs/vp9` those of `tests/profiles/vp9-bitstream/`.
 
 To build it and to check it alone, from the root of the repository:
 

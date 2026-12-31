@@ -202,6 +202,40 @@ def bmp : Option ByteArray := flag.file? { bits := 8, compression := .BI_RLE8 }
 -- some (2, 1)
 ```
 
+**An AVIF file,** in the short form that the newest edition of its container has. `Heif.open_` takes any AVIF file, `choose` says what is to be seen of it, and `picture` gives its planes with what their numbers mean. This library is made of standards that are sold, so it is one of its own: `lake build Heif`.
+
+```lean
+import Compression.Bytes
+import Heif.Sequence
+
+open Heif
+
+/-- 8 by 8 pixels, from dark in the corner to light. -/
+def slope := Compression.hex "0000 0010 6674 7970 6d69 6633 6176 6966 0000 002f 6d69 6e69 0808 070f 8800 6c81 000c 0012 000a 0518 08bf ec02 3211 1c80
+  0400 0005 9ff0 04a6 1d01 61d4 8906 80"
+
+/-- What an image element shows of a file: the number of an item and its picture. -/
+def still (file : ByteArray) (limits : Images.Limits := {}) : Except Stop (Nat × Raster.Picture) := do
+  match ← (← open_ file (limits := limits)).choose .still with
+  | .item id own => return (id, own.picture)
+  | .sequence id _ => throw (.noImage id)
+
+#eval (still slope).toOption.map fun (id, p) => (id, p.width, p.height, p.space, p.matrix)
+-- some (1, 8, 8, Raster.Space.codePoints 1 13, 6)
+
+-- the first line of its luma
+#eval (still slope).toOption.bind fun (_, p) => p.planes[0]?.map fun luma => (List.range p.width).map fun x => (luma.plane.sample? x 0 .luma).getD 0
+-- some [79, 82, 95, 109, 124, 140, 155, 163]
+
+-- a file that is cut short says why it shows nothing, and so does one that is larger than you like
+#eval [still (slope.extract 0 60), still slope { side := some 7 }].map fun
+  | .error why => some why
+  | .ok _ => none
+-- [some (Heif.Stop.brand), some (Heif.Stop.limit (Images.Limit.side))]
+```
+
+`choose .moving` gives the sequence of a file that has one, with its timeline, how often it is played, and the picture of any sample. `Heif.Source` has the items of a file, and `Heif.propertiesOf` what the file says of each. An item that needs something this library doesn't know is refused, and a group of alternatives goes on to its next one.
+
 **What is in a PNG file,** chunk by chunk, each with the fields that the standard gives it:
 
 ```lean
@@ -296,11 +330,11 @@ example (file : ByteArray) (chunks : Array Chunk) (h : datastream.of file = some
 
 `Images.Png.png_grows` says that more bytes never show fewer pixels: each one that is there stays as it is. `Images.Png.reference_round_trip` goes further than the round trip above: whatever a picture has, and in whichever of PNG's color types and depths it is written, the picture that comes back is the same.
 
-**Not there yet:** the other formats, and what browsers do otherwise than the standards, but for JPEG and the colors of lossy WebP files. Pixels of a PNG are as the file has them, and no color is converted. No suite of files has run in this repository yet, and nothing here is fast.
+**Not there yet:** JPEG XL, gain maps, and what browsers do otherwise than the standards, but for JPEG and the colors of lossy WebP files. Pixels of a PNG are as the file has them, and no color is converted. No suite of files has run in this repository yet, and nothing here is fast.
 
 - [Spec 066](specs/066-images/spec.md) says what it has to do, and which tests hold it to that; its [plan](specs/066-images/plan.md) says what comes next.
-- `lean/Images/` is its library, `Images`. It may import `Compression`, `Raster` and `Codecs`, and Lean's own library. What is in `Gen/` is generated from the text of the standard.
-- `crates/images-texts/` reads the texts. `spec-data/` has the license of each text that is quoted. `tests/` is for its own cases and what its suites are expected to do, once there are some.
+- `lean/Images/` is its library, `Images`. It may import `Compression`, `Raster` and `Codecs`, and Lean's own library. What is in `Gen/` is generated from the text of the standard. `lean/Heif/` is a library of its own, `Heif`, with AVIF and what of HEIF browsers read, which also imports `Mp4`.
+- `crates/images-texts/` reads the texts, and `crates/heif-texts/` those that are sold, whose sentences stand nowhere in this repository. `spec-data/` has the license of each text that is quoted. `tests/` is for its own cases and what its suites are expected to do, once there are some.
 
 GIF is a service mark of CompuServe, who own the format: [their notice](spec-data/gif89a/1990-07/LICENSE.md).
 

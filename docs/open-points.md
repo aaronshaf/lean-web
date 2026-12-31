@@ -557,6 +557,14 @@ Where WGSL lets an implementation choose, and what a run goes on with. The run k
 | §17.6 Derivative Built-in Functions | How far a derivative is from the exact one, and whether `dpdx` is the coarse or the fine one | ? | The difference in the quad, and the fine one |
 | §17.8.5 `atomicCompareExchangeWeak` | Whether it can fail where the numbers are the same | ? | It does not |
 
+## ISO/IEC 14496-12, tracks of files
+
+Where the file format leaves a reader without an answer (spec 066 FR5, spec 068 FR1). What browsers do is from runs of Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 2413 with image elements on Dec 31 2026; the files are those of `tests/profiles/heif/features.txt`.
+
+| Where | What the text says | What decoders do | Here |
+|---|---|---|---|
+| §8.6.6.4, how long an edit lasts whose duration is 0 | An example that begins with the first frame has one, and shows a whole movie by it. The words for it are about movies with fragments (§8.6.6.1): it is the duration of all samples | All three show all samples (files 312 to 314). They show them for every edit | The duration of all samples, for the last edit of any movie, if it is no pause (`Track.lasting`). In front of another edit it lasts no time |
+
 ## AV1
 
 Where AV1's specification, last modified on 2023-06-12, leaves a decoder without an answer or the choice to whoever uses it (spec 068). dav1d and libaom are the decoders that browsers have; what they do is from their sources, of Dec 30 2026. Which choices a browser makes for them is found with its profile (spec 068 FR17). What they do otherwise than the text is in [disagreements.md](disagreements.md#av1).

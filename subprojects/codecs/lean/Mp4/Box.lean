@@ -77,8 +77,27 @@ where
 /-- The boxes of a file (4.2.2). -/
 def fileBoxes (data : ByteArray) : Boxes := boxes data true 0 data.size
 
-/-- Of these boxes the first one of a type. -/
+/-- Of these boxes the first one of a type that has no version. -/
 def first? (all : List Box) (type : String) : Option Box := all.find? (·.type == code type)
+
+/-- The greatest version of each class whose version is a parameter: what the class does with it, and what its text says of it besides. -/
+def versions : List (String × Nat) := [
+  ("MovieHeaderBox", 1), ("TrackHeaderBox", 1), ("TrackGroupTypeBox", 0), ("MediaHeaderBox", 1),
+  -- "1" is read as 0 (8.5.2.3).
+  ("SampleDescriptionBox", 1), ("CompositionOffsetBox", 1), ("CompositionToDecodeBox", 1), ("EditListBox", 1),
+  ("SubSampleInformationBox", 2), ("SampleAuxiliaryInformationSizesBox", 2), ("SampleAuxiliaryInformationOffsetsBox", 1), ("MovieExtendsHeaderBox", 1), ("TrackRunBox", 1),
+  ("TrackFragmentRandomAccessBox", 1), ("MovieFragmentRandomAccessOffsetBox", 0), ("TrackFragmentBaseMediaDecodeTimeBox", 1), ("AlternativeStartupSequencePropertiesBox", 1),
+  -- 3 is a group that a reader has to know (8.9.3.1).
+  ("SampleToGroupBox", 1), ("SampleGroupDescriptionBox", 3), ("CompactSampleToGroupBox", 0),
+  ("ItemLocationBox", 2), ("PrimaryItemBox", 1), ("ItemInfoBox", 1), ("ItemInfoEntry", 3), ("ItemReferenceBox", 1), ("ItemPropertyAssociationBox", 1), ("ItemFullProperty", 0),
+  ("FilePartitionBox", 1), ("FECReservoirBox", 1), ("FileReservoirBox", 1), ("SegmentIndexBox", 1), ("ProducerReferenceTimeBox", 1),
+  -- 0 unless the type of a group says something else (8.15.3.3).
+  ("EntityToGroupBox", 0), ("SRTPProcessBox", 0), ("ChannelLayout", 1), ("DownMixInstructions", 1), ("LoudnessBaseBox", 2)]
+
+/-- Whether the text has a version of a class. A box with another one is passed over, as if it were not there (4.2.2). -/
+def isKnown (class_ : Class) (version : Nat) : Bool := match versions.lookup class_.name <|> class_.parent.bind (versions.lookup ·.class_) with
+  | some greatest => version ≤ greatest
+  | none => (class_.parent.bind fun call => if call.class_ == "FullBox" then call.version? {} {} else none).all (· == Int.ofNat version)
 
 /-- All of a type, in their order. -/
 def ofType (all : List Box) (type : String) : List Box := all.filter (·.type == code type)
@@ -88,15 +107,24 @@ namespace Box
 /-- The boxes that a box has behind its fields, which end at a place. -/
 def inside (own : Box) (data : ByteArray) (fields : Nat := 0) : Boxes := boxes data false (own.payload + fields) own.stop
 
-/-- The value of a box by the class of its type. None if its bytes are none of the class: they have another version than the class, which means the box is to be skipped (4.2.2), or are fewer. What stands behind
-the fields of the class is passed over, for a later text can have put it there. -/
-def read (own : Box) (data : ByteArray) (class_ : Class) (known : Known := {}) : Option Fields := class_.read language data own.payload own.stop known
-
 /-- The version of a `FullBox` and its flags (4.2.2). -/
 def version (own : Box) (data : ByteArray) : Nat := bigEndian data own.payload 1
 def flags (own : Box) (data : ByteArray) : Nat := bigEndian data (own.payload + 1) 3
 
+/-- The value of a box by the class of its type. None if its bytes are none of the class: they have a version that the text does not have, which means the box is to be skipped (4.2.2), or are fewer. What stands
+behind the fields of the class is passed over, for a later text can have put it there. -/
+def read (own : Box) (data : ByteArray) (class_ : Class) (known : Known := {}) : Option Fields :=
+  if isKnown class_ (own.version data) then class_.read language data own.payload own.stop known else none
+
 end Box
+
+/-- Of these boxes the first one of a type, by its class: one with a version that the text does not have is as if it were not there, and the next one counts (4.2.2). -/
+def known? (all : List Box) (data : ByteArray) (type : String) (class_ : Class) : Option Box := all.find? fun box => box.type == code type && isKnown class_ (box.version data)
+
+/-- That box and its fields. None if it has too few bytes, too. -/
+def read? (all : List Box) (data : ByteArray) (type : String) (class_ : Class) : Option (Box × Fields) := do
+  let box ← known? all data type class_
+  return (box, ← box.read data class_)
 
 /-- A box with its header, from its type and its payload (4.2.2). -/
 def boxBytes (type : String) (payload : ByteArray) : ByteArray :=
