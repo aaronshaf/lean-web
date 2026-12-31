@@ -130,4 +130,12 @@ theorem laws_refuse_a_shared_block :
   have := congrArg (fun c => c.elems.length) (h.extend_eq two.2 two.1 one.1 [] (by decide +kernel) two.1)
   exact absurd this (by decide +kernel)
 
+/-- spec 005 FR13, spec 011 FR3: the laws of a model refuse a queue that loses a whole block with its first element, as one would that counts blocks and not elements. -/
+theorem laws_refuse_a_lost_block :
+    ¬ Laws { ops .v8 with removeFirst := fun σ r => σ.setElems r ((σ.elems r).toList.drop (if (σ.elems r).blocks = 0 then 1 else 32)) } := by
+  intro h
+  let one := (model .v8).alloc (model .v8).empty n%"List" []
+  have := congrArg (fun c => c.elems.length) (h.removeFirst_eq ((model .v8).setElems one.2 one.1 (List.replicate 33 (.bool true))) one.1 (by decide +kernel) one.1)
+  exact absurd this (by decide +kernel)
+
 end EcmaEngine.ListCorrect

@@ -162,6 +162,9 @@ def setElem (σ : Store) (r : Ref) (i : Nat) (v : Val sorts) : Store :=
 def push (σ : Store) (r : Ref) (v : Val sorts) : Store :=
   σ.change (fun c => c.withElems (c.elems.push v)) r
 
+def removeFirst (σ : Store) (r : Ref) : Store :=
+  σ.change (fun c => c.withElems c.elems.removeFirst) r
+
 def props (σ : Store) (r : Ref) : Pairs (Key sorts) (Property sorts) :=
   match σ.cell? r with
   | some c => c.props
@@ -337,6 +340,12 @@ def pushKnowing (σ : Store) (r : Ref) (v : Val sorts) : Store :=
 
 @[csimp] theorem push_eq : @push = @pushKnowing := by
   funext σ r v; unfold pushKnowing; rw [change_eq]; rfl
+
+def removeFirstKnowing (σ : Store) (r : Ref) : Store :=
+  σ.changeKnowing (fun c => c.withElems c.elems.removeFirst) r (fun _ x => x.without r) fun _ h => h.without
+
+@[csimp] theorem removeFirst_eq : @removeFirst = @removeFirstKnowing := by
+  funext σ r; unfold removeFirstKnowing; rw [change_eq _ _ _ _ fun _ h => h.without]; rfl
 
 /-- A change of what no index goes by. -/
 @[inline] def changeOther (f : Cell → Cell) (σ : Store) (r : Ref) (he : ∀ c, (f c).elems = c.elems) (hf : ∀ c, (f c).fields = c.fields) : Store :=

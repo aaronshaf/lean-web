@@ -375,6 +375,8 @@ structure Laws (O : Ops) : Prop where
     { O.contents σ r with elems := (O.elems σ r).set i v }
   push_eq : ∀ σ r v, O.kind σ r ≠ none → O.Changed σ (O.push σ r v) r
     { O.contents σ r with elems := O.elems σ r ++ [v] }
+  removeFirst_eq : ∀ σ r, O.kind σ r ≠ none → O.Changed σ (O.removeFirst σ r) r
+    { O.contents σ r with elems := (O.elems σ r).tail }
   /-- Looking for an element gives the first one, and changes nothing: the store is the same one. -/
   locate_eq : ∀ σ r f k start, O.locate σ r f k start =
     (firstAt (keyIn (O.field σ) f) (sameKey O.strIs O.numIs O.bigIs · k) start ((O.elems σ r).drop start), σ) := by intros; rfl

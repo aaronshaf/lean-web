@@ -77,9 +77,9 @@ def remove (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : 
 
 def removeFirst (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
-  | [.list r] => match M.elems σ r with
-    | _ :: vs => .ok (M.setElems σ r vs) cx
-    | [] => .fail (.stuck n%"empty List") σ
+  | [.list r] => match M.elem σ r 0 with
+    | some _ => .ok (M.removeFirst σ r) cx
+    | none => .fail (.stuck n%"empty List") σ
   | _ => badArgs σ
 
 def removeLast (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=

@@ -65,6 +65,7 @@ open Ecma
   extend := Store.extend
   setElem := Store.setElem
   push := Store.push
+  removeFirst := Store.removeFirst
   locate := Store.locate
   characters := Store.characters
   prop := fun σ r k => (σ.props r).get? k
@@ -230,6 +231,13 @@ theorem laws : Laws (ops p) where
       unfold Store.elems
       rw [hc]
     rw [this, ← Row.toList_push]; rfl
+  removeFirst_eq σ r hk := changed_of_cell p hk fun c hc => by
+    rw [contents_eq, hc]
+    have : (ops p).elems σ r = c.elems.toList := by
+      show (σ.elems r).toList = _
+      unfold Store.elems
+      rw [hc]
+    rw [this, ← Row.toList_removeFirst]; rfl
   props_spec σ r k a h := exists_of_lookup (((σ.props r).get?_eq k).symm.trans h)
   prop_isSome σ r k := by
     rw [keyIs_eq]

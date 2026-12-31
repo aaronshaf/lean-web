@@ -234,6 +234,8 @@ structure Ops extends Sorts where
   setElem : Store → Ref → Nat → Val toSorts → Store
   /-- "Append _x_ to _list_." -/
   push : Store → Ref → Val toSorts → Store
+  /-- Takes the first element out of a List, as a queue loses its items (Infra §5.1.2, “dequeue”). A model need not move the others for it. -/
+  removeFirst : Store → Ref → Store := fun σ r => setElems σ r (elems σ r).tail
   /-- Where a List has the first element from `start` on whose key is `k`, and the same store: the key is what a field of the element has, or the
   element itself (`Ecma.firstAt`). There is no answer when an element before that one has no key. A model need not go through the List for it, and
   can remember in the store how it found the element. -/
