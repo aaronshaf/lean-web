@@ -1,52 +1,50 @@
 //! The implementations that the authors of the formats wrote, compiled from their pinned sources together with `driver.c` (spec 003 FR5, spec 062
-//! FR5). Only comparisons and the making of a suite's cases need them, and with them a C compiler (`CC`, or `cc`).
+//! FR5), and mbrotli with `mbrotli_driver.rs`. Only comparisons and the making of a suite's cases need them, and with them a C compiler (`CC`, or `cc`),
+//! or cargo.
 
-use std::hash::{DefaultHasher, Hash as _, Hasher as _};
-use std::path::Path;
+use std::hash::{DefaultHasher, Hash, Hasher as _};
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use anyhow::{Context as _, Result, ensure};
+use anyhow::{Context as _, Result, bail, ensure};
 use conformance::{Program, Worker};
 
 use crate::case::answer;
 use crate::node::LIMITS;
 
 const DRIVER: &str = include_str!("driver.c");
+const MBROTLI: &str = include_str!("mbrotli_driver.rs");
 
 /// One of them: what `driver.c` calls it, the directories whose files in C are compiled, and those that files are included from.
 pub struct Reference {
     name: &'static str,
     sources: &'static [&'static str],
     includes: &'static [&'static str],
+    defines: &'static [&'static str],
 }
 
-pub const XXHASH: Reference = Reference { name: "XXHASH", sources: &[], includes: &["."] };
-pub const ZLIB: Reference = Reference { name: "ZLIB", sources: &["."], includes: &["."] };
+pub const XXHASH: Reference = Reference { name: "XXHASH", sources: &[], includes: &["."], defines: &[] };
+pub const ZLIB: Reference = Reference { name: "ZLIB", sources: &["."], includes: &["."], defines: &[] };
+/// Without `BROTLI_EXPERIMENTAL` it refuses every serialized dictionary.
+pub const BROTLI: Reference = Reference {
+    name: "BROTLI",
+    sources: &["c/common", "c/dec", "c/enc"],
+    includes: &["c/include"],
+    defines: &["-DBROTLI_EXPERIMENTAL"],
+};
 
 impl Reference {
     /// The driver with the sources in a directory. It is compiled once, beside this program.
     pub fn build(&self, source: &Path) -> Result<Program> {
         let source = source.canonicalize().with_context(|| format!("no sources in {}", source.display()))?;
         let compiler = std::env::var("CC").unwrap_or_else(|_| "cc".to_string());
-        let mut key = DefaultHasher::new();
-        (&compiler, &source, self.name, DRIVER).hash(&mut key);
-        let here = std::env::current_exe().context("where this program is")?;
-        let here = here.parent().context("a program is in a directory")?;
-        let directory = here.join(format!("{}-{:016x}", self.name.to_lowercase(), key.finish()));
-        let program = directory.join("driver");
-        if !program.is_file() {
-            eprintln!("compiling {} in {}", source.display(), directory.display());
-            self.compile(&compiler, &source, &directory, &program)?;
-        }
-        Ok(Program { path: program, args: Vec::new() })
+        let made_of = (&compiler, &source, self.name, self.defines, DRIVER);
+        once(&self.name.to_lowercase(), &made_of, |own| self.compile(&compiler, &source, own))
     }
 
-    /// Compile every file, as many at a time as there are processors, and link them. The program gets its name when all of it is there.
-    fn compile(&self, compiler: &str, source: &Path, directory: &Path, program: &Path) -> Result<()> {
-        // Several of these programs may be started at once, and each compiles for itself then.
-        let own = directory.with_extension(std::process::id().to_string());
-        std::fs::create_dir_all(&own).with_context(|| format!("creating {}", own.display()))?;
+    /// Compile every file in a directory, as many at a time as there are processors, and link them.
+    fn compile(&self, compiler: &str, source: &Path, own: &Path) -> Result<PathBuf> {
         let driver = own.join("driver.c");
         std::fs::write(&driver, DRIVER)?;
         let mut files = vec![driver];
@@ -65,7 +63,7 @@ impl Reference {
                 let i = next.fetch_add(1, Ordering::Relaxed);
                 let Some(file) = files.get(i) else { return Ok(()) };
                 let mut command = Command::new(compiler);
-                command.args(["-O2", "-w", "-c"]).arg(format!("-D{}", self.name));
+                command.args(["-O2", "-w", "-c"]).arg(format!("-D{}", self.name)).args(self.defines);
                 command.args(
                     self.includes.iter().map(|include| format!("-I{}", source.join(include).display())),
                 );
@@ -78,10 +76,67 @@ impl Reference {
         })?;
         let linked = own.join("driver");
         run(Command::new(compiler).args((0..files.len()).map(object)).args(["-lm", "-o"]).arg(&linked))?;
-        std::fs::create_dir_all(directory)?;
-        std::fs::rename(&linked, program).with_context(|| format!("creating {}", program.display()))?;
-        std::fs::remove_dir_all(&own).with_context(|| format!("removing {}", own.display()))
+        Ok(linked)
     }
+}
+
+/// A program that is made once and kept beside this one, in a directory with the number of what it is made of. `make` makes it in another one, and says
+/// where it is then: it gets its name when all of it is there.
+fn once(name: &str, made_of: &impl Hash, make: impl FnOnce(&Path) -> Result<PathBuf>) -> Result<Program> {
+    let mut key = DefaultHasher::new();
+    made_of.hash(&mut key);
+    let here = std::env::current_exe().context("where this program is")?;
+    let here = here.parent().context("a program is in a directory")?;
+    let directory = here.join(format!("{name}-{:016x}", key.finish()));
+    let program = directory.join("driver");
+    if !program.is_file() {
+        eprintln!("compiling {name} in {}", directory.display());
+        // Several of these programs may be started at once, and each compiles for itself then.
+        let own = directory.with_extension(std::process::id().to_string());
+        std::fs::create_dir_all(&own).with_context(|| format!("creating {}", own.display()))?;
+        let made = make(&own)?;
+        std::fs::create_dir_all(&directory)?;
+        std::fs::rename(&made, &program).with_context(|| format!("creating {}", program.display()))?;
+        std::fs::remove_dir_all(&own).with_context(|| format!("removing {}", own.display()))?;
+    }
+    Ok(Program { path: program, args: Vec::new() })
+}
+
+/// mbrotli, the only one that reads the framing format of RFC 9841 (§8), with its driver. The directory of its input has it and every crate that it
+/// needs, each in one of its name with what its archive has, so nothing is fetched.
+pub fn mbrotli(source: &Path) -> Result<Program> {
+    let source = source.canonicalize().with_context(|| format!("no sources in {}", source.display()))?;
+    let directories = |of: &Path| -> Result<Vec<PathBuf>> {
+        let entries = std::fs::read_dir(of).with_context(|| format!("reading {}", of.display()))?;
+        let mut found: Vec<PathBuf> = entries.map(|entry| Ok(entry?.path())).collect::<Result<_>>()?;
+        found.sort();
+        Ok(found)
+    };
+    let (mut own, mut others) = (String::new(), String::new());
+    for archive in directories(&source)? {
+        let name =
+            archive.file_name().and_then(|name| name.to_str()).context("a name is not UTF-8")?.to_string();
+        let [path] = &directories(&archive)?[..] else { bail!("{} has not one crate", archive.display()) };
+        let path = format!("{:?}", path.to_str().context("a path is not UTF-8")?);
+        match name.as_str() {
+            "mbrotli" => own = format!("{name} = {{ path = {path}, features = [\"experimental\"] }}\n"),
+            _ => others += &format!("{name} = {{ path = {path} }}\n"),
+        }
+    }
+    ensure!(!own.is_empty(), "no mbrotli in {}", source.display());
+    let manifest = format!(
+        "[package]\nname = \"driver\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[workspace]\n\n[dependencies]\n{own}\n[patch.crates-io]\n{others}"
+    );
+    once("mbrotli", &(&manifest, MBROTLI), |own| {
+        std::fs::create_dir_all(own.join("src"))?;
+        std::fs::write(own.join("Cargo.toml"), &manifest)?;
+        std::fs::write(own.join("src/main.rs"), MBROTLI)?;
+        let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string());
+        let mut command = Command::new(cargo);
+        command.args(["build", "--release", "--offline", "--quiet"]).current_dir(own);
+        run(command.env("CARGO_TARGET_DIR", own.join("target")))?;
+        Ok(own.join("target/release/driver"))
+    })
 }
 
 pub fn run(command: &mut Command) -> Result<()> {

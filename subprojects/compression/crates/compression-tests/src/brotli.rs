@@ -3,6 +3,7 @@
 
 use crate::bits::{Bits, Code, lengths};
 use crate::random::Random;
+use crate::shared::Known;
 
 /// "in the order: 1, 2, 3, 4, 0, 5, 17, 6, 16, 7, 8, 9, 10, 11, 12, 13, 14, 15" (§3.5).
 const ORDER: [usize; 18] = [1, 2, 3, 4, 0, 5, 17, 6, 16, 7, 8, 9, 10, 11, 12, 13, 14, 15];
@@ -97,7 +98,7 @@ const CELLS: [(usize, usize); 11] =
 pub const WORD_BITS: [usize; 25] =
     [0, 0, 0, 0, 10, 10, 11, 11, 10, 10, 10, 10, 10, 9, 9, 8, 7, 7, 8, 7, 7, 6, 6, 5, 5];
 /// How much longer the first transformations make a word (appendix B).
-const LONGER: [i64; 21] = [0, 1, 2, -1, 1, 5, 1, 3, 4, 0, 5, -2, -1, 3, 2, 2, 4, 4, 3, 1, 1];
+pub const BUILT_IN_CHANGES: [i64; 21] = [0, 1, 2, -1, 1, 5, 1, 3, 4, 0, 5, -2, -1, 3, 2, 2, 4, 4, 3, 1, 1];
 /// How many transformations there are.
 pub const TRANSFORMS: usize = 121;
 
@@ -401,7 +402,7 @@ fn distance_sizes(npostfix: usize, ndirect: usize, is_large: bool) -> (usize, us
 struct Output<'a> {
     bytes: Vec<Option<u8>>,
     window: usize,
-    dictionary: &'a [u8],
+    known: &'a Known,
     past: [usize; 4],
 }
 
@@ -435,24 +436,23 @@ impl Output<'_> {
         }
     }
 
-    /// Copy, and say whether that goes well.
-    fn copy(&mut self, length: usize, distance: usize, is_last: bool) -> bool {
+    /// Copy, and say whether that goes well. The context mode is that of the literals.
+    fn copy(&mut self, length: usize, distance: usize, is_last: bool, mode: usize) -> bool {
         let most = self.window.min(self.bytes.len());
         let before = distance.saturating_sub(most);
-        if before > self.dictionary.len() {
-            let id = before - self.dictionary.len() - 1;
-            let Some(bits) = WORD_BITS.get(length).copied().filter(|bits| *bits > 0) else { return false };
-            let Some(longer) = LONGER.get(id >> bits) else { return false };
-            let size = i64::try_from(length).unwrap_or(0) + longer;
-            self.bytes.extend(std::iter::repeat_n(None, usize::try_from(size).unwrap_or(0)));
-            return true;
+        let known = &self.known.bytes;
+        if before > known.len() {
+            let found = self.known.find(self.context(mode), length, before - known.len() - 1);
+            let is_there = found.is_some();
+            self.bytes.extend(found.unwrap_or_default());
+            return is_there;
         }
         if before > 0 && before < length {
             return false;
         }
         for i in 0..length {
             let byte = if before > 0 {
-                Some(self.dictionary[self.dictionary.len() - before + i])
+                Some(known[known.len() - before + i])
             } else {
                 self.bytes[self.bytes.len() - distance]
             };
@@ -501,13 +501,12 @@ fn signed(byte: usize) -> usize {
     }
 }
 
-/// A stream of some meta-blocks, after a dictionary that both sides know.
-pub fn stream(random: &mut Random, is_large: bool, dictionary: &[u8]) -> Vec<u8> {
-    let mut bits = Bits::default();
-    let wbits = random.within(10, 24);
+/// WBITS (§9.1; RFC 9841 §6), and the window that it stands for.
+fn window(random: &mut Random, bits: &mut Bits, is_large: bool) -> usize {
+    let mut wbits = random.within(10, 24);
     if is_large {
+        wbits = if random.percent(95) { random.within(10, 30) } else { random.below(64) };
         bits.number(0x11, 8);
-        let wbits = if random.percent(95) { random.within(10, 30) } else { random.below(64) };
         bits.number(wbits, 6);
     } else {
         match wbits {
@@ -517,7 +516,14 @@ pub fn stream(random: &mut Random, is_large: bool, dictionary: &[u8]) -> Vec<u8>
             _ => bits.number((wbits - 8) << 4 | 1, 7),
         }
     }
-    let mut out = Output { bytes: Vec::new(), window: (1 << wbits) - 16, dictionary, past: [4, 11, 15, 16] };
+    (1_usize << wbits).saturating_sub(16)
+}
+
+/// A stream of some meta-blocks, with dictionaries that both sides know.
+pub fn stream(random: &mut Random, is_large: bool, known: &Known) -> Vec<u8> {
+    let mut bits = Bits::default();
+    let window = window(random, &mut bits, is_large);
+    let mut out = Output { bytes: Vec::new(), window, known, past: [4, 11, 15, 16] };
     let blocks = random.within(1, 4);
     for block in 1..=blocks {
         let is_last = block == blocks && random.percent(70);
@@ -642,7 +648,7 @@ fn compressed(random: &mut Random, bits: &mut Bits, is_last: bool, is_large: boo
         if symbol >= 128 {
             distances.next(random, &mut body);
             let code = &distance_codes[distance_map[4 * distances.current + (copy - 2).min(3)]];
-            let most = out.window.min(out.bytes.len()) + out.dictionary.len();
+            let most = out.window.min(out.bytes.len()) + out.known.bytes.len();
             let first = |symbol: usize| match symbol {
                 0..16 => out.special(symbol).unwrap_or(usize::MAX),
                 s if s < 16 + ndirect => s - 15,
@@ -663,7 +669,8 @@ fn compressed(random: &mut Random, bits: &mut Bits, is_last: bool, is_large: boo
             }
         }
         // What follows something that is wrong is not looked at.
-        if !distance.is_some_and(|distance| out.copy(copy, distance, is_again)) {
+        let mode = modes[literals.current];
+        if !distance.is_some_and(|distance| out.copy(copy, distance, is_again, mode)) {
             break;
         }
     }
@@ -681,6 +688,94 @@ fn compressed(random: &mut Random, bits: &mut Bits, is_last: bool, is_large: boo
     }
     bits.extend(&header);
     bits.extend(&body);
+}
+
+/// A stream with many references to words, those of all static dictionaries that both sides know, and to the bytes before the output: some bytes, and a
+/// meta-block with one type of blocks, whose codes have all short commands and all distances.
+pub fn words_of(random: &mut Random, is_large: bool, known: &Known) -> Vec<u8> {
+    let mut bits = Bits::default();
+    let window = window(random, &mut bits, is_large);
+    let mut out = Output { bytes: Vec::new(), window, known, past: [4, 11, 15, 16] };
+    if random.percent(70) {
+        uncompressed(random, &mut bits, &mut out);
+    }
+    let mut header = Bits::default();
+    (0..3).for_each(|_| count(&mut header, 1));
+    header.number(0, 6);
+    let mode = random.below(4);
+    header.number(mode, 2);
+    (0..2).for_each(|_| count(&mut header, 1));
+    let mut used = Vec::new();
+    for _ in 0..random.within(1, 12) {
+        let byte = usize::from(random.byte());
+        if !used.contains(&byte) {
+            used.push(byte);
+        }
+    }
+    let literals = prefix_code(random, &mut header, 256, 256, used);
+    // Up to three literals, and copies of 2 to 53 bytes, each with a distance of its own.
+    let commands: Vec<usize> =
+        (0..4).flat_map(|insert| (0..16).map(move |copy| command_of(insert, copy))).collect();
+    let commands = prefix_code(random, &mut header, 704, 704, commands);
+    let (size, written) = distance_sizes(0, 0, is_large);
+    let distances = prefix_code(random, &mut header, size, written, (0..size).collect());
+
+    let mut body = Bits::default();
+    let start = out.bytes.len();
+    for _ in 0..random.within(1, 12) {
+        // Only what stands there tells the context, and some words are not known here.
+        let is_known = |out: &Output| out.bytes.iter().rev().take(2).all(Option::is_some);
+        let insert = if known.has_contexts() && !is_known(&out) { 2 } else { random.within(0, 3) };
+        let own: Vec<usize> = (0..insert).map(|_| *random.pick(&literals.symbols)).collect();
+        out.bytes.extend(own.iter().map(|symbol| u8::try_from(*symbol).ok()));
+        let most = out.window.min(out.bytes.len());
+        let (length, distance) = if most + known.bytes.len() > 0 && random.percent(25) {
+            (random.within(2, 20), random.within(1, most + known.bytes.len()))
+        } else {
+            let order = known.order(out.context(mode));
+            let place = random.below(order.len());
+            let lengths: Vec<usize> =
+                (4..=31).filter(|length| known.references(order[place], *length) > 0).collect();
+            // Lengths that a dictionary has no words of are rare.
+            let length = if lengths.is_empty() || random.percent(3) {
+                random.within(2, 33)
+            } else {
+                *random.pick(&lengths)
+            };
+            let before: usize = order[..place].iter().map(|one| known.references(*one, length)).sum();
+            let own = known.references(order[place], length);
+            // Of the built-in transformations only the first ones have a size that is known here.
+            let own = own.min(BUILT_IN_CHANGES.len() << known.bits(order[place], length));
+            let id = if random.percent(97) { random.below(own) } else { own + random.below(3) };
+            (length, most + known.bytes.len() + 1 + before + id)
+        };
+        let copy = COPIES.iter().rposition(|(first, _)| *first <= length).unwrap_or(0);
+        commands.write(&mut body, command_of(insert, copy));
+        let (first, extra) = COPIES[copy];
+        body.number(length - first, extra);
+        own.iter().for_each(|symbol| literals.write(&mut body, *symbol));
+        let s = (0..size - 16).rfind(|s| distance_of(0, 0, *s).1 <= distance).unwrap_or(0);
+        distances.write(&mut body, 16 + s);
+        let (extra, first) = distance_of(0, 0, s);
+        body.number(distance - first, extra);
+        if !out.copy(length, distance, false, mode) {
+            break;
+        }
+    }
+    let mut size = (out.bytes.len() - start).max(1);
+    if random.percent(3) {
+        size = (size + random.below(8)).saturating_sub(4).max(1);
+    }
+    bits.number(1, 2);
+    length(random, &mut bits, size);
+    bits.extend(&header);
+    bits.extend(&body);
+    pad(random, bits).into_bytes()
+}
+
+/// The symbol of a command with an insert length code below 8 and a copy length code below 16, whose distance is written (§5).
+fn command_of(insert: usize, copy: usize) -> usize {
+    [128, 192][copy / 8] + 8 * insert + copy % 8
 }
 
 /// The bytes before the words of a stream, as many as its window has, so that distances do not depend on how long the words are.

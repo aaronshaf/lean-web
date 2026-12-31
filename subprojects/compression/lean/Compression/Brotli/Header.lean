@@ -2,6 +2,7 @@ import Compression.Brotli.Code
 import Compression.Format
 import Compression.Gen.Brotli.Code
 import Compression.Gen.Brotli.Shared
+import Compression.Gen.Brotli.Tables
 
 /-!
 # The headers of a stream and of its meta-blocks (RFC 7932 §9.1, §9.2)
@@ -22,6 +23,17 @@ structure LargeWindow where
   wholeGroups : Bool
 deriving Repr, DecidableEq
 
+/-- What the stream of a shared dictionary may be (RFC 9841 §5). -/
+structure DictionaryStream where
+  /-- The most bytes of the varint in it (RFC 9841 §4). -/
+  varintBytes : Nat := Gen.Brotli.Shared.varintBytes
+  /-- The most bytes for an LZ77 dictionary: "The maximum allowed value is the maximum possible sliding window size of brotli or large window
+  brotli" (RFC 9841 §5). -/
+  bytes : Nat := Gen.Brotli.windowSize Gen.Brotli.Shared.mostWindowBits
+  /-- Whether nothing may follow the stream. The text doesn't say what bytes behind it are. -/
+  isAll : Bool := true
+deriving Repr, DecidableEq
+
 /-- Where the texts and the decoders of browsers differ (spec 060 FR6). -/
 structure Rules where
   /-- Whether a stream may have a large window. RFC 7932 has none. -/
@@ -32,6 +44,10 @@ structure Rules where
   /-- Whether what the header has more than the stream uses makes the stream invalid: block types and trees that nothing has (§6,
   §7.3), and a block of the type of the one before (§2). The reference decoder doesn't look at it. -/
   isHeldToUse : Bool := true
+  /-- The least distance at which a word may be empty after its transformation. The text has no such rule. The reference decoder refuses a nearer
+  one, since a stream could have any number of them without a bit for each; only a dictionary of one's own has words that are so near. -/
+  emptyFrom : Nat := 0
+  dictionary : DictionaryStream := {}
 deriving Repr, DecidableEq
 
 /-- What RFC 7932 says, with the LZ77 dictionary of RFC 9841. -/
@@ -41,8 +57,10 @@ limit (RFC 9841 §6). "Large window brotli allows a sliding window beyond the 24
 compressed data stream is backwards compatible to brotli [RFC7932] and may optionally have the following differences:" (RFC 9841 §6),
 which `ofWindowBits` and `distanceAlphabet` have. -/
 def Rules.shared : Rules := { largeWindow := some ⟨Gen.Brotli.Shared.mostWindowBits, Gen.Brotli.Shared.mostDistance, false⟩ }
-/-- What the reference decoder does. -/
-def Rules.reference : Rules := { copiesCross := false, isHeldToUse := false }
+/-- What the reference decoder does. It has 32 bits for a varint, takes fewer than 2³⁰ bytes for an LZ77 dictionary, and doesn't look at what
+follows the stream of one. -/
+def Rules.reference : Rules :=
+  { copiesCross := false, isHeldToUse := false, emptyFrom := 121, dictionary := { varintBytes := 5, bytes := 2 ^ 30 - 1, isAll := false } }
 /-- What the reference decoder does when it is told to take large windows: "A decoder that does not support 64-bit integers may
 reject a stream if WBITS is higher than 30 or a distance symbol from the distance alphabet is able to encode a distance larger
 than 2147483644" (RFC 9841 §6). -/

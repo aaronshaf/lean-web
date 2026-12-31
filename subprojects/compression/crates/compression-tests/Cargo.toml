@@ -34,6 +34,15 @@ runner = "lean-web-compression"
 inputs = ["autobahn-testsuite", "zlib-source"]
 landing = []
 
+[package.metadata.suites.shared]
+runner = "lean-web-compression"
+inputs = ["brotli-source", "mbrotli", "wpt-dictionaries", "node"]
+landing = []
+
+[package.metadata.suites.dictionary-codings]
+runner = "lean-web-compression"
+inputs = ["wpt-dictionaries"]
+
 [package.metadata.comparisons.node]
 runner = "lean-web-compression"
 inputs = ["node"]
@@ -46,12 +55,24 @@ inputs = ["xxhash-source"]
 runner = "lean-web-compression"
 inputs = ["zlib-source"]
 
+[package.metadata.comparisons.brotli]
+runner = "lean-web-compression"
+inputs = ["brotli-source"]
+
+[package.metadata.comparisons.mbrotli]
+runner = "lean-web-compression"
+inputs = ["mbrotli", "brotli-source"]
+
 [dependencies]
 anyhow.workspace = true
 conformance.workspace = true
 processors.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+toml.workspace = true
 
 [lints]
 workspace = true

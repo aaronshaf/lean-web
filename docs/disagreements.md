@@ -270,6 +270,10 @@ The reference decoder takes frames that the text does not allow, and Node, Chrom
 | Case | What the text says | What they do | Not yet here |
 |---|---|---|---|
 | `rfc9841/copy-over-the-end-of-the-dictionary` | a copy that goes over the end of the LZ77 dictionary “continues to copy […] from the regular LZ77 window starting at the beginning” (§3.2) | Node, whose Brotli is the reference decoder, refuses it | |
+| `rfc9841/empty-word-near-the-output` | nothing of a word that its transformation leaves empty | the reference decoder refuses one at a distance of 120 or less, since a stream could have any number of them without a bit for each. mbrotli does the same | |
+| `rfc9841/length-of-a-dictionary-in-six-bytes` | a varint has nine bytes at most (§4) | the reference decoder takes five for the length of an LZ77 dictionary. mbrotli takes nine | |
+| `rfc9841/bytes-behind-a-dictionary` | nothing of bytes behind the stream of a dictionary (§5) | the reference decoder and mbrotli don't look at them | |
+| `rfc9841/dictionary-of-a-gigabyte` | an LZ77 dictionary can have as many bytes as the largest window (§5) | the reference decoder takes fewer than 2³⁰ | |
 
 ## GIF89a, LZW
 

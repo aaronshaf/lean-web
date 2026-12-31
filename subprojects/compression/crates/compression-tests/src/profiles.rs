@@ -1,13 +1,14 @@
 //! The cases of `tests/profiles/` that are about these formats (spec 004 FR20, spec 062 FR13): inputs for which not all decoders do the same, or
 //! not what the text says, with what each profile gives.
 //!
-//! An input is a line with a format, a stream, and a dictionary if there is one: `zstd 28b5… with 3132…`; or the images of a GIF, each with its
-//! minimum code size, how many values it has, and its codes: `gif 2 3 4c2a05, 2 2 8c05`. A profile gives a line, or one for each image. A stream
-//! is `done` with its output, or an `error`, whose name only the text's own profile has, because implementations have other ones. An image has
-//! its values, up to an error, and nobody sees the rest.
+//! An input is a line with a format, a stream, and a dictionary if there is one: `zstd 28b5… with 3132…`; one of Brotli with shared dictionaries, each
+//! bytes or a stream of RFC 9841 §5: `brotli-shared 82… with raw 6162, stream 9100…`; or the images of a GIF, each with its minimum code size, how many
+//! values it has, and its codes: `gif 2 3 4c2a05, 2 2 8c05`. A profile gives a line, or one for each image. A stream is `done` with its output, or an
+//! `error`, whose name only the text's own profile has, because implementations have other ones. An image has its values, up to an error, and nobody sees
+//! the rest.
 //!
 //! What gives an answer does not judge: `answers` has what the library says and what the implementation does, each where there is one. The
-//! suite `compression/vectors` holds both to the files, until `cargo xtask profiles` does.
+//! suites `compression/vectors` and `compression/shared` hold both to the files, until `cargo xtask profiles` does.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -18,16 +19,22 @@ use conformance::{Case, GIVEN, Given, Program, Verdict, Worker};
 use serde_json::{Value, json};
 
 use crate::case::{self, Decoded, Format, Hex, SHOWN, WINDOW, answer, read_hex};
+use crate::driver::{self, Driver};
 use crate::node::{self, LIMITS, Node};
+use crate::shared::{self, Dictionary};
 
 /// What the names of these cases in the suite begin with.
 pub const CASES: &str = "profiles/";
 
-/// The folders of `tests/profiles/` that are about these formats, by the names of their texts in `external.toml`.
-const TEXTS: [&str; 6] = ["gif89a", "rfc1951", "rfc7932", "rfc8878", "rfc9659", "rfc9841"];
+/// The folders of `tests/profiles/` that are about these formats, by the names of their texts in `external.toml`: those of the suite `vectors`, and those
+/// of `shared`.
+pub const TEXTS: [&str; 5] = ["gif89a", "rfc1951", "rfc7932", "rfc8878", "rfc9659"];
+pub const OF_SHARED: [&str; 1] = ["rfc9841"];
 
 /// The profile that does what the text says.
 const STANDARD: &str = "standard";
+/// Brotli's reference decoder, which takes more dictionaries than Node gives it.
+const BROTLI: &str = "brotli";
 /// Node, whose decoders get their input in pieces; and Zstandard's when all of a frame is there at the first call, which has fewer checks.
 const NODE: &str = "node";
 const NODE_AT_ONCE: &str = "node-at-once";
@@ -38,6 +45,7 @@ const CODING: usize = 1 << 23;
 /// What a case is about.
 enum Input {
     Stream(case::Case),
+    Shared(shared::Case),
     Images(Vec<Image>),
 }
 
@@ -52,6 +60,21 @@ impl Input {
         let (format, rest) = line.split_once(' ').with_context(|| format!("`{line}` has no input"))?;
         if format == "gif" {
             return Ok(Input::Images(rest.split(", ").map(Image::read).collect::<Result<_>>()?));
+        }
+        if format == "brotli-shared" {
+            let (data, dictionaries) = rest.split_once(" with ").context("no dictionaries")?;
+            let dictionary = |one: &str| -> Result<Dictionary> {
+                let (kind, data) =
+                    one.split_once(' ').with_context(|| format!("`{one}` is no dictionary"))?;
+                ensure!(["raw", "stream"].contains(&kind), "no kind of dictionary is called `{kind}`");
+                Ok(Dictionary { serialized: kind == "stream", data: Hex(read_hex(data)?) })
+            };
+            let dictionaries = dictionaries.split(", ").map(dictionary).collect::<Result<_>>()?;
+            return Ok(Input::Shared(shared::Case {
+                dictionaries,
+                large: false,
+                data: Hex(read_hex(data)?),
+            }));
         }
         let format: Format =
             serde_json::from_value(json!(format)).with_context(|| format!("no format `{format}`"))?;
@@ -82,6 +105,18 @@ impl Input {
                 }
                 Some(request)
             }
+            Input::Shared(stream) => {
+                let rules = match profile {
+                    STANDARD => "standard",
+                    BROTLI => "reference",
+                    _ => return None,
+                };
+                let mut request = json!(stream);
+                request["format"] = json!("brotli-shared");
+                request["rules"] = json!(rules);
+                request["show"] = json!(SHOWN);
+                Some(request)
+            }
             Input::Images(images) => {
                 let rules = match profile {
                     "chromium" => "wuffs",
@@ -96,16 +131,29 @@ impl Input {
         }
     }
 
-    /// What Node gives, for the two profiles that are about it.
-    fn of_node(&self, node: &mut Node, profile: &str) -> Result<Option<Vec<String>>> {
-        let Input::Stream(stream) = self else { return Ok(None) };
-        let at_once = match profile {
-            NODE => false,
-            NODE_AT_ONCE => true,
+    /// What the implementation of a profile gives, if it is one that runs here.
+    fn of(&self, programs: &mut Programs, profile: &str) -> Result<Option<Vec<String>>> {
+        let said = match (self, profile, programs) {
+            (Input::Stream(stream), NODE | NODE_AT_ONCE, Programs { node: Some(node), .. }) => {
+                node.shown(stream, profile == NODE_AT_ONCE)?
+            }
+            (Input::Shared(stream), BROTLI, Programs { brotli: Some(brotli), .. }) => {
+                match stream.asked(brotli)? {
+                    Some(decoded) => decoded,
+                    None => return Ok(Some(vec!["error".to_string()])),
+                }
+            }
             _ => return Ok(None),
         };
-        Ok(Some(vec![line(profile, &node.shown(stream, at_once)?)]))
+        Ok(Some(vec![line(profile, &said)]))
     }
+}
+
+/// The implementations that some profiles are about.
+#[derive(Default)]
+pub struct Programs {
+    pub node: Option<Node>,
+    pub brotli: Option<Driver>,
 }
 
 impl Image {
@@ -148,11 +196,12 @@ fn lines(profile: &str, answer: &Value) -> Result<Vec<String>> {
     images.iter().map(of).collect()
 }
 
-/// The cases of the suite, a run for each profile that the library has. What Node gives has to be what the file says.
-pub fn cases(own: &Path, node: &mut Node) -> Result<Vec<Case>> {
+/// The cases of a suite about some of the texts, a run for each profile that the library has. What the implementation of a profile gives has to be what
+/// the file says.
+pub fn cases(own: &Path, texts: &[&str], programs: &mut Programs) -> Result<Vec<Case>> {
     let profiles = own.join("../../../tests/profiles");
     let mut cases = Vec::new();
-    for text in TEXTS {
+    for text in texts {
         let folder = profiles.join(text);
         let entries = std::fs::read_dir(&folder).with_context(|| format!("reading {}", folder.display()))?;
         for entry in entries {
@@ -160,7 +209,7 @@ pub fn cases(own: &Path, node: &mut Node) -> Result<Vec<Case>> {
             let name = path.file_stem().and_then(|name| name.to_str()).context("a file has a name")?;
             ensure!(path.extension().is_some_and(|ending| ending == GIVEN), "{} is no case", path.display());
             let id = format!("{CASES}{text}/{name}");
-            cases.extend(cases_of(&id, &path, node).with_context(|| id.clone())?);
+            cases.extend(cases_of(&id, &path, programs).with_context(|| id.clone())?);
         }
     }
     ensure!(!cases.is_empty(), "no case in {}", profiles.display());
@@ -168,12 +217,12 @@ pub fn cases(own: &Path, node: &mut Node) -> Result<Vec<Case>> {
     Ok(cases)
 }
 
-fn cases_of(id: &str, path: &Path, node: &mut Node) -> Result<Vec<Case>> {
+fn cases_of(id: &str, path: &Path, programs: &mut Programs) -> Result<Vec<Case>> {
     let given = Given::read(&std::fs::read_to_string(path)?)?;
     let input = Input::read(&given.input)?;
     let mut cases = Vec::new();
     for (profile, gives) in &given.gives {
-        if let Some(theirs) = input.of_node(node, profile)? {
+        if let Some(theirs) = input.of(programs, profile)? {
             ensure!(theirs == *gives, "{profile} gives {theirs:?}, and not {gives:?}");
         }
         let is_not_yet = given.not_yet.contains(profile);
@@ -205,8 +254,8 @@ pub fn judge(case: &Case, answer: &Value) -> Verdict {
     }
 }
 
-/// `profiles --runner <program> --input node=<directory> <file>…`: a line of JSON for each case and profile, with what the library gives and
-/// what the implementation does. One of the two is missing where there is none.
+/// `profiles --runner <program> [--input node=<directory>] [--input brotli-source=<directory>] <file>…`: a line of JSON for each case and profile, with
+/// what the library gives and what the implementation does. One of the two is missing where there is none.
 pub fn main(arguments: impl Iterator<Item = String>) -> ExitCode {
     match run(arguments) {
         Ok(()) => ExitCode::SUCCESS,
@@ -231,8 +280,16 @@ fn run(mut arguments: impl Iterator<Item = String>) -> Result<()> {
         }
     }
     let mut lean = Worker::new(Program { path: runner, args: Vec::new() }, LIMITS);
-    let mut node =
-        Node::new(node::program(inputs.get("node").context("no --input node=<directory>")?)?, LIMITS);
+    let mut programs = Programs {
+        node: inputs
+            .get("node")
+            .map(|input| Ok::<_, anyhow::Error>(Node::new(node::program(input)?, LIMITS)))
+            .transpose()?,
+        brotli: inputs
+            .get("brotli-source")
+            .map(|input| driver::BROTLI.build(input).map(Driver::new))
+            .transpose()?,
+    };
     for path in files {
         let part = |path: Option<&Path>| -> Result<String> {
             let name = path.and_then(Path::file_stem).and_then(|name| name.to_str());
@@ -252,7 +309,7 @@ fn run(mut arguments: impl Iterator<Item = String>) -> Result<()> {
                 let ours: Value = answer(lean.ask(&request)?)?;
                 said["ours"] = json!(lines(profile, &ours)?);
             }
-            if let Some(theirs) = input.of_node(&mut node, profile)? {
+            if let Some(theirs) = input.of(&mut programs, profile)? {
                 said["theirs"] = json!(theirs);
             }
             println!("{said}");

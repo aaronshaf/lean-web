@@ -52,12 +52,15 @@ const PARTS: &[(&str, &[&str], &[&str])] = &[
     ("adobe-core14-metrics", &[], &[""]),
     ("adobe-glyph-list", &[], &[""]),
     ("av1-spec", &[], &["0", "10.", "annex."]),
+    // A comparison runs Brotli and mbrotli. Their tests are in these directories, and their sources are nobody's test.
+    ("brotli-source", &["java/"], &[]),
     ("encoding", &[], &[""]),
     ("vp9-bitstream", &[], &[""]),
     // A suite reads the file that the text is in.
     ("iso32000-2", &[], &[""]),
     // A suite reads its test fonts; its sources are nobody's test.
     ("harfbuzz", &["src/graph/test-", "src/test-", "test/"], &[]),
+    ("mbrotli", &["mbrotli/mbrotli-0.5.23/testdata/", "mbrotli/mbrotli-0.5.23/tests/"], &[]),
     ("node", &["test/"], &["doc/", "lib/"]),
     // A suite reads its own files with a program of it.
     ("node-source", &[], &[""]),
@@ -70,8 +73,8 @@ const PARTS: &[(&str, &[&str], &[&str])] = &[
     ("wasm", &["test/"], &["document/", "specification/", "spectec/"]),
 ];
 
-/// Our own tests, but for what is expected of a suite, which our own programs said.
-const OWN: (&str, &str) = ("tests/", "tests/expectations/");
+/// Our own tests, but for what is expected of a suite and the records of `cargo xtask measure`, which our own programs said.
+const OWN: (&str, &[&str]) = ("tests/", &["tests/expectations/", "tests/measured/"]);
 
 /// The exceptions: what comes from an engine, or from a text that is not fetched.
 #[derive(Debug, Default, Deserialize)]
@@ -814,12 +817,15 @@ impl Corpus {
             }
         }
         corpus.programs.retain(|(path, _)| !tests_apart.iter().any(|tests| is_part_of(path, tests)));
-        let (tests, expected) = OWN;
+        let (tests, said) = OWN;
         for folder in layout::folders() {
-            let (tests, expected) = (format!("{folder}{tests}"), format!("{folder}{expected}"));
+            let tests = format!("{folder}{tests}");
+            let said: Vec<String> = said.iter().map(|said| format!("{folder}{said}")).collect();
             if repo.path(&tests).is_dir() {
                 let files = files(&tests, &repo.path(&tests))?;
-                corpus.tests.extend(files.into_iter().filter(|(name, _)| !name.starts_with(&expected)));
+                corpus.tests.extend(
+                    files.into_iter().filter(|(name, _)| !said.iter().any(|said| name.starts_with(said))),
+                );
             }
         }
         for sources in [&mut corpus.tests, &mut corpus.texts, &mut corpus.own_copies] {

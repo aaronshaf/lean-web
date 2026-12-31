@@ -1,0 +1,9 @@
+# The stream of a dictionary with the bytes "ab", and one byte behind it (RFC 9841 §5). The text says nothing of such bytes, and the reference decoder
+# doesn't look at them.
+
+brotli-shared 220000000440001250 with stream 9100026162000099
+
+standard:
+refused.extraData
+brotli:
+done 6162

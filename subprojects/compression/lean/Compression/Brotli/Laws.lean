@@ -451,12 +451,14 @@ theorem copy_budget {rules : Rules} {shared : Shared} {m : MetaBlock} {length di
       · split at h
         · cases h
         · exact pushed h
-    · split at h
-      · cases h
-      · generalize findWord _ _ _ = found at h
-        cases found with
-        | none => cases h
-        | some bs => exact MetaBlock.give_budget h
+    · generalize findWord _ _ _ = found at h
+      cases found with
+      | none => cases h
+      | some bs =>
+        dsimp only at h
+        split at h
+        · cases h
+        · exact MetaBlock.give_budget h
 
 theorem lawful (rules : Rules) (shared : Shared) : (format rules shared).Lawful where
   steady s out := (steady_next rules shared s out).settled
@@ -622,12 +624,14 @@ theorem inside_copy {rules : Rules} {shared : Shared} {m : MetaBlock} {length di
       · split at h
         · cases h
         · exact push ▸ MetaBlock.inside_give h
-    · split at h
-      · cases h
-      · generalize findWord _ _ _ = found at h
-        cases found with
-        | none => cases h
-        | some bs => exact MetaBlock.inside_give h
+    · generalize findWord _ _ _ = found at h
+      cases found with
+      | none => cases h
+      | some bs =>
+        dsimp only at h
+        split at h
+        · cases h
+        · exact MetaBlock.inside_give h
 
 /-- What follows an element of a stream: the window of its header when that was read, and otherwise no larger one. -/
 theorem next_window {rules : Rules} {shared : Shared} {s : State} {out data : ByteArray} {pos pos' : Nat} {p : Piece}

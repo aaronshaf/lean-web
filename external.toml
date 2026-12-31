@@ -1367,7 +1367,7 @@ title = "Node: its documentation, its library sources, its tests, and the progra
 used-by = [
   "conformance node", "differential node", "differential node --parse", "conformance compression/vectors",
   "conformance compression/encoders", "conformance compression/corpora", "conformance compression/words",
-  "conformance shaders/cts", "differential compression/node",
+  "conformance compression/shared", "conformance shaders/cts", "differential compression/node",
 ]
 latest = { page = "https://nodejs.org/dist/index.json", pattern = '"version":"v{version}"' }
 
@@ -1854,6 +1854,41 @@ paths = [
 hash = "sha256:cf919ea85a24935a88a537ecee25616a53bc28c3f52a0c028f52328a258d5c3f"
 license = "Zlib (LICENSE)"
 
+[brotli-source]
+title = "Brotli's reference implementation in C, which reads the dictionaries of RFC 9841 when it is built to, and its tests of dictionaries"
+used-by = ["differential compression/brotli", "differential compression/mbrotli", "conformance compression/shared"]
+latest = { tags = "https://github.com/google/brotli", pattern = "refs/tags/v{version}\n" }
+
+[brotli-source.versions."1.2.1"]
+git = "https://github.com/google/brotli"
+commit = "db24a98aed38a16de78cc05ca15cdd8dc2a0d92d"
+paths = ["LICENSE", "c/common", "c/dec", "c/enc", "c/include", "java/org/brotli/dec/CompoundDictionaryTest.java"]
+hash = "sha256:8cdbedce29dee2578c20e8a71817a831f001fd877bcd10f4461a76069411a5ba"
+license = "MIT"
+
+# The only program found that reads the framing format of RFC 9841, with the crates that it needs. An archive is what crates.io gives out.
+[mbrotli]
+title = "mbrotli, Brotli in Rust by others than those of the reference implementation, with the framing format of RFC 9841"
+used-by = ["differential compression/mbrotli", "conformance compression/shared"]
+latest = { page = "https://crates.io/api/v1/crates/mbrotli", pattern = '"max_stable_version":"{version}"' }
+
+[mbrotli.versions."0.5.23"]
+hash = "sha256:5682cc9db07c31c1ac31f25182b57f21a3ad8e2328e25bd343799b9be613f3de"
+license = "MIT or Apache-2.0, and Unicode-3.0 for what unicode-ident has of Unicode's data (the LICENSE files of each)"
+
+[mbrotli.versions."0.5.23".archives]
+mbrotli = "https://static.crates.io/crates/mbrotli/mbrotli-0.5.23.crate"
+borrowed-buf = "https://static.crates.io/crates/borrowed-buf/borrowed-buf-0.1.1.crate"
+branches = "https://static.crates.io/crates/branches/branches-0.5.1.crate"
+fearless_simd = "https://static.crates.io/crates/fearless_simd/fearless_simd-1.4.0.crate"
+fearless_simd_macros = "https://static.crates.io/crates/fearless_simd_macros/fearless_simd_macros-0.1.0.crate"
+proc-macro2 = "https://static.crates.io/crates/proc-macro2/proc-macro2-1.0.113.crate"
+quote = "https://static.crates.io/crates/quote/quote-1.0.47.crate"
+syn = "https://static.crates.io/crates/syn/syn-3.0.12.crate"
+thiserror = "https://static.crates.io/crates/thiserror/thiserror-2.0.27.crate"
+thiserror-impl = "https://static.crates.io/crates/thiserror-impl/thiserror-impl-2.0.27.crate"
+unicode-ident = "https://static.crates.io/crates/unicode-ident/unicode-ident-1.0.27.crate"
+
 [xxhash-source]
 title = "xxHash's reference implementation in C, with the digests that its tests ask for"
 used-by = ["differential compression/xxhash", "conformance compression/xxhash"]
@@ -1877,6 +1912,18 @@ commit = "6ed6f439dc7ed0d7432fe2cf7481b110905ecc5c"
 paths = ["LICENSE", "autobahntestsuite/autobahntestsuite/case/case12_x_x.py", "autobahntestsuite/autobahntestsuite/testdata"]
 hash = "sha256:32ff203bc4403fa798e4fe43ebceab4ca57d8abebaf348e9dfee2dbd3cfd7747"
 license = "Apache-2.0 (LICENSE)"
+
+[wpt-dictionaries]
+title = "The bodies in `dcb` and `dcz` of web-platform-tests, and its stream of large window Brotli"
+used-by = ["conformance compression/shared", "conformance compression/dictionary-codings"]
+latest = { head = "https://github.com/web-platform-tests/wpt" }
+
+[wpt-dictionaries.versions.2026-12-28]
+git = "https://github.com/web-platform-tests/wpt"
+commit = "66e15b9aa6c1b32b58fcc693237ea83a25262b27"
+paths = ["LICENSE.md", "compression/decompression-brotli-large-window.tentative.any.js", "fetch/compression-dictionary/resources"]
+hash = "sha256:01e171b154d80433489e5cfc7a285d0bb2d54aa354b1d59dc5823503c1903bff"
+license = "BSD-3-Clause (LICENSE.md)"
 
 # How drawing becomes pixels (spec 065), and the pages that CSS and SVG draw. A version is a dated publication of the W3C.
 [geometry]

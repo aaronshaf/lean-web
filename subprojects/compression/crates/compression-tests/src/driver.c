@@ -1,5 +1,5 @@
 /* What the reference implementations of the formats say (spec 062 FR5): a line with a string of JSON for each line with one, neither of which
-   needs an escape. It is compiled with their sources by `driver.rs`, for each of them alone: XXHASH or ZLIB says which.
+   needs an escape. It is compiled with their sources by `driver.rs`, for each of them alone: XXHASH, BROTLI or ZLIB says which.
 
    Bytes are hexadecimal digits, and `-` stands for none. */
 
@@ -41,9 +41,8 @@ static char* word(void) {
   return found;
 }
 
-/* The bytes of the next word, in memory of exactly their size. */
-static Bytes bytes(void) {
-  char* digits = word();
+/* The bytes of a word, in memory of exactly their size. */
+static Bytes bytes_of(char* digits) {
   Bytes found = {0, 0};
   size_t i;
   if (strcmp(digits, "-") != 0) found.size = strlen(digits) / 2;
@@ -51,6 +50,8 @@ static Bytes bytes(void) {
   for (i = 0; i < found.size; i++) found.bytes[i] = (uint8_t)(digit(digits[2 * i]) * 16 + digit(digits[2 * i + 1]));
   return found;
 }
+
+static Bytes bytes(void) { return bytes_of(word()); }
 
 static void show(const uint8_t* from, size_t size) {
   static const char DIGITS[] = "0123456789abcdef";
@@ -128,6 +129,168 @@ static void answer(char* name) {
     printf("%016llx", (unsigned long long)whole.low64);
   }
   free(secret.bytes);
+  free(data.bytes);
+}
+
+#elif defined(BROTLI)
+
+#include <brotli/decode.h>
+#include <brotli/encode.h>
+
+/* The most output that is given out: a stream may say much more. */
+#define MOST ((size_t)1 << 26)
+
+/* A decoder with large windows or without, and with dictionaries: `r` before raw bytes and `s` before a serialized one, one after the
+   other with commas between them. Nothing when one of them is refused. */
+static BrotliDecoderState* decoder(int is_large, Bytes* all, int* count) {
+  BrotliDecoderState* state = BrotliDecoderCreateInstance(NULL, NULL, NULL);
+  int i;
+  BrotliDecoderSetParameter(state, BROTLI_DECODER_PARAM_LARGE_WINDOW, (uint32_t)is_large);
+  for (i = 0; i < *count; i++) {
+    BrotliSharedDictionaryType type = all[i].bytes[0] == 's' ? BROTLI_SHARED_DICTIONARY_SERIALIZED : BROTLI_SHARED_DICTIONARY_RAW;
+    if (!BrotliDecoderAttachDictionary(state, type, all[i].size - 1, all[i].bytes + 1)) {
+      BrotliDecoderDestroyInstance(state);
+      return NULL;
+    }
+  }
+  return state;
+}
+
+/* How a run ends that gets all of the data at once: how it is called, how many bytes are left, and what comes out. */
+static const char* run(BrotliDecoderState* state, Bytes data, size_t* left, uint8_t** output, size_t* size) {
+  size_t room = 1 << 16;
+  const uint8_t* next = data.bytes;
+  *left = data.size;
+  *size = 0;
+  *output = memory(room);
+  for (;;) {
+    size_t before = room - *size, free_ = before;
+    uint8_t* to = *output + *size;
+    BrotliDecoderResult result = BrotliDecoderDecompressStream(state, left, &next, &free_, &to, NULL);
+    *size += before - free_;
+    if (result == BROTLI_DECODER_RESULT_SUCCESS) return "done";
+    /* It asks for input before it says that it has more output, if that is what the end of a block gave. */
+    if (result == BROTLI_DECODER_RESULT_NEEDS_MORE_INPUT && !BrotliDecoderHasMoreOutput(state)) return "needsInput";
+    if (result == BROTLI_DECODER_RESULT_ERROR) return BrotliDecoderErrorString(BrotliDecoderGetErrorCode(state));
+    if (room >= MOST) return "tooMuch";
+    room *= 2;
+    *output = realloc(*output, room);
+    if (!*output) fail("no memory");
+  }
+}
+
+/* The dictionaries of a word: `r<digits>,s<digits>`. The kind stands before the bytes. */
+static int dictionaries(char* text, Bytes* all) {
+  int count = 0;
+  if (!strcmp(text, "-")) return 0;
+  for (;;) {
+    char* end = strchr(text, ',');
+    size_t size = (end ? (size_t)(end - text) : strlen(text)) - 1, i;
+    if (count == 32) fail("too many dictionaries");
+    all[count].size = size / 2 + 1;
+    all[count].bytes = memory(all[count].size);
+    all[count].bytes[0] = (uint8_t)text[0];
+    for (i = 0; i < size / 2; i++) {
+      all[count].bytes[i + 1] = (uint8_t)(digit(text[1 + 2 * i]) * 16 + digit(text[2 + 2 * i]));
+    }
+    count++;
+    if (!end) return count;
+    text = end + 1;
+  }
+}
+
+/* `decode 0|1 <dictionaries> <data>`: `refused` for dictionaries that are none; or how it ends, how many bytes were used, how many it takes
+   to see that end, and the output. An error stays one whatever follows it.
+   `encode <quality> <window> 0|1 <dictionaries> <data> …`: the stream that the encoder writes, or `refused`; for several pieces of data the part of the
+   stream for each, up to the byte with which all of the piece can be read. */
+static void answer(char* what) {
+  Bytes all[32], data = {0, 0};
+  int count, i;
+  if (!strcmp(what, "decode")) {
+    int is_large = atoi(word());
+    char* text = word();
+    BrotliDecoderState* state;
+    count = dictionaries(text, all);
+    data = bytes();
+    state = decoder(is_large, all, &count);
+    if (!state) {
+      printf("refused");
+    } else {
+      size_t left, size, seen = data.size;
+      uint8_t* output;
+      const char* ended = run(state, data, &left, &output, &size);
+      BrotliDecoderDestroyInstance(state);
+      if (!strcmp(ended, "done")) seen = data.size - left;
+      if (ended[0] == '_') {
+        size_t low = 0, high = data.size;
+        size = 0;
+        while (low < high) {
+          size_t middle = (low + high) / 2, rest, other;
+          uint8_t* part;
+          Bytes before = {data.bytes, middle};
+          const char* found;
+          state = decoder(is_large, all, &count);
+          found = run(state, before, &rest, &part, &other);
+          BrotliDecoderDestroyInstance(state);
+          free(part);
+          if (found[0] == '_') {
+            high = middle;
+            ended = found;
+          } else {
+            low = middle + 1;
+          }
+        }
+        seen = high;
+      }
+      printf("%s %zu %zu ", ended, ended[0] == '_' ? (size_t)0 : data.size - left, seen);
+      show(output, size);
+      free(output);
+    }
+  } else if (!strcmp(what, "encode")) {
+    int quality = atoi(word()), window = atoi(word()), is_large = atoi(word());
+    char* text = word();
+    BrotliEncoderState* state = BrotliEncoderCreateInstance(NULL, NULL, NULL);
+    BrotliEncoderPreparedDictionary* prepared[32];
+    int is_good = 1;
+    count = dictionaries(text, all);
+    BrotliEncoderSetParameter(state, BROTLI_PARAM_QUALITY, (uint32_t)quality);
+    BrotliEncoderSetParameter(state, BROTLI_PARAM_LARGE_WINDOW, (uint32_t)is_large);
+    BrotliEncoderSetParameter(state, BROTLI_PARAM_LGWIN, (uint32_t)window);
+    for (i = 0; i < count; i++) {
+      BrotliSharedDictionaryType type = all[i].bytes[0] == 's' ? BROTLI_SHARED_DICTIONARY_SERIALIZED : BROTLI_SHARED_DICTIONARY_RAW;
+      prepared[i] = BrotliEncoderPrepareDictionary(type, all[i].size - 1, all[i].bytes + 1, BROTLI_MAX_QUALITY, NULL, NULL, NULL);
+      is_good = is_good && prepared[i] && BrotliEncoderAttachPreparedDictionary(state, prepared[i]);
+    }
+    if (!is_good) {
+      printf("refused");
+    } else {
+      char* piece = word();
+      while (piece) {
+        char* after = strtok(NULL, BETWEEN);
+        Bytes own = bytes_of(piece);
+        size_t room = 2 * own.size + 4096, left = own.size, free_ = room;
+        uint8_t *output = memory(room), *to = output;
+        const uint8_t* next = own.bytes;
+        BrotliEncoderOperation operation = after ? BROTLI_OPERATION_FLUSH : BROTLI_OPERATION_FINISH;
+        if (!BrotliEncoderCompressStream(state, operation, &left, &next, &free_, &to, NULL) || left ||
+            BrotliEncoderHasMoreOutput(state) || (!after && !BrotliEncoderIsFinished(state))) {
+          fail("the encoder does not finish");
+        }
+        show(output, room - free_);
+        if (after) putchar(' ');
+        free(output);
+        free(own.bytes);
+        piece = after;
+      }
+    }
+    for (i = 0; i < count; i++) {
+      if (prepared[i]) BrotliEncoderDestroyPreparedDictionary(prepared[i]);
+    }
+    BrotliEncoderDestroyInstance(state);
+  } else {
+    fail("no such question");
+  }
+  for (i = 0; i < count; i++) free(all[i].bytes);
   free(data.bytes);
 }
 

@@ -30,7 +30,7 @@ What is no stream by itself has a format and an answer of its own:
   is that of a stream, or ends with `refused.` and what is wrong with a dictionary. The rules `"reference-crossing"` are those of the
   reference decoder but for the end of the LZ77 dictionary, which a copy may cross as the text says.
 * `"container"` is a file in the framing format (§8), with `"known"`, the dictionaries that the user has, each `{"hash": …, "data": …}`. The
-  answer has its `"resources"` and its `"metadata"`.
+  answer has its `"resources"`, its `"metadata"`, and the types of its `"chunks"` but for padding.
 * `"messages"` are payloads of one side in `"payloads"`, each of them bytes or a list of fragments, with `"bits"` for the window, `"noTakeover"`
   (RFC 7692 §7.2.2). The answer has the `"messages"`, up to the first that is none. With the window of the messages before them in `"past"`, it has
   that of the next ones too.
@@ -118,13 +118,14 @@ def isSet (name : String) (request : Json) : Bool := (request.field? name >>= Js
 /-! ## Shared dictionaries and files (RFC 9841) -/
 
 /-- What `Compression.Brotli.decode` makes of a stream with some dictionaries, or what is wrong with the first of these that is none. -/
-def shared (request : Json) (data : ByteArray) (rules : Brotli.Rules) : Except String (Except String Brotli.Shared) := do
+def shared (request : Json) (rules : Brotli.DictionaryStream) : Except String (Except String Brotli.Shared) := do
   let all ← items "dictionaries" (fun d => do return (← d.field? "serialized" >>= Json.bool?, ← d.field? "data" >>= Json.hex?)) request
-  let _ := (data, rules)
   return do
-    let read ← all.mapM fun (isSerialized, bytes) =>
-      if isSerialized then (Brotli.SharedStream.read bytes).mapError fun e => s!"refused.{nameOf e}" else .ok { bytes }
-    return .join read
+    let read ← all.mapM fun (isSerialized, bytes) => do
+      if !isSerialized then return (false, { bytes })
+      return (true, ← (Brotli.SharedStream.read bytes rules).mapError fun e => s!"refused.{nameOf e}")
+    if Gen.Brotli.Shared.mostPrefixes < Brotli.Shared.prefixes read then throw "refused.tooManyDictionaries"
+    return .join (read.map (·.2))
 
 /-- The fields of metadata. -/
 def fieldsOf (all : List Brotli.Container.Attribute) : Json :=
@@ -139,7 +140,8 @@ def container (request : Json) (data : ByteArray) (rules : Brotli.Rules) (limits
   | .error e => .obj [("ended", .str s!"error.{nameOf e}")]
   | .ok file => .obj [("ended", .str "done"), ("metadata", fieldsOf file.metadata), ("resources", .arr (file.resources.map fun r => .obj
       [("data", .ofHex r.contents), ("hidden", .bool r.isHidden), ("hash", (r.hash.map Json.ofHex).getD .null),
-        ("metadata", fieldsOf r.metadata), ("footer", fieldsOf r.footer)]))]
+        ("metadata", fieldsOf r.metadata), ("footer", fieldsOf r.footer)])),
+      ("chunks", .arr (file.chunks.map (.num ·.header.type.number)))]
 
 /-! ## Messages of WebSocket (RFC 7692) -/
 
@@ -258,11 +260,13 @@ def respond (request : Json) : Except String (IO Json) := do
       | false, true => .shared
       | false, false => .standard
     let rules := { rules with copiesCross := rules.copiesCross || named == "reference-crossing" }
-    match ← shared request data rules with
+    match ← shared request rules.dictionary with
     | .error why => return pure (.obj [("ended", .str why), ("used", .num 0), ("seen", .num 0), ("size", .num 0), ("crc32", .num 0)])
     | .ok known => answer (Brotli.decode · limits rules known)
   | "container" =>
-    let answered ← container request data (if isReference then { Brotli.Rules.shared with isHeldToUse := false } else .shared) limits
+    -- mbrotli's rules, which are those of the reference decoder but for its large windows and its copies.
+    let rules := { Brotli.Rules.shared with isHeldToUse := false, emptyFrom := Brotli.Rules.reference.emptyFrom, dictionary := { isAll := false } }
+    let answered ← container request data (if isReference then rules else .shared) limits
     return pure answered
   | "messages" =>
     let payloads ← items "payloads" fragments? request

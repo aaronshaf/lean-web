@@ -942,6 +942,16 @@ The references are RFC 1951 (DEFLATE), RFC 7932 (Brotli) and RFC 8878 (Zstandard
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
 - **Tests**: `Compression.Brotli.Test.block_types_go_back_and_around`; the case `rfc7932/first-block-types`; `corrections_of_compression_have_a_page_and_an_entry`.
 
+### The operation of a transformation stands before its suffix (RFC 9841 §5)
+
+- **The reference**: for each transformation the numbers of its prefix, of its suffix, and of its operation.
+- **Here** ([brotli-transform-triplets](docs/spec-issues/brotli-transform-triplets.md)): the prefix, the operation, the suffix.
+- **Why**: both programs that are known to read such a dictionary refuse one that is written as the text says.
+- **Who does so**: Google's Brotli 1.2.1, which only reads them, and mbrotli 0.5.23, which writes them too. The two are not independent: mbrotli's encoder is a port of the first, and its decoder has it as a reference for the format. No browser takes such a dictionary.
+- **The run**: `9100 0000 0103 0001 3c00 0101 0a00 0100 0000`, with the operation in the middle, is taken by both, and `8200 0000 0440 0812 10` gives `Time<` with it. With `01 00 0a` for `01 0a 00`, the order of the text, both refuse it. Dec 31 2026.
+- **Approval**: vjeux's rule of Dec 28 2026 for corrections, as the decisions inbox applied it on Dec 31 2026 to formats that no browser reads: the programs that read and write them are the live witnesses (spec 062 DEC-7).
+- **Tests**: `Compression.Brotli.ContainerTest.triplets_of_a_transformation`; `triplets/in-the-order-of-the-programs` and `triplets/in-the-order-of-the-text` in `compression/shared`; `xtask differential compression/brotli`; `corrections_of_compression_have_a_page_and_an_entry`.
+
 ### A wrong checksum is an error (RFC 8878 §3)
 
 - **The reference**: a decompressor “may also ignore informative fields, such as the checksum”.
@@ -1019,8 +1029,8 @@ The references are RFC 1951 (DEFLATE), RFC 7932 (Brotli) and RFC 8878 (Zstandard
 - **The reference**: “Each repeat offset must have a value less than the dictionary size.”
 - **Here** ([zstandard-dictionary-offsets](docs/spec-issues/zstandard-dictionary-offsets.md)): each is from 1 to the size of the content, as erratum 9266 says.
 - **Why**: the size of a dictionary counts its tables, where nothing can be copied from.
-- **Who does so**: The reference decoder 1.6.0 in Node 26.15.1 is the only witness: no browser reads such a dictionary as one with tables.
-- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
+- **Who does so**: Zstandard's reference decoder 1.6.0, in Node 26.15.1, is the only witness: no browser reads such a dictionary as one with tables. Erratum 9266 is held for an update of the document.
+- **Approval**: vjeux's rule of Dec 28 2026 for corrections, as the decisions inbox applied it on Dec 31 2026 to formats that no browser reads: the programs that read and write them are the live witnesses (spec 062 DEC-7).
 - **Tests**: `Compression.Zstd.Test.every_error_of_zstandard_has_a_frame`; `errata/9266-16`, `errata/9266-17` and `errata/9266-0` in `compression/vectors`; `corrections_of_compression_have_a_page_and_an_entry`.
 
 ### A client takes a server without context takeover (RFC 7692 §7.1.1.1)

@@ -15,7 +15,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::random::Random;
-use crate::{decoders, messages, xxhash};
+use crate::{containers, decoders, messages, shared, xxhash};
 
 /// The most differences that a search looks for.
 const FINDS: usize = 20;
@@ -116,14 +116,41 @@ fn options(arguments: impl Iterator<Item = String>) -> Result<Options> {
     Ok(options)
 }
 
+/// What an input is that a comparison reads: each of them is a program that is compared with, or one that only writes for it.
+const PROGRAMS: [(&str, &str); 5] = [
+    ("node", "Node"),
+    ("zlib-source", "zlib"),
+    ("xxhash-source", "xxHash"),
+    ("brotli-source", "Brotli"),
+    ("mbrotli", "mbrotli"),
+];
+
+/// What a comparison says at its beginning: the programs of others that it runs, each with its version, which is what the directory of its input is called.
+fn programs(inputs: &BTreeMap<String, PathBuf>) -> Result<String> {
+    let program = |(input, directory): (&String, &PathBuf)| -> Result<String> {
+        let (_, name) = PROGRAMS
+            .iter()
+            .find(|(own, _)| own == input)
+            .with_context(|| format!("nobody says what `{input}` is"))?;
+        let version = directory.file_name().and_then(|version| version.to_str()).context("no version")?;
+        Ok(format!("{name} {version}"))
+    };
+    Ok(format!("with {}", inputs.iter().map(program).collect::<Result<Vec<_>>>()?.join(" and ")))
+}
+
 /// The comparison, as `cargo xtask differential` calls it: 0 when all are alike, 1 when something is not, 2 when it
 /// could not run.
 pub fn main(arguments: impl Iterator<Item = String>) -> ExitCode {
-    let compare = |options: Options| match options.name.as_str() {
-        "node" => decoders::run(&options),
-        "xxhash" => xxhash::run(&options),
-        "messages" => messages::run(&options),
-        name => bail!("no comparison `{name}`"),
+    let compare = |options: Options| {
+        println!("{}", programs(&options.inputs)?);
+        match options.name.as_str() {
+            "node" => decoders::run(&options),
+            "xxhash" => xxhash::run(&options),
+            "messages" => messages::run(&options),
+            "brotli" => shared::run(&options),
+            "mbrotli" => containers::run(&options),
+            name => bail!("no comparison `{name}`"),
+        }
     };
     match options(arguments).and_then(compare) {
         Ok(true) => ExitCode::SUCCESS,
@@ -250,4 +277,25 @@ fn keep(directory: &Path, number: usize, case: &impl Serialize, difference: &Dif
         .with_context(|| format!("writing {}", path.display()))?;
     println!("{}: {difference}", path.display());
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 062 FR14: every comparison of this crate says with which version of which programs it compares.
+    #[test]
+    fn comparisons_name_their_decoders() {
+        let manifest: toml::Table = include_str!("../Cargo.toml").parse().unwrap();
+        let comparisons = manifest["package"]["metadata"]["comparisons"].as_table().unwrap();
+        assert!(comparisons.len() >= 5);
+        for (name, comparison) in comparisons {
+            let inputs = comparison["inputs"].as_array().unwrap().iter().map(|input| input.as_str().unwrap());
+            let inputs =
+                inputs.map(|input| (input.to_string(), format!("external/{input}/1.2").into())).collect();
+            let said = programs(&inputs).unwrap();
+            assert_eq!(said.matches(" 1.2").count(), inputs.len(), "{name}: {said}");
+        }
+        assert!(programs(&BTreeMap::from([("nobody".to_string(), "external/nobody/1".into())])).is_err());
+    }
 }

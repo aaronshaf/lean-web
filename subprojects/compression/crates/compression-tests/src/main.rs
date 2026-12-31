@@ -11,6 +11,7 @@ mod bits;
 mod brotli;
 mod case;
 mod compare;
+mod containers;
 mod decoders;
 mod deflate;
 mod driver;
@@ -21,8 +22,10 @@ mod golden;
 mod messages;
 mod node;
 mod profiles;
+mod published;
 mod random;
 mod rfc7692;
+mod shared;
 mod vectors;
 mod words;
 mod wuffs;
@@ -40,7 +43,16 @@ fn main() -> ExitCode {
         return profiles::main(arguments);
     }
     let made = encoders::Encoders::of("encoders", encoders::made);
-    let published = encoders::Encoders::of("corpora", encoders::published);
+    let corpora = encoders::Encoders::of("corpora", encoders::published);
     let messages = autobahn::Autobahn::default();
-    conformance::main(&[&vectors::Vectors, &made, &published, &words::Words, &xxhash::Digests, &messages])
+    conformance::main(&[
+        &vectors::Vectors,
+        &made,
+        &corpora,
+        &words::Words,
+        &xxhash::Digests,
+        &messages,
+        &published::Shared,
+        &published::Codings,
+    ])
 }

@@ -143,6 +143,7 @@ structure Environment where
 
 /-- The decoder of a stream that can go on over several chunks: what both sides share, all of its input so far, and where it stopped. -/
 structure Decoder where
+  rules : Rules
   shared : Shared
   input : ByteArray := .empty
   stop : Stop State Compression.Brotli.Error := ⟨.needsInput, 0, .empty, .start⟩
@@ -151,7 +152,7 @@ structure Decoder where
 chunk must be kept at the start of the decoding of this chunk" (§8.2). -/
 def Decoder.goOn (env : Environment) (d : Decoder) (more : ByteArray) : Decoder :=
   let input := d.input ++ more
-  { d with input, stop := d.stop.goOn (format env.rules d.shared) env.limits input }
+  { d with input, stop := d.stop.goOn (format d.rules d.shared) env.limits input }
 
 /-- How far a file is read. -/
 structure Progress where
@@ -199,12 +200,11 @@ def Progress.share (p : Progress) (env : Environment) (type : ChunkType) (refere
   let found ← references.mapM fun r => do
     let bytes ← p.find env type r
     if r.isSerialized then
-      match SharedStream.read bytes with
+      match SharedStream.read bytes env.rules.dictionary with
       | .ok shared => return (true, shared)
       | .error e => throw (.shared e)
     else return (false, ({ bytes } : Shared))
-  if Gen.Brotli.Shared.mostPrefixes < found.countP fun (isSerialized, shared) => !isSerialized || shared.bytes.size ≠ 0 then
-    throw .tooManyDictionaries
+  if Gen.Brotli.Shared.mostPrefixes < Shared.prefixes found then throw .tooManyDictionaries
   return .join (found.map (·.2))
 
 /-- The contents of a chunk, uncompressed, and the decoder of a stream that goes on after it. "The compressed data has following format
@@ -213,7 +213,7 @@ depending on CODEC:" (§8.2)
 * "uncompressed: The raw bytes."
 * "If "keep decoder", the continuation of the compressed stream that was interrupted at the end of the previous chunk." For repeated
   metadata the chunk before has to be one, too (§8.4.9).
-* "brotli: The bytes are in brotli format [RFC7932]."
+* "brotli: The bytes are in brotli format [RFC7932]", which has no large windows.
 * "shared brotli: The bytes are in the shared brotli format specified in Section 7" (§8.2).
 
 The size of the header is that of what this chunk adds: "The uncompressed data size is only of this part of the resource, not of the full
@@ -229,16 +229,18 @@ def Progress.contents (p : Progress) (env : Environment) (data : ByteArray) (h :
       match p.decoder with
       | some decoder => pure decoder
       | none => throw .noDecoder
-    | .brotli => if p.decoder.isSome then throw .unfinished else pure { shared := .empty }
-    | .sharedBrotli => if p.decoder.isSome then throw .unfinished else pure { shared := ← p.share env h.type h.references }
+    | .brotli => if p.decoder.isSome then throw .unfinished else pure { rules := { env.rules with largeWindow := none }, shared := .empty }
+    | .sharedBrotli =>
+      if p.decoder.isSome then throw .unfinished else pure { rules := env.rules, shared := ← p.share env h.type h.references }
   let decoder := before.goOn env bytes
   let output := decoder.stop.out.extract before.stop.out.size decoder.stop.out.size
+  let next ← match decoder.stop.why with
+    | .done => if (decoder.stop.pos + 7) / 8 = decoder.input.size then pure none else throw .unfinished
+    | .needsInput => pure (some decoder)
+    | .error e => throw (.stream e)
+    | .limit l => throw (.limit l)
   if h.size ≠ some output.size then throw .size
-  match decoder.stop.why with
-  | .done => if (decoder.stop.pos + 7) / 8 = decoder.input.size then return (output, none) else throw .unfinished
-  | .needsInput => return (output, some decoder)
-  | .error e => throw (.stream e)
-  | .limit l => throw (.limit l)
+  return (output, next)
 
 /-! ## One chunk after the other -/
 
@@ -326,7 +328,8 @@ def isListed (data : ByteArray) (chunks : List Chunk) (repeats : Nat) (all : Lis
 
 /-- What has to hold when the last chunk is read. `hasFooter` is bit 2 of the container flags. "If 0, the file contains no final footer,
 may not contain any metadata chunks, may not contain a central directory, and may encode only a single resource (using one or more data
-chunks). If 1, the file may contain one or more resources, metadata, and a central directory, and it must contain a final footer" (§8.1),
+chunks). If 1, the file may contain one or more resources, metadata, and a central directory, and it must contain a final footer" (§8.1): so
+there is one chunk of data at least when it is 0 (`docs/open-points.md`),
 and "The final footer chunk closes the file and is only present if bit 2 of the initial container flags was set" (§8.4.11). The last two
 rules of §8.4.12 have that bit the other way round: the text contradicts itself, and these two places are followed (`docs/open-points.md`). -/
 def Progress.check (p : Progress) (data : ByteArray) (hasFooter : Bool) : Except Error File := do
@@ -334,7 +337,7 @@ def Progress.check (p : Progress) (data : ByteArray) (hasFooter : Bool) : Except
   let types := p.file.chunks.map (·.header.type)
   if hasFooter then
     if p.place ≠ .closed then throw .order
-  else if p.place = .announced ∨ p.place = .inside ∨ !types.all isData ∨ 1 < p.file.resources.length then throw .order
+  else if p.place = .announced ∨ p.place = .inside ∨ !types.all isData ∨ p.file.resources.length ≠ 1 then throw .order
   if !isRepeated p.file.chunks then throw .repeated
   if let some (_, repeats, all) := p.directory then
     if !isListed data p.file.chunks repeats all then throw .directory

@@ -333,10 +333,11 @@ def copy (rules : Rules) (shared : Shared) (m : MetaBlock) (length distance : Na
     else
       let word_id := before - shared.bytes.size - 1
       let dictionaries := shared.order (contextOf m.header.codes.modes[m.literals.type]! out)
-      if dictionaries.all fun d => d.words.bits length = 0 then .fail .wordLength
-      else match findWord length dictionaries word_id with
-        | none => .fail .transform
-        | some bs => m.give (.bytes bs.toByteArray)
+      match findWord length dictionaries word_id with
+      | none => .fail (if dictionaries.head?.any (·.words.bits length ≠ 0) then .transform else .wordLength)
+      | some bs =>
+        if bs = [] ∧ distance < rules.emptyFrom then .fail .transform
+        else m.give (.bytes bs.toByteArray)
 
 /-! ## Streams (§9, §10) -/
 

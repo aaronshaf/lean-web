@@ -122,6 +122,20 @@ lean = [
 [rfc7692.comparisons]
 "compression/messages" = "connections of messages in fragments, with each window from 2⁸ to 2¹⁵ and with or without takeover, that zlib and writers of our own compress, right and damaged, in zlib"
 
+[rfc9841]
+# Section 7's streams are those of RFC 7932, and are measured with it.
+lean = [
+    "Compression.Brotli", "Compression.Consumption", "Compression.Decode", "Compression.Fields", "Compression.Format", "Compression.Gen.Brotli",
+    "Compression.Output", "Compression.Packed", "Compression.PrefixCode", "Compression.Reader",
+]
+
+[rfc9841.suites]
+"compression/shared" = "27 cases: Brotli's tests of its dictionaries, one dictionary in the two orders of a transformation, the files in the framing format and the streams that mbrotli keeps, web-platform-tests' stream with a large window, and what each decoder does otherwise than the text"
+
+[rfc9841.comparisons]
+"compression/brotli" = "streams with up to 15 prefixes and with dictionaries of words and transformations, written here and by Brotli's encoder, right and damaged, in Brotli's own C"
+"compression/mbrotli" = "files in the framing format with every kind of chunk, written here and by mbrotli, right and damaged, in mbrotli, the only program that is known to read them"
+
 [xxhash]
 lean = ["Compression.Bytes", "Compression.Gen.XxHash", "Compression.XxHash"]
 

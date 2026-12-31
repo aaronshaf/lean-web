@@ -204,6 +204,11 @@ at most has static dictionaries of its own (§8.2). -/
 def Shared.join (all : List Shared) : Shared :=
   { (all.find? fun s => s.dictionaries ≠ [{}] || s.contexts.isSome).getD .empty with bytes := all.foldl (· ++ ·.bytes) .empty }
 
+/-- How many prefix dictionaries there are among some, each with whether it is serialized: "there can be 1 serialized dictionary and 15 prefix
+dictionaries maximum (a serialized dictionary may already contain one of those)" (§8.2). -/
+def Shared.prefixes (all : List (Bool × Shared)) : Nat :=
+  all.countP fun (isSerialized, shared) => !isSerialized || shared.bytes.size ≠ 0
+
 /-- The dictionaries in the order for a context. "The literal Context ID is used as the index in the lookup tables to select the word
 list and transforms to use. If the dictionary is not context dependent, this ID is implicitly 0 instead. If a distance goes beyond
 the dictionary for the current ID and multiple word/transform list combinations are defined, then the next dictionary is used in

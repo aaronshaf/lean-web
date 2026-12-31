@@ -11,6 +11,7 @@ use crate::compare::{self, Compared, Difference, Options};
 use crate::encoders::{BROTLI_FLUSHES, ZLIB_FLUSHES, ZSTD_FLUSHES};
 use crate::node::{self, LIMITS, Node};
 use crate::random::{Random, damage, text};
+use crate::shared::Known;
 use crate::{brotli, deflate, zstd};
 
 pub fn run(options: &Options) -> Result<bool> {
@@ -18,8 +19,7 @@ pub fn run(options: &Options) -> Result<bool> {
     let versions = Node::new(node.clone(), LIMITS).versions()?;
     let version = |name: &str| versions.get(name).map_or("unknown", String::as_str);
     println!(
-        "comparing with Node {}: zlib {}, Brotli {}, Zstandard {}",
-        version("node"),
+        "which has zlib {}, Brotli {}, Zstandard {}",
         version("zlib"),
         version("brotli"),
         version("zstd")
@@ -146,8 +146,8 @@ impl Sides {
             let index = random.below(1 << brotli::WORD_BITS[length]);
             brotli::words(length, random.below(brotli::TRANSFORMS + 12), std::iter::once(index))
         } else if is_brotli && random.percent(70) {
-            let known = dictionary.as_ref().map_or(&[][..], |Hex(known)| known);
-            brotli::stream(random, format == Format::BrotliLarge, known)
+            let known = Known::of(dictionary.as_ref().map_or(&[][..], |Hex(known)| known));
+            brotli::stream(random, format == Format::BrotliLarge, &known)
         } else {
             let text = text(random);
             content = Some(text.clone());

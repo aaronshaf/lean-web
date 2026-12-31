@@ -213,7 +213,17 @@ cargo xtask conformance compression/vectors
 cargo xtask conformance compression/encoders
 cargo xtask conformance compression/corpora
 cargo xtask conformance compression/words
+cargo xtask conformance compression/messages
+cargo xtask conformance compression/xxhash
+cargo xtask conformance compression/shared
+cargo xtask conformance compression/dictionary-codings
 cargo xtask differential compression/node
+cargo xtask differential compression/messages
+cargo xtask differential compression/xxhash
+cargo xtask differential compression/brotli
+cargo xtask differential compression/mbrotli
 ```
+
+`shared` has what others publish of shared Brotli (RFC 9841), and `dictionary-codings` web-platform-tests' bodies in `dcb` and `dcz`. The comparison `brotli` gives dictionaries and streams to Brotli's own C, and `mbrotli` files in the framing format to mbrotli, the only program that is known to read them. Both are compiled from their pinned sources, with `CC` or `cc`, and with cargo.
 
 `vectors` are streams that others publish with what is right: the examples of RFC 7692 and those of zlib's, Brotli's, Wuffs' and Zstandard's own tests. It also has frames of Zstandard at the edges of what is allowed (`edges`), whose results the reference decoder gives. `encoders` are streams that the encoders of the pinned Node write, at every level, with every other setting at one or two levels, and with each kind of flush; for each window up to 256 KiB there are texts as large as it, one byte larger, and one whose bytes come again after as many as each encoder copies from at most, and after one more. `corpora` are the same for the texts of Brotli's and Zstandard's tests, with the dictionaries that the latter have, and for the windows up to 16 MiB; the one with more than a megabyte, `bb.binast`, only has every level and every large window. `words` is every word of Brotli's static dictionary with each of its 121 transformations. The comparison writes streams of its own, damages them, and asks Node's decoders and these how they end, after which byte, and with what output; it keeps what differs in `target/differential/compression/node/`, for `--case`. A stream that was not damaged also has to decode to what it was written from. What Zstandard's reference decoder lets through and the text refuses is counted by itself. `crates/compression-tests/` has all of them, and `crates/compression-tables/` writes the generated tables.

@@ -5,7 +5,8 @@ import Compression.Test
 /-!
 # Tests of shared dictionaries and of the framing format (RFC 9841)
 
-No program that is here writes such dictionaries or files, so all of them are written by hand, or by `SharedStream.write` and `write`.
+All of them are written by hand, or by `SharedStream.write` and `write`. Brotli's C and mbrotli write others, and read them too: the suite
+`compression/shared` and the comparisons `compression/brotli` and `compression/mbrotli`.
 -/
 
 namespace Compression.Brotli.ContainerTest
@@ -60,14 +61,40 @@ def dictionaries_are_read : Bool :=
   isError (readAll [0x91, 0, 0, 65]) .tooManyLists && isError (readAll [0x91, 0, 0, 0, 65]) .tooManyLists &&
   -- In `s` the 28 sizes begin at the byte 7, the stringlets at 46, the transformations at 53, their parameters at 63, the dictionaries at 69.
   isError (at! 7 16) .sizeBits && isError (at! 46 9) .stringlets && isError (at! 52 1) .stringlets && isError (at! 54 4) .stringletIndex &&
-  isError (at! 56 23) .operation && isError (at! 63 1) .parameter && isError (at! 69 0) .dictionaries && isError (at! 69 65) .dictionaries &&
+  isError (at! 55 23) .operation && isError (at! 56 4) .stringletIndex && isError (at! 63 1) .parameter &&
+  isError (at! 69 0) .dictionaries && isError (at! 69 65) .dictionaries &&
   isError (at! 70 2) .listIndex && isError (at! 74 2) .contextEnabled && isError (at! 75 2) .contextMap
 
 #guard dictionaries_are_read
 
+/-- spec 062 FR9, FR13: the three bytes of a transformation are its prefix, its operation and its suffix, as Brotli's C and mbrotli have them, and not as §5
+says (`docs/spec-issues/brotli-transform-triplets.md`): here the last string, FermentFirst, and "<". By §5 there is no string with the number 10. -/
+def triplets_of_a_transformation : Bool :=
+  let bytes : List UInt8 := [0x91, 0, 0, 0, 1, 3, 0, 1, 0x3C, 0, 1, 1, 10, 0, 1, 0, 0, 0]
+  (readAll bytes).toOption == some { dictionaries := [⟨.builtIn, .custom #[⟨[], 10, 0, text "<"⟩]⟩] }
+
+#guard triplets_of_a_transformation
+
+/-- spec 062 FR9, FR13: what the reference decoder does otherwise than the text with the stream of a dictionary: a varint has five bytes at most, the
+LZ77 dictionary fewer than 2³⁰, and nobody looks at what follows. -/
+def dictionaries_by_rules : Bool :=
+  let is (bytes : List UInt8) (rules : DictionaryStream) (e : Option SharedStream.Error) := match SharedStream.read bytes.toByteArray rules with
+    | .ok _ => e = none
+    | .error own => e = some own
+  let varint (width : Nat) : List UInt8 := [0x91, 0] ++ List.replicate (width - 1) 0x80 ++ [0, 0, 0]
+  is (varint 5) {} none && is (varint 6) {} none && is (varint 9) {} none && is (varint 10) {} (some .varint) &&
+  is (varint 5) Rules.reference.dictionary none && is (varint 6) Rules.reference.dictionary (some .varint) &&
+  is (varint 1 ++ [7]) {} (some .extraData) && is (varint 1 ++ [7]) Rules.reference.dictionary none &&
+  -- 2³⁰ - 1 and 2³⁰ bytes, none of which are there.
+  is [0x91, 0, 0xFF, 0xFF, 0xFF, 0xFF, 3] Rules.reference.dictionary (some .tooShort) &&
+  is [0x91, 0, 0x80, 0x80, 0x80, 0x80, 4] Rules.reference.dictionary (some .bytesTooLong) &&
+  is [0x91, 0, 0x80, 0x80, 0x80, 0x80, 4] {} (some .tooShort)
+
+#guard dictionaries_by_rules
+
 /-- spec 062 FR3, FR9: a varint of nine bytes says a number of 63 bits, and one of eight a smaller one that ends with zeros. -/
 def largest_varint : Bool :=
-  let is (bytes : List UInt8) (n : Nat) := match SharedStream.varint bytes.toByteArray 0 with
+  let is (bytes : List UInt8) (n : Nat) := match (SharedStream.varint bytes.toByteArray).run 0 with
     | .ok (value, i) => value = n && i = bytes.length
     | .error _ => false
   is (List.replicate 8 0xFF ++ [0x7F]) (2 ^ 63 - 1) && is (SharedStream.writeVarint (2 ^ 62)) (2 ^ 62) && is [0x80, 0x00] 0
@@ -97,6 +124,15 @@ theorem custom_dictionaries_of_brotli :
       wordOf 4 19 2 1 own] = ["lean", "rocq", "<Lean>", "<Rocq>", "mfbo!", "spdr!", "time"].map (End.done, ·) ∧
     wordOf 4 17 1 1 { own with contexts := some (Array.replicate 64 1) } = (.done, "time") ∧
     wordOf 4 17 1 1 { bytes := own.bytes } = (.done, "time") ∧ wordOf 6 17 1 1 { own with bytes := .empty } = (.done, "<Rocq>") := by
+  decide +kernel
+
+/-- spec 062 FR9, FR13: a word that is empty after its transformation, once as the first behind 119 bytes, at the distance 120, and once behind 120. The
+text lets both be, and the four bytes come from the next command, a copy of the dictionary. The reference decoder refuses the nearer one. -/
+theorem empty_words_by_rules :
+    let ending (rules : Rules) (before extra : Nat) := (decode (oneWord 4 130 25 5 extra) {} rules
+      { bytes := (List.replicate before 0).toByteArray, dictionaries := [⟨.builtIn, .custom #[⟨[], 9, 0, []⟩]⟩] }).ended
+    (ending .standard 119 27, ending .standard 120 28) = (.done, .done) ∧
+    (ending .reference 119 27, ending .reference 120 28) = (.error .transform, .done) := by
   decide +kernel
 
 /-! ## Files (§8) -/
@@ -159,6 +195,15 @@ def codecs_of_files : Bool :=
 
 #guard codecs_of_files
 
+/-- spec 062 FR9: "Hello World" with a large window, as web-platform-tests have it: "shared brotli" takes that, and "brotli [RFC7932]" has none
+(§8.2). -/
+def large_windows_of_files : Bool :=
+  let stream : List UInt8 := [17, 25, 20, 0, 2] ++ text "Hello World" ++ [3]
+  contentsOf (readChunks 0 [chunk ([2, 3, 11, 0, 0] ++ stream)]) == some ["Hello World"] &&
+  isError (readChunks 0 [chunk ([2, 2, 11, 0] ++ stream)]) (.stream .windowBits)
+
+#guard large_windows_of_files
+
 /-- spec 062 FR9, FR7: each rule of the framing format, by a file that breaks it alone. -/
 def files_and_what_is_none : Bool :=
   let is (flags : UInt8) (chunks : List (List UInt8)) (e : Container.Error) := isError (readChunks flags chunks) e
@@ -167,7 +212,8 @@ def files_and_what_is_none : Bool :=
   let hash : Environment := { hash := some fun _ => (List.replicate 32 5).toByteArray }
   -- The beginning of the file, and what a file without a final footer may have.
   isError (Container.read .empty) .tooShort && isError (Container.read (write file |>.set! 1 0)) .signature && is 1 [data "a"] .version &&
-  ok 0 [data "a"] && ok 0 [] && ok 0 [[0], data "a", padding 300] && is 0 [data "a", data "b"] .order && is 0 [data "a", last] .order &&
+  ok 0 [data "a"] && is 0 [] .order && is 0 [[0]] .order && ok 0 [[0], data "a", padding 300] && is 0 [data "a", data "b"] .order &&
+  is 0 [data "a", last] .order &&
   is 0 [fields 1 "id" (text "a"), data "a"] .order && ok 4 [last] && is 4 [data "a"] .order && is 4 [last, last] .order &&
   is 4 [last, [0]] .order &&
   -- The parts of a resource, and what stands beside them.

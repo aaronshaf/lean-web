@@ -35,7 +35,8 @@ impl Suite for Vectors {
         cases.extend(wuffs::cases(&inputs.directory("wuffs")?.join("test/data"))?);
         cases.extend(golden::cases(inputs.directory("zstd")?, &mut node)?);
         cases.extend(edges::cases(&mut node)?);
-        cases.extend(profiles::cases(inputs.own(), &mut node)?);
+        let mut programs = profiles::Programs { node: Some(node), brotli: None };
+        cases.extend(profiles::cases(inputs.own(), &profiles::TEXTS, &mut programs)?);
         Ok(cases)
     }
 
@@ -43,29 +44,34 @@ impl Suite for Vectors {
         if case.id.starts_with(profiles::CASES) {
             return profiles::judge(case, answer);
         }
-        let ended = answer.get("ended").and_then(Value::as_str).unwrap_or("no answer");
-        let expected = case.expected["ended"].as_str().unwrap_or_default();
-        let is_right = match expected {
-            // Some say only that there is an error, and some only that this is no stream.
-            "error" => ended.starts_with("error."),
-            "no stream" => ended.starts_with("error.") || ended == "needsInput",
-            _ => ended == expected,
-        };
-        if !is_right {
-            return Verdict::fail(format!("ends with {ended}, not {expected}"));
-        }
-        // Not all say how much is used, how much shows an error, and what the output is.
-        let is_other = |field: &str| !case.expected[field].is_null() && case.expected[field] != answer[field];
-        match ["used", "seen", "size", "crc32", "crc64"].into_iter().find(|field| is_other(field)) {
-            Some(field) => Verdict::fail(format!("another `{field}`")),
-            None => Verdict::pass(),
-        }
+        judge(case, answer)
     }
 
     fn left_out(&self, inputs: &Inputs) -> Result<Vec<(String, Cause)>> {
         let mut left_out = infcover(&read(&inputs.directory("zlib")?.join("test/infcover.c"))?)?.left_out;
         left_out.extend(golden::left_out(inputs.directory("zstd")?)?);
         Ok(left_out)
+    }
+}
+
+/// Whether a stream ends as it is expected to, with the output that is.
+pub fn judge(case: &Case, answer: &Value) -> Verdict {
+    let ended = answer.get("ended").and_then(Value::as_str).unwrap_or("no answer");
+    let expected = case.expected["ended"].as_str().unwrap_or_default();
+    let is_right = match expected {
+        // Some say only that there is an error, and some only that this is no stream.
+        "error" => ended.starts_with("error."),
+        "no stream" => ended.starts_with("error.") || ended == "needsInput",
+        _ => ended == expected,
+    };
+    if !is_right {
+        return Verdict::fail(format!("ends with {ended}, not {expected}"));
+    }
+    // Not all say how much is used, how much shows an error, and what the output is.
+    let is_other = |field: &str| !case.expected[field].is_null() && case.expected[field] != answer[field];
+    match ["used", "seen", "size", "crc32", "crc64"].into_iter().find(|field| is_other(field)) {
+        Some(field) => Verdict::fail(format!("another `{field}`")),
+        None => Verdict::pass(),
     }
 }
 

@@ -1,0 +1,9 @@
+# A dictionary whose LZ77_DICTIONARY_LENGTH is 2 in a varint of six bytes, of nine that there may be (RFC 9841 §4, §5), and a copy of both bytes. The
+# reference decoder takes five.
+
+brotli-shared 220000000440001250 with stream 910082808080800061620000
+
+standard:
+done 6162
+brotli:
+error

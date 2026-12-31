@@ -1,0 +1,9 @@
+# The beginning of a dictionary of 2³⁰ bytes, which are not there (RFC 9841 §5). The text allows so many, so that something is lacking, and the
+# reference decoder refuses the length.
+
+brotli-shared 3b with stream 91008080808004
+
+standard:
+refused.tooShort
+brotli:
+error

@@ -1,6 +1,5 @@
+import Compression.Brotli.Header
 import Compression.Brotli.Shared
-import Compression.Gen.Brotli.Tables
-import Compression.Reader
 
 /-!
 # How a shared dictionary is written down (RFC 9841 §4, §5)
@@ -11,8 +10,6 @@ whole bytes, so a position here is a number of bytes.
 -/
 
 namespace Compression.Brotli.SharedStream
-
-open Gen.Brotli.Shared (varintBytes)
 
 /-- What makes some bytes no such stream (RFC 9841 §4, §5): where a stream "must be considered as invalid", or a value is not what it
 must be. -/
@@ -73,7 +70,7 @@ def varintFrom (data : ByteArray) : (left : Nat) → Bytes Nat
     else return b % 128 + 128 * (← varintFrom data left)
 
 /-- A varint has nine bytes at most (§4). -/
-def varint (data : ByteArray) : Bytes Nat := varintFrom data varintBytes
+def varint (data : ByteArray) (most : Nat := Gen.Brotli.Shared.varintBytes) : Bytes Nat := varintFrom data most
 
 /-! ## Lists of words and of transformations (§5) -/
 
@@ -108,8 +105,9 @@ def stringlets : (fuel : Nat) → (bytes : List UInt8) → Option (List (List UI
 * "2 bytes: PREFIX_SUFFIX_LENGTH. The length of prefix/suffix data. Must be at least 1 because the list must always end with a
   zero-length stringlet even if it is empty", and the stringlets;
 * "1 byte: NTRANSFORMS. Number of transformation triplets", and "NTRANSFORMS times the data for each transform listed below: 1 byte:
-  Index of prefix in prefix/suffix data; must be less than NUM_PREFIX_SUFFIX. 1 byte: Index of suffix in prefix/suffix data; must
-  be less than NUM_PREFIX_SUFFIX. 1 byte: Operation index; must be an index in the table of operations listed in Section 3.1.1";
+  Index of prefix in prefix/suffix data; must be less than NUM_PREFIX_SUFFIX. 1 byte: Operation index; must be an index in the table of
+  operations listed in Section 3.1.1. 1 byte: Index of suffix in prefix/suffix data; must be less than NUM_PREFIX_SUFFIX", where the text has
+  the last two the other way round (`docs/spec-issues/brotli-transform-triplets.md`);
 * "If and only if at least one transform has operation index ShiftFirst or ShiftAll, then NTRANSFORMS times the following: 2 bytes:
   Parameters for the transform. If the transform does not have type ShiftFirst or ShiftAll, the value must be 0. ShiftFirst and
   ShiftAll interpret these bytes as an unsigned 16-bit integer" (§5). -/
@@ -120,9 +118,9 @@ def transformList (data : ByteArray) : Bytes Transforms := do
   let count ← number data 1
   let triplets ← (List.range count).mapM fun _ => do return (← number data 1, ← number data 1, ← number data 1)
   let shifts (operation : Nat) := operation = Gen.Brotli.Shared.ShiftFirst || operation = Gen.Brotli.Shared.ShiftAll
-  let parameters ← (if triplets.any fun (_, _, operation) => shifts operation then (List.range count).mapM fun _ => number data 2
+  let parameters ← (if triplets.any fun (_, operation, _) => shifts operation then (List.range count).mapM fun _ => number data 2
     else pure (List.replicate count 0) : Bytes (List Nat))
-  let all ← (triplets.zip parameters).mapM fun ((pre, post, operation), parameter) => do
+  let all ← (triplets.zip parameters).mapM fun ((pre, operation, post), parameter) => do
     let some pre := strings[pre]? | throw .stringletIndex
     let some post := strings[post]? | throw .stringletIndex
     if Gen.Brotli.Shared.operationCount ≤ operation then throw .operation
@@ -168,10 +166,10 @@ def dictionaries (data : ByteArray) (words : List Words) (transforms : List Tran
 91 and 0). varint: LZ77_DICTIONARY_LENGTH. The number of bytes for an LZ77 dictionary, or 0 if there is none." "LZ77_DICTIONARY_LENGTH
 bytes: Contents of the LZ77 dictionary. 1 byte: NUM_CUSTOM_WORD_LISTS", the lists, "1 byte: NUM_CUSTOM_TRANSFORM_LISTS", and the
 lists of these (§5). -/
-def stream (data : ByteArray) : Bytes Shared := do
+def stream (data : ByteArray) (rules : DictionaryStream := {}) : Bytes Shared := do
   if (← take data 2).data.toList ≠ Gen.Brotli.Shared.dictionarySignature then throw .signature
-  let length ← varint data
-  if Gen.Brotli.windowSize Gen.Brotli.Shared.mostWindowBits < length then throw .bytesTooLong
+  let length ← varint data rules.varintBytes
+  if rules.bytes < length then throw .bytesTooLong
   let bytes ← take data length
   let count ← number data 1
   if Gen.Brotli.Shared.mostWordLists < count then throw .tooManyLists
@@ -183,10 +181,11 @@ def stream (data : ByteArray) : Bytes Shared := do
   let (dictionaries, contexts) ← dictionaries data words transforms
   return { bytes, dictionaries, contexts }
 
-/-- The shared dictionary that some bytes are, all of them. -/
-def read (data : ByteArray) : Except Error Shared := do
-  let (shared, used) ← (stream data).run 0
-  if used = data.size then return shared else throw .extraData
+/-- The shared dictionary that some bytes are, all of them if the rules say so. -/
+def read (data : ByteArray) (rules : DictionaryStream := {}) : Except Error Shared := do
+  let (shared, used) ← (stream data rules).run 0
+  if rules.isAll && used ≠ data.size then throw .extraData
+  return shared
 
 /-! ## Writing one -/
 
@@ -271,7 +270,7 @@ def writeTransforms : Transforms → List UInt8
     let shifts := transforms.any fun t =>
       t.operation = Gen.Brotli.Shared.ShiftFirst || t.operation = Gen.Brotli.Shared.ShiftAll
     [bytes.length.toUInt8, (bytes.length / 256).toUInt8] ++ bytes ++ [transforms.size.toUInt8] ++
-      transforms.toList.flatMap (fun t => [(place t.pre).toUInt8, (place t.post).toUInt8, t.operation.toUInt8]) ++
+      transforms.toList.flatMap (fun t => [(place t.pre).toUInt8, t.operation.toUInt8, (place t.post).toUInt8]) ++
       if shifts then transforms.toList.flatMap fun t => [t.parameter.toUInt8, (t.parameter / 256).toUInt8] else []
 
 /-- A shared dictionary as a stream: each dictionary has lists of its own, unless they are the built-in ones. -/

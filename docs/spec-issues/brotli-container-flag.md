@@ -20,6 +20,6 @@ And §8.4.12:
 
 **What the transcription does.** Whichever value is taken, one of the sentences is not obeyed. §8.1 and §8.4.11 are followed, two of the three places, and [open-points.md](../open-points.md#compressed-formats) lists it. `Compression.Brotli.ContainerTest.files_and_what_is_none` has files with both values.
 
-**What the decoders do.** No browser and no decoder that is pinned here reads the format, so there is no other answer to compare with.
+**What the decoders do.** No browser reads the format. mbrotli 0.5.23, the only program that is known to, does as §8.1 and §8.4.11 say, on Dec 31 2026.
 
 **Known elsewhere.** The RFC Editor's errata, as of Feb 12 2026, have none of RFC 9841. It is kept for the batch that goes out when the port is complete (spec 002 DEC-5).

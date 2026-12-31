@@ -117,6 +117,8 @@
 "x + (y - x) * z" = "how Chromium and Firefox compute `mix`, as their results say (`docs/spec-issues/wgsl-other-formulas.md`)"
 
 [numbers]
+"0x100000001b3" = "the prime of FNV-1a in 64 bits, by which the shapes of a PDF are told apart"
+"0xcbf29ce484222325" = "the offset basis of FNV-1a in 64 bits"
 "86399999999999" = "a nanosecond less than 86400 seconds: the largest offset that Temporal's InterpretISODateTimeOffset takes, whose section says where the interval ends"
 "17976931348623157" = "the digits of Number.MAX_VALUE: 1.7976931348623157 × 10^308 (ECMA-262 §21.1.2.7)"
 "0x3fd62e42" = "fdlibm's e_exp.c and s_expm1.c: the high word of 0.5 ln 2"
