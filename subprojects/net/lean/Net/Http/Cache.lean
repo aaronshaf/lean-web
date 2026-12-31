@@ -620,9 +620,10 @@ def invalidate (all : List Stored) (uris : List Uri) : List Stored :=
 /-- What a `HEAD` says of stored responses to `GET` (RFC 9111, 4.3.5): "if the stored response and HEAD response have matching
 values for any received validator fields (ETag and Last-Modified) and, if the HEAD response has a Content-Length header field,
 the value of Content-Length matches that of the stored response, the cache SHOULD update the stored response […]; otherwise, the
-cache SHOULD consider the stored response to be stale." -/
+cache SHOULD consider the stored response to be stale." When nothing of the response may be stored (`forbidsMerging`), `updates` is
+false: a stored response that agrees with it stays as it was, and one that does not is stale all the same. -/
 def takeHead (rules : CacheRules) (all : List Stored) (request : CacheRequest) (headers : Fields) (requestTime responseTime :
-  Time) : List Stored :=
+  Time) (updates : Bool := true) : List Stored :=
   let could := (candidates all { request with method := "GET".toUTF8 }).filter fun own => !own.varies request.headers
   all.map fun own =>
     if !could.contains own then own
@@ -630,7 +631,8 @@ def takeHead (rules : CacheRules) (all : List Stored) (request : CacheRequest) (
       let isSame (name : String) := (headers.value? name).all fun value => own.headers.value? name == some value
       let length := (contentLength false headers).bind id
       if isSame "ETag" && isSame "Last-Modified" && length.all (· = own.content.size) then
-        own.validated rules headers requestTime responseTime else { own with isInvalid := true }
+        if updates then own.validated rules headers requestTime responseTime else own
+      else { own with isInvalid := true }
 
 /-- A part more for a stored response, when both have the same strong validator (RFC 9111, 3.4; RFC 9110, 15.3.7.3): "a cache
 MUST update the stored response header fields using the header fields provided in the new response, as per Section 3.2". -/
@@ -688,18 +690,20 @@ def take (rules : CacheRules) (all : List Stored) (request : CacheRequest) (resp
       (all, shown)
     else (updated, shown)
   else
-    let all := if request.method == "HEAD".toUTF8 && response.status = 200 && !forbidsMerging rules request response then
-      takeHead rules all request response.headers requestTime responseTime else all
+    let isStored := !forbidsMerging rules request response
+    let all := if request.method == "HEAD".toUTF8 && response.status = 200 then
+      takeHead rules all request response.headers requestTime responseTime isStored else all
     let isSameKey (own : Stored) := own.partition == request.partition && own.uri.isSame request.uri &&
       own.method == request.method && !own.varies request.headers
     let grown := if response.status = 206 && isRead then
-      if !forbidsMerging rules request response then
-        (all.find? isSameKey).bind fun own => (own.withPart rules response requestTime responseTime).map (own, ·)
-      else none
-      else none
+      (all.find? isSameKey).bind fun own => (own.withPart rules response requestTime responseTime).map (own, ·) else none
     match grown with
-    | some (before, after) => (all.map fun own => if own == before then after else own, if hasOwn then response
-        else (answer after request responseTime).getD response)
+    | some (before, after) =>
+      -- Whoever asked gets the parts together also when this one may not be stored: "A cache MUST NOT use an incomplete response to
+      -- answer requests unless the response has been made complete, or the request is partial and specifies a range wholly within
+      -- the incomplete response" (RFC 9111, 3.3).
+      (if isStored then all.map fun own => if own == before then after else own else all,
+        if hasOwn then response else (answer after request responseTime).getD response)
     | none =>
       if canStore rules request response then
         (all.filter (fun own => !isSameKey own) ++ [Stored.of rules request response requestTime responseTime], response)

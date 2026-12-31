@@ -220,7 +220,13 @@ def no_store_merge_of_rfc9111 : Bool :=
     (ok [("ETag", "\"x\""), ("Content-Range", "bytes 2-4/5")] "llo" 206) start start
   let (afterReq304, _) := take {} all (get [("Cache-Control", "no-store")])
     (ok [("ETag", "\"x\""), ("Cache-Control", "max-age=600")] "" 304) (start + 100) (start + 100)
-  after206.all (·.content == "he".toUTF8) && given206.status = 206 && after206.all (·.parts.isSome) &&
+  let (staleHead, _) := take {} all (get [] "HEAD") { ok [("ETag", "\"y\""), ("X", "9"), ("Cache-Control", "no-store")] with
+    content := .empty } start start
+  -- Whoever asked for the whole gets it, and nothing of the second part is stored (RFC 9111, 3.3).
+  after206.all (·.content == "he".toUTF8) && given206.status = 200 && given206.content == "hello".toUTF8 &&
+    after206.all (·.parts.isSome) &&
+    -- A HEAD that shows another response makes the stored one stale, and leaves nothing in it (RFC 9111, 4.3.5).
+    after staleHead 1 == "ask If-None-Match" && staleHead.all (!·.headers.has "X") &&
     after (afterHead) 1 == "200 1" && !(afterHead.head?.bind (·.headers.value? "X")) == some "9".toUTF8 &&
     after after304 1 == "forward" &&
     after afterReq206 1 == "complete bytes=2-, \"x\"" &&

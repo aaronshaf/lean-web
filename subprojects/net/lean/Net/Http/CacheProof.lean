@@ -192,10 +192,11 @@ theorem invalidate_of_read {all : List Stored} {request : CacheRequest} {status 
   simp [invalidated, safe, invalidate]
 
 theorem mem_takeHead {rules : CacheRules} {all : List Stored} {request : CacheRequest} {response : Response}
-    {requestTime responseTime : Time} {own : Stored} (isHead : request.method = "HEAD".toUTF8) (isOk : response.status = 200)
-    (h : own ∈ takeHead rules all request response.headers requestTime responseTime) :
+    {requestTime responseTime : Time} {updates : Bool} {own : Stored} (isHead : request.method = "HEAD".toUTF8)
+    (isOk : response.status = 200)
+    (h : own ∈ takeHead rules all request response.headers requestTime responseTime updates) :
     (∃ old ∈ all, own = old ∨ own = { old with isInvalid := true }) ∨
-      ∃ old ∈ all, JoinsHead all request response old ∧
+      updates = true ∧ ∃ old ∈ all, JoinsHead all request response old ∧
         own = old.validated rules response.headers requestTime responseTime := by
   obtain ⟨old, mem, h⟩ := List.mem_map.1 h
   split at h
@@ -206,7 +207,10 @@ theorem mem_takeHead {rules : CacheRules} {all : List Stored} {request : CacheRe
     split at h
     · rename_i same
       simp only [Bool.and_eq_true] at same
-      exact .inr ⟨old, mem, ⟨isHead, isOk, could.1, could.2, same.1.1, same.1.2, same.2⟩, h.symm⟩
+      split at h
+      · rename_i updates
+        exact .inr ⟨updates, old, mem, ⟨isHead, isOk, could.1, could.2, same.1.1, same.1.2, same.2⟩, h.symm⟩
+      · exact .inl ⟨old, mem, .inl h.symm⟩
     · exact .inl ⟨old, mem, .inr h.symm⟩
 
 /-- Where a response that a cache has after `take` comes from: the cache had it before, and has perhaps marked it as one to ask
@@ -241,42 +245,42 @@ theorem mem_take {rules : CacheRules} {all : List Stored} {request : CacheReques
         · exact .inr (.inl ⟨is304.1, Bool.eq_false_iff.2 notRes, Bool.eq_false_iff.2 notReq, old, mem, h.symm⟩)
         · exact .inl ⟨old, mem, .inl h.symm⟩
   · -- What a `HEAD` leaves, or all of them.
-    have kept {own : Stored} (h : own ∈ (if (request.method == "HEAD".toUTF8 && decide (response.status = 200) &&
-          !forbidsMerging rules request response) = true then
+    have kept {own : Stored} (h : own ∈ (if (request.method == "HEAD".toUTF8 && decide (response.status = 200)) = true then
           takeHead rules (invalidate all (invalidated request response.status response.headers)) request response.headers
-            requestTime responseTime
+            requestTime responseTime (!forbidsMerging rules request response)
         else invalidate all (invalidated request response.status response.headers))) :
         (∃ old ∈ all, own = old ∨ own = { old with isInvalid := true }) ∨
           ∃ old ∈ all, JoinsHead all request response old ∧
             own = old.validated rules response.headers requestTime responseTime := by
       split at h
       · rename_i isHead
-        simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, Bool.not_eq_true'] at isHead
-        rw [invalidate_of_read (.inr isHead.1.1)] at h
-        exact mem_takeHead isHead.1.1 isHead.1.2 h
+        simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at isHead
+        rw [invalidate_of_read (.inr isHead.1)] at h
+        exact (mem_takeHead isHead.1 isHead.2 h).imp_right (·.2)
       · exact .inl (mem_invalidate h)
     split at h
     · rename_i old new grown
-      obtain ⟨other, mem, h⟩ := List.mem_map.1 h
       split at h
-      · subst h
-        split at grown
-        · rename_i is206
-          obtain ⟨is206Status, is206Read⟩ := Bool.and_eq_true_iff.mp is206
+      · obtain ⟨other, mem, h⟩ := List.mem_map.1 h
+        split at h
+        · subst h
           split at grown
-          · rename_i notMerge
+          · rename_i is206
+            obtain ⟨is206Status, is206Read⟩ := Bool.and_eq_true_iff.mp is206
             have st : response.status = 206 := of_decide_eq_true is206Status
             have not200 : decide (response.status = 200) = false := by simp [st]
-            simp only [not200, Bool.and_false, Bool.false_and, Bool.false_eq_true, ite_false,
-              Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at grown
+            simp only [not200, Bool.and_false, Bool.false_eq_true, ite_false, Option.bind_eq_some_iff,
+              Option.map_eq_some_iff, Prod.mk.injEq] at grown
             obtain ⟨found, first, joined, part, rfl, rfl⟩ := grown
             have memFound := List.mem_of_find?_eq_some first
             have same := List.find?_some first
             rw [invalidate_of_read (read (by simpa [isRead] using is206Read))] at memFound
             exact .inr (.inr (.inl ⟨found, memFound, read (by simpa [isRead] using is206Read), st, same, part⟩))
           · cases grown
-        · cases grown
-      · rcases kept (h ▸ mem) with h | h
+        · rcases kept (h ▸ mem) with h | h
+          · exact .inl h
+          · exact .inr (.inr (.inr (.inl h)))
+      · rcases kept h with h | h
         · exact .inl h
         · exact .inr (.inr (.inr (.inl h)))
     · split at h
@@ -315,9 +319,20 @@ theorem mem_take_of_forbidsMerging {rules : CacheRules} {all : List Stored} {req
         simpa [forbidsMerging, Bool.eq_false_iff.2 notRes] using forbid
       rw [ite_eq_left req] at h
       exact ⟨own, h, .inl rfl⟩
-  · simp only [forbid, cannotStore, Bool.not_true, Bool.and_false, Bool.false_eq_true, ite_false,
-      ite_self] at h
-    exact mem_invalidate h
+  · -- Nothing is put into what is stored: a `HEAD` can make it stale, and a part is for this request alone.
+    have kept {own : Stored} (h : own ∈ (if (request.method == "HEAD".toUTF8 && decide (response.status = 200)) = true then
+          takeHead rules (invalidate all (invalidated request response.status response.headers)) request response.headers
+            requestTime responseTime false
+        else invalidate all (invalidated request response.status response.headers))) :
+        ∃ old ∈ all, own = old ∨ own = { old with isInvalid := true } := by
+      split at h
+      · rename_i isHead
+        simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at isHead
+        rw [invalidate_of_read (.inr isHead.1)] at h
+        exact (mem_takeHead isHead.1 isHead.2 h).resolve_right (nomatch ·.1)
+      · exact mem_invalidate h
+    simp only [forbid, cannotStore, Bool.not_true, Bool.false_eq_true, ite_false] at h
+    split at h <;> exact kept h
 
 theorem mem_take_of_forbidsStoring {rules : CacheRules} {all : List Stored} {request : CacheRequest}
     {response : Response} {requestTime responseTime : Time} {hasOwn : Bool} {own : Stored}
