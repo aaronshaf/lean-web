@@ -275,7 +275,9 @@ impl Passage {
             let mut start = 0;
             for end in sentence_ends(line).into_iter().chain([line.len()]) {
                 let own = line[start..end].trim();
-                let place = from + start..from + end;
+                // The space in front of a sentence belongs to the one before it.
+                let space = line[start..end].len() - line[start..end].trim_start().len();
+                let place = from + start + space..from + end;
                 let bindings = self.bindings_at(place.clone());
                 start = end;
                 if own.is_empty() {
@@ -913,6 +915,18 @@ mod tests {
         }
         let rules: Vec<Vec<usize>> = own.places_of_rules().into_iter().map(|(_, rules)| rules).collect();
         assert_eq!((rules, own.rules().len()), (vec![vec![1, 2], vec![1], vec![2]], 2));
+    }
+
+    /// spec 004 FR25: a rule begins in its own sentence, and not in the space behind the one before it: by that place the sentence is found that it is.
+    #[test]
+    fn a_rule_begins_in_its_sentence() {
+        let mut own = Passage::default();
+        own.push("It is so. The lid shall be blue.  It must be new. What of it?", Form::Prose);
+        let parts = own.places_of_parts();
+        let begins_in = |place: Range<usize>| parts.iter().position(|(_, part)| part.contains(&place.start));
+        let of_rules = own.places_of_rules().into_iter().map(|(place, rules)| (begins_in(place), rules));
+        let expected = [(0, vec![]), (1, vec![1]), (2, vec![2]), (3, vec![])];
+        assert_eq!(of_rules.collect::<Vec<_>>(), expected.map(|(part, rules)| (Some(part), rules)));
     }
 
     /// spec 004 FR25: which sentences say what must, should or may be.
