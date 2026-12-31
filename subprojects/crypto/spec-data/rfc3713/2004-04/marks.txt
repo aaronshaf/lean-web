@@ -1,0 +1,78 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+Abstract/1 reader
+  This document describes the Camellia encryption algorithm.
+Abstract/2 reader
+  Camellia is a block cipher with 128-bit block size and 128-, 192-, and
+Abstract/3 reader
+  The algorithm description is presented together with key scheduling part
+1.1/1 reader
+  Camellia was jointly developed by Nippon Telegraph and Telephone
+1.1/2 reader
+  Camellia specifies the 128-bit block size and 128-, 192-, and 256-bit key
+1.1/3 reader
+  Camellia is characterized by its suitability for both software and
+1.1/4 reader
+  From a practical viewpoint, it is designed to enable flexibility in
+1.1/5 reader
+  Moreover, its key setup time is excellent, and its key agility is
+1.1/6 reader
+  Camellia has been scrutinized by the wide cryptographic community during
+1.1/7 reader
+  In particular, Camellia was selected as a recommended cryptographic
+2/1 reader
+  Camellia can be divided into "key scheduling part" and "data randomizing
+2.1/1 reader
+  The following operators are used in this document to describe the
+2.1/2 reader
+  & bitwise AND operation.
+2.1/3 reader
+  | bitwise OR operation.
+2.1/4 reader
+  ^ bitwise exclusive-OR operation.
+2.1/5 reader
+  << logical left shift operation.
+2.1/6 reader
+  >> logical right shift operation.
+2.1/7 reader
+  <<< left rotation operation.
+2.1/8 reader
+  ~y bitwise complement of y.
+2.1/9 reader
+  0x hexadecimal representation.
+2.1/10 reader
+  Note that the logical left shift operation is done with the infinite data
+2.2/9 reader
+  Note that KB is used only if the length of the secret key is 192 or 256
+2.2/11 reader
+  F- function is described in Section 2.4.
+2.3.1/4 reader
+  F-function, FL-function, and FLINV-function are described in Section 2.4.
+2.3.2/4 reader
+  F-function, FL-function, and FLINV-function are described in Section 2.4.
+2.3.3/2 head
+  That is to say:
+2.4.1/8 head
+  SBOX2, SBOX3, and SBOX4 are defined using SBOX1 as follows:
+2.4.1/11 reader
+  For example, SBOX1[0x3d] equals 86.
+3/1 head
+  The Object Identifier for Camellia with 128-bit key in Cipher Block
+3/3 head
+  The Object Identifier for Camellia with 192-bit key in Cipher Block
+3/5 head
+  The Object Identifier for Camellia with 256-bit key in Cipher Block
+3/7 reader
+  The above algorithms need Initialization Vector (IV).
+3/8 head
+  To determine the value of IV, the above algorithms take parameters as
+4/1 reader
+  The recent advances in cryptanalytic techniques are remarkable.
+4/2 reader
+  A quantitative evaluation of security against powerful cryptanalytic
+4/3 reader
+  We evaluated the security of Camellia by utilizing state-of-the-art
+4/4 reader
+  We confirmed that Camellia has no differential and linear characteristics
+4/5 reader
+  Moreover, Camellia was designed to offer security against other advanced

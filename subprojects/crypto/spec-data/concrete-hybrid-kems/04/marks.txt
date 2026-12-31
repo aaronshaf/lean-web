@@ -1,0 +1,136 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  PQ/T Hybrid Key Encapsulation Mechanisms (KEMs) combine "post- quantum"
+1/2 reader
+  Such KEMs are secure against a quantum attacker as long as the PQ
+1/3 reader
+  [HYBRID-KEMS] defines a general framework for creating hybrid KEMs.
+1/4 reader
+  It includes multiple specific mechanisms for combining a PQ algorithm
+1/5 reader
+  In this document, we describe instances of these different specific
+1/6 reader
+  The choices described here illustrate the security analysis required to
+1/7 reader
+  We also provide test vectors for these instances so that implementors can
+2/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2/2 reader
+  We make extensive use of the terminology in [HYBRID-KEMS].
+3/1 reader
+  This document introduces concrete hybrid KEM instances that in turn
+3/2 reader
+  This section introduces the nominal groups and KEM instances used for
+3/3 reader
+  Section 3.1 defines the concrete nominal groups, and Section 3.2 defines
+3.1/1 reader
+  This section specifies concrete nominal groups that implement the
+3.1/2 reader
+  It includes groups based on the NIST curves P-256 and P-384, as well as a
+3.1.1/1 reader
+  The NIST P-256 and P-384 elliptic curves are defined in [SP800-186].
+3.1.1/2 reader
+  They are widely used for key agreement and digital signature.
+3.1.1/3 reader
+  In this section, we define how they meet the Nominal Group interface
+3.1.1/7 head
+  The Nominal Group algorithms are the same for both groups:
+3.1.1/11 head
+  Given a seed, the RandomScalar algorithm is defined as follows:
+3.1.1/14 reader
+  RandomScalar fails with cryptographically negligible probability, as long
+3.1.1/15 reader
+  (The chance of a single rejection is < 2^-32 for P-256 and < 2^-192 for
+3.1.1/16 reader
+  The chance of more than Nreject rejections is thus < 2^-128 for P-256 and
+3.1.1/17 reader
+  The OS2IP function converts a byte string to a non-negative integer, as
+3.1.1/18 head
+  The order variable represents the order of the curve being used (see
+3.1.1/21 head
+  The group constants for the P-256 group are as follows:
+3.1.1/23 head
+  The group constants for the P-384 group are as follows:
+3.1.2/2 head
+  The following functions for the Curve25519 nominal group are defined:
+3.1.2/6 head
+  The following constants are also defined.
+3.2/1 reader
+  This section specifies concrete KEM instances that implement the KEM
+3.2.1/1 reader
+  The ML-KEM-768 and ML-KEM-1024 KEMs are defined in [FIPS203].
+3.2.1/2 head
+  The algorithms defined in that specification map to the KEM abstraction
+3.2.1/4 reader
+  DeriveKeyPair(seed) -> (dk, ek): Implemented as
+3.2.1/7 head
+  The KEM constants for ML-KEM-768 are as follows:
+3.2.1/9 head
+  The KEM constants for ML-KEM-1024 are as follows:
+3.3/1 reader
+  This section specifies concrete PRG instances that implement the PRG
+3.3.1/1 reader
+  SHAKE256 is an extendable-output function (XOF) defined in the SHA-3
+3.4/1 reader
+  This section specifies concrete KDF instances that implement the KDF
+3.4.1/1 reader
+  The SHA-3 hash function is defined in [FIPS202].
+4/1 head
+  This section instantiates the following concrete KEMs:
+4/4 reader
+  This construction is identical to the X-Wing construction in
+4/6 reader
+  Each instance specifies the PQ and traditional KEMs being combined, the
+4.1/2 head
+  It has the following components:
+4.1/8 head
+  The KEM constants for the resulting hybrid KEM are as follows:
+4.2/2 reader
+  It is identical to the X-Wing construction from [XWING-SPEC].
+4.2/3 head
+  It has the following components:
+4.2/9 head
+  The following constants for the hybrid KEM are also defined:
+4.3/2 head
+  It has the following components:
+4.3/8 head
+  The following constants for the hybrid KEM are also defined:
+5/1 reader
+  The Security Considerations section in generic hybrid KEM framework lays
+5/2 head
+  In brief:
+5/3 reader
+  * A nominal group needs to be one in which the Strong Diffie-Hellman
+5/4 reader
+  * A KEM need to be IND-CCA secure.
+5/5 reader
+  * When the C2PRI combiner is used (as it is here), the PQ KEM also needs
+5/6 reader
+  * KDFs need to be indifferentiable from a random oracle, even by a
+5/7 reader
+  * A PRG needs to be a secure pseudo-random generator
+5/8 head
+  The components used in this document meet these requirements:
+5/9 reader
+  * The security of X25519, P-256, and P-384 as nominal groups is shown in
+5/10 reader
+  * ML-KEM is shown to be IND-CCA in https://eprint.iacr.org/2024/843 and
+5/11 reader
+  * The sponge construction used by SHA3-256 is shown to be
+5/12 reader
+  Indifferentiability with respect to quantum attackers is shown in
+5/13 reader
+  * Since SHAKE256 is built on the same sponge construction as SHA3-256, it
+6/1 head
+  This document requests that the following values be added to the "Hybrid
+6/3 head
+  Table 1: Hybrid KEM Labels
+6/4 reader
+  [ RFC EDITOR: Please replace "XXXX" above with the number assigned to
+A/1 reader
+  Deterministic encapsulation allows for testing encapsulation as well as
+A/2 reader
+  Appendix A of [HYBRID-KEMS] defines deterministic encapsulation for a
+A/4 reader
+  As noted in Appendix A of [HYBRID-KEMS], nominal groups all support

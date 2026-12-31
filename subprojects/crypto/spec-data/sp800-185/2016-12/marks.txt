@@ -1,0 +1,376 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  Federal Information Processing Standard (FIPS) 202, SHA-3 Standard:
+1/2 reader
+  These SHAKE (Secure Hash Algorithm KECCAK) functions are a new kind of
+1/3 reader
+  FIPS 202 also supports a flexible scheme for domain separation between
+1/4 reader
+  Domain separation ensures that different named functions (such as
+1/5 reader
+  Customization is analogous to strong typing in a programming language;
+1/6 reader
+  Thus, two cSHAKE computations with different customization strings (for
+1/7 reader
+  This Recommendation defines two cSHAKE variants, cSHAKE128 and cSHAKE256,
+1/8 reader
+  It then defines three additional SHA-3-derived functions, in Secs.
+1/9 reader
+  4 through 6, that provide new functionality not directly available from
+1/10 reader
+  They are:
+1/11 reader
+  • KMAC128^1 and KMAC256, providing pseudorandom functions (PRFs) and
+1/12 reader
+  • TupleHash128 and TupleHash256, providing functions that hash tuples
+1/13 reader
+  • ParallelHash128 and ParallelHash256, providing efficient hash
+1/14 reader
+  All four functions defined in this Recommendation—cSHAKE, KMAC,
+1/15 reader
+  • They are all derived from the functions specified in FIPS 202.
+1/16 reader
+  • All the functions except cSHAKE are defined in terms of cSHAKE.
+1/17 reader
+  1
+1/18 reader
+  KMAC stands for KECCAK Message Authentication Code.
+1/19 reader
+  ^2 TupleHash processes a tuple of one or more input strings, and
+1/20 reader
+  Thus, any change (such as moving bytes from one input string to an
+1/21 reader
+  • All support user-defined customization strings.
+1/22 reader
+  • All support variable-length outputs of any bit length.
+1/23 reader
+  KMAC, TupleHash, and ParallelHash have the additional property that any
+1/24 reader
+  Even with identical inputs otherwise, any of these functions, when called
+1/25 reader
+  • All support two security strengths: 128 and 256 bits.
+1/26 reader
+  These functions are detailed in the specific sections below.
+1/27 reader
+  In addition, a method is specified in Appendix B to facilitate using
+2/1 reader
+  In this document, bits are indicated in the Courier New font.
+2/2 reader
+  Bytes are typically written as two-digit hexadecimal numbers from the
+2/3 reader
+  In binary representation, bytes are written with the low-order bit first,
+2/4 reader
+  E.g., 0x01 = 10000000 and 0x80 = 00000001.
+2/5 reader
+  These bit-ordering conventions follow the conventions established in Sec.
+2/6 reader
+  Character strings appear in this document in double-quotes.
+2.1/1 reader
+  Bit A binary digit: 0 or 1.
+2.1/2 reader
+  CMAC Cipher-based Message Authentication Code.
+2.1/3 reader
+  cSHAKE The customizable SHAKE function.
+2.1/4 reader
+  Domain Separation For a function, a partitioning of the inputs to
+2.1/5 reader
+  eXtendable-Output A function on bit strings in which the output can be
+2.1/6 reader
+  FIPS Federal Information Processing Standard.
+2.1/7 reader
+  Hash Function A function on bit strings in which the length of the output
+2.1/8 reader
+  The output often serves as a condensed representation of the input.
+2.1/9 reader
+  HMAC Keyed-Hash Message Authentication Code.
+2.1/10 reader
+  KECCAK The family of all sponge functions with a KECCAK-f permutation as
+2.1/11 reader
+  KECCAK was originally specified in [2], and standardized in FIPS 202.
+2.1/12 reader
+  KMAC KECCAK Message Authentication Code.
+2.1/13 reader
+  MAC Message Authentication Code.
+2.1/14 reader
+  NIST National Institute of Standards and Technology.
+2.1/15 reader
+  PRF See Pseudorandom Function.
+2.1/16 reader
+  Pseudorandom Function A function that can be used to generate output from
+2.1/17 reader
+  Rate In the sponge construction, the number of input bits processed per
+2.1/18 reader
+  SHA-3 Secure Hash Algorithm-3.
+2.1/19 reader
+  Sponge Construction The method originally specified in [3] for defining a
+2.1/20 reader
+  Both the input and the output of the resulting function are bit strings
+2.1/21 reader
+  Sponge Function A function that is defined according to the sponge
+2.1/22 reader
+  String A sequence of bits.
+2.1/23 reader
+  XOF See eXtendable-Output Function.
+2.2/1 reader
+  ⌈x⌉ For a real number x, ⌈x⌉ is the least integer that is not
+2.2/2 reader
+  0^s For a positive integer s, 0^s is the string that consists of s
+2.2/3 reader
+  a mod b The modulo operation of integers a and b.
+2.2/4 reader
+  “a mod b” returns the remainder after dividing a by b.
+2.2/5 reader
+  enc_8(i) For an integer i ranging from 0 to 255, enc_8(i) is the byte
+2.2/6 reader
+  len(X) For a bit string X, len(X) is the length of X in bits.
+2.2/7 reader
+  X || Y For strings X and Y, X || Y is the concatenation of X and Y. For
+2.3/1 reader
+  This section describes the string encoding, padding and substring
+2.3.1/1 reader
+  Two internal functions, left_encode and right_encode, are defined to
+2.3.1/2 reader
+  Both functions can encode integers up to an extremely large maximum,
+2.3.1/5 head
+  Using the function enc_8() to encode the individual bytes, these two
+2.3.1/24 reader
+  As an example, right_encode(0) will yield 00000000 10000000, and
+2.3.2/1 head
+  The encode_string function is used to encode bit strings in a way that
+2.3.2/5 reader
+  As an example, encode_string(S) where S is the empty string "" will yield
+2.3.2/6 reader
+  Note that if the bit string S is not byte-oriented (i.e., len(S) is not a
+2.3.3/2 head
+  The definition of bytepad() is as follows:
+2.3.4/3 reader
+  Note that all bit positions in the input and output strings are indexed
+2.3.4/5 head
+  substring(X, a, b):
+3.1/1 reader
+  The two variants of cSHAKE—cSHAKE128 and cSHAKE256—are defined in
+3.2/1 head
+  Both cSHAKE functions take four parameters:
+3.2/10 reader
+  An implementation of cSHAKE may reasonably support only input strings and
+3.2/14 head
+  cSHAKE is designed so that for any two instances:
+3.2/16 reader
+  ^3 When a string is specified to be “of any length” in this document,
+3.2/17 reader
+  This limit is imposed by the integer encoding schemes left_encode and
+3.2/18 reader
+  Beyond this limit, the string cannot be encoded.
+3.2/19 reader
+  In the remainder of this document, absurdly large limits like
+3.2/20 reader
+  ^4 When the requested output length is zero, i.e., L=0, cSHAKE, KMAC,
+3.2/21 reader
+  5
+3.2/22 reader
+  In computing languages that support default values for parameters, a
+3.2/23 reader
+  unless N1 = N2 and S1 = S2, the two instances produce unrelated outputs.
+3.2/24 reader
+  Note that this includes the case where N1 and S1 are empty strings.
+3.2/25 reader
+  That is, cSHAKE with any customization is domain-separated from the
+3.3/10 reader
+  Note that the numbers 168 and 136 are rates (in bytes) of the KECCAK[256]
+3.4/1 reader
+  The cSHAKE function includes an input string that may be used to provide
+3.4/2 out it says what others may consider
+  This is intended for use by NIST in defining SHA-3-derived functions, and
+3.4/3 reader
+  This parameter provides a level of domain separation by function name.
+3.4/4 out it says what others may consider
+  Users of cSHAKE should not make up their own names—that kind of
+3.4/5 reader
+  Nonstandard values of N could cause interoperability problems with future
+3.4/6 reader
+  ^6 NIST will always make the function name N a byte-oriented value.
+3.5/1 reader
+  The cSHAKE function also includes an input string (S) to allow users to
+3.5/2 reader
+  For example, someone using cSHAKE128 to compute a key fingerprint (the
+3.5/3 reader
+  cSHAKE128(public_key, 256, "", "key fingerprint"),
+3.5/4 reader
+  where "key fingerprint" is a customization string S.
+3.5/5 reader
+  Later, the same user might decide to customize a different cSHAKE
+3.5/6 reader
+  cSHAKE128(email_contents, 256, "", "email signature"),
+3.5/7 reader
+  where "email signature" is the customization string S.
+3.5/8 reader
+  The customization string is intended to avoid a collision between these
+3.5/9 reader
+  The customization string may be of any length less than 2^{2040};
+4.1/1 reader
+  The KECCAK Message Authentication Code (KMAC) algorithm is a PRF and
+4.1/2 reader
+  It provides variable-length output, and unlike SHAKE and cSHAKE, altering
+4.1/3 reader
+  KMAC has two variants, KMAC128 and KMAC256, built from cSHAKE128 and
+4.1/4 reader
+  The two variants differ somewhat in their technical security properties.
+4.1/5 reader
+  Nonetheless, for most applications, both variants can support any
+4.2/1 head
+  Both KMAC functions take the following parameters:
+4.3/9 reader
+  Note that there is a limit of 2^{2040}−1 bits of output from this
+4.3/15 reader
+  Note that the numbers 168 and 136 are rates (in bytes) of the KECCAK[256]
+4.3.1/1 reader
+  Some applications of KMAC may not know the number of output bits they
+4.3.1/2 reader
+  For these applications, KMAC can also be used as a XOF (i.e., the output
+4.3.1/4 reader
+  Conceptually, KMAC in XOF mode produces an infinite-length output string,
+4.3.1/5 head
+  Truncated outputs of KMAC in XOF mode can be computed by the function
+7.1/1 reader
+  cSHAKE is defined so that all the calls to the underlying KECCAK-f
+7.1/2 reader
+  An implementation can precompute the result of processing this padded
+7.1/3 reader
+  Since TupleHash and ParallelHash are defined in terms of cSHAKE, this
+7.1/4 reader
+  KMAC can precompute the result of processing N and S, and the result of
+7.2/1 reader
+  The cSHAKE, KMAC, TupleHash, and ParallelHash functions are defined to
+7.2/2 reader
+  However, it is acceptable for a specific implementation to limit the
+7.2/3 reader
+  For example, it would be acceptable to limit an implementation of any of
+7.2/4 reader
+  Additionally, implementations intended for only a specific, limited use
+7.2/5 reader
+  For example, an implementation of TupleHash256 used only to process a
+8.1/1 reader
+  cSHAKE, KMAC, TupleHash, and ParallelHash are all defined for two claimed
+8.1/2 reader
+  cSHAKE128, KMAC128, TupleHash128, and ParallelHash128 each provide a
+8.1/3 reader
+  This means that, for a given output length L, there is no generic attack
+8.1/4 reader
+  Similarly, cSHAKE256, KMAC256, TupleHash256, and ParallelHash256 each
+8.2.1/1 reader
+  For a given choice of the function name N and the customization string S,
+8.2.1/2 reader
+  S) has exactly the same security properties as SHAKE128(X, L);
+8.2.1/3 reader
+  There are no "weak" values for N or S.
+8.2.2/1 reader
+  Suppose that (n1, s1) and (n2, s2) are two name and customization string
+8.2.2/2 reader
+  Furthermore, suppose that q1 and q2 are the lengths of the requested
+8.2.2/3 reader
+  Then, cSHAKE(X, q1, n1, s1) and cSHAKE(X, q2, n2, s2) can be treated as
+8.2.2/4 reader
+  This means, for example, that:
+8.2.2/5 reader
+  • Keys k1 and k2, where k1 = cSHAKE(x1, q1, n1, s1), and k2 =
+8.2.2/6 reader
+  • Finding a collision such that cSHAKE128(x1, L, n1, s1) =
+8.2.2/7 reader
+  Because KMAC, TupleHash, and ParallelHash are derived from cSHAKE, they
+8.2.2/8 reader
+  Specifically:
+8.2.2/9 reader
+  • Each of these functions gives outputs unrelated to the outputs of any
+8.2.2/10 reader
+  There is, for example, no relationship between the outputs of KMAC (for
+8.2.2/11 reader
+  • For any of these functions, using a different customization string
+8.2.2/12 reader
+  Thus, if s1 ≠ s2, ParallelHash(X, B, L, s1) and ParallelHash(X, B, L,
+8.2.2/13 reader
+  Except when used in XOF mode, KMAC, TupleHash, and ParallelHash have the
+8.2.2/14 reader
+  Thus, for example, ParallelHash(X, B, q1, S) and ParallelHash(X, B, q2,
+8.2.2/15 reader
+  Note that cSHAKE does not share this property.
+8.2.2/16 reader
+  For q1< q2, cSHAKE(X, q1, N, S) is a prefix of cSHAKE(X, q2, N, S).
+8.2.2/17 reader
+  This is a property that cSHAKE shares with SHAKE and other XOFs.
+8.2.2/18 reader
+  This property is discussed in more detail in Appendix A.2 of FIPS 202.
+8.3/1 reader
+  All these functions support variable output lengths.
+8.3/2 reader
+  The difficulty of an attacker finding a collision or preimage for any of
+8.3/3 reader
+  A function like cSHAKE128, with a claimed security strength of 128 bits,
+8.3/4 reader
+  However, a shorter output can make the function more vulnerable to these
+8.3/5 reader
+  With an output of L bits, a collision attack will require min(2^{L/2},
+8.4/1 reader
+  For maximum flexibility and usefulness, the KMAC functions are defined
+8.4/2 reader
+  However, not all such output and key lengths are secure.
+8.4.1/1 reader
+  The input key length is the parameter that is most straightforwardly
+8.4.1/2 reader
+  Given a small number of known (MAC, plaintext) pairs, an attacker
+8.4.1/3 out it says what others may consider
+  Applications of this Recommendation shall not select an input key, K,
+8.4.1/4 reader
+  Guidance for cryptographic algorithm and key-size selection is available
+8.4.2/1 reader
+  The output length is another important security parameter for KMAC—it
+8.4.2/2 reader
+  In particular, an attacker will need to submit, on average, 2^L invalid
+8.4.2/3 reader
+  Since L only affects online attacks, a system that uses KMAC for message
+8.4.2/4 out it says what others may consider
+  When used as a MAC, applications of this Recommendation shall not select
+8.4.2/5 reader
+  To illustrate the security properties of KMAC for given parameter
+8.4.2/6 reader
+  Note that no truncation of the associated tags (i.e., the 128-bit tag for
+8.4.2/7 reader
+  Table 1: Equivalent security settings for KMAC and previously
+8.4.2/8 reader
+  Existing MAC Algorithm KMAC Equivalent
+8.4.2/9 reader
+  AES-CMAC (K, text) KMAC128 (K, text, 128, S)
+8.4.2/10 reader
+  HMAC-SHA256 (K, text) KMAC256 (K, text, 256, S)
+8.4.2/11 reader
+  HMAC-SHA512 (K, text) KMAC256 (K, text, 512, S)
+A/1 reader
+  FIPS 202 specifies the KECCAK[c] function, on which the SHA-3 and SHAKE
+A/2 reader
+  KMAC, TupleHash, and ParallelHash are defined in terms of cSHAKE, as
+A/3 reader
+  In this appendix, KMAC, TupleHash, ParallelHash and these functions in
+A/4 reader
+  These definitions are exactly equivalent to the definitions made in terms
+A/5 reader
+  4, 5, and 6.
+B/2 head
+  In order to hash into an integer in the range 0..R−1, do the following:
+B/9 reader
+  At the end of this process, the variable N contains an integer that is
+B/10 reader
+  For any possible output value t such that 0 ≤ t < R, the following
+B/11 reader
+  |Prob(N=t) – 1/R| ≤ 2^{−128}/R.
+B/12 reader
+  In other words, the output of this process will have a very small bias.
+B/13 reader
+  No value will be very much more or less likely to appear as the result of
+B/14 reader
+  This technique can be applied to SHAKE, cSHAKE, KMAC, TupleHash, or
+B/15 head
+  The bits_to_integer function converts a bit string to an integer as
+B/22 reader
+  In fact, the bound is slightly tighter than this.
+B/23 reader
+  If w = the length of the bitstring Z in bits (w ≥ ⌈ lg(R) ⌉ + 128),

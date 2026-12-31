@@ -1,0 +1,1292 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+Version_1.0,_2/1 reader
+  p
+Version_1.0,_2/2 reader
+  This section specifies the elliptic curve domain parameters over 𝔽_p
+Version_1.0,_2/3 reader
+  The section is organized as follows.
+Version_1.0,_2/4 reader
+  First Section 2.1 describes relevant properties of the recommended
+Version_1.0,_2/5 reader
+  Then Section 2.2 specifies recommended 112-bit elliptic curve domain
+Version_1.0,_2.1/2 head
+  Following SEC 1 [12], elliptic curve domain parameters over 𝔽_p are a
+Version_1.0,_2.1/4 head
+  consisting of an integer p specifying the finite field 𝔽_p, two
+Version_1.0,_2.1/10 reader
+  This restriction is designed to encourage interoperability while allowing
+Version_1.0,_2.1/11 reader
+  Here recommended elliptic curve domain parameters are supplied at each of
+Version_1.0,_2.1/12 reader
+  All the recommended elliptic curve domain parameters over 𝔽_p use
+Version_1.0,_2.1/13 reader
+  Recommended elliptic curve domain parameters over 𝔽_p which use random
+Version_1.0,_2.1/14 reader
+  The elliptic curve domain parameters over 𝔽_p supplied at each
+Version_1.0,_2.1/15 reader
+  Parameters associated with a Koblitz curve admit especially efficient
+Version_1.0,_2.1/16 reader
+  The name Koblitz curve is best-known when used to describe binary
+Version_1.0,_2.1/17 reader
+  2
+Version_1.0,_2.1/18 reader
+  Here it is generalized to refer also to curves over 𝔽_p which possess
+Version_1.0,_2.1/19 reader
+  The recommended parameters associated with a Koblitz curve were chosen by
+Version_1.0,_2.1/20 reader
+  Verifiably random parameters offer some additional conservative features.
+Version_1.0,_2.1/21 reader
+  These parameters are chosen from a seed using SHA-1 as specified in ANSI
+Version_1.0,_2.1/22 reader
+  This process ensures that the parameters cannot be predetermined.
+Version_1.0,_2.1/23 reader
+  The parameters are therefore extremely unlikely to be susceptible to
+Version_1.0,_2.1/24 reader
+  When elliptic curve domain parameters are chosen verifiably at random,
+Version_1.0,_2.1/25 reader
+  Here verifiably random parameters have been chosen either so that the
+Version_1.0,_2.1/26 reader
+  The recommended verifiably random parameters were chosen by repeatedly
+Version_1.0,_2.1/27 reader
+  Typically the parameters were chosen so that a = p−3 because such
+Version_1.0,_2.1/28 reader
+  For a given p, approximately half the isomorphism classes of elliptic
+Version_1.0,_2.1/29 reader
+  See SEC 1 [12] for further guidance on the selection of elliptic curve
+Version_1.0,_2.1/30 reader
+  The recommended elliptic curve domain parameters over 𝔽_p have been
+Version_1.0,_2.1/31 reader
+  The nicknames were chosen as follows.
+Version_1.0,_2.1/32 reader
+  Each name begins with sec to denote ‘Standards for Efficient
+Version_1.0,_2.1/33 reader
+  Table 1 summarizes salient properties of the recommended elliptic curve
+Version_1.0,_2.1/34 reader
+  Information is represented in Table 1 as follows.
+Version_1.0,_2.1/35 reader
+  The column labelled ‘parameters’ gives the nickname of the elliptic
+Version_1.0,_2.1/36 reader
+  The column labelled ‘section’ refers to the section of this document
+Version_1.0,_2.1/37 reader
+  The column labelled ‘strength’ gives the approximate number of bits
+Version_1.0,_2.1/38 reader
+  The column labelled ‘size’ gives the length in bits of the field
+Version_1.0,_2.1/39 reader
+  The column labelled ‘RSA/DSA’ gives the approximate size of an RSA or
+Version_1.0,_2.1/40 reader
+  (See SEC 1 [12] for precise technical guidance on the strength of
+Version_1.0,_2.1/41 reader
+  Finally the column labelled ‘Koblitz or random’ indicates whether the
+Version_1.0,_2.1/42 reader
+  Table 2 summarizes the status of the recommended elliptic curve domain
+Version_1.0,_2.1/43 reader
+  p
+Version_1.0,_2.1/44 reader
+  Koblitz or Parameters Section Strength Size RSA/DSA
+Version_1.0,_2.1/45 reader
+  random
+Version_1.0,_2.1/46 reader
+  secp112r1 2.2.1 56 112 512 r
+Version_1.0,_2.1/47 reader
+  secp112r2 2.2.2 56 112 512 r
+Version_1.0,_2.1/48 reader
+  secp128r1 2.3.1 64 128 704 r
+Version_1.0,_2.1/49 reader
+  secp128r2 2.3.2 64 128 704 r
+Version_1.0,_2.1/50 reader
+  secp160k1 2.4.1 80 160 1024 k
+Version_1.0,_2.1/51 reader
+  secp160r1 2.4.2 80 160 1024 r
+Version_1.0,_2.1/52 reader
+  secp160r2 2.4.3 80 160 1024 r
+Version_1.0,_2.1/53 reader
+  secp192k1 2.5.1 96 192 1536 k
+Version_1.0,_2.1/54 reader
+  secp192r1 2.5.2 96 192 1536 r
+Version_1.0,_2.1/55 reader
+  secp224k1 2.6.1 112 224 2048 k
+Version_1.0,_2.1/56 reader
+  secp224r1 2.6.2 112 224 2048 r
+Version_1.0,_2.1/57 reader
+  secp256k1 2.7.1 128 256 3072 k
+Version_1.0,_2.1/58 reader
+  secp256r1 2.7.2 128 256 3072 r
+Version_1.0,_2.1/59 reader
+  secp384r1 2.8.1 192 384 7680 r
+Version_1.0,_2.1/60 reader
+  secp521r1 2.9.1 256 521 15360 r
+Version_1.0,_2.1/61 reader
+  Table 1: Properties of Recommended Elliptic Curve Domain Parameters over
+Version_1.0,_2.1/62 reader
+  p
+Version_1.0,_2.1/63 reader
+  Information is represented in Table 2 as follows.
+Version_1.0,_2.1/64 reader
+  The column labelled ‘parameters’ gives the nickname of the elliptic
+Version_1.0,_2.1/65 reader
+  The column labelled ‘section’ refers to the section of this document
+Version_1.0,_2.1/66 reader
+  The remaining columns give the status of the parameters with respect to
+Version_1.0,_2.1/67 reader
+  In these columns, a ‘-’ denotes parameters non-conformant with the
+Version_1.0,_2.1/68 reader
+  Note that ANSI X9.62 is currently being updated.
+Version_1.0,_2.1/69 reader
+  The set of recommended parameters in the proposed ANSI X9.62-1 [2] is
+Version_1.0,_2.1/86 head
+  Table 2: Status of Recommended Elliptic Curve Domain Parameters over 𝔽
+Version_1.0,_2.2/2 reader
+  This section specifies the two recommended 112-bit elliptic curve domain
+Version_1.0,_2.2/3 reader
+  Section 2.2.1 specifies the elliptic curve domain parameters secp112r1,
+Version_1.0,_2.2.1/1 head
+  The verifiably random elliptic curve domain parameters over 𝔽_p
+Version_1.0,_2.2.1/5 head
+  The curve E: y^2 = x^3 +ax+b over 𝔽_p is defined by:
+Version_1.0,_2.2.1/8 head
+  E was chosen verifiably at random as specified in ANSI X9.62 [1] from the
+Version_1.0,_2.2.1/10 head
+  The base point G in compressed form is:
+Version_1.0,_2.2.1/12 head
+  and in uncompressed form is:
+Version_1.0,_2.2.1/15 head
+  Finally the order n of G and the cofactor are:
+Version_1.0,_2.2.2/1 head
+  The verifiably random elliptic curve domain parameters over 𝔽_p
+Version_1.0,_2.2.2/4 head
+  The curve E: y^2 = x^3 +ax+b over 𝔽_p is defined by:
+Version_1.0,_2.2.2/7 head
+  E was chosen verifiably at random as specified in ANSI X9.62 [1] from the
+Version_1.0,_2.2.2/9 head
+  The base point G in compressed form is:
+Version_1.0,_2.2.2/11 head
+  and in uncompressed form is:
+Version_1.0,_2.2.2/14 head
+  Finally the order n of G and the cofactor are:
+Version_1.0,_2.3/2 reader
+  This section specifies the two recommended 128-bit elliptic curve domain
+Version_1.0,_2.3/3 reader
+  Section 2.3.1 specifies the elliptic curve domain parameters secp128r1,
+Version_1.0,_2.3.1/1 head
+  The verifiably random elliptic curve domain parameters over 𝔽_p
+Version_1.0,_2.3.1/4 head
+  The curve E: y^2 = x^3 +ax+b over 𝔽_p is defined by:
+Version_1.0,_2.3.1/7 head
+  E was chosen verifiably at random as specified in ANSI X9.62 [1] from the
+Version_1.0,_2.3.1/9 head
+  The base point G in compressed form is:
+Version_1.0,_2.3.1/11 head
+  and in uncompressed form is:
+Version_1.0,_2.3.1/14 head
+  Finally the order n of G and the cofactor are:
+Version_1.0,_2.3.2/1 head
+  The verifiably random elliptic curve domain parameters over 𝔽_p
+Version_1.0,_2.3.2/4 head
+  The curve E: y^2 = x^3 +ax+b over 𝔽_p is defined by:
+Version_1.0,_2.3.2/7 head
+  E was chosen verifiably at random as specified in ANSI X9.62 [1] from the
+Version_1.0,_2.3.2/9 head
+  The base point G in compressed form is:
+Version_1.0,_2.3.2/11 head
+  and in uncompressed form is:
+Version_1.0,_2.3.2/14 head
+  Finally the order n of G and the cofactor are:
+Version_1.0,_2.4/2 reader
+  This section specifies the three recommended 160-bit elliptic curve
+Version_1.0,_2.4/3 reader
+  Section 2.4.1 specifies the elliptic curve domain parameters secp160k1,
+Version_1.0,_2.4.1/1 head
+  The elliptic curve domain parameters over 𝔽_p associated with a
+Version_1.0,_2.4.1/4 head
+  The curve E: y^2 = x^3 +ax+b over 𝔽_p is defined by:
+Version_1.0,_2.4.1/7 head
+  The base point G in compressed form is:
+Version_1.0,_2.4.1/9 head
+  and in uncompressed form is:
+Version_1.0,_2.4.1/12 head
+  Finally the order n of G and the cofactor are:
+Version_1.0,_2.4.2/1 head
+  The verifiably random elliptic curve domain parameters over 𝔽_p
+Version_1.0,_2.4.2/4 head
+  The curve E: y^2 = x^3 +ax+b over 𝔽_p is defined by:
+Version_1.0,_2.4.2/7 head
+  E was chosen verifiably at random as specified in ANSI X9.62 [1] from the
+Version_1.0,_2.4.2/9 head
+  The base point G in compressed form is:
+Version_1.0,_2.4.2/11 head
+  and in uncompressed form is:
+Version_1.0,_2.4.2/15 head
+  Finally the order n of G and the cofactor are:
+Version_1.0,_2.4.3/1 head
+  The verifiably random elliptic curve domain parameters over 𝔽_p
+Version_1.0,_2.4.3/4 head
+  The curve E: y^2 = x^3 +ax+b over 𝔽_p is defined by:
+Version_1.0,_2.4.3/7 head
+  E was chosen verifiably at random as specified in ANSI X9.62 [1] from the
+Version_1.0,_2.4.3/9 head
+  The base point G in compressed form is:
+Version_1.0,_2.4.3/11 head
+  and in uncompressed form is:
+Version_1.0,_2.4.3/14 head
+  Finally the order n of G and the cofactor are:
+Version_1.0,_3/1 reader
+  2
+Version_1.0,_3/2 reader
+  This section specifies the elliptic curve domain parameters over 𝔽^m
+Version_1.0,_3/3 reader
+  2
+Version_1.0,_3/4 reader
+  The section is organized as follows.
+Version_1.0,_3/5 reader
+  First Section 3.1 describes relevant properties of the recommended
+Version_1.0,_3/6 reader
+  Then Section 3.2 specifies recommended 113-bit elliptic curve domain
+Version_1.0,_3/7 reader
+  2
+Version_1.0,_3/8 reader
+  over 𝔽^m, Section 3.3 specifies recommended 131-bit elliptic curve
+Version_1.0,_3/9 reader
+  2 2
+Version_1.0,_3/10 reader
+  tion 3.4 specifies recommended 163-bit elliptic curve domain parameters
+Version_1.0,_3/11 reader
+  2
+Version_1.0,_3/12 reader
+  recommended 193-bit elliptic curve domain parameters over 𝔽^m, Section
+Version_1.0,_3/13 reader
+  2
+Version_1.0,_3/14 reader
+  233-bit elliptic curve domain parameters over 𝔽^m, Section 3.7
+Version_1.0,_3/15 reader
+  2
+Version_1.0,_3/16 reader
+  curve domain parameters over 𝔽^m, Section 3.8 specifies recommended
+Version_1.0,_3/17 reader
+  2
+Version_1.0,_3/18 reader
+  parameters over 𝔽^m, Section 3.9 specifies recommended 409-bit
+Version_1.0,_3/19 reader
+  2
+Version_1.0,_3/20 reader
+  𝔽^m, and Section 3.10 specifies recommended 571-bit elliptic curve
+Version_1.0,_3/21 reader
+  2 2
+Version_1.0,_3.1/2 head
+  Following SEC 1 [12], elliptic curve domain parameters over 𝔽^m are a
+Version_1.0,_3.1/9 head
+  curve E(𝔽^m) defined by the equation:
+Version_1.0,_3.1/26 reader
+  This restriction is designed to encourage interoperability while allowing
+Version_1.0,_3.1/27 reader
+  Here recommended elliptic curve domain parameters are supplied at each of
+Version_1.0,_3.1/28 reader
+  The elliptic curve domain parameters over 𝔽^m supplied at each
+Version_1.0,_3.1/29 reader
+  2
+Version_1.0,_3.1/30 reader
+  ples of two different types of parameters — one type being parameters
+Version_1.0,_3.1/31 reader
+  2
+Version_1.0,_3.1/32 reader
+  Field Reduction Polynomial(s)
+Version_1.0,_3.1/33 reader
+  𝔽_{113} f(x) = x^{113} +x^9 +1
+Version_1.0,_3.1/34 reader
+  2
+Version_1.0,_3.1/35 reader
+  𝔽_{131} f(x) = x^{131} +x^8 +x^3 +x^2 +1
+Version_1.0,_3.1/36 reader
+  2
+Version_1.0,_3.1/37 reader
+  𝔽_{163} f(x) = x^{163} +x^7 +x^6 +x^3 +1
+Version_1.0,_3.1/38 reader
+  2
+Version_1.0,_3.1/39 reader
+  𝔽_{193} f(x) = x^{193} +x^{15} +1
+Version_1.0,_3.1/40 reader
+  2
+Version_1.0,_3.1/41 reader
+  𝔽_{233} f(x) = x^{233} +x^{74} +1
+Version_1.0,_3.1/42 reader
+  2
+Version_1.0,_3.1/43 reader
+  𝔽_{239} f(x) = x^{239} +x^{36} +1 or x^{239} +x^{158} +1
+Version_1.0,_3.1/44 reader
+  2
+Version_1.0,_3.1/45 reader
+  𝔽_{283} f(x) = x^{283} +x^{12} +x^7 +x^5 +1
+Version_1.0,_3.1/46 reader
+  2
+Version_1.0,_3.1/47 reader
+  𝔽_{409} f(x) = x^{409} +x^{87} +1
+Version_1.0,_3.1/48 reader
+  2
+Version_1.0,_3.1/49 reader
+  𝔽_{571} f(x) = x^{571} +x^{10} +x^5 +x^2 +1
+Version_1.0,_3.1/50 reader
+  2
+Version_1.0,_3.1/51 reader
+  Table 3: Representations of 𝔽^m
+Version_1.0,_3.1/52 reader
+  2
+Version_1.0,_3.1/53 reader
+  and the other type being parameters chosen verifiably at random —
+Version_1.0,_3.1/54 reader
+  Parameters associated with a Koblitz curve admit especially efficient
+Version_1.0,_3.1/55 reader
+  Koblitz curves over 𝔽^m are binary anomalous curves which have a,b ∈
+Version_1.0,_3.1/56 reader
+  2
+Version_1.0,_3.1/57 reader
+  Verifiably random parameters offer some additional conservative features.
+Version_1.0,_3.1/58 reader
+  These parameters are chosen from a seed using SHA-1 as specified in ANSI
+Version_1.0,_3.1/59 reader
+  This process ensures that the parameters cannot be predetermined.
+Version_1.0,_3.1/60 reader
+  The parameters are therefore extremely unlikely to be susceptible to
+Version_1.0,_3.1/61 reader
+  When elliptic curve domain parameters are chosen verifiably at random,
+Version_1.0,_3.1/62 reader
+  The recommended verifiably random parameters were chosen by repeatedly
+Version_1.0,_3.1/63 reader
+  The parameters were chosen so that either a is random or a = 1.
+Version_1.0,_3.1/64 reader
+  For a given m, approximately half the isomorphism classes of elliptic
+Version_1.0,_3.1/65 reader
+  2
+Version_1.0,_3.1/66 reader
+  See SEC 1 [12] for further guidance on the selection of elliptic curve
+Version_1.0,_3.1/67 reader
+  2
+Version_1.0,_3.1/68 reader
+  The example elliptic curve domain parameters over 𝔽^m have been given
+Version_1.0,_3.1/69 reader
+  2
+Version_1.0,_3.1/70 reader
+  be easily identified.
+Version_1.0,_3.1/71 reader
+  The nicknames were chosen as follows.
+Version_1.0,_3.1/72 reader
+  Each name begins with sec to denote ‘Standards for Efficient
+Version_1.0,_3.1/73 reader
+  2
+Version_1.0,_3.1/74 reader
+  number denoting the field size m, followed by a k to denote parameters
+Version_1.0,_3.1/75 reader
+  Table 4 summarizes salient properties of the recommended elliptic curve
+Version_1.0,_3.1/76 reader
+  2
+Version_1.0,_3.1/77 reader
+  Koblitz or Parameters Section Strength Size RSA/DSA
+Version_1.0,_3.1/78 reader
+  random
+Version_1.0,_3.1/79 reader
+  sect113r1 3.2.1 56 113 512 r
+Version_1.0,_3.1/80 reader
+  sect113r2 3.2.2 56 113 512 r
+Version_1.0,_3.1/81 reader
+  sect131r1 3.3.1 64 131 704 r
+Version_1.0,_3.1/82 reader
+  sect131r2 3.3.2 64 131 704 r
+Version_1.0,_3.1/83 reader
+  sect163k1 3.4.1 80 163 1024 k
+Version_1.0,_3.1/84 reader
+  sect163r1 3.4.2 80 163 1024 r
+Version_1.0,_3.1/85 reader
+  sect163r2 3.4.3 80 163 1024 r
+Version_1.0,_3.1/86 reader
+  sect193r1 3.5.1 96 193 1536 r
+Version_1.0,_3.1/87 reader
+  sect193r2 3.5.2 96 193 1536 r
+Version_1.0,_3.1/88 reader
+  sect233k1 3.6.1 112 233 2240 k
+Version_1.0,_3.1/89 reader
+  sect233r1 3.6.2 112 233 2240 r
+Version_1.0,_3.1/90 reader
+  sect239k1 3.7.1 115 239 2304 k
+Version_1.0,_3.1/91 reader
+  sect283k1 3.8.1 128 283 3456 k
+Version_1.0,_3.1/92 reader
+  sect283r1 3.8.2 128 283 3456 r
+Version_1.0,_3.1/93 reader
+  sect409k1 3.9.1 192 409 7680 k
+Version_1.0,_3.1/94 reader
+  sect409r1 3.9.2 192 409 7680 r
+Version_1.0,_3.1/95 reader
+  sect571k1 3.10.1 256 571 15360 k
+Version_1.0,_3.1/96 reader
+  sect571r1 3.10.2 256 571 15360 r
+Version_1.0,_3.1/97 reader
+  Table 4: Properties of Recommended Elliptic Curve Domain Parameters over
+Version_1.0,_3.1/98 reader
+  2
+Version_1.0,_3.1/99 reader
+  2
+Version_1.0,_3.1/100 reader
+  Information is represented in Table 4 as follows.
+Version_1.0,_3.1/101 reader
+  The column labelled ‘parameters’ gives the nickname of the elliptic
+Version_1.0,_3.1/102 reader
+  The column labelled ‘section’ refers to the section of this document
+Version_1.0,_3.1/103 reader
+  The column labelled ‘strength’ gives the approximate number of bits
+Version_1.0,_3.1/104 reader
+  The column labelled ‘size’ gives the field size m. The column
+Version_1.0,_3.1/105 reader
+  (See SEC 1 [12] for precise technical guidance on the strength of
+Version_1.0,_3.1/106 reader
+  Finally the column labelled ‘Koblitz or random’ indicates whether the
+Version_1.0,_3.1/107 reader
+  Parameters Section ANSI X9.62 ANSI X9.63 echeck IEEE P1363 IPSec NIST WAP
+Version_1.0,_3.1/108 reader
+  sect113r1 3.2.1 - - - c c - r
+Version_1.0,_3.1/109 reader
+  sect113r2 3.2.2 - - - c c - c
+Version_1.0,_3.1/110 reader
+  sect131r1 3.3.1 - - - c c - c
+Version_1.0,_3.1/111 reader
+  sect131r2 3.3.2 - - - c c - c
+Version_1.0,_3.1/112 reader
+  sect163k1 3.4.1 c r r c r r r
+Version_1.0,_3.1/113 reader
+  sect163r1 3.4.2 c c r c r - c
+Version_1.0,_3.1/114 reader
+  sect163r2 3.4.3 c r r c c r c
+Version_1.0,_3.1/115 reader
+  sect193r1 3.5.1 c r c c c - c
+Version_1.0,_3.1/116 reader
+  sect193r2 3.5.2 c r c c c - c
+Version_1.0,_3.1/117 reader
+  sect233k1 3.6.1 c r c c c r c
+Version_1.0,_3.1/118 reader
+  sect233r1 3.6.2 c r c c c r c
+Version_1.0,_3.1/119 reader
+  sect239k1 3.7.1 c c c c c - c
+Version_1.0,_3.1/120 reader
+  sect283k1 3.8.1 c r r c r r c
+Version_1.0,_3.1/121 reader
+  sect283r1 3.8.2 c r r c r r c
+Version_1.0,_3.1/122 reader
+  sect409k1 3.9.1 c r c c c r c
+Version_1.0,_3.1/123 reader
+  sect409r1 3.9.2 c r c c c r c
+Version_1.0,_3.1/124 reader
+  sect571k1 3.10.1 c r c c c r c
+Version_1.0,_3.1/125 reader
+  sect571r1 3.10.2 c r c c c r c
+Version_1.0,_3.1/126 reader
+  Table 5: Status of Recommended Elliptic Curve Domain Parameters over
+Version_1.0,_3.1/127 reader
+  2
+Version_1.0,_3.1/128 reader
+  Table 5 summarizes the status of the recommended elliptic curve domain
+Version_1.0,_3.1/129 reader
+  2
+Version_1.0,_3.1/130 reader
+  spect to their alignment with other standards.
+Version_1.0,_3.1/131 reader
+  Information is represented in Table 5 as follows.
+Version_1.0,_3.1/132 reader
+  The column labelled ‘parameters’ gives the nickname of the elliptic
+Version_1.0,_3.1/133 reader
+  The column labelled ‘section’ refers to the section of this document
+Version_1.0,_3.1/134 reader
+  The remaining columns give the status of the parameters with respect to
+Version_1.0,_3.1/135 reader
+  In these columns, a ‘-’ denotes parameters non-conformant with the
+Version_1.0,_3.1/136 reader
+  Note that ANSI X9.62 is currently being updated.
+Version_1.0,_3.1/137 reader
+  The set of recommended parameters in the proposed ANSI X9.62-1 [2] is
+Version_1.0,_3.2/2 reader
+  This section specifies the two recommended 113-bit elliptic curve domain
+Version_1.0,_3.2/4 reader
+  document: verifiably random parameters sect113r1, and verifiably random
+Version_1.0,_3.2/5 reader
+  Section 3.2.1 specifies the elliptic curve domain parameters sect113r1,
+Version_1.0,_3.2.1/3 head
+  tuple T = (m, f(x),a,b,G,n,h) where m = 113 and the representation of
+Version_1.0,_3.2.1/6 head
+  The curve E: y^2 +xy = x^3 +ax^2 +b over 𝔽^m is defined by:
+Version_1.0,_3.2.1/10 head
+  E was chosen verifiably at random as specified in ANSI X9.62 [1] from the
+Version_1.0,_3.2.1/12 head
+  The base point G in compressed form is:
+Version_1.0,_3.2.1/14 head
+  and in uncompressed form is:
+Version_1.0,_3.2.1/18 head
+  Finally the order n of G and the cofactor are:
+Version_1.0,_3.2.2/3 head
+  tuple T = (m, f(x),a,b,G,n,h) where m = 113 and the representation of
+Version_1.0,_3.2.2/6 head
+  The curve E: y^2 +xy = x^3 +ax^2 +b over 𝔽^m is defined by:
+Version_1.0,_3.2.2/10 head
+  E was chosen verifiably at random as specified in ANSI X9.62 [1] from the
+Version_1.0,_3.2.2/12 head
+  The base point G in compressed form is:
+Version_1.0,_3.2.2/14 head
+  and in uncompressed form is:
+Version_1.0,_3.2.2/17 head
+  Finally the order n of G and the cofactor are:
+Version_1.0,_3.3/2 reader
+  This section specifies the two recommended 131-bit elliptic curve domain
+Version_1.0,_3.3/4 reader
+  document: verifiably random parameters sect131r1, and verifiably random
+Version_1.0,_3.3/5 reader
+  Section 3.3.1 specifies the elliptic curve domain parameters sect131r1,
+Version_1.0,_3.3.1/3 head
+  tuple T = (m, f(x),a,b,G,n,h) where m = 131 and the representation of
+Version_1.0,_3.3.1/6 head
+  The curve E: y^2 +xy = x^3 +ax^2 +b over 𝔽^m is defined by:
+Version_1.0,_3.3.1/10 head
+  E was chosen verifiably at random as specified in ANSI X9.62 [1] from the
+Version_1.0,_3.3.1/12 head
+  The base point G in compressed form is:
+Version_1.0,_3.3.1/14 head
+  and in uncompressed form is:
+Version_1.0,_3.3.1/17 head
+  Finally the order n of G and the cofactor are:
+Version_1.0,_3.3.2/3 head
+  tuple T = (m, f(x),a,b,G,n,h) where m = 131 and the representation of
+Version_1.0,_3.3.2/6 head
+  The curve E: y^2 +xy = x^3 +ax^2 +b over 𝔽^m is defined by:
+Version_1.0,_3.3.2/10 head
+  E was chosen verifiably at random as specified in ANSI X9.62 [1] from the
+Version_1.0,_3.3.2/12 head
+  The base point G in compressed form is:
+Version_1.0,_3.3.2/15 head
+  and in uncompressed form is:
+Version_1.0,_3.3.2/18 head
+  Finally the order n of G and the cofactor are:
+Version_1.0,_3.5/2 reader
+  This section specifies the two recommended 193-bit elliptic curve domain
+Version_1.0,_3.5/4 reader
+  document: verifiably random parameters sect193r1, and verifiably random
+Version_1.0,_3.5/5 reader
+  Section 3.5.1 specifies the elliptic curve domain parameters sect193r1,
+Version_1.0,_3.5.1/3 head
+  tuple T = (m, f(x),a,b,G,n,h) where m = 193 and the representation of
+Version_1.0,_3.5.1/6 head
+  The curve E: y^2 +xy = x^3 +ax^2 +b over 𝔽^m is defined by:
+Version_1.0,_3.5.1/10 head
+  E was chosen verifiably at random as specified in ANSI X9.62 [1] from the
+Version_1.0,_3.5.1/12 head
+  The base point G in compressed form is:
+Version_1.0,_3.5.1/14 head
+  and in uncompressed form is:
+Version_1.0,_3.5.1/17 head
+  Finally the order n of G and the cofactor are:
+Version_1.0,_3.5.2/3 head
+  tuple T = (m, f(x),a,b,G,n,h) where m = 193 and the representation of
+Version_1.0,_3.5.2/6 head
+  The curve E: y^2 +xy = x^3 +ax^2 +b over 𝔽^m is defined by:
+Version_1.0,_3.5.2/10 head
+  E was chosen verifiably at random as specified in ANSI X9.62 [1] from the
+Version_1.0,_3.5.2/12 head
+  The base point G in compressed form is:
+Version_1.0,_3.5.2/14 head
+  and in uncompressed form is:
+Version_1.0,_3.5.2/17 head
+  Finally the order n of G and the cofactor are:
+Version_1.0,_A/1 reader
+  This section discusses the representation of elliptic curve domain
+Version_1.0,_A.1/1 reader
+  There are a number of ways of representing elliptic curve domain
+Version_1.0,_A.1/10 reader
+  See SEC 1 [12] for more details on the explicit representation of
+Version_1.0,_A.2/1 reader
+  This section specifies object identifiers for the elliptic curve domain
+Version_1.0,_A.2/2 reader
+  These object identifiers may be used, for example, to represent
+Version_1.0,_A.2/3 reader
+  Parameters that have not previously been assigned object identifiers
+Version_1.0,_A.2/4 reader
+  It has the following value.
+Version_1.0,_A.2/5 reader
+  certicom-arc OBJECT IDENTIFIER ::= { iso(1) identified-organization(3)
+Version_1.0,_A.2/6 reader
+  Parameters that are given as examples in ANSI X9.62 [1] appear in the
+Version_1.0,_A.2/7 reader
+  It has the following value.
+Version_1.0,_A.2/8 reader
+  ansi-X9-62 OBJECT IDENTIFIER ::= { iso(1) member-body(2) us(840) 10045 }
+Version_1.0,_A.2/9 reader
+  The values of the object identifiers of parameters given in ANSI X9.62
+Version_1.0,_A.2/10 reader
+  To reduce the encoded lengths, the parameters under certicom-arc appear
+Version_1.0,_A.2/11 reader
+  The object identifier ellipticCurve represents the root of the tree
+Version_1.0,_A.2/12 reader
+  ellipticCurve OBJECT IDENTIFIER ::= { certicom-arc curve(0) }
+Version_1.0,_A.2/13 reader
+  The actual parameters appear immediately below this; their object
+Version_1.0,_A.2/14 reader
+  Section A.2.1 specifies object identifiers for the parameters over
+Version_1.0,_A.2.1/2 reader
+  The object identifiers for the recommended parameters over 𝔽_p have
+Version_1.0,_A.2.1/3 reader
+  The names of the identifiers agree with the nicknames given to the
+Version_1.0,_A.2.1/4 reader
+  In ANSI X9.62 [1], the curve secp192r1 is designated prime192v1, and the
+Version_1.0,_A.2.2/2 reader
+  The object identifiers for the recommended parameters over 𝔽^m have
+Version_1.0,_A.2.2/3 reader
+  The names
+Version_1.0,_A.2.2/4 reader
+  2
+Version_1.0,_A.2.2/5 reader
+  of the identifiers agree with the nicknames given to the parameters in
+1.1/1 reader
+  This document lists example elliptic curve domain parameters at commonly
+1.1/2 out it says what others may consider
+  It is strongly recommended that implementers select parameters from among
+1.2/1 reader
+  Implementations may claim compliance with the recommended parameters
+1.2/2 reader
+  It is envisioned that implementations choosing to comply with this
+1.2/3 reader
+  It is intended to make a validation system available so that implementors
+1.3/1 reader
+  This document will be reviewed every five years to ensure it remains up
+1.3/2 reader
+  The next scheduled review will therefore take place in February 2015.
+1.3/3 reader
+  Additional intermittent reviews may also be performed from time-to-time
+1.5/1 reader
+  This document is organized as follows.
+1.5/2 reader
+  The main body of the document focuses on the specification of recommended
+1.5/3 reader
+  Section 2 describes recommended elliptic curve domain parameters over
+1.5/4 reader
+  The appendices to the document provide additional relevant material.
+1.5/5 reader
+  Appendix A provides reference ASN.1 syntax for implementations to use to
+1.5/6 reader
+  Appendix B lists the references cited in the document.
+2/1 reader
+  F_p
+2/2 reader
+  This section specifies the elliptic curve domain parameters over F_p
+2/3 reader
+  The section is organized as follows.
+2/4 reader
+  First Section 2.1 describes relevant properties of the recommended
+2/5 reader
+  Then Section 2.2 specifies recommended 192-bit elliptic curve domain
+2.1/1 head
+  Following SEC 1 [SEC 1], elliptic curve domain parameters over F_p are a
+2.1/3 head
+  consisting of an integer p specifying the finite field F_p, two elements
+2.1/9 reader
+  This restriction is designed to encourage interoperability while allowing
+2.1/10 reader
+  Here recommended elliptic curve domain parameters are supplied at each of
+2.1/11 reader
+  All the recommended elliptic curve domain parameters over F_p use special
+2.1/12 reader
+  Recommended elliptic curve domain parameters over F_p which use random
+2.1/13 reader
+  The elliptic curve domain parameters over F_p supplied at each security
+2.1/14 reader
+  Parameters associated with a Koblitz curve admit especially efficient
+2.1/15 reader
+  The name Koblitz curve is best-known when used to describe binary
+2.1/16 reader
+  Here it is generalized to refer also to curves over F_p which possess an
+2.1/17 reader
+  The recommended parameters associated with a Koblitz curve were chosen by
+2.1/18 reader
+  Verifiably random parameters offer some additional conservative features.
+2.1/19 reader
+  These parameters are chosen from a seed using SHA-1 as specified in ANSI
+2.1/20 reader
+  This process ensures that the parameters cannot be predetermined.
+2.1/21 reader
+  The parameters are therefore extremely unlikely to be susceptible to
+2.1/22 reader
+  When elliptic curve domain parameters are chosen verifiably at random,
+2.1/23 reader
+  Here verifiably random parameters have been chosen either so that the
+2.1/24 reader
+  The recommended verifiably random parameters were chosen by repeatedly
+2.1/25 reader
+  Typically the parameters were chosen so that a = p − 3 because such
+2.1/26 reader
+  For a given p, approximately half the isomorphism classes of elliptic
+2.1/27 reader
+  See SEC 1 [SEC 1] for further guidance on the selection of elliptic curve
+2.1/28 reader
+  Koblitz Parameters Section Strength Size RSA/DSA or ran-
+2.1/29 reader
+  dom
+2.1/30 reader
+  secp192k1 2.2.1 96 192 1536 k
+2.1/31 reader
+  secp192r1 2.2.2 96 192 1536 r
+2.1/32 reader
+  secp224k1 2.3.1 112 224 2048 k
+2.1/33 reader
+  secp224r1 2.3.2 112 224 2048 r
+2.1/34 reader
+  secp256k1 2.4.1 128 256 3072 k
+2.1/35 reader
+  secp256r1 2.4.2 128 256 3072 r
+2.1/36 reader
+  secp384r1 2.5.1 192 384 7680 r
+2.1/37 reader
+  secp521r1 2.6.1 256 521 15360 r
+2.1/38 reader
+  Table 1: Properties of Recommended Elliptic Curve Domain Parameters over
+2.1/39 reader
+  The recommended elliptic curve domain parameters over F_p have been given
+2.1/40 reader
+  The nicknames were chosen as follows.
+2.1/41 reader
+  Each name begins with sec to denote ‘Standards for Efficient
+2.1/42 reader
+  Table 1 summarizes salient properties of the recommended elliptic curve
+2.1/43 reader
+  Information is represented in Table 1 as follows.
+2.1/44 reader
+  The column labelled ‘parameters’ gives the nickname of the elliptic
+2.1/45 reader
+  The column labelled ‘section’ refers to the section of this document
+2.1/46 reader
+  The column labelled ‘strength’ gives the approximate number of bits
+2.1/47 reader
+  The column labelled ‘size’ gives the length in bits of the field
+2.1/48 reader
+  The column labelled ‘RSA/DSA’ gives the approximate size of an RSA or
+2.1/49 reader
+  (See SEC 1 [SEC 1] for precise technical guidance on the strength of
+2.1/50 reader
+  Finally the column labelled ‘Koblitz or random’ indicates whether the
+2.1/51 reader
+  Parameters Section ANSI X9.62 ANSI X9.63 echeck IEEE P1363 IPSec NIST WAP
+2.1/52 reader
+  secp192k1 2.2.1 c c c c - - c
+2.1/53 reader
+  secp192r1 2.2.2 r r c c r r c
+2.1/54 reader
+  secp224k1 2.3.1 c c c c - - c
+2.1/55 reader
+  secp224r1 2.3.2 r r c c r r c
+2.1/56 reader
+  secp256k1 2.4.1 c c c c - - c
+2.1/57 reader
+  secp256r1 2.4.2 r r c c r r c
+2.1/58 reader
+  secp384r1 2.5.1 c r c c r r c
+2.1/59 reader
+  secp521r1 2.6.1 r r c c r r c
+2.1/60 reader
+  Table 2: Status of Recommended Elliptic Curve Domain Parameters over F_p
+2.1/61 reader
+  Table 2 summarizes the status of the recommended elliptic curve domain
+2.1/62 reader
+  Information is represented in Table 2 as follows.
+2.1/63 reader
+  The column labelled ‘parameters’ gives the nickname of the elliptic
+2.1/64 reader
+  The column labelled ‘section’ refers to the section of this document
+2.1/65 reader
+  The remaining columns give the status of the parameters with respect to
+2.1/66 reader
+  In these columns, a ‘-’ denotes parameters nonconformant with the
+2.1/67 reader
+  Note that ANSI X9.62 has been updated.
+2.1/68 reader
+  The set of recommended parameters in the updated ANSI X9.62 [X9.62] is a
+2.2/1 reader
+  This section specifies the two recommended 192-bit elliptic curve domain
+2.2/2 reader
+  Section 2.2.1 specifies the elliptic curve domain parameters secp192k1,
+2.2.1/1 head
+  The elliptic curve domain parameters over F_p associated with a Koblitz
+2.2.1/4 head
+  The curve E: y^2 = x^3 + ax + b over F_p is defined by:
+2.2.1/7 head
+  The base point G in compressed form is:
+2.2.1/9 head
+  and in uncompressed form is:
+2.2.1/12 head
+  Finally the order n of G and the cofactor are:
+2.2.2/1 head
+  The verifiably random elliptic curve domain parameters over F_p secp192r1
+2.2.2/4 head
+  The curve E: y^2 = x^3 + ax + b over F_p is defined by:
+2.2.2/7 head
+  E was chosen verifiably at random as specified in ANSI X9.62 [X9.62] from
+2.2.2/9 head
+  The base point G in compressed form is:
+2.2.2/11 head
+  and in uncompressed form is:
+2.2.2/14 head
+  Finally the order n of G and the cofactor are:
+2.3/1 reader
+  This section specifies the two recommended 224-bit elliptic curve domain
+2.3/2 reader
+  Section 2.3.1 specifies the elliptic curve domain parameters secp224k1,
+2.3.1/1 head
+  The elliptic curve domain parameters over F_p associated with a Koblitz
+2.3.1/4 head
+  The curve E: y^2 = x^3 + ax + b over F_p is defined by:
+2.3.1/7 head
+  The base point G in compressed form is:
+2.3.1/10 head
+  and in uncompressed form is:
+2.3.1/14 head
+  Finally the order n of G and the cofactor are:
+2.3.2/1 head
+  The verifiably random elliptic curve domain parameters over F_p secp224r1
+2.3.2/4 head
+  The curve E: y^2 = x^3 + ax + b over F_p is defined by:
+2.3.2/7 head
+  E was chosen verifiably at random as specified in ANSI X9.62 [X9.62] from
+2.3.2/9 head
+  The base point G in compressed form is:
+2.3.2/12 head
+  and in uncompressed form is:
+2.3.2/16 head
+  Finally the order n of G and the cofactor are:
+2.4/1 reader
+  This section specifies the two recommended 256-bit elliptic curve domain
+2.4/2 reader
+  Section 2.4.1 specifies the elliptic curve domain parameters secp256k1,
+2.4.1/1 head
+  The elliptic curve domain parameters over F_p associated with a Koblitz
+2.4.1/5 head
+  The curve E: y^2 = x^3 + ax + b over F_p is defined by:
+2.4.1/10 head
+  The base point G in compressed form is:
+2.4.1/13 head
+  and in uncompressed form is:
+2.4.1/17 head
+  Finally the order n of G and the cofactor are:
+2.4.2/1 head
+  The verifiably random elliptic curve domain parameters over F_p secp256r1
+2.4.2/5 head
+  The curve E: y^2 = x^3 + ax + b over F_p is defined by:
+2.4.2/10 head
+  E was chosen verifiably at random as specified in ANSI X9.62 [X9.62] from
+2.4.2/12 head
+  The base point G in compressed form is:
+2.4.2/15 head
+  and in uncompressed form is:
+2.4.2/19 head
+  Finally the order n of G and the cofactor are:
+2.5/1 reader
+  This section specifies the recommended 384-bit elliptic curve domain
+2.5/2 reader
+  Section 2.5.1 specifies the elliptic curve domain parameters secp384r1.
+2.5.1/1 head
+  The verifiably random elliptic curve domain parameters over F_p secp384r1
+2.5.1/5 head
+  The curve E: y^2 = x^3 + ax + b over F_p is defined by:
+2.5.1/10 head
+  E was chosen verifiably at random as specified in ANSI X9.62 [X9.62] from
+2.5.1/12 head
+  The base point G in compressed form is:
+2.5.1/15 head
+  and in uncompressed form is:
+2.5.1/20 head
+  Finally the order n of G and the cofactor are:
+2.6/1 reader
+  This section specifies the recommended 521-bit elliptic curve domain
+2.6/2 reader
+  Section 2.6.1 specifies the elliptic curve domain parameters secp521r1.
+2.6.1/1 head
+  The verifiably random elliptic curve domain parameters over F_p secp521r1
+2.6.1/6 head
+  The curve E: y^2 = x^3 + ax + b over F_p is defined by:
+2.6.1/13 head
+  E was chosen verifiably at random as specified in ANSI X9.62 [X9.62] from
+2.6.1/15 head
+  The base point G in compressed form is:
+2.6.1/19 head
+  and in uncompressed form is:
+2.6.1/25 head
+  Finally the order n of G and the cofactor are:
+3/1 reader
+  F_{2^m}
+3/2 reader
+  This section specifies the elliptic curve domain parameters over F_{2^m}
+3/3 reader
+  The section is organized as follows.
+3/4 reader
+  First Section 3.1 describes relevant properties of the recommended
+3/5 reader
+  Then Section 3.2 specifies recommended 163-bit elliptic curve domain
+3.1/1 head
+  Following SEC 1 [SEC 1], elliptic curve domain parameters over F_{2^m}
+3.1/3 head
+  consisting of an integer m specifying the finite field F_{2^m}, an
+3.1/10 reader
+  This restriction is designed to encourage interoperability while allowing
+3.1/11 reader
+  Here recommended elliptic curve domain parameters are supplied at each of
+3.1/12 reader
+  The elliptic curve domain parameters over F_{2^m} supplied at each
+3.1/13 reader
+  Field Reduction Polynomial(s)
+3.1/14 reader
+  F_{2^{163}} f(x) = x^{163} + x^7 + x^6 + x^3 + 1
+3.1/15 reader
+  F_{2^{233}} f(x) = x^{233} + x^{74} + 1
+3.1/16 reader
+  F_{2^{239}} f(x) = x^{239} + x^{36} + 1 or x^{239} + x^{158} + 1
+3.1/17 reader
+  F_{2^{283}} f(x) = x^{283} + x^{12} + x^7 + x^5 + 1
+3.1/18 reader
+  F_{2^{409}} f(x) = x^{409} + x^{87} + 1
+3.1/19 reader
+  F_{2^{571}} f(x) = x^{571} + x^{10} + x^5 + x^2 + 1
+3.1/20 reader
+  Table 3: Representations of F_{2^m}
+3.1/21 reader
+  Parameters associated with a Koblitz curve admit especially efficient
+3.1/22 reader
+  Koblitz curves over F_{2^m} are binary anomalous curves which have a, b
+3.1/23 reader
+  Verifiably random parameters offer some additional conservative features.
+3.1/24 reader
+  These parameters are chosen from a seed using SHA-1 as specified in ANSI
+3.1/25 reader
+  This process ensures that the parameters cannot be predetermined.
+3.1/26 reader
+  The parameters are therefore extremely unlikely to be susceptible to
+3.1/27 reader
+  When elliptic curve domain parameters are chosen verifiably at random,
+3.1/28 reader
+  The recommended verifiably random parameters were chosen by repeatedly
+3.1/29 reader
+  The parameters were chosen so that either a is random or a = 1.
+3.1/30 reader
+  For a given m, approximately half the isomorphism classes of elliptic
+3.1/31 reader
+  See SEC 1 [SEC 1] for further guidance on the selection of elliptic curve
+3.1/32 reader
+  The example elliptic curve domain parameters over F_{2^m} have been given
+3.1/33 reader
+  The nicknames were chosen as follows.
+3.1/34 reader
+  Each name begins with sec to denote ‘Standards for Efficient
+3.1/35 reader
+  Table 4 summarizes salient properties of the recommended elliptic curve
+3.1/36 reader
+  Information is represented in Table 4 as follows.
+3.1/37 reader
+  The column labelled ‘parameters’ gives the nickname of the elliptic
+3.1/38 reader
+  The column labelled ‘section’ refers to the section of this document
+3.1/39 reader
+  The column labelled ‘strength’ gives the approximate number of bits
+3.1/40 reader
+  The column labelled ‘size’ gives the field size m. The column
+3.1/41 reader
+  (See SEC 1 [SEC 1] for precise technical guidance on the strength
+3.1/42 reader
+  Koblitz Parameters Section Strength Size RSA/DSA or ran-
+3.1/43 reader
+  dom
+3.1/44 reader
+  sect163k1 3.2.1 80 163 1024 k
+3.1/45 reader
+  sect163r1 3.2.2 80 163 1024 r
+3.1/46 reader
+  sect163r2 3.2.3 80 163 1024 r
+3.1/47 reader
+  sect233k1 3.3.1 112 233 2240 k
+3.1/48 reader
+  sect233r1 3.3.2 112 233 2240 r
+3.1/49 reader
+  sect239k1 3.4.1 115 239 2304 k
+3.1/50 reader
+  sect283k1 3.5.1 128 283 3456 k
+3.1/51 reader
+  sect283r1 3.5.2 128 283 3456 r
+3.1/52 reader
+  sect409k1 3.6.1 192 409 7680 k
+3.1/53 reader
+  sect409r1 3.6.2 192 409 7680 r
+3.1/54 reader
+  sect571k1 3.7.1 256 571 15360 k
+3.1/55 reader
+  sect571r1 3.7.2 256 571 15360 r
+3.1/56 reader
+  Table 4: Properties of Recommended Elliptic Curve Domain Parameters over
+3.1/57 reader
+  of elliptic curve domain parameters.)
+3.1/58 reader
+  Finally the column labelled ‘Koblitz or random’ indicates whether the
+3.1/59 reader
+  Parameters Section ANSI X9.62 ANSI X9.63 echeck IEEE P1363 IPSec NIST WAP
+3.1/60 reader
+  sect163k1 3.2.1 r r r c r r r
+3.1/61 reader
+  sect163r1 3.2.2 c c r c - - c
+3.1/62 reader
+  sect163r2 3.2.3 r r r c r r c
+3.1/63 reader
+  sect233k1 3.3.1 r r c c r r c
+3.1/64 reader
+  sect233r1 3.3.2 r r c c r r c
+3.1/65 reader
+  sect239k1 3.4.1 c c c c - - c
+3.1/66 reader
+  sect283k1 3.5.1 r r r c r r c
+3.1/67 reader
+  sect283r1 3.5.2 r r r c r r c
+3.1/68 reader
+  sect409k1 3.6.1 r r c c r r c
+3.1/69 reader
+  sect409r1 3.6.2 r r c c r r c
+3.1/70 reader
+  sect571k1 3.7.1 r r c c r r c
+3.1/71 reader
+  sect571r1 3.7.2 r r c c r r c
+3.1/72 reader
+  Table 5: Status of Recommended Elliptic Curve Domain Parameters over
+3.1/73 reader
+  Table 5 summarizes the status of the recommended elliptic curve domain
+3.1/74 reader
+  Information is represented in Table 5 as follows.
+3.1/75 reader
+  The column labelled ‘parameters’ gives the nickname of the elliptic
+3.1/76 reader
+  The column labelled ‘section’ refers to the section of this document
+3.1/77 reader
+  The remaining columns give the status of the parameters with respect to
+3.1/78 reader
+  In these columns, a ‘-’ denotes parameters non-conformant with the
+3.1/79 reader
+  Note that ANSI X9.62 has been updated.
+3.1/80 reader
+  The set of recommended parameters in the updated ANSI X9.62 [X9.62] is a
+3.2/1 reader
+  This section specifies the three recommended 163-bit elliptic curve
+3.2/2 reader
+  Section 3.2.1 specifies the elliptic curve domain parameters sect163k1,
+3.2.1/1 head
+  The elliptic curve domain parameters over F_{2^m} associated with a
+3.2.1/3 head
+  The curve E: y^2 + xy = x^3 + ax^2 + b over F_{2^m} is defined by:
+3.2.1/6 head
+  The base point G in compressed form is:
+3.2.1/8 head
+  and in uncompressed form is:
+3.2.1/11 head
+  Finally the order n of G and the cofactor are:
+3.2.2/1 head
+  The verifiably random elliptic curve domain parameters over F_{2^m}
+3.2.2/3 head
+  The curve E: y^2 + xy = x^3 + ax^2 + b over F_{2^m} is defined by:
+3.2.2/6 head
+  E was chosen verifiably at random from the seed:
+3.2.2/8 reader
+  However for historical reasons the method used to generate E from S
+3.2.2/9 reader
+  Specifically the coefficient b produced from S is the reverse of the
+3.2.2/10 head
+  The base point G in compressed form is:
+3.2.2/12 head
+  and in uncompressed form is:
+3.2.2/15 head
+  Finally the order n of G and the cofactor are:
+3.2.3/1 head
+  The verifiably random elliptic curve domain parameters over F_{2^m}
+3.2.3/3 head
+  The curve E: y^2 + xy = x^3 + ax^2 + b over F_{2^m} is defined by:
+3.2.3/6 head
+  E was chosen verifiably at random from the seed:
+3.2.3/8 reader
+  E was selected from S as specified in ANSI X9.62 [X9.62] in normal basis
+3.2.3/9 head
+  The base point G in compressed form is:
+3.2.3/11 head
+  and in uncompressed form is:
+3.2.3/14 head
+  Finally the order n of G and the cofactor are:
+3.3/1 reader
+  This section specifies the two recommended 233-bit elliptic curve domain
+3.3/2 reader
+  Section 3.3.1 specifies the elliptic curve domain parameters sect233k1,
+3.3.1/1 head
+  The elliptic curve domain parameters over F_{2^m} associated with a
+3.3.1/3 head
+  The curve E: y^2 + xy = x^3 + ax^2 + b over F_{2^m} is defined by:
+3.3.1/8 head
+  The base point G in compressed form is:
+3.3.1/11 head
+  and in uncompressed form is:
+3.3.1/15 head
+  Finally the order n of G and the cofactor are:
+3.3.2/1 head
+  The verifiably random elliptic curve domain parameters over F_{2^m}
+3.3.2/3 head
+  The curve E: y^2 + xy = x^3 + ax^2 + b over F_{2^m} is defined by:
+3.3.2/8 head
+  E was chosen verifiably at random from the seed:
+3.3.2/10 reader
+  E was selected from S as specified in ANSI X9.62 [X9.62] in normal basis
+3.3.2/11 head
+  The base point G in compressed form is:
+3.3.2/14 head
+  and in uncompressed form is:
+3.3.2/18 head
+  Finally the order n of G and the cofactor are:
+3.4/1 reader
+  This section specifies the recommended 239-bit elliptic curve domain
+3.4/2 reader
+  Section 3.4.1 specifies the elliptic curve domain parameters sect239k1.
+3.4.1/1 head
+  The elliptic curve domain parameters over F_{2^m} associated with a
+3.4.1/3 head
+  The curve E: y^2 + xy = x^3 + ax^2 + b over F_{2^m} is defined by:
+3.4.1/8 head
+  The base point G in compressed form is:
+3.4.1/11 head
+  and in uncompressed form is:
+3.4.1/15 head
+  Finally the order n of G and the cofactor are:
+3.5/1 reader
+  This section specifies the two recommended 283-bit elliptic curve domain
+3.5/2 reader
+  Section 3.5.1 specifies the elliptic curve domain parameters sect283k1,
+3.5.1/1 head
+  The elliptic curve domain parameters over F_{2^m} associated with a
+3.5.1/3 head
+  The curve E: y^2 + xy = x^3 + ax^2 + b over F_{2^m} is defined by:
+3.5.1/8 head
+  The base point G in compressed form is:
+3.5.1/11 head
+  and in uncompressed form is:
+3.5.1/15 head
+  Finally the order n of G and the cofactor are:
+3.5.2/1 head
+  The verifiably random elliptic curve domain parameters over F_{2^m}
+3.5.2/3 head
+  The curve E: y^2 + xy = x^3 + ax^2 + b over F_{2^m} is defined by:
+3.5.2/8 head
+  E was chosen verifiably at random from the seed:
+3.5.2/10 reader
+  E was selected from S as specified in ANSI X9.62 [X9.62] in normal basis
+3.5.2/11 head
+  The base point G in compressed form is:
+3.5.2/14 head
+  and in uncompressed form is:
+3.5.2/18 head
+  Finally the order n of G and the cofactor are:
+3.6/1 reader
+  This section specifies the two recommended 409-bit elliptic curve domain
+3.6/2 reader
+  Section 3.6.1 specifies the elliptic curve domain parameters sect409k1,
+3.6.1/1 head
+  The elliptic curve domain parameters over F_{2^m} associated with a
+3.6.1/3 head
+  The curve E: y^2 + xy = x^3 + ax^2 + b over F_{2^m} is defined by:
+3.6.1/8 head
+  The base point G in compressed form is:
+3.6.1/11 head
+  and in uncompressed form is:
+3.6.1/16 head
+  Finally the order n of G and the cofactor are:
+3.6.2/1 head
+  The verifiably random elliptic curve domain parameters over F_{2^m}
+3.6.2/3 head
+  The curve E: y^2 + xy = x^3 + ax^2 + b over F_{2^m} is defined by:
+3.6.2/8 head
+  E was chosen verifiably at random from the seed:
+3.6.2/10 reader
+  E was selected from S as specified in ANSI X9.62 [X9.62] in normal basis
+3.6.2/11 head
+  The base point G in compressed form is:
+3.6.2/14 head
+  and in uncompressed form is:
+3.6.2/19 head
+  Finally the order n of G and the cofactor are:
+3.7/1 reader
+  This section specifies the two recommended 571-bit elliptic curve domain
+3.7/2 reader
+  Section 3.7.1 specifies the elliptic curve domain parameters sect571k1,
+3.7.1/1 head
+  The elliptic curve domain parameters over F_{2^m} associated with a
+3.7.1/3 head
+  The curve E: y^2 + xy = x^3 + ax^2 + b over F_{2^m} is defined by:
+3.7.1/10 head
+  The base point G in compressed form is:
+3.7.1/14 head
+  and in uncompressed form is:
+3.7.1/21 head
+  Finally the order n of G and the cofactor are:
+3.7.2/1 head
+  The verifiably random elliptic curve domain parameters over F_{2^m}
+3.7.2/3 head
+  The curve E: y^2 + xy = x^3 + ax^2 + b over F_{2^m} is defined by:
+3.7.2/10 head
+  E was chosen verifiably at random from the seed:
+3.7.2/12 reader
+  E was selected from S as specified in ANSI X9.62 [X9.62] in normal basis
+3.7.2/13 head
+  The base point G in compressed form is:
+3.7.2/17 head
+  and in uncompressed form is:
+3.7.2/24 head
+  Finally the order n of G and the cofactor are:
+A/1 reader
+  This section discusses the representation of elliptic curve domain
+A.1/1 reader
+  There are a number of ways of representing elliptic curve domain
+A.1/12 reader
+  See SEC 1 [SEC 1] for more details on the explicit representation of
+A.2/1 reader
+  This section specifies object identifiers for the elliptic curve domain
+A.2/2 reader
+  These object identifiers may be used, for example, to represent
+A.2/3 reader
+  Parameters that have not previously been assigned object identifiers
+A.2/4 reader
+  It has the following value.
+A.2/7 reader
+  Parameters that are given as examples in ANSI X9.62 [X9.62] appear in the
+A.2/8 reader
+  It has the following value.
+A.2/11 reader
+  The values of the object identifiers of parameters given in ANSI X9.62
+A.2/12 reader
+  To reduce the encoded lengths, the parameters under certicom-arc appear
+A.2/13 reader
+  The object identifier ellipticCurve represents the root of the tree
+A.2/14 reader
+  ellipticCurve OBJECT IDENTIFIER ::= { certicom-arc curve(0) }
+A.2/15 reader
+  The actual parameters appear immediately below this; their object
+A.2/16 reader
+  Section A.2.1 specifies object identifiers for the parameters over F_p,
+A.2.1/1 reader
+  The object identifiers for the recommended parameters over F_p have the
+A.2.1/2 reader
+  The names of the identifiers agree with the nicknames given to the
+A.2.1/3 reader
+  In ANSI X9.62 [X9.62], the curve secp192r1 is designated prime192v1, and
+A.2.1/4 reader
+  -- -- Curves over prime-order fields: -- secp192k1 OBJECT IDENTIFIER ::=
+A.2.2/1 reader
+  The object identifiers for the recommended parameters over F_{2^m} have
+A.2.2/2 reader
+  The names of the identifiers agree with the nicknames given to the
+A.2.2/3 reader
+  -- -- Curves over characteristic 2 fields. -- sect163k1 OBJECT IDENTIFIER
+A.2.2/4 reader
+  sect233k1 OBJECT IDENTIFIER ::= { ellipticCurve 26 } sect233r1 OBJECT
+A.2.2/5 reader
+  sect239k1 OBJECT IDENTIFIER ::= { ellipticCurve 3 }
+A.2.2/6 reader
+  sect283k1 OBJECT IDENTIFIER ::= { ellipticCurve 16 } sect283r1 OBJECT
+A.2.2/7 reader
+  sect409k1 OBJECT IDENTIFIER ::= { ellipticCurve 36 } sect409r1 OBJECT
+A.2.2/8 reader
+  sect571k1 OBJECT IDENTIFIER ::= { ellipticCurve 38 } sect571r1 OBJECT

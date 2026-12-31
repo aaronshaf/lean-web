@@ -1,0 +1,318 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+Introduction/1 reader
+Introduction/2 reader
+Introduction/3 reader
+Introduction/4 reader
+Introduction/5 reader
+Introduction/6 reader
+Introduction/7 reader
+Introduction/8 reader
+Introduction/9 reader
+Introduction/10 reader
+Introduction/11 reader
+Introduction/12 reader
+Introduction/13 reader
+Introduction/14 reader
+Introduction/15 reader
+Introduction/16 reader
+Introduction/17 reader
+Introduction/18 reader
+1/1 reader
+3/1 head
+3.1/1 text x680#3
+3.2/1 text x681#3
+3.3/1 text x682#3
+3.4.1/1 Crypto.Asn1.Assignment, Crypto.Asn1.bind?
+3.4.1/2 Crypto.Asn1.Assignment, Crypto.Asn1.bind?
+3.4.2/1 Crypto.Asn1.Assignment, Crypto.Asn1.bind?
+3.4.3/1 Crypto.Asn1.Assignment, Crypto.Asn1.form
+3.4.4/1 Crypto.Asn1.Assignment, Crypto.Asn1.valueOfReference
+3.4.5/1 Crypto.Asn1.Assignment, Crypto.Asn1.form
+3.4.6/1 Crypto.Asn1.Assignment, Crypto.Asn1.classNamed
+3.4.7/1 Crypto.Asn1.Assignment, Crypto.Asn1.objectOf
+3.4.8/1 Crypto.Asn1.Assignment, Crypto.Asn1.objectsOf
+3.4.9/1 Crypto.Asn1.isOpen, Crypto.Asn1.permits
+4/1 head
+4/2 reader
+5/1 Crypto.Asn1.Symbol, Crypto.Asn1.Production
+6/1 reader
+6.1/1 Crypto.Asn1.Gen.X680.Assignment, Crypto.Asn1.productions
+6.1/2 Crypto.Asn1.Gen.X680.Assignment, Crypto.Asn1.productions
+6.2.1/1 Crypto.Asn1.Gen.X680.DefinedType, Crypto.Asn1.productions
+6.2.1/2 Crypto.Asn1.Gen.X680.DefinedType, Crypto.Asn1.productions
+6.2.2/1 Crypto.Asn1.Gen.X680.DefinedValue, Crypto.Asn1.productions
+6.2.2/2 Crypto.Asn1.Gen.X680.DefinedValue, Crypto.Asn1.productions
+6.2.3/1 Crypto.Asn1.Gen.X680.DefinedType, Crypto.Asn1.productions
+6.2.3/2 Crypto.Asn1.Gen.X680.DefinedType, Crypto.Asn1.productions
+6.2.4/1 Crypto.Asn1.Gen.X681.ObjectClass, Crypto.Asn1.productions
+6.2.4/2 Crypto.Asn1.Gen.X681.ObjectClass, Crypto.Asn1.productions
+6.2.5/1 Crypto.Asn1.Gen.X681.Object, Crypto.Asn1.productions
+6.2.5/2 Crypto.Asn1.Gen.X681.Object, Crypto.Asn1.productions
+6.2.6/1 Crypto.Asn1.Gen.X681.ObjectSet, Crypto.Asn1.productions
+6.2.6/2 Crypto.Asn1.Gen.X681.ObjectSet, Crypto.Asn1.productions
+6.3/1 Crypto.Asn1.Gen.X680.Symbol, Crypto.Asn1.productions
+6.3/2 Crypto.Asn1.Gen.X680.Symbol, Crypto.Asn1.productions
+7/1 Crypto.Asn1.item
+8.1/1 Crypto.Asn1.Gen.X683.ParameterizedAssignment, Crypto.Asn1.assignmentOf
+8.1/2 Crypto.Asn1.Gen.X683.ParameterizedAssignment, Crypto.Asn1.assignmentOf
+8.1/3 Crypto.Asn1.Gen.X683.ParameterizedAssignment
+8.2/1 Crypto.Asn1.assignmentOf, Crypto.Asn1.parametersOf
+8.2/2 Crypto.Asn1.assignmentOf, Crypto.Asn1.parametersOf
+8.2/3 reader
+8.2/4 reader
+8.2/5 Crypto.Asn1.Gen.X683.ParameterizedTypeAssignment
+8.2/6 Crypto.Asn1.Gen.X683.ParameterizedValueAssignment
+8.2/7 Crypto.Asn1.Gen.X683.ParameterizedValueSetTypeAssignment
+8.2/8 Crypto.Asn1.Gen.X683.ParameterizedObjectClassAssignment
+8.2/9 Crypto.Asn1.Gen.X683.ParameterizedObjectAssignment
+8.2/10 Crypto.Asn1.Gen.X683.ParameterizedObjectSetAssignment
+8.3/1 Crypto.Asn1.parametersOf
+8.3/2 Crypto.Asn1.Gen.X683.ParameterList
+8.3/3 Crypto.Asn1.Parameter
+8.3/4 Crypto.Asn1.Gen.X683.Parameter
+8.3/5 Crypto.Asn1.Gen.X683.ParamGovernor
+8.3/6 Crypto.Asn1.Gen.X683.Governor
+8.3/7 Crypto.Asn1.Gen.X683.DummyGovernor
+8.3/8 Crypto.Asn1.Gen.X683.DummyReference
+8.3/9 Crypto.Asn1.wrongParameters, Crypto.Asn1.bind?
+8.3/10 Crypto.Asn1.wrongParameters, Crypto.Asn1.bind?
+8.3/11 Crypto.Asn1.wrongParameters, Crypto.Asn1.bind?
+8.3/12 Crypto.Asn1.wrongParameters, Crypto.Asn1.bind?
+8.3/13 Crypto.Asn1.wrongParameters, Crypto.Asn1.bind?
+8.4/1 Crypto.Asn1.Spec.find?, Crypto.Asn1.Scope
+8.4/2 Crypto.Asn1.Spec.find?, Crypto.Asn1.Scope
+8.4/3 Crypto.Asn1.intOf, Crypto.Asn1.Kind.hasName
+8.5/1 Crypto.Asn1.wrongParameters, Crypto.Asn1.usesOf
+8.5/2 Crypto.Asn1.usesOf, Crypto.Asn1.Spec.isClass?
+8.5/3 Crypto.Asn1.usesOf, Crypto.Asn1.Spec.isClass?
+8.5/4 Crypto.Asn1.usesOf, Crypto.Asn1.Spec.isClass?
+8.5/5 out it says how standards are to be written
+8.5/6 reader
+8.5/7 reader
+8.5/8 reader
+8.5/9 reader
+8.5/10 reader
+8.5/11 reader
+8.5/12 reader
+8.5/13 reader
+8.5/14 reader
+8.5/15 reader
+8.5/16 reader
+8.5/17 reader
+8.5/18 reader
+8.5/19 reader
+8.6/1 Crypto.Asn1.wrongParameters
+8.6/2 reader
+8.6/3 Crypto.Asn1.wrongCircles
+8.7/1 Crypto.Asn1.wrongCircles, Crypto.Asn1.instancesIn
+8.8/1 Crypto.Asn1.wrongCircles
+8.9/1 Crypto.Asn1.wrongParameters
+8.10/1 Crypto.Asn1.wrongParameters
+8.11/1 Crypto.Asn1.wrongParameters
+8.12/1 Crypto.Asn1.wrongArguments
+8.12/2 Crypto.Asn1.wrongArguments
+8.13/1 Crypto.Asn1.IsLegalGovernor
+8.13/2 Crypto.Asn1.IsLegalGovernor
+9.1/1 Crypto.Asn1.Gen.X683.ParameterizedReference
+9.1/2 Crypto.Asn1.Gen.X683.ParameterizedReference
+9.1/3 Crypto.Asn1.Gen.X683.ParameterizedReference
+9.1/4 reader
+9.1/5 Crypto.Asn1.moduleOf
+9.2/1 Crypto.Asn1.referenceOf, Crypto.Asn1.definedOf
+9.2/2 Crypto.Asn1.Gen.X683.ParameterizedType
+9.2/3 Crypto.Asn1.Gen.X683.SimpleDefinedType
+9.2/4 Crypto.Asn1.Gen.X683.ParameterizedValue
+9.2/5 Crypto.Asn1.Gen.X683.SimpleDefinedValue
+9.2/6 Crypto.Asn1.Gen.X683.ParameterizedValueSetType
+9.2/7 Crypto.Asn1.Gen.X683.ParameterizedObjectClass
+9.2/8 Crypto.Asn1.Gen.X683.ParameterizedObjectSet
+9.2/9 Crypto.Asn1.Gen.X683.ParameterizedObject
+9.3/1 Crypto.Asn1.bind?
+9.4/1 Crypto.Asn1.Spec.find?
+9.4/2 reader
+9.4/3 reader
+9.5/1 Crypto.Asn1.Gen.X683.ActualParameterList
+9.5/2 Crypto.Asn1.Gen.X683.ActualParameterList
+9.5/3 Crypto.Asn1.Gen.X683.ActualParameter
+9.6/1 Crypto.Asn1.bind?
+9.6/2 Crypto.Asn1.bind?, Crypto.Asn1.usesOf
+9.6/3 Crypto.Asn1.bind?, Crypto.Asn1.usesOf
+9.6/4 reader
+9.6/5 reader
+9.6/6 reader
+9.7/1 Crypto.Asn1.bind?, Crypto.Asn1.Spec.find?
+9.8/1 Crypto.Asn1.bind?, Crypto.Asn1.Scope
+9.8/2 reader
+9.8/3 reader
+9.8/4 reader
+9.8/5 reader
+9.8/6 reader
+9.8/7 reader
+9.8/8 reader
+9.8/9 reader
+9.8/10 reader
+9.8/11 reader
+9.8/12 reader
+9.8/13 reader
+9.8/14 reader
+9.8/15 reader
+9.8/16 reader
+9.8/17 reader
+9.8/18 reader
+9.8/19 reader
+9.8/20 reader
+9.8/21 reader
+10.2/2 reader
+10.2/3 reader
+10.2/4 reader
+10.2/5 reader
+10.2/9 reader
+10.3/1 Crypto.Asn1.isOpen, Crypto.Asn1.permits
+10.3/2 Crypto.Asn1.isOpen, Crypto.Asn1.permits
+10.3/3 Crypto.Asn1.isOpen, Crypto.Asn1.permits
+10.3/4 Crypto.Asn1.isOpen, Crypto.Asn1.permits
+10.3/5 reader
+10.3/6 reader
+10.3/7 reader
+10.4/1 Crypto.Asn1.permits
+10.4/2 out it says how standards are to be written
+A/1 reader
+A.1/1 reader
+A.1/2 reader
+A.1/3 reader
+A.1/4 reader
+A.1/5 reader
+A.1/6 reader
+A.1/7 reader
+A.1/8 reader
+A.1/9 reader
+A.1/10 reader
+A.1/11 reader
+A.1/12 reader
+A.1/13 reader
+A.1/14 reader
+A.1/15 reader
+A.2/1 reader
+A.2/2 reader
+A.2/3 reader
+A.2/4 reader
+A.2/5 reader
+A.2/6 reader
+A.2/7 reader
+A.2/8 reader
+A.2/9 reader
+A.2/10 reader
+A.2/11 reader
+A.2/12 reader
+A.2/13 reader
+A.2/14 reader
+A.2/15 reader
+A.2/16 reader
+A.3/1 reader
+A.3/2 reader
+A.3/3 reader
+A.3/4 reader
+A.3/5 reader
+A.3/6 reader
+A.3/7 reader
+A.3/8 reader
+A.3/9 reader
+A.3/10 reader
+A.3/11 reader
+A.3/12 reader
+A.3/13 reader
+A.3/14 reader
+A.4/1 reader
+A.4/2 reader
+A.4/3 reader
+A.4/4 reader
+A.5/1 reader
+A.5/2 reader
+A.5/3 reader
+A.5/4 reader
+A.5/5 reader
+A.5/6 reader
+A.5/7 reader
+A.5/8 reader
+A.6/1 reader
+A.6/2 reader
+A.6/3 reader
+A.6/4 reader
+A.6/5 reader
+A.6/6 reader
+A.6/7 reader
+A.6/8 reader
+A.6/9 reader
+A.6/10 reader
+A.6/11 reader
+A.6/12 reader
+A.7/1 reader
+A.7/2 reader
+A.7/3 reader
+A.7/4 reader
+A.7/5 reader
+A.8/1 reader
+A.8/2 reader
+A.8/3 reader
+A.8/4 reader
+A.8/5 reader
+A.8/6 reader
+B/1 reader
+B/2 reader
+B/3 reader
+B/4 reader
+B/5 reader
+B/6 reader
+B/7 reader
+B/8 reader
+B/9 reader
+B/10 reader
+B/11 reader
+B/12 reader
+B/13 reader
+B/14 reader
+B/15 reader
+B/16 reader
+B/17 reader
+B/18 reader
+B/19 reader
+B/20 reader
+B/21 reader
+B/22 reader
+B/23 reader
+B/24 reader
+B/25 reader
+B/26 reader
+B/27 reader
+B/28 reader
+B/29 reader
+B/30 reader
+B/31 reader
+B/32 reader
+B/33 reader
+B/34 reader
+B/35 reader
+B/36 reader
+B/37 reader
+B/38 reader
+B/39 reader
+B/40 reader
+B/41 reader
+B/42 reader
+B/43 reader
+B/44 reader
+B/45 reader
+B/46 reader
+B/47 reader
+B/48 reader
+B/49 reader
+B/50 reader
+B/51 reader
+B/52 reader
+B/53 reader
+B/54 reader
+B/55 reader
+B/56 reader
+B/57 reader
+B/58 reader

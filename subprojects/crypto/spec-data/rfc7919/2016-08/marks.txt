@@ -1,0 +1,364 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  Traditional TLS [RFC5246] offers a Diffie-Hellman Ephemeral (DHE) key
+1/2 reader
+  The client offers a cipher suite in the ClientHello that includes DHE,
+1/3 reader
+  Conversely, when a TLS server receives a suggestion for a DHE cipher
+1/4 reader
+  For example, some widely distributed TLS clients are not capable of DH
+1/5 reader
+  Other TLS clients may, by policy, wish to use DHE only if the server can
+1/6 reader
+  The server has no way of knowing which type of client is connecting but
+1/7 reader
+  Additionally, the DH parameters selected by the server may have a known
+1/8 reader
+  This modification to TLS solves these problems by using a section of the
+1/9 reader
+  This document also provides guidance for compatible peers to take
+1/10 reader
+  The use of this mechanism by one compatible peer when interacting with a
+1/11 reader
+  This document updates TLS versions 1.0 [RFC2246], 1.1 [RFC4346], and 1.2
+1.1/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+1.2/1 reader
+  The terms "DHE" or "FFDHE" are used in this document to refer to the
+1.2/2 reader
+  TLS also supports Elliptic Curve Diffie-Hellman Ephemeral (ECDHE) key
+1.2/3 reader
+  A registry previously used only by ECDHE-capable implementations is
+1.2/4 reader
+  "FFDHE cipher suites" is used in this document to refer exclusively to
+2/1 reader
+  We use previously unallocated codepoints within the extension currently
+2/2 reader
+  The extension's semantics are expanded from "Supported Elliptic Curves"
+2/3 reader
+  The enum datatype used in the extension has been renamed from NamedCurve
+2/4 reader
+  Its semantics are likewise expanded from "named curve" to "named group".
+2/5 reader
+  Additionally, we explicitly relax the requirement about when the
+2/6 reader
+  This extension MAY be sent by the client when either FFDHE or ECDHE
+2/7 reader
+  Codepoints in the "Supported Groups Registry" with a high byte of 0x01
+2/8 reader
+  No codepoints outside of this range will be allocated to FFDHE groups.
+2/9 head
+  The new codepoints for the "Supported Groups Registry" are:
+2/11 reader
+  These additions to the "Supported Groups Registry" are described in
+2/12 reader
+  The use of the base of the natural logarithm here is as a "nothing-
+2/13 reader
+  The goal is to guarantee that the bits in the middle of the modulus are
+2/14 reader
+  [RFC3526] used pi for this value.
+2/15 reader
+  See Section 8.5 for reasons that this document does not reuse pi.
+3/1 reader
+  A TLS client that is capable of using strong finite field Diffie- Hellman
+3/2 reader
+  The compatible client that wants to be able to negotiate strong FFDHE
+3/3 out it says what others may consider
+  If the client also supports and wants to offer ECDHE key exchange, it
+3/4 out it says what others may consider
+  The ordering SHOULD be based on client preference, but see Section 6.1
+3/5 out it says what others may consider
+  A client that offers a Supported Groups extension containing an FFDHE
+3/6 out it says what others may consider
+  A client that offers a group MUST be able and willing to perform a DH key
+3/7 out it says what others may consider
+  A client that offers one or more FFDHE groups in the Supported Groups
+3/8 reader
+  o For non-anonymous cipher suites where the offered certificate is valid
+3/9 reader
+  If not valid, terminate the connection.
+3/10 reader
+  o If the signature over ServerDHParams is valid, compare the selected
+3/11 reader
+  If none of the offered groups match, the server is not compatible with
+3/12 out it says what others may consider
+  The client MAY decide to continue the connection if the selected group is
+3/15 out it says what others may consider
+  o If dh_Ys is in range, then the client SHOULD continue with the
+3.1/1 reader
+  Compatible clients that are willing to accept FFDHE cipher suites from
+3.1/2 reader
+  This local policy presents a risk to clients, who may accept weakly
+3.1/3 out it says what others may consider
+  This document cannot enumerate all possible safe local policy (the safest
+3.1/4 out it says what others may consider
+  A compatible client that accepts FFDHE cipher suites using custom groups
+3.1/5 reader
+  A compatible client that rejects a non-compatible server's custom group
+3.1/6 out it says what others may consider
+  A client SHOULD only use this approach if it successfully verified the
+4/1 out what a server does is a choice
+  If a compatible TLS server receives a Supported Groups extension from a
+4/2 out what a server does is a choice
+  In this case, the server SHOULD select an acceptable non-FFDHE cipher
+4/3 out what a server does is a choice
+  If the extension is present with FFDHE groups, none of the client's
+4/4 out what a server does is a choice
+  If at least one FFDHE cipher suite is present in the client cipher suite
+4/5 out what a server does is a choice
+  In this scenario, a server MAY select a non-FFDHE cipher suite, or it MAY
+4/6 out what a server does is a choice
+  A compatible TLS server that receives the Supported Groups extension with
+4/7 out what a server does is a choice
+  The server indicates the choice of group to the client by sending the
+4/8 out what a server does is a choice
+  A TLS server MUST NOT select a named FFDHE group that was not offered by
+4/9 out what a server does is a choice
+  A TLS server MUST NOT select an FFDHE cipher suite if the client did not
+4/10 out what a server does is a choice
+  If a non-anonymous FFDHE cipher suite is selected and the TLS client has
+4/11 out what a server does is a choice
+  For example, if the server has a 3072-bit RSA key and the client offers
+4/12 out what a server does is a choice
+  When an FFDHE cipher suite is selected and the client sends a
+4/13 out what a server does is a choice
+  If dh_Yc is out of range, the server MUST terminate the connection with a
+5/1 reader
+  In a key exchange with a successfully negotiated known FFDHE group, both
+5/2 reader
+  This allows at least three optimizations that can be used to improve
+5.1/2 reader
+  This simple check ensures that the remote peer is properly behaved and
+5.1/3 reader
+  To reach the same assurance with an unknown group, the client would need
+5.2/1 reader
+  Traditional finite field Diffie-Hellman has each peer choose their secret
+5.2/2 reader
+  Using exponentiation by squaring, this means each peer must do roughly
+5.2/3 reader
+  Peers concerned with performance may also prefer to choose their secret
+5.2/4 reader
+  Each named group indicates its approximate security level and provides a
+5.2/5 reader
+  For example, rather than doing 2*2*3072 multiplications for an ffdhe3072
+5.2/6 reader
+  A similar short-exponent approach is suggested in a Secure SHell (SSH)
+5.3/1 reader
+  Peers wishing to further accelerate FFDHE key exchange can also pre-
+5.3/2 reader
+  This is a memory vs. time trade-off, and it only accelerates the first
+5.3/3 reader
+  The variable-base exponentiation (using the peer's public exponent as a
+6.1/1 reader
+  The ordering of named groups in the Supported Groups extension may
+6.1/2 out it says what others may consider
+  These SHOULD be ranked in the order preferred by the client.
+6.1/3 out it says what others may consider
+  However, the ClientHello also contains a list of desired cipher suites,
+6.1/4 out it says what others may consider
+  This presents the possibility of conflicted preferences.
+6.1/5 out it says what others may consider
+  For example, if the ClientHello contains a cipher_suite field with two
+6.1/6 out it says what others may consider
+  Clients SHOULD NOT present such a contradiction since it does not
+6.1/7 out it says what others may consider
+  A server that encounters such a contradiction when selecting between an
+6.1/8 out it says what others may consider
+  More subtly, clients MAY interleave preferences between ECDHE and FFDHE
+6.1/9 out what a server does is a choice
+  In this example, with the same cipher_suite field offered as the previous
+6.1/10 out what a server does is a choice
+  A server configured to respect client preferences and with support for
+7/1 reader
+  This document renames the "EC Named Curve Registry" (originally defined
+7/2 reader
+  See <https://www.iana.org/assignments/tls-parameters>.
+7/3 reader
+  This document expands the semantics of this registry to include groups
+7/4 reader
+  IANA has added a range designation to the registry, indicating that
+7/5 reader
+  This document allocates five well-defined codepoints in the registry for
+7/6 reader
+  In addition, the four highest codepoints in the range 508-511, inclusive,
+7/7 head
+  The updated registry section is as follows:
+7/9 reader
+  IANA has also renamed the "elliptic_curves" extension as
+7/10 reader
+  See <http://www.iana.org/assignments/tls-extensiontype-values>.
+8.1/1 reader
+  Because the contents of the Supported Groups extension are hashed in the
+8.1/2 head
+  An attacker who impersonates the server can try to do any of the
+8.1/3 reader
+  o Pretend that a non-compatible server is actually capable of this
+8.1/4 reader
+  It is unclear how this would be an effective attack.
+8.1/5 reader
+  o Pretend that a compatible server is actually non-compatible by
+8.1/6 reader
+  This is no different than MITM cipher suite filtering.
+8.1/7 reader
+  o Pretend that a compatible server is actually non-compatible by
+8.1/8 reader
+  This is no worse than the current scenario and would require the attacker
+8.1/9 head
+  An attacker who impersonates the client can try to do the following:
+8.1/10 reader
+  o Pretend that a compatible client is not compatible (e.g., by not
+8.1/11 reader
+  This could cause the server to negotiate a weaker DHE group during the
+8.1/12 reader
+  o Pretend that a non-compatible client is compatible (e.g., by adding the
+8.1/13 reader
+  This could cause the server to select a particular named group in the
+8.1/14 reader
+  The peers would fail to compute the final check of the Finished message.
+8.1/15 reader
+  o Change the list of groups offered by the client (e.g., by removing the
+8.1/16 reader
+  This could cause the server to negotiate a weaker group than desired, but
+8.2/1 out it says what others may consider
+  TLS implementations using FFDHE key exchange should consider the strength
+8.2/2 reader
+  The strength of the selected group is one of the factors that define the
+8.2/3 reader
+  While attacks on integrity must generally happen while the session is in
+8.2/4 out it says what others may consider
+  Therefore, FFDHE groups should be selected by clients and servers based
+8.2/5 out it says what others may consider
+  Sessions that need extremely long-term confidentiality should prefer
+8.2/6 reader
+  [ENISA] provides rough estimates of group resistance to attack and
+8.2/7 reader
+  Other sources (e.g., [NIST]) estimate the security levels of the Discrete
+8.2/8 reader
+  This document's suggested minimum exponent sizes in Appendix A for
+8.3/1 reader
+  Note that this document specifically targets only finite field
+8.3/2 reader
+  It does not cover the non-ephemeral DH key exchange mechanisms, nor does
+8.3/3 reader
+  Measured by computational cost to the TLS peers, ECDHE appears today to
+8.4/1 reader
+  Advances in hardware or in finite field cryptanalysis may cause some of
+8.4/2 out it says what others may consider
+  Revisions of this document should mark known weak groups as explicitly
+8.4/3 out it says what others may consider
+  Implementations that require strong confidentiality and integrity
+8.5/1 reader
+  Other lists of named finite field Diffie-Hellman groups [STRONGSWAN-IKE]
+8.5/2 head
+  This document chooses to not reuse them for several reasons:
+8.5/3 reader
+  o Using the same groups in multiple protocols increases the value for an
+8.5/4 reader
+  o The Internet Key Exchange Protocol (IKE) groups include weak groups
+8.5/5 reader
+  o Mixing group parameters across multiple implementations leaves open the
+8.5/6 reader
+  This shouldn't be relevant for ephemeral scenarios, and even with non-
+8.6/1 out it says what others may consider
+  Any implementation of finite field Diffie-Hellman key exchange should use
+8.6/2 reader
+  This is particularly true for those implementations that ever reuse DHE
+8.7/1 reader
+  [SECURE-RESUMPTION], [CROSS-PROTOCOL], and [SSL3-ANALYSIS] all show a
+8.7/2 reader
+  To prevent this attack (barring the session hash fix documented in
+8.7/3 reader
+  Such a client would need to abort the initial handshake and reconnect to
+8.7/4 reader
+  This trade-off may be too costly for most TLS clients today but may be a
+8.8/1 reader
+  One of the main reasons to prefer FFDHE ciphersuites is forward secrecy,
+8.8/2 reader
+  This property depends on both sides of the connection discarding their
+8.8/3 out it says what others may consider
+  Implementations should wipe their FFDHE secret key material from memory
+8.8/4 reader
+  Forward secrecy also depends on the strength of the Diffie-Hellman group;
+8.8/5 reader
+  If the goal is to provide forward secrecy, attention should be paid to
+8.9/1 reader
+  Clients capable of TLS False Start [RFC7918] may receive a proposed FFDHE
+8.9/2 reader
+  In particular, the attacker can modify the ClientHello to strip the
+8.9/3 reader
+  This could cause a client using the False Start protocol modification to
+8.9/4 out it says what others may consider
+  Clients should have their own classification of FFDHE groups that are
+8.9/5 out it says what others may consider
+  Compatible clients performing a full handshake MUST NOT use the False
+9.1/1 reader
+  This extension provides a few additional bits of information to
+9.1/2 out it says what others may consider
+  To minimize this sort of fingerprinting, clients SHOULD support all named
+9.1/3 out it says what others may consider
+  New groups SHOULD NOT be added to the "Supported Groups Registry" without
+A/2 reader
+  Each description below indicates the group itself, its derivation, its
+A/3 out it says what others may consider
+  It is not recommended to add further finite field groups to the
+A/4 reader
+  The primes in these finite field groups are all safe primes; that is, a
+A/5 head
+  Where e is the base of the natural logarithm and square brackets denote
+A/7 out it says what others may consider
+  New additions of FFDHE groups to this registry may use this same
+A/8 out it says what others may consider
+  New additions of FFDHE groups MUST use a safe prime as the modulus to
+A.1/1 head
+  The 2048-bit group has registry value 256 and is calculated from the
+A.1/2 head
+  The modulus is:
+A.1/7 head
+  The hexadecimal representation of q is:
+A.1/9 reader
+  The estimated symmetric-equivalent strength of this group is 103 bits.
+A.1/10 reader
+  Peers using ffdhe2048 that want to optimize their key exchange with a
+A.2/1 head
+  The 3072-bit prime has registry value 257 and is calculated from the
+A.2/2 head
+  The modulus is:
+A.2/7 head
+  The hexadecimal representation of q is:
+A.2/9 reader
+  The estimated symmetric-equivalent strength of this group is 125 bits.
+A.2/10 reader
+  Peers using ffdhe3072 that want to optimize their key exchange with a
+A.3/1 head
+  The 4096-bit group has registry value 258 and is calculated from the
+A.3/2 head
+  The modulus is:
+A.3/4 head
+  The hexadecimal representation of p is:
+A.3/7 head
+  The group size is: q = (p-1)/2 The hexadecimal representation of q is:
+A.3/9 reader
+  The estimated symmetric-equivalent strength of this group is 150 bits.
+A.3/10 reader
+  Peers using ffdhe4096 that want to optimize their key exchange with a
+A.4/1 head
+  The 6144-bit group has registry value 259 and is calculated from the
+A.4/2 head
+  The modulus is:
+A.4/6 head
+  The group size is: q = (p-1)/2 The hexadecimal representation of q is:
+A.4/8 reader
+  The estimated symmetric-equivalent strength of this group is 175 bits.
+A.4/9 reader
+  Peers using ffdhe6144 that want to optimize their key exchange with a
+A.5/1 head
+  The 8192-bit group has registry value 260 and is calculated from the
+A.5/2 head
+  The modulus is:
+A.5/6 head
+  The hexadecimal representation of q is:
+A.5/8 reader
+  The estimated symmetric-equivalent strength of this group is 192 bits.
+A.5/9 reader
+  Peers using ffdhe8192 that want to optimize their key exchange with a

@@ -1,0 +1,276 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  This document describes the Argon2 [ARGON2ESP] memory-hard function for
+1/2 reader
+  We provide an implementer-oriented description with test vectors.
+1/3 reader
+  The purpose is to simplify adoption of Argon2 for Internet protocols.
+1/4 reader
+  This document corresponds to version 1.3 of the Argon2 hash function.
+1/5 reader
+  Argon2 is a memory-hard function [HARD].
+1/6 reader
+  It is a streamlined design.
+1/7 reader
+  It aims at the highest memory-filling rate and effective use of multiple
+1/8 reader
+  Argon2 is optimized for the x86 architecture and exploits the cache and
+1/9 reader
+  Argon2 has one primary variant, Argon2id, and two supplementary variants,
+1/10 reader
+  Argon2d uses data- dependent memory access, which makes it suitable for
+1/11 reader
+  Argon2i uses data-independent memory access, which is preferred for
+1/12 reader
+  Argon2id works as Argon2i for the first half of the first pass over the
+1/13 reader
+  Argon2i makes more passes over the memory to protect from trade-off
+1/14 out it says what others may consider
+  Argon2id MUST be supported by any implementation of this document,
+1/15 reader
+  Argon2 is also a mode of operation over a fixed-input-length compression
+1/16 reader
+  For further background and discussion, see the Argon2 paper [ARGON2].
+1/17 reader
+  This document represents the consensus of the Crypto Forum Research Group
+1.1/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2/1 reader
+  x^y integer x multiplied by itself integer y times
+2/2 reader
+  a*b multiplication of integer a and integer b
+2/3 reader
+  c-d subtraction of integer d from integer c
+2/4 reader
+  E_f variable E with subscript index f
+2/5 reader
+  g / h integer g divided by integer h. The result is a rational number.
+2/6 reader
+  I(j) function I evaluated at j
+2/7 reader
+  K || L string K concatenated with string L
+2/8 reader
+  a XOR b bitwise exclusive-or between bitstrings a and b
+2/9 reader
+  a mod b remainder of integer a modulo integer b, always in range [0, b-1]
+2/10 reader
+  a >>> n rotation of 64-bit string a to the right by n bits
+2/11 reader
+  trunc(a) the 64-bit value, truncated to the 32 least significant bits
+2/12 reader
+  floor(a) the largest integer not bigger than a
+2/13 reader
+  ceil(a) the smallest integer not smaller than a
+2/14 reader
+  extract(a, i) the i-th set of 32 bits from bitstring a, starting from
+2/15 reader
+  |A| the number of elements in set A
+2/16 reader
+  LE32(a) 32-bit integer a converted to a byte string in little endian (for
+2/17 reader
+  LE64(a) 64-bit integer a converted to a byte string in little endian (for
+2/18 reader
+  int32(s) 32-bit string s is converted to a non-negative integer in little
+2/19 reader
+  int64(s) 64-bit string s is converted to a non-negative integer in little
+2/20 reader
+  length(P) the byte length of string P expressed as 32-bit integer
+2/21 reader
+  ZERO(P) the P-byte zero string
+3.1/1 head
+  Argon2 has the following input parameters:
+3.1/6 reader
+  16 bytes is RECOMMENDED for password hashing.
+3.1/7 reader
+  The salt SHOULD be unique for each password.
+3.1/20 reader
+  The Argon2 output, or "tag", is a string T bytes long.
+3.2/1 reader
+  Argon2 uses an internal compression function G with two 1024-byte inputs,
+3.2/2 reader
+  Here, H^x() applied to string A is the BLAKE2b ([BLAKE2], Section 3.3)
+3.2/3 reader
+  The compression function G is based on its internal permutation.
+3.2/4 reader
+  A variable-length hash function H' built upon H is also used.
+3.2/5 reader
+  G is described in Section 3.5, and H' is described in Section 3.3.
+3.2/6 head
+  The Argon2 operation is as follows.
+3.2/13 head
+  Allocate the memory as m' 1024-byte blocks, where m' is derived as:
+3.2/20 head
+  Figure 3: Lane Starting Blocks
+3.2/24 head
+  Figure 4: Second Lane Blocks
+3.2/28 head
+  Figure 5: Further Block Generation
+3.2/31 head
+  We compute B[i][0] and B[i][j] for all i raging from (and including) 0 to
+3.2/35 head
+  After t steps have been iterated, the final block C is computed as the
+3.3/2 head
+  Then we define function H' as follows:
+3.3/4 head
+  Figure 8: Function H' for Tag and Initial Block Computations
+3.4/3 reader
+  Segments of the same slice can be computed in parallel and do not
+3.4/4 reader
+  All other blocks can be referenced.
+3.4/6 head
+  Figure 9: Single-Pass Argon2 with p Lanes and 4 Slices
+3.4.1.1/1 head
+  J_1 is given by the first 32 bits of block B[i][j-1], while J_2 is given
+3.4.1.1/3 head
+  Figure 10: Deriving J1,J2 in Argon2d
+3.4.1.2/1 head
+  For each segment, we do the following.
+3.4.1.2/2 head
+  First, we compute the value Z as:
+3.4.1.2/4 head
+  Figure 11: Input to Compute J1,J2 in Argon2i
+3.4.1.2/7 head
+  Then we compute:
+3.4.2/3 head
+  The set W contains the indices that are referenced according to the
+3.4.2/8 head
+  Then take a block from W with a nonuniform distribution over [0, |W|)
+3.4.2/11 head
+  To avoid floating point computation, the following approximation is used:
+3.4.2/13 head
+  Figure 13: Computing J1, Part 2
+3.5/1 head
+  The compression function G is built upon the BLAKE2b-based transformation
+3.5/3 head
+  Figure 14: Blake Round Function P
+3.5/6 head
+  Then P is first applied to each row, and then to each column to get Z:
+3.5/8 head
+  Figure 15: Core of Compression Function G
+3.5/9 head
+  Finally, G outputs Z XOR R:
+3.5/12 head
+  Figure 16: Argon2 Compression Function G
+3.6/3 head
+  , S_7 are viewed as a 4x4 matrix of 64-bit words, where S_i = (v_{2*i+1}
+3.6/5 head
+  Figure 17: Matrix Element Labeling
+3.6/6 head
+  It works as follows:
+3.6/9 head
+  Figure 18: Feeding Matrix Elements to GB
+3.6/10 head
+  GB(a, b, c, d) is defined as follows:
+3.6/13 head
+  Figure 19: Details of GB
+3.6/14 reader
+  The modular additions in GB are combined with 64-bit multiplications.
+3.6/15 reader
+  Multiplications are the only difference from the original BLAKE2b design.
+3.6/16 reader
+  This choice is done to increase the circuit depth and thus the running
+4/1 reader
+  Argon2d is optimized for settings where the adversary does not get
+4/2 reader
+  These settings are more typical for backend servers and cryptocurrency
+4/3 reader
+  For practice, we suggest the following settings:
+4/4 reader
+  * Cryptocurrency mining, which takes 0.1 seconds on a 2 GHz CPU using 1
+4/5 reader
+  Argon2id is optimized for more realistic settings, where the adversary
+4/6 reader
+  We suggest the following settings:
+4/7 reader
+  * Backend server authentication, which takes 0.5 seconds on a 2 GHz CPU
+4/8 reader
+  * Key derivation for hard-drive encryption, which takes 3 seconds on a 2
+4/9 reader
+  * Frontend server authentication, which takes 0.5 seconds on a 2 GHz CPU
+4/10 reader
+  We recommend the following procedure to select the type and the
+4/12 reader
+  If a uniformly safe option that is not tailored to your application or
+4/13 reader
+  This is the FIRST RECOMMENDED option.
+4/15 reader
+  If much less memory is available, a uniformly safe option is Argon2id
+4/16 reader
+  This is the SECOND RECOMMENDED option.
+4/18 reader
+  Otherwise, start with selecting the type y. If you do not know the
+4/20 reader
+  Select p=4 lanes.
+4/22 reader
+  Figure out the maximum amount of memory that each call can afford and
+4/24 reader
+  Figure out the maximum amount of time (in seconds) that each call can
+4/26 reader
+  Select the salt length.
+4/27 reader
+  A length of 128 bits is sufficient for all applications but can be
+4/29 reader
+  Select the tag length.
+4/30 reader
+  A length of 128 bits is sufficient for most applications, including key
+4/31 reader
+  If longer keys are needed, select longer tags.
+4/33 reader
+  If side-channel attacks are a viable threat or if you're uncertain,
+4/35 reader
+  Run the scheme of type y, memory m, and p lanes using a different number
+4/36 reader
+  If it even exceeds for t = 1, reduce m accordingly.
+4/38 reader
+  Use Argon2 with determined values m, p, and t.
+6/1 reader
+  This document has no IANA actions.
+7.1/1 reader
+  The collision and preimage resistance levels of Argon2 are equivalent to
+7.1/2 reader
+  To produce a collision, 2^(256) inputs are needed.
+7.1/3 reader
+  To find a preimage, 2^(512) inputs must be tried.
+7.1/4 reader
+  The KDF security is determined by the key length and the size of the
+7.1/5 reader
+  To distinguish the output of the keyed Argon2 from random, a minimum of
+7.2/1 reader
+  Time-space trade-offs allow computing a memory-hard function storing
+7.2/2 reader
+  The advantage of trade-off attacks is measured in the reduction factor to
+7.2/3 reader
+  A high reduction factor may potentially speed up the preimage search.
+7.2/4 reader
+  The best-known attack on the 1-pass and 2-pass Argon2i is the low-
+7.2/5 reader
+  The best attack on Argon2i with 3 passes or more is described in [AB16],
+7.2/6 reader
+  The reduction factor grows by about 0.5 with every doubling of the memory
+7.2/7 out it says what others may consider
+  To completely prevent time-space trade-offs from [AB16], the number of
+7.2/8 reader
+  Asymptotically, the best attack on 1-pass Argon2i is given in [BZ17],
+7.2/9 reader
+  This attack is also asymptotically optimal as [BZ17] also proves the
+7.2/10 reader
+  The best trade-off attack on t-pass Argon2d is the ranking trade-off
+7.2/11 reader
+  The best attack on Argon2id can be obtained by complementing the best
+7.2/12 reader
+  Thus, the best trade-off attack on 1-pass Argon2id is the combined
+7.2/13 reader
+  The best trade-off attack on t-pass Argon2id is the ranking trade-off
+7.3/1 reader
+  A bottleneck in a system employing the password hashing function is often
+7.3/2 reader
+  A rational defender would then maximize the brute-force costs for the
+7.3/3 reader
+  The attack cost estimates from [AB16] imply that for Argon2i, 3 passes is
+7.4/1 out it says what others may consider
+  The Argon2id variant with t=1 and 2 GiB memory is the FIRST RECOMMENDED
+7.4/2 reader
+  This setting is secure against side-channel attacks and maximizes
+7.4/3 out it says what others may consider
+  The Argon2id variant with t=3 and 64 MiB memory is the SECOND RECOMMENDED

@@ -1,0 +1,80 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+A/98 reader
+  3DES American National Standards Institute.
+A/99 reader
+  ANSI X9.52-1998, Triple Data Encryption Algorithm Modes of Operation.
+A/101 reader
+  DES American National Standards Institute.
+A/102 reader
+  ANSI X3.106, "American National Standard for Information Systems - Data
+A/104 reader
+  DH-X9.42 Rescorla, E., "Diffie-Hellman Key Agreement Method", RFC 2631,
+A/105 reader
+  DSS National Institute of Standards and Technology.
+A/106 reader
+  FIPS Pub 186: Digital Signature Standard.
+A/107 reader
+  19 May 1994.
+A/108 reader
+  ESS Hoffman, P., Editor, "Enhanced Security Services for S/MIME", RFC
+A/109 reader
+  HMAC Krawczyk, H., "HMAC: Keyed-Hashing for Message Authentication", RFC
+A/110 reader
+  MD5 Rivest, R., "The MD5 Message-Digest Algorithm", RFC 1321, April 1992.
+A/111 reader
+  MODES National Institute of Standards and Technology.
+A/112 reader
+  FIPS Pub 81: DES Modes of Operation.
+A/113 reader
+  2 December 1980.
+A/114 reader
+  MSG Ramsdell, B., Editor, "S/MIME Version 3 Message Specification", RFC
+A/115 reader
+  NEWPKCS#1 Kaliski, B., "PKCS #1: RSA Encryption, Version 2.0", RFC 2347,
+A/116 reader
+  PROFILE Housley, R., Ford, W., Polk, W. and D. Solo, "Internet X.509
+A/117 reader
+  PKCS#1 Kaliski, B., "PKCS #1: RSA Encryption, Version 1.5.", RFC 2313,
+A/118 reader
+  PKCS#6 RSA Laboratories.
+A/119 reader
+  PKCS #6: Extended-Certificate Syntax Standard, Version 1.5.
+A/120 reader
+  November 1993.
+A/121 reader
+  PKCS#7 Kaliski, B., "PKCS #7: Cryptographic Message Syntax, Version
+A/122 reader
+  PKCS#9 RSA Laboratories.
+A/123 reader
+  PKCS #9: Selected Attribute Types, Version 1.1.
+A/124 reader
+  November 1993.
+A/125 reader
+  RANDOM Eastlake, D., Crocker, S. and J. Schiller, "Randomness
+A/126 reader
+  RC2 Rivest, R., "A Description of the RC2 (r) Encryption Algorithm", RFC
+A/127 reader
+  SHA1 National Institute of Standards and Technology.
+A/128 reader
+  FIPS Pub 180-1: Secure Hash Standard.
+A/129 reader
+  17 April 1995.
+A/130 reader
+  X.208-88 CCITT.
+A/131 reader
+  Recommendation X.208: Specification of Abstract Syntax Notation One
+A/133 reader
+  X.209-88 CCITT.
+A/134 reader
+  Recommendation X.209: Specification of Basic Encoding Rules for Abstract
+A/136 reader
+  X.501-88 CCITT. Recommendation X.501: The Directory - Models. 1988.
+A/137 reader
+  X.509-88 CCITT.
+A/138 reader
+  Recommendation X.509: The Directory - Authentication Framework.
+A/140 reader
+  X.509-97 ITU-T.
+A/141 reader
+  Recommendation X.509: The Directory - Authentication Framework.

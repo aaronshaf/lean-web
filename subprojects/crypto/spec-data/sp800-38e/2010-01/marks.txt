@@ -1,0 +1,98 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  This publication is the fifth Part in a series of Recommendations
+2/1 reader
+  This publication has been developed by the National Institute of
+2/2 reader
+  NIST is responsible for developing standards and guidelines, including
+2/3 reader
+  This guideline is consistent with the requirements of the Office of
+2/4 reader
+  Supplemental information is provided in A-130, Appendix III.
+2/5 reader
+  Nothing in this publication should be taken to contradict the standards
+2/6 reader
+  Nor should these guidelines be interpreted as altering or superseding the
+2/7 reader
+  This publication may be used by nongovernmental organizations on a
+2/8 reader
+  Attribution would, however, be appreciated by NIST.
+3/1 reader
+  The XTS-AES algorithm is a mode of operation of the Advanced Encryption
+3/2 reader
+  The Security in Storage Working Group (SISWG) of the P1619 Task Group of
+3/3 reader
+  1619-2007 [2].
+3/4 reader
+  This Recommendation approves the XTS-AES mode as specified in that
+3/5 reader
+  The XTS-AES mode was designed for the cryptographic protection of data on
+3/7 reader
+  Note that other approved cryptographic algorithms continue to be approved
+3/8 reader
+  The XTS-AES mode was not designed for other purposes, such as the
+3/9 reader
+  The XTS-AES mode is an instantiation of Rogaway’s XEX (XOR Encrypt XOR)
+3/10 reader
+  In particular, XEX can only encrypt sequences of complete blocks, i.e.,
+3/11 reader
+  (The acronym XTS stands for the XEX Tweakable Block Cipher with
+3/12 reader
+  The specification of the ciphertext stealing method in Ref.[2] includes
+3/13 reader
+  A different convention, in which the order is swapped, may be desirable
+3/14 reader
+  The specification in Ref.[2] provides flexibility in the physical
+3/15 reader
+  The XTS-AES mode provides confidentiality for the protected data.
+3/16 reader
+  Authentication is not provided, because the P1619 Task Group designed
+3/17 reader
+  In the absence of authentication or access control, XTS-AES provides more
+3/18 reader
+  Annex D of Ref.[2] discusses in detail the design choices for XTS,
+3/19 reader
+  Prospective implementers of XTS-AES should consider this information
+4/1 reader
+  An instance of an XTS-AES implementation is defined by the following
+4/3 reader
+  1) a secret key,
+4/4 reader
+  2) a single, fixed length for the data units that the key protects,
+4/5 reader
+  3) an implementation of the XTS-AES-Enc procedure or the XTS-AES-Dec
+4/7 reader
+  Note that Subclause 5.1 of Ref.[2] recommends this limit but does not
+4/8 reader
+  An implementation of the XTS-AES encryption mode may claim conformance
+4/10 reader
+  Key management is important for XTS-AES, as for any keyed cryptographic
+4/11 reader
+  [2] is outside the scope of this Recommendation.
+4/13 reader
+  For example, an implementation may support only data units that are
+4/14 reader
+  In this case, the ciphertext stealing components in the implementations
+4/16 reader
+  Similarly, an implementation may restrict its support to either the
+4/17 reader
+  Restrictions on the supported lengths of the key or the data units may
+4/18 reader
+  Conformance testing for implementations of XTS-AES is conducted within
+5/1 reader
+  If the length of the data units for an instance of XTS-AES is not an
+5/2 reader
+  [2] denotes the unencrypted form of a data unit, i.e., the plaintext, as
+5/3 reader
+  In this case, the encrypted form of the data unit, i.e., the ciphertext,
+5/4 reader
+  For some implementations, an alternative ordering convention, in which
+5/5 reader
+  In particular, C_m is the truncation of a block that is derived from
+5/6 reader
+  Subclause 5.1 of [2] indicates that an implementation of XTS-AES should
+5/7 reader
+  Thus, if every external interface to the data retrieves the data in a
+5/8 reader
+  In other words, if necessary, a mechanism for swapping the last complete

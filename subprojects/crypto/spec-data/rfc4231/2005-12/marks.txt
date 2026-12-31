@@ -1,0 +1,26 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  This document provides test vectors for the HMAC-SHA-224, HMAC-SHA-256,
+1/2 reader
+  It also provides ASN.1 object identifiers and URIs to identify use of
+1/3 reader
+  HMAC-SHA-224 is the realization of the HMAC message authentication code
+1/4 reader
+  SHA-224, SHA-256, SHA-384, and SHA-512 are all described in [2].
+2/1 reader
+  The key word "SHOULD" in this document is to be interpreted as described
+3.1/1 head
+  The following ASN.1 object identifiers have been allocated for these
+3.2/1 head
+  The following URIs have been allocated for these schemes:
+3.2/2 reader
+  http://www.rsasecurity.com/rsalabs/pkcs/schemas/pkcs-5#hmac-sha-224
+3.2/3 reader
+  As usual, when used in the context of [5], the <ds:HMACOutputLength>
+5/1 reader
+  This document is intended to provide the identifications and test vectors
+5/2 reader
+  No assertion of the security of these message authentication code schemes
+5/3 reader
+  The reader is referred to [1] for a discussion of the general security of

@@ -1,0 +1,424 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+Errata/1 reader
+  The following changes have been incorporated into Special Publication
+Errata/2 reader
+  Errata updates include corrections, clarifications, or other minor
+Errata/3 reader
+  Date Type Change Pages
+Errata/4 reader
+  10-06-2016 Substantive Updated the document’s front matter (including
+Errata/5 reader
+  2) to the Authority statement on p. i. Renamed Sec. 2 from
+Errata/6 reader
+  10-06-2016 Substantive The CMAC examples originally included in Appendix
+Errata/7 reader
+  10-06-2016 Substantive Updated several references in Appendix E 16
+1/1 reader
+  This publication is the second Part in a series of Recommendations
+2/1 reader
+  Conformance testing for implementations of the mode of operation that is
+2/2 reader
+  An implementation of a mode of operation must adhere to the requirements
+2/3 reader
+  The requirements of this Recommendation are indicated by the word
+3/1 reader
+  This Recommendation specifies a message authentication code (MAC)
+3/2 reader
+  This cipher-based MAC is abbreviated CMAC, analogous to the abbreviation
+3/3 reader
+  198 [4].
+3/4 reader
+  CMAC may be appropriate for information systems in which an approved
+3/5 reader
+  The basic Cipher Block Chaining MAC algorithm (CBC-MAC) has security
+3/6 reader
+  The core of the CMAC algorithm is a variation of CBC-MAC that Black and
+3/7 reader
+  [2] and submitted to NIST in Ref.
+3/9 reader
+  The XCBC algorithm efficiently addresses the security deficiencies of
+3/10 reader
+  Iwata and Kurosawa proposed an improvement of XCBC and named the
+3/11 reader
+  [6] and in Ref.
+3/12 reader
+  [5], their initial submission to NIST; they later submitted OMAC1 [7], a
+3/13 reader
+  The OMAC1 variation efficiently reduces the key size of XCBC.
+3/14 reader
+  CMAC is equivalent to OMAC1.
+3/15 reader
+  Because CMAC is based on an approved symmetric key block cipher, such as
+3/16 reader
+  197 [3], CMAC can be considered a mode of operation of the block cipher.
+3/17 reader
+  CMAC is also an approved mode of the Triple Data Encryption Algorithm
+3/18 reader
+  CMAC, like any well-designed MAC algorithm, provides stronger assurance
+3/19 reader
+  The verification of a checksum or an error detecting code is designed to
+4.1/1 reader
+  AES Advanced Encryption Standard.
+4.1/2 reader
+  Approved FIPS approved or NIST recommended: an algorithm or technique
+4.1/3 reader
+  Authenticity The property that data originated from its purported source.
+4.1/4 reader
+  Bit A binary digit: 0 or 1.
+4.1/5 reader
+  Bit String A finite, ordered sequence of bits.
+4.1/6 reader
+  Block For a given block cipher, a bit string whose length is the block
+4.1/7 reader
+  Block Cipher An algorithm for a parameterized family of permutations on
+4.1/8 reader
+  Block Size For a given block cipher, the fixed length of the input (or
+4.1/9 reader
+  CBC Cipher Block Chaining.
+4.1/10 reader
+  Collision For a given function, a pair of distinct input values that
+4.1/11 reader
+  Exclusive-OR The bitwise addition, modulo 2, of two bit strings of equal
+4.1/12 reader
+  FIPS Federal Information Processing Standard.
+4.1/13 reader
+  Forward Cipher A permutation on blocks that is determined by the choice
+4.1/14 reader
+  Integrity The property that received data has not been altered.
+4.1/15 reader
+  Inverse Cipher Function The inverse function of the forward cipher
+4.1/16 reader
+  Key The parameter of the block cipher that determines the selection of
+4.1/17 reader
+  Least Significant Bit(s) The right-most bit(s) of a bit string.
+4.1/18 reader
+  Message A bit string of fixed length, computed by a MAC generation
+4.1/19 reader
+  MAC Generation An algorithm that computes a MAC from a message and a key.
+4.1/20 reader
+  (Generation)
+4.1/21 reader
+  MAC Verification An algorithm that verifies if a purported MAC is valid
+4.1/22 reader
+  Mode of Operation An algorithm for the cryptographic transformation of
+4.1/23 reader
+  Most Significant Bit(s) The left-most bit(s) of a bit string.
+4.1/24 reader
+  NIST National Institute of Standards and Technology.
+4.1/25 reader
+  Permutation An invertible function.
+4.1/26 reader
+  Subkey A secret string that is derived from the key.
+4.1/27 reader
+  Subkey Generation An algorithm that derives subkeys from a key.
+4.1/28 reader
+  TDEA Triple Data Encryption Algorithm.
+4.2.1/1 reader
+  b The bit length of a block.
+4.2.1/2 reader
+  R_b The constant string for subkey generation for a cipher with block
+4.2.1/3 reader
+  K The block cipher key.
+4.2.1/4 reader
+  K1 The first subkey.
+4.2.1/5 reader
+  K2 The second subkey.
+4.2.1/6 reader
+  Key1 The first component of a TDEA key.
+4.2.1/7 reader
+  Key2 The second component of a TDEA key.
+4.2.1/8 reader
+  Key3 The third component of a TDEA key.
+4.2.1/9 reader
+  M The message.
+4.2.1/10 reader
+  M_i The ith block of the formatted message.
+4.2.1/11 reader
+  M_n^* The final block, possibly a partial block, of the formatted
+4.2.1/12 reader
+  Mlen The bit length of the message.
+4.2.1/13 reader
+  n The number of blocks in the formatted message.
+4.2.1/14 reader
+  T The MAC.
+4.2.1/15 reader
+  Tlen The bit length of the MAC.
+4.2.2/1 reader
+  ⌈x⌉ The least integer that is not less than the real number x.
+4.2.2/2 reader
+  X || Y The concatenation of two bit strings X and Y.
+4.2.2/3 reader
+  X ⊕Y The bitwise exclusive-OR of two bit strings X and Y of the same
+4.2.2/4 reader
+  CIPH_K(X) The output of the forward cipher function of the block cipher
+4.2.2/5 reader
+  LSB_s(X) The bit string consisting of the s right-most bits of the bit
+4.2.2/6 reader
+  MSB_s(X) The bit string consisting of the s left-most bits of the bit
+4.2.2/7 reader
+  X << 1 The bit string that results from discarding the leftmost bit of
+4.2.2/8 reader
+  lg(x) The base 2 logarithm of the positive real number x.
+4.2.2/9 reader
+  0^s The bit string that consists of s ‘0’ bits.
+5/1 reader
+  The elements of CMAC and the associated notation are introduced in the
+5/2 reader
+  Examples of operations and functions are given in Sec. 5.1.
+5/3 reader
+  The underlying block cipher and key are discussed in Sec. 5.2.
+5/4 reader
+  The two subkeys that are derived from the key are discussed in Sec. 5.3.
+5/5 reader
+  MAC generation and verification are discussed in Sec. 5.4.
+5/6 reader
+  The input and output data for MAC generation are discussed in Sec. 5.5.
+5.2/1 reader
+  The CMAC algorithm depends on the choice of an underlying symmetric key
+5.2/2 reader
+  The CMAC algorithm is thus a mode of operation (a mode, for short) of the
+5.2/3 reader
+  The CMAC key is the block cipher key (the key, for short).
+5.2/4 reader
+  For any given key, the underlying block cipher of the mode consists of
+5.2/5 reader
+  The choice of the block cipher includes the designation of one of the two
+5.2/6 reader
+  [3] and Ref.
+5.2/7 reader
+  [10], respectively.
+5.2/8 reader
+  The CMAC mode does not employ the inverse function.
+5.2/9 reader
+  The forward cipher function is a permutation on bit strings of a fixed
+5.2/10 reader
+  The bit length of a block is denoted b, and the length of a block is
+5.2/11 reader
+  For the AES algorithm, b = 128; for TDEA, b = 64.
+5.2/12 reader
+  The key is denoted K, and the resulting forward cipher function of the
+5.2/13 out it says what others may consider
+  The underlying block cipher shall be approved, and the key shall be
+5.2/14 out it says what others may consider
+  The key shall be secret and shall be used exclusively for the CMAC mode
+5.2/15 out it says what others may consider
+  The message span of the key is discussed in Appendix B. To fulfill the
+5.3/1 reader
+  The block cipher key is used to derive two additional secret values,
+5.3/2 reader
+  The length of each subkey is the block size.
+5.3/3 reader
+  The subkeys are fixed for any invocation of CMAC with the given key.
+5.3/4 reader
+  Consequently, the subkeys may be precomputed and stored with the key for
+5.3/5 out it says what others may consider
+  Any intermediate value in the computation of the subkey, in particular,
+5.3/6 reader
+  This requirement precludes the system in which CMAC is implemented from
+5.3/9 reader
+  In general, R_b is a representation of a certain irreducible binary
+5.3/10 reader
+  If this polynomial is expressed as
+5.4/1 reader
+  As for any MAC algorithm, an authorized party applies the MAC generation
+5.4/2 reader
+  Subsequently, any authorized party can apply the verification process to
+5.4/3 reader
+  Successful verification provides assurance of data authenticity, as
+5.5/1 reader
+  For a given block cipher and key, the input to the MAC generation
+5.5/2 reader
+  The value of Mlen is not an essential input for the MAC generation
+5.5/3 reader
+  Thus, in such a case, the computation of the MAC may begin “on-line”
+5.5/4 reader
+  In principle, there is no restriction on the lengths of messages.
+5.5/5 reader
+  In practice, however, the system in which CMAC is implemented may
+5.5/7 reader
+  The requirements for the selection of Tlen are given in Appendix A.
+6/1 reader
+  Subkey generation, MAC generation, and MAC verification are specified in
+6/2 reader
+  The specifications include the inputs, the outputs, a suggested notation
+6/3 reader
+  The inputs that are typically fixed across many invocations of CMAC are
+6/4 reader
+  The prerequisites and the other inputs shall meet the requirements in
+6/5 reader
+  The suggested notation does not include the block cipher.
+6.1/1 head
+  The following is a specification of the subkey generation process of
+6.1/4 reader
+  Suggested Notation: SUBK(K).
+6.1/11 reader
+  In Step 1, the block cipher is applied to the block that consists
+6.1/12 reader
+  In Step 2, the first subkey is derived from the resulting string by a
+6.1/13 out it says what others may consider
+  In Step 3, the second subkey is derived in the same manner from the first
+6.2/1 head
+  The following is a specification of the MAC generation process of CMAC:
+6.2/3 reader
+  ^1 As detailed in Ref.
+6.2/4 reader
+  [5], the generation of K1 and K2 is essentially equivalent to
+6.2/7 reader
+  Suggested Notation: CMAC(K, M, Tlen) or, if Tlen is understood from the
+6.2/19 reader
+  In Step 1, the subkeys are generated from the key.
+6.2/20 reader
+  In Steps 2–4, the input message is formatted into a sequence of
+6.2/21 reader
+  There are two cases:
+6.2/22 reader
+  • If the message length is a positive multiple of the block size, then
+6.2/23 reader
+  The final block is masked with the first subkey; in other words, the
+6.2/24 reader
+  The resulting sequence of blocks is the formatted message.
+6.2/25 reader
+  • If the message length is not a positive multiple of the block size,
+6.2/26 reader
+  A padding string is appended to this final bit string, in particular, a
+6.2/27 reader
+  The complete final block is masked, as described in the previous bullet,
+6.2/28 reader
+  The resulting sequence of blocks is the formatted message.
+6.2/29 reader
+  In Steps 5 and 6, the cipher block chaining (CBC) technique, with the
+6.2/30 reader
+  In Steps 7 and 8, the final CBC output block is truncated according to
+6.2/31 reader
+  ^2 Consequently, if Mlen ≤ b, then M = M_1^*.
+6.2/32 reader
+  Equivalent sets of steps, i.e., procedures that yield the correct output
+6.2/33 reader
+  For example, it is not necessary to complete the formatting of the entire
+6.2/34 reader
+  Instead, the iterations of Step 5 may be executed “on the fly,” i.e.,
+6.2/35 reader
+  Step 4 may be delayed until the final bit string in the partition is
+6.2/36 reader
+  In such an implementation, the determination in Step 2 of the total
+6.2/37 reader
+  Similarly, the subkeys need not be computed anew for each invocation of
+6.2/38 reader
+  … M_n^* … M_n^* 10…0 M_1 M_2 M_1 M_2
+6.2/39 reader
+  ⊕ ⊕ K1 ⊕ ⊕ K2
+6.2/40 reader
+  CIPH_K CIPH_K CIPH_K CIPH_K CIPH_K CIPH_K
+6.2/41 reader
+  MSB_{Tlen} MSB_{Tlen}
+6.2/42 reader
+  T T
+6.2/43 reader
+  Figure 1: Illustration of the two cases of MAC Generation.
+6.2/44 reader
+  The two cases of MAC Generation are illustrated in Figure 1 above.
+6.2/45 reader
+  On the left is the case where the message length is a positive multiple
+6.3/1 head
+  The following is a specification of the MAC verification process of CMAC:
+6.3/5 reader
+  Suggested Notation: VER(K, M, T').
+6.3/11 reader
+  In Step 1, the MAC generation process in Sec. 6.2 is applied to the
+A/1 reader
+  The length, Tlen, of the MAC is an important security parameter.
+A/2 reader
+  The role of this parameter in resisting guessing attacks is outlined in
+A.1/1 reader
+  The verification process determines whether the purported MAC on a
+A.1/2 reader
+  The output of the MAC verification determines the assurance that the
+A.1/3 reader
+  • If the output is INVALID, then the message is definitely not
+A.1/4 reader
+  • If the output is VALID, then the design of the mode provides
+A.1/5 reader
+  In the second case, an attacker, i.e., a party without access to the key
+A.1/6 reader
+  In particular, if the attacker selects a MAC at random from the set of
+A.1/7 reader
+  Consequently, larger values of Tlen provide greater protection against
+A.1/8 reader
+  Of course, an attacker may attempt to systematically guess many different
+A.1/9 out it says what others may consider
+  For this reason, a system should limit the number of unsuccessful
+A.2/1 reader
+  Larger values of Tlen provide greater assurance against guessing attacks.
+A.2/2 reader
+  The performance tradeoff is that larger values of Tlen require more
+A.2/3 out it says what others may consider
+  For most applications, a value for Tlen that is at least 64 should
+A.2/4 out it says what others may consider
+  A value of Tlen that is less than 64 shall only be used in conjunction
+A.2/5 out it says what others may consider
+  In particular, a value of Tlen smaller than 64 should not be used unless
+A.2/6 reader
+  For example, the short duration of a session or, more generally, the low
+A.2/7 reader
+  This guidance can be quantified in terms of the following two bounds: 1)
+A.2/8 out it says what others may consider
+  Given estimates of these quantities, denoted Risk and MaxInvalids,
+A.2/9 reader
+  Tlen ≥ lg(MaxInvalids / Risk) .
+A.2/10 reader
+  For example, suppose that the MAC verification process(es) within a
+A.2/11 reader
+  In this case, any value of Tlen that is greater than or equal to 30
+B/1 reader
+  The message span of a key is the total number of messages for which MACs
+B/2 reader
+  The message span of the key affects the security of the system against
+B/3 reader
+  Such a pair is called a collision^4 in this appendix.
+B/4 reader
+  As with other block cipher-based MAC algorithms, an attacker may be able
+B/5 reader
+  Such an event would be a fundamental breach of the expected
+B/6 reader
+  In principle, collisions must exist because there are many more possible
+B/7 reader
+  The probability that at least one collision will occur depends mostly on
+B/8 reader
+  For example, a collision is expected to exist among a set of 2^{b/2}
+B/9 reader
+  This property was one of the motivations to develop the AES with a block
+B/10 out it says what others may consider
+  For any system in which CMAC is implemented, the risk that an attacker
+B/11 reader
+  A simple and prudent method to achieve this goal is to establish and
+B/12 reader
+  For general-purpose applications, the default recommendation is to limit
+B/13 reader
+  Within these limits, the probability that a collision will occur is
+B/14 reader
+  For applications where higher confidence in the security is required, the
+B/15 reader
+  The recommendation in this case is to limit the key to no more than
+B/16 reader
+  Within these limits, the probability that a collision will occur is
+B/18 reader
+  In some cases, a limit on the message span of a key may be established
+B/19 reader
+  ^3 The MAC before truncation is denoted C_m in Sec. 6.2.
+B/20 reader
+  ^4 The standard definition of a collision, in Ref.
+B/21 reader
+  [9], for example, is more general: for a given function, a collision is a
+C/1 reader
+  As described in Appendix A, the successful verification of a MAC for a
+C/2 reader
+  Therefore, the CMAC algorithm does not inherently prevent an attacker
+C/3 reader
+  In some protocols an attacker may even be able to present to a verifier a
+C/4 reader
+  The controlling protocol or application may protect against such an event
+C/5 reader
+  Examples of such information include a sequential message number, a
+C/6 reader
+  Upon successful verification of the message, this information may provide

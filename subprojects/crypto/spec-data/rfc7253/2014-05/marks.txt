@@ -1,0 +1,246 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  Schemes for authenticated encryption (AE) simultaneously provide for
+1/2 reader
+  While this goal would traditionally be achieved by melding separate
+1/3 reader
+  By conceptualizing AE as a single cryptographic goal, AE schemes are less
+1/4 reader
+  Also, integrated AE schemes can be significantly faster than what one
+1/5 reader
+  When an AE scheme allows for the authentication of unencrypted data at
+1/6 reader
+  Associated data can be useful when, for example, a network packet has
+1/7 reader
+  OCB is an AEAD scheme that depends on a blockcipher.
+1/8 reader
+  This document fully defines OCB encryption and decryption except for the
+1/9 reader
+  The blockcipher must have a 128-bit blocksize.
+1/10 reader
+  Each choice of blockcipher and tag length specifies a different variant
+1/11 reader
+  Several AES-based variants are defined in Section 3.1.
+1/12 out it says what others may consider
+  OCB encryption and decryption employ a nonce N, which must be distinct
+1/13 reader
+  OCB requires the associated data A to be specified when one encrypts or
+1/14 reader
+  The plaintext P and the associated data A can have any bitlength.
+1/15 reader
+  The ciphertext C one gets by encrypting P in the presence of A consists
+1/16 reader
+  One can view the resulting ciphertext as either the pair
+1/17 reader
+  This document uses concatenation.
+1/18 reader
+  OCB encryption protects the confidentiality of P and the authenticity of
+1/19 reader
+  If A is fixed during a session, then, after preprocessing, there is
+1/20 reader
+  OCB requires a single key K for the underlying blockcipher, and all
+1/21 reader
+  In particular, one need not know the length of A or P to proceed with
+1/22 reader
+  OCB is parallelizable: the bulk of its blockcipher calls can be performed
+1/23 reader
+  Computational work beyond blockcipher calls consists of a small and fixed
+1/24 reader
+  OCB enjoys provable security: the mode of operation is secure assuming
+1/25 reader
+  As with most modes of operation, security degrades as the number of
+1/26 reader
+  For reasons of generality, OCB is defined to operate on arbitrary
+1/27 reader
+  But for reasons of simplicity and efficiency, most implementations will
+1/28 reader
+  To promote interoperability, implementations of OCB that communicate with
+1/29 reader
+  The version of OCB defined in this document is a refinement of two prior
+1/30 reader
+  The original OCB version was published in 2001 [OCB1] and was listed as
+1/31 reader
+  A second version was published in 2004 [OCB2] and is specified in ISO
+1/32 reader
+  The scheme described here is called OCB3 in the 2011 paper describing the
+1/33 reader
+  The only difference between the algorithm of this RFC and that of the
+1/34 reader
+  See [OCB3] for complete references, timing information, and a discussion
+1/35 reader
+  OCB was initially the acronym for Offset Codebook but is now the
+1/36 reader
+  OCB has received years of in-depth analysis previous to its submission to
+1/37 reader
+  It is the consensus of the CFRG that the security mechanisms provided by
+2/1 reader
+  There are two types of variables used in this specification, strings and
+2/2 reader
+  Although strings processed by most implementations of OCB will be strings
+2/3 reader
+  String variables are always written with an initial uppercase letter
+2/4 reader
+  Following C's convention, a single equals ("=") indicates variable
+2/5 reader
+  Whenever a variable is followed by an underscore ("_"), the underscore is
+2/6 reader
+  For example, when i == 2, then P_i refers to the variable P_2.
+3/1 reader
+  To be complete, the algorithms in this document require specification of
+3/2 reader
+  Specifying a blockcipher implicitly defines the following symbols.
+3/7 reader
+  Greater values for TAGLEN provide greater assurances of authenticity, but
+3/8 reader
+  See Section 5 for details about TAGLEN and security.
+3/9 reader
+  As an example, if 128-bit authentication tags and AES with 192-bit keys
+3.1/1 reader
+  The following table gives names to common OCB global parameter sets.
+3.1/2 reader
+  Each of the AES variants is defined in [AES].
+3.1/4 reader
+  RFC 5116 defines an interface for authenticated-encryption schemes
+3.1/5 reader
+  RFC 5116 requires the specification of certain constants for each named
+3.1/8 reader
+  Each ciphertext is longer than its corresponding plaintext by exactly
+3.1/9 reader
+  For instance, an AEAD_AES_128_OCB_TAGLEN64 ciphertext is exactly 64 bits
+4/1 reader
+  OCB is described in this section using pseudocode.
+4/2 reader
+  Given any collection of inputs of the required types, following the
+4.1/1 reader
+  OCB has the ability to authenticate unencrypted associated data at the
+4.1/2 reader
+  The following hash function is central to providing this functionality.
+4.1/4 reader
+  HASH, conveniently, always returns zeros(128) when the associated data is
+4.2/1 reader
+  This function computes a ciphertext (which includes a bundled
+4.3/1 reader
+  This function computes a plaintext when given a ciphertext, associated
+4.3/2 reader
+  An authentication tag is embedded in the ciphertext.
+5/1 reader
+  OCB achieves two security properties, confidentiality and authenticity.
+5/2 reader
+  Confidentiality is defined via "indistinguishability from random bits",
+5/3 reader
+  Authenticity is defined via "authenticity of ciphertexts", meaning that
+5/4 reader
+  The security guarantees depend on the underlying blockcipher being secure
+5/5 reader
+  Thus, if OCB is used with a blockcipher that is not secure as a strong
+5/6 reader
+  The need for the strong pseudorandom permutation property means that OCB
+5/7 reader
+  Both the confidentiality and the authenticity properties of OCB degrade
+5/8 reader
+  The consequence of this formula is that the proven security disappears
+5/9 out it says what others may consider
+  Thus, the user should never use a key to generate an amount of ciphertext
+5/10 out it says what others may consider
+  In order to ensure that s^2 / 2^128 remains small, a given key should be
+5/11 out it says what others may consider
+  To ensure these limits are not crossed, automated key management is
+5/12 reader
+  When a ciphertext decrypts as INVALID, it is the implementor's
+5/13 reader
+  OCB encryption and decryption produce an internal 128-bit authentication
+5/14 reader
+  The parameter TAGLEN determines how many bits of this internal tag are
+5/15 reader
+  The value of TAGLEN has two impacts: an adversary can trivially forge
+5/16 reader
+  It is up to the application designer to choose an appropriate value for
+5/17 reader
+  Long tags cost no more computationally than short ones.
+5/18 out it says what others may consider
+  Normally, a given key should be used to create ciphertexts with a single
+5/19 reader
+  While the ciphertext core and all of the bits of the tag do depend on the
+5/20 out it says what others may consider
+  Timing attacks are not a part of the formal security model and an
+5/21 out it says what others may consider
+  To render timing attacks impotent, the amount of time to encrypt or
+5/22 out it says what others may consider
+  The only explicitly conditional OCB operation that depends on private
+5/23 out it says what others may consider
+  Power-usage attacks are likewise out of the scope of the formal model and
+5/24 out it says what others may consider
+  The OCB encryption scheme reveals in the ciphertext the length of the
+5/25 out it says what others may consider
+  Sometimes the length of the plaintext is a valuable piece of information
+5/26 reader
+  For environments where "traffic analysis" is a concern, techniques beyond
+5/27 reader
+  Defining the ciphertext that results from OCB-ENCRYPT to be the pair (C_1
+5/28 reader
+  || C_m || C_*, Tag[1..TAGLEN]) instead of the concatenation C_1 || C_2 ||
+5/29 reader
+  || C_m || C_* || Tag[1..TAGLEN] introduces no security concerns.
+5/30 reader
+  Because TAGLEN is fixed, both versions allow ciphertexts to be parsed
+5.1/1 reader
+  It is crucial that, as one encrypts, one does not repeat a nonce.
+5.1/2 reader
+  The inadvertent reuse of the same nonce by two invocations of the OCB
+5.1/3 out it says what others may consider
+  For this reason, OCB should only be used whenever nonce uniqueness can be
+5.1/4 reader
+  Note that it is acceptable to input the same nonce value multiple times
+5.1/5 reader
+  We emphasize that the security consequences are quite serious if an
+5.1/6 reader
+  First, a loss of confidentiality ensues because the attacker will be able
+5.1/7 reader
+  Second, a loss of authenticity ensues because the attacker will be able
+5.1/8 reader
+  Note that there are AEAD schemes, particularly the Synthetic
+5.1/9 reader
+  OCB is not such a scheme.
+5.1/10 reader
+  Nonces need not be secret, and a counter may be used for them.
+5.1/11 out it says what others may consider
+  If two parties send OCB-encrypted plaintexts to one another using the
+6/1 reader
+  The Internet Assigned Numbers Authority (IANA) has defined a registry for
+6/2 reader
+  The IANA has added the following entries to the AEAD Registry.
+6/3 reader
+  Each name refers to a set of parameters defined in Section 3.1.
+A/1 reader
+  This section gives sample output values for various inputs when using OCB
+A/2 reader
+  All strings are represented in hexadecimal (e.g., 0F represents the
+A/3 reader
+  The following 16 (N,A,P,C) tuples show the ciphertext C that results from
+A/4 reader
+  The key (K) has a fixed value, the tag length is 128 bits, and the nonce
+A/5 reader
+  K : 000102030405060708090A0B0C0D0E0F
+A/6 reader
+  An empty entry indicates the empty string.
+A/22 reader
+  Next are several internal values generated during the OCB-ENCRYPT
+A/23 reader
+  L_* : C6A13B37878F5B826F4F8162A1C8D879 L_$ :
+A/24 reader
+  The next tuple shows a result with a tag length of 96 bits and a
+A/25 reader
+  K: 0F0E0D0C0B0A09080706050403020100
+A/26 reader
+  N: BBAA9988776655443322110D A:
+A/27 reader
+  The following algorithm tests a wider variety of inputs.
+A/28 reader
+  Results are given for each parameter set defined in Section 3.1.
+A/29 reader
+  K = zeros(KEYLEN-8) || num2str(TAGLEN,8) C = <empty string> for i = 0 to
+A/30 reader
+  Iteration i of the loop adds 2i + (3 * TAGLEN / 8) bytes to C, resulting
+A/31 reader
+  The final OCB-ENCRYPT has an empty plaintext component, so serves only to

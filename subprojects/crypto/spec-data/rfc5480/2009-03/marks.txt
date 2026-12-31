@@ -1,0 +1,158 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  This document specifies the format of the subjectPublicKeyInfo field in
+1/2 reader
+  It updates RFC 3279 [PKI-ALG].
+1/3 reader
+  This document specifies the encoding formats for public keys used with
+1/4 reader
+  o Elliptic Curve Digital Signature Algorithm (ECDSA);
+1/5 reader
+  o Elliptic Curve Diffie-Hellman (ECDH) family schemes; and
+1/6 reader
+  o Elliptic Curve Menezes-Qu-Vanstone (ECMQV) family schemes.
+1/7 reader
+  Two methods for specifying the algorithms that can be used with the
+1/8 reader
+  One method allows the key to be used with any ECC algorithm, while the
+1/9 reader
+  To promote interoperability, this document indicates which is required to
+1/10 reader
+  The ASN.1 [X.680] module in this document includes ASN.1 for ECC
+1/11 reader
+  It also includes ASN.1 for non-ECC algorithms defined in [PKI-ALG] and
+1/12 reader
+  By updating all of the ASN.1 from [PKI-ALG] in this document,
+1.1/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2/1 head
+  In the X.509 certificate, the subjectPublicKeyInfo field has the
+2/3 head
+  The fields in SubjectPublicKeyInfo have the following meanings:
+2/4 reader
+  o algorithm is the algorithm identifier and parameters for the ECC public
+2/5 reader
+  o subjectPublicKey is the ECC public key.
+2/6 reader
+  See Section 2.2.
+2/7 head
+  The AlgorithmIdentifier type, which is included for convenience [PKI], is
+2/9 head
+  The fields in AlgorithmIdentifier have the following meanings:
+2/10 reader
+  o algorithm identifies the cryptographic algorithm with an object
+2/11 reader
+  See Section 2.1.
+2/12 reader
+  o parameters, which are optional, are the associated parameters for the
+2/13 reader
+  See Section 2.1.1.
+2.1/1 reader
+  The algorithm field in the SubjectPublicKeyInfo structure [PKI] indicates
+2.1/2 head
+  Three algorithm identifiers are defined in this document:
+2.1/5 reader
+  See Section 2.1.1.
+2.1/6 reader
+  This value is also included in certificates when a public key is used
+2.1/9 reader
+  o id-ecMQV indicates that the algorithm that can be used with the subject
+2.1.1/1 head
+  The "unrestricted" algorithm identifier is:
+2.1.1/3 reader
+  The public key (ECPoint) syntax is described in Section 2.2.
+2.1.1/6 head
+  The fields in ECParameters have the following meanings:
+2.1.1/9 reader
+  See Section 2.1.1.1.
+2.1.1/10 reader
+  o implicitCurve allows the elliptic curve domain parameters to be
+2.1.1/12 reader
+  o specifiedCurve, which is of type SpecifiedECDomain type (defined in
+2.1.1/14 reader
+  See Section 5, "ASN.1 Considerations".
+2.1.1/15 reader
+  The addition of any new choices in ECParameters needs to be coordinated
+2.1.1/16 reader
+  The AlgorithmIdentifier within SubjectPublicKeyInfo is the only place
+2.1.1.1/1 reader
+  The namedCurve field in ECParameters uses object identifiers to name
+2.1.1.1/2 reader
+  This document publishes curve identifiers for the fifteen
+2.1.1.1/3 reader
+  Other documents can publish other name curve identifiers.
+2.1.1.1/4 head
+  The NIST-named curves are:
+2.1.2/1 reader
+  Two "restricted" algorithms are defined for key agreement algorithms: the
+2.1.2/2 reader
+  Both algorithms are identified by an object identifier and have
+2.1.2/4 head
+  The ECDH algorithm uses the following object identifier:
+2.1.2/6 head
+  The ECMQV algorithm uses the following object identifier:
+2.2/1 reader
+  The subjectPublicKey from SubjectPublicKeyInfo is the ECC public key.
+2.2/2 head
+  ECC public keys have the following syntax:
+2.2/6 head
+  As specified in [SEC1]:
+2.2/8 reader
+  Conversion routines are found in Sections 2.3.1 and 2.3.2 of [SEC1].
+2.2/9 Crypto.Point.decode
+  o The first octet of the OCTET STRING indicates whether the key is
+2.2/10 Crypto.Point.decode
+  The uncompressed form is indicated by 0x04 and the compressed form is
+4/1 reader
+  The security considerations in [PKI-ALG] apply.
+4/2 head
+  When implementing ECC in X.509 Certificates and Certificate Revocation
+4/6 out it says what others may consider
+  Consideration must be given by the CA to the strength of the security
+4/7 reader
+  Security is measured in bits, where a strong symmetric cipher with a key
+4/8 out it says what others may consider
+  It is recommended that the bits of security provided by each choice are
+4/9 reader
+  The following table provides comparable minimum bits of security
+4/10 reader
+  It also lists curves (see Section 2.1.1.1) for the key sizes.
+4/11 reader
+  Minimum | ECDSA | Message | Curves Bits of | Key Size | Digest | Security
+4/12 reader
+  Minimum | ECDSA | Message | Curves Bits of | Key Size | Digest | Security
+4/13 reader
+  Using a larger hash value and then truncating it consumes more processing
+4/14 reader
+  This is more important on constrained devices.
+4/15 reader
+  Since the signer does not know the environment that the recipient will
+4/16 reader
+  There are security risks with using keys not associated with well- known
+4/17 reader
+  For example, the curve may not satisfy the Menezes-Okamoto-Vanstone (MOV)
+4/19 out it says what others may consider
+  As noted in [PKI-ALG], the use of MD2 and MD5 for new applications is
+4/20 reader
+  It is still reasonable to use MD2 and MD5 to verify existing signatures.
+5/1 reader
+  [X9.62] defines additional options for ECParameters and ECDSA-Sig- Value
+5/2 reader
+  If an implementation needs to use these options, then use the [X9.62]
+5/3 reader
+  This RFC contains a conformant subset of the ASN.1 module defined in
+5/4 reader
+  If an implementation generates a PER [X.691] encoding using the ASN.1
+5/5 reader
+  PER is not required by either the PKIX or S/MIME environments.
+5/6 reader
+  If an implementation environment requires PER, then implementation
+6/1 reader
+  This document makes extensive use of object identifiers to register
+6/2 reader
+  Most are registered in the ANSI X9.62 arc, with the exception of the hash
+6/3 reader
+  Additionally, an object identifier is used to identify the ASN.1 module
+6/4 reader
+  No further action by IANA is necessary for this document or any

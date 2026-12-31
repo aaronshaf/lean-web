@@ -1,0 +1,220 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  Base encoding of data is used in many situations to store or transfer
+1/2 reader
+  Base encoding can also be used in new applications that do not have
+1/3 reader
+  In the past, different applications have had different requirements and
+1/4 reader
+  Today, protocol specifications sometimes use base encodings in general,
+1/5 reader
+  Multipurpose Internet Mail Extensions (MIME) [4] is often used as a
+1/6 reader
+  The purpose of this specification is to establish common alphabet and
+1/7 reader
+  This will hopefully reduce ambiguity in other documents, leading to
+2/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 reader
+  Here we discuss the discrepancies between base encoding implementations
+3.1/1 reader
+  MIME [4] is often used as a reference for base 64 encoding.
+3.1/2 reader
+  However, MIME does not define "base 64" per se, but rather a "base 64
+3.1/3 reader
+  As such, MIME enforces a limit on line length of base 64-encoded data to
+3.1/4 reader
+  MIME inherits the encoding from Privacy Enhanced Mail (PEM) [3], stating
+3.1/5 reader
+  The MIME and PEM limits are both due to limits within SMTP.
+3.1/6 out it asks something of authors, and nothing of who reads what they make
+  Implementations MUST NOT add line feeds to base-encoded data unless the
+3.2/1 reader
+  In some circumstances, the use of padding ("=") in base-encoded data is
+3.2/2 reader
+  In the general case, when assumptions about the size of transported data
+3.2/4 reader
+  The base64 and base32 alphabets use padding, as described below in
+3.3/1 reader
+  Base encodings use a specific, reduced alphabet to encode binary data.
+3.3/2 reader
+  Non-alphabet characters could exist within base-encoded data, caused by
+3.3/3 reader
+  Non-alphabet characters may be exploited as a "covert channel", where
+3.3/4 reader
+  Non-alphabet characters might also be sent in order to exploit
+3.3/7 reader
+  Note that this means that any adjacent carriage return/ line feed (CRLF)
+3.4/1 reader
+  Different applications have different requirements on the characters in
+3.4/2 out it says what others may consider
+  Here are a few requirements that determine which alphabet should be used:
+3.4/3 reader
+  o Handled by humans.
+3.4/4 reader
+  The characters "0" and "O" are easily confused, as are "1", "l", and "I".
+3.4/5 reader
+  In the base32 alphabet below, where 0 (zero) and 1 (one) are not present,
+3.4/6 reader
+  (However, by default it should not; see previous section.)
+3.4/7 reader
+  o Encoded into structures that mandate other requirements.
+3.4/8 reader
+  For base 16 and base 32, this determines the use of upper- or lowercase
+3.4/9 reader
+  For base 64, the non-alphanumeric characters (in particular, "/") may be
+3.4/10 reader
+  o Used as identifiers.
+3.4/11 reader
+  Certain characters, notably "+" and "/" in the base 64 alphabet, are
+3.4/12 reader
+  There is no universally accepted alphabet that fulfills all the
+3.4/13 reader
+  For an example of a highly specialized variant, see IMAP [8].
+3.4/14 reader
+  In this document, we document and name some currently used alphabets.
+3.5/1 reader
+  The padding step in base 64 and base 32 encoding can, if improperly
+3.5/2 reader
+  For example, if the input is only one octet for a base 64 encoding, then
+3.5/4 reader
+  If this property do not hold, there is no canonical representation of
+3.5/5 reader
+  If this property (and others discussed in this document) holds, a
+3.5/6 reader
+  In some environments, the alteration is critical and therefore decoders
+3.5/7 reader
+  The specification referring to this may mandate a specific behaviour.
+4/1 reader
+  The following description of base 64 is derived from [3], [4], [5], and
+4/2 reader
+  This encoding may be referred to as "base64".
+4/3 reader
+  The Base 64 encoding is designed to represent arbitrary sequences of
+4/4 reader
+  A 65-character subset of US-ASCII is used, enabling 6 bits to be
+4/5 reader
+  (The extra 65th character, "=", is used to signify a special processing
+4/10 reader
+  The character referenced by the index is placed in the output string.
+4/11 head
+  Table 1: The Base 64 Alphabet
+4/13 reader
+  Special processing is performed if fewer than 24 bits are available at
+4/14 reader
+  A full encoding quantum is always completed at the end of a quantity.
+4/17 head
+  Since all base 64 input is an integral number of octets, only the
+5/1 reader
+  The Base 64 encoding with an URL and filename safe alphabet has been used
+5/2 reader
+  An alternative alphabet has been suggested that would use "~" as the 63rd
+5/3 reader
+  Since the "~" character has special meaning in some file system
+5/4 reader
+  The remaining unreserved URI character is ".", but some file system
+5/5 reader
+  The pad character "=" is typically percent-encoded when used in an URI
+5/6 reader
+  This encoding may be referred to as "base64url".
+5/7 out it says what others may consider
+  This encoding should not be regarded as the same as the "base64" encoding
+5/8 reader
+  Unless clarified otherwise, "base64" refers to the base 64 in the
+5/9 reader
+  This encoding is technically identical to the previous one, except for
+5/10 head
+  Table 2: The "URL and Filename safe" Base 64 Alphabet
+6/1 reader
+  The following description of base 32 is derived from [11] (with
+6/2 reader
+  This encoding may be referred to as "base32".
+6/3 reader
+  The Base 32 encoding is designed to represent arbitrary sequences of
+6/4 reader
+  A 33-character subset of US-ASCII is used, enabling 5 bits to be
+6/5 reader
+  (The extra 33rd character, "=", is used to signify a special processing
+6/10 reader
+  That is, the first bit in the stream will be the high- order bit in the
+6/12 reader
+  The character referenced by the index is placed in the output string.
+6/14 head
+  Table 3: The Base 32 Alphabet
+6/16 reader
+  Special processing is performed if fewer than 40 bits are available at
+6/17 reader
+  A full encoding quantum is always completed at the end of a body.
+6/20 head
+  Since all base 32 input is an integral number of octets, only the
+7/1 reader
+  The following description of base 32 is derived from [7].
+7/2 reader
+  This encoding may be referred to as "base32hex".
+7/3 out it says what others may consider
+  This encoding should not be regarded as the same as the "base32" encoding
+7/4 reader
+  This encoding is used by, e.g., NextSECure3 (NSEC3) [10].
+7/5 reader
+  One property with this alphabet, which the base64 and base32 alphabets
+7/6 reader
+  This encoding is identical to the previous one, except for the alphabet.
+7/8 head
+  Table 4: The "Extended Hex" Base 32 Alphabet
+8/1 reader
+  The following description is original but analogous to previous
+8/2 reader
+  Essentially, Base 16 encoding is the standard case- insensitive hex
+8/3 reader
+  A 16-character subset of US-ASCII is used, enabling 4 bits to be
+8/9 head
+  Table 5: The Base 16 Alphabet
+8/11 reader
+  Unlike base 32 and base 64, no special padding is necessary since a full
+11/1 head
+  An ISO C99 implementation of Base64 encoding and decoding that is
+11/2 reader
+  http://josefsson.org/base-encoding/
+11/3 reader
+  This code is not normative.
+11/4 reader
+  The code could not be included in this RFC for procedural reasons (RFC
+12/1 out it says what others may consider
+  When base encoding and decoding is implemented, care should be taken not
+12/3 reader
+  If non-alphabet characters are ignored, instead of causing rejection of
+12/4 reader
+  The ignored characters could also be used for other nefarious purposes,
+12/5 out it says what others may consider
+  The implications of ignoring non-alphabet characters should be understood
+12/6 reader
+  Similarly, when the base 16 and base 32 alphabets are handled case
+12/7 reader
+  When padding is used, there are some non-significant bits that warrant
+12/8 reader
+  Base encoding visually hides otherwise easily recognized information,
+12/9 reader
+  This has been known to cause security incidents when, e.g., a user
+12/10 reader
+  Base encoding adds no entropy to the plaintext, but it does increase the
+13/1 reader
+  Added the "base32 extended hex alphabet", needed to preserve sort order
+13/2 reader
+  Referenced IMAP for the special Base64 encoding used there.
+13/3 reader
+  Fixed the example copied from RFC 2440.
+13/4 reader
+  Added security consideration about providing a signature for
+13/5 reader
+  Added test vectors.
+13/6 reader
+  Fixed typos.
+15/1 reader
+  Copyright (c) 2000-2006 Simon Josefsson
+15/2 reader
+  Regarding the abstract and sections 1, 3, 8, 10, 12, 13, and 14 of this
+15/3 reader
+  The author grants irrevocable permission to anyone to use, modify, and
+15/4 reader
+  Derivative works need not be licensed under similar terms.

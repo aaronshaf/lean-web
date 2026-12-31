@@ -1,0 +1,168 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  This document updates the Introduction in Section 1, the Name Constraints
+1/2 reader
+  An IDN in Unicode (native character) form contains at least one U-label
+1/3 reader
+  IDNs are carried in certificates in ACE-encoded form.
+1/4 reader
+  That is, all U-labels within an IDN are converted to A-labels.
+1/5 reader
+  Conversion of a U-label to an A-label is described in [RFC5891].
+1/6 reader
+  The GeneralName structure supports many different name forms, including
+1/7 reader
+  RFC 8398 [RFC8398] specifies the SmtpUTF8Mailbox for internationalized
+1/8 reader
+  Note that Internationalized Domain Names in Applications specifications
+1/9 reader
+  Note that characters in the Unicode Category "Symbol, Other" (So) are
+1/10 reader
+  Thus, some characters that are allowed under the Unicode IDNA
+1/11 reader
+  For instance, ♚.example, which contains the Unicode character U+1F0A1
+1.1/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+1.2/1 reader
+  In some cases, [RFC8399] required conversion of A-labels to U-labels in
+1.2/2 reader
+  This led to implementation complexity and at least two security
+1.2/3 reader
+  One summary of the vulnerabilities can be found in [DDHQ].
+1.2/4 reader
+  Now, all IDNs are carried and processed as A-labels.
+1.2/5 reader
+  The Introduction provides a warning to implementers about the handling of
+2/1 reader
+  This section provides updates to several paragraphs of [RFC5280].
+2/2 reader
+  For clarity, if the entire section is not replaced, then the original
+2.1/1 reader
+  This update provides references for IDNA2008.
+2.1/2 reader
+  OLD
+2.1/3 reader
+  | * Enhanced support for internationalized names is specified in |
+2.1/4 reader
+  These rules are | aligned with comparison rules established in current
+2.1/5 reader
+  NEW
+2.1/6 reader
+  | * Enhanced support for internationalized names is specified in |
+2.1/7 reader
+  These rules are | aligned with comparison rules established in current
+2.2/1 reader
+  This update removes the ability to include constraints for a particular
+2.2/2 reader
+  This capability was not used, and removing it allows name constraints to
+2.2/4 reader
+  | A name constraint for Internet mail addresses MAY specify a |
+2.2/5 reader
+  To indicate a particular mailbox, the | constraint is the complete mail
+2.2/6 reader
+  For example, | "root@example.com" indicates the root mailbox on the host
+2.2/7 reader
+  To indicate all Internet mail addresses on a | particular host, the
+2.2/8 reader
+  | For example, the constraint "example.com" is satisfied by any mail |
+2.2/9 reader
+  To specify any address within | a domain, the constraint is specified
+2.2/10 reader
+  For example, ".example.com" indicates all the | Internet mail addresses
+2.2/14 reader
+  For example, the | constraint "example.com" is satisfied by any mail
+2.3/1 reader
+  This update aligns with IDNA2008.
+2.3/2 reader
+  Since all of Section 7.2 of [RFC5280] is replaced, the OLD text is not
+2.3/4 reader
+  | Internationalized Domain Names (IDNs) may be included in | certificates
+2.3/5 reader
+  Each of these extensions uses the GeneralName type; | one choice in
+2.3/6 reader
+  | | IA5String is limited to the set of ASCII characters.
+2.3/7 out it asks something of authors, and nothing of who reads what they make
+  To | accommodate IDNs, U-labels are converted to A-labels.
+2.3/8 out it asks something of authors, and nothing of who reads what they make
+  The A-label | is the encoding of the U-label according to the Punycode
+2.3/11 reader
+  As noted in Section 4.2.1.10, any DNS name | that may be constructed by
+2.3/12 out it is about a user interface, which no program can see
+  | | Implementations that have a user interface SHOULD convert IDNs to |
+2.3/13 out it is about a user interface, which no program can see
+  Specifically, conforming implementations | convert A-labels to U-labels
+2.3/14 reader
+  | | Implementation consideration: There are increased memory |
+2.3/15 reader
+  An IDN ACE label will begin with the four | additional characters "xn--",
+2.4/1 reader
+  This update aligns with IDNA2008.
+2.4/3 reader
+  | Domain Names may also be represented as distinguished names using |
+2.4/4 reader
+  As with | the dNSName in the GeneralName type, the value of this
+2.4/5 reader
+  Each domainComponent attribute | represents a single label.
+2.4/6 out it asks something of authors, and nothing of who reads what they make
+  To represent a label from an IDN in | the distinguished name, the
+2.4/7 out it asks something of authors, and nothing of who reads what they make
+  | The label SHALL be considered a "stored string".
+2.4/10 reader
+  | Domain names may also be represented as distinguished names using |
+2.4/11 reader
+  As with | the dNSName in the GeneralName type, the value of this
+2.4/12 reader
+  Each domainComponent attribute | represents a single label.
+2.4/13 out it asks something of authors, and nothing of who reads what they make
+  To represent a label from an IDN in | the distinguished name, the
+2.5/1 head
+  (Section 7.5)
+2.5/2 reader
+  This update aligns with IDNA2008 and [RFC8398].
+2.5/3 reader
+  Since all of Section 7.5 of [RFC5280] is replaced, the OLD text is not
+2.5/5 reader
+  | Electronic Mail addresses may be included in certificates and CRLs | in
+2.5/6 reader
+  Each of these | extensions uses the GeneralName construct.
+2.5/7 out it asks something of authors, and nothing of who reads what they make
+  If the email address | includes an IDN but the local-part of the email
+2.5/8 out it asks something of authors, and nothing of who reads what they make
+  If the local-part of the internationalized email | address cannot be
+2.5/9 out it asks something of authors, and nothing of who reads what they make
+  | | When the host-part contains an IDN, conforming implementations | MUST
+2.5/10 head
+  | | 7.5.1.
+2.5/12 out it is about a user interface, which no program can see
+  | | Implementations that have a user interface SHOULD convert the |
+2.5/13 out it is about a user interface, which no program can see
+  Specifically, conforming | implementations convert A-labels to U-labels
+2.5/14 head
+  | | 7.5.2.
+2.5/15 out it asks something of authors, and nothing of who reads what they make
+  Local-Part Contains Non-ASCII Characters | | When the local-part contains
+2.5/16 out it asks something of authors, and nothing of who reads what they make
+  Note that the UTF8 | encoding of the internationalized email address MUST
+2.5/17 out it asks something of authors, and nothing of who reads what they make
+  The email | address local-part within the SmtpUTF8Mailbox MUST conform to
+2.5/18 text rfc9598#5
+  | | Two email addresses are considered to match if: | | 1) The local-part
+2.5/20 out it is about a user interface, which no program can see
+  Specifically, conforming | implementations convert A-labels to U-labels
+3/1 reader
+  The Security Considerations related to internationalized names in Section
+3/2 out it asks something of authors, and nothing of who reads what they make
+  Conforming Certification Authorities (CAs) SHOULD ensure that IDNs are
+3/3 reader
+  Failure to use valid A-labels may yield a domain name that cannot be
+3/4 reader
+  In addition, the CA/Browser Forum offers some guidance regarding internal
+3/5 reader
+  An earlier version of this specification [RFC8399] required conversion of
+3/6 reader
+  This led to implementation complexity and at least two security
+3/7 reader
+  Now, all IDNs are carried and processed as A-labels.
+4/1 reader
+  This document has no IANA actions.

@@ -1,0 +1,964 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  A message-authentication code (MAC) produces a tag t from a message m and
+1/2 reader
+  Internet traffic is split into short packets that require authentication.
+1/3 reader
+  A 2000 note by Black, Halevi, Krawczyk, Krovetz, and Rogaway [11] reports
+1/4 reader
+  However, essentially all standardized MACs and state-of-the-art MACs are
+1/5 reader
+  Measuring long-message performance hides the overheads caused by large
+1/6 reader
+  These overheads are usually quite severe, as illustrated by the examples
+1/7 reader
+  Applications can compensate for these overheads by authenticating a
+1/8 reader
+  This work was supported by the National Science Foundation under grant
+1/9 reader
+  Permanent ID of this document: b9a943a805fbfc6fde808af9fc0ecdfa.
+1/10 reader
+  Date: 2012.09.18.
+1/11 reader
+  packet forces several packets to be retransmitted, increasing the damage
+1/12 reader
+  Our first example is HMAC-SHA-1, where overhead effectively adds between
+1/13 reader
+  Even for long messages, HMAC-SHA-1 is not particularly fast: for example,
+1/14 reader
+  In general, building a MAC from a general-purpose cryptographic hash
+1/15 reader
+  Much more efficient MACs combine a large-input universal hash function
+1/16 reader
+  A universal hash function h maps a long message m to a short hash h(k_1,
+1/17 reader
+  “Universal” means that any two different messages almost never
+1/18 reader
+  This short hash is then strongly encrypted under a second key k_2 to
+1/19 reader
+  Modern proposals such as UMAC version 2 [11], Poly1305-AES [5], and
+1/20 reader
+  UMAC version 1 argued that “using universal hashing to reduce a very
+1/21 reader
+  All of these MACs are optimized for long-message performance, and suffer
+1/22 reader
+  For example, the short-message performance of UMAC version 1 is obviously
+1/23 reader
+  All versions of UMAC and VMAC expand k_1 into a very long key (for
+1/24 reader
+  Poly1305-AES does not expand its key but still requires padding and
+1/25 reader
+  (We comment that, even for applications that emphasize long-message
+1/26 reader
+  Typical universal MACs have lengthy specifications, are not easy to
+1/27 reader
+  Short nonces typically consume 8 bytes of data with each tag, and force
+1/28 reader
+  There have been proposals of nonceless universal MACs, but those
+1/29 reader
+  The short-input performance problems of high-security MACs are even more
+1/30 reader
+  As motivation we point to the recent rediscovery of “hash flooding”
+1/31 reader
+  These servers normally use public non-cryptographic hash functions, and
+1/32 reader
+  See Section 7 of this paper for further discussion.
+1/33 reader
+  Replacing the public non-cryptographic hash functions with strong
+1/34 reader
+  However, to compete with existing non-cryptographic hash functions, the
+1/35 reader
+  For example, Ruby on Rails applications are reported to hash strings
+1/36 reader
+  Recent hash-table proposals such as Google’s CityHash [18] and
+1/37 reader
+  For example, collisions were found in an initial version of CityHash128
+1/38 reader
+  This paper introduces the SipHash family of hash functions to address the
+1/39 reader
+  SipHash features include:
+1/40 reader
+  • High security.
+1/41 reader
+  Our concrete proposal SipHash-2-4 was designed and evaluated to be a
+1/42 reader
+  This implies its strength as a MAC.
+1/43 reader
+  • High speed.
+1/44 reader
+  SipHash-2-4 is much faster for short inputs than previous strong MACs
+1/45 reader
+  • Key agility.
+1/46 reader
+  SipHash uses a 128-bit key.
+1/47 reader
+  There is no key expansion in setting up a new key or hashing a message,
+1/48 reader
+  • Simplicity.
+1/49 reader
+  SipHash iterates a simple round function consisting of four additions,
+1/50 reader
+  • Autonomy.
+1/51 reader
+  No external primitive is required.
+1/52 reader
+  • Small state.
+1/53 reader
+  The SipHash state consists of four 64-bit variables.
+1/54 reader
+  This small state size allows SipHash to perform well on a wide range of
+1/55 reader
+  • No state between messages.
+1/56 reader
+  Hashing is deterministic and doesn’t use nonces.
+1/57 reader
+  • No software side channels.
+1/58 reader
+  Many cryptographic functions, notably AES, encourage implementors to use
+1/59 reader
+  SipHash avoids this problem.
+1/60 reader
+  • Minimal overhead.
+1/61 reader
+  Authenticated messages are just 8 bytes longer than original messages.
+1/62 reader
+  §2 presents a complete definition of SipHash; §3 makes security claims;
+2/1 reader
+  SipHash is a family of PRFs SipHash-c-d where the integer parameters c
+2/2 reader
+  A compression round is identical to a finalization round and this round
+2/3 head
+  Given a 128-bit key k and a (possibly empty) byte string m, SipHash-c-d
+2/16 head
+  Finalization: After all the message words have been processed,
+2/20 reader
+  Fig. 2.1 shows SipHash-2-4 hashing a 15-byte m.
+2/21 head
+  The function SipRound transforms the internal state as follows (see also
+2/29 reader
+  Fig. 2.1.
+2/30 reader
+  SipHash-2-4 processing a 15-byte message.
+2/38 reader
+  Fig. 2.2.
+2/39 reader
+  The ARX network of SipRound.
+3/1 reader
+  SipHash-c-d with c ≥ 2 and d ≥ 4 is expected to provide the maximum
+3/2 reader
+  Our fast proposal is thus SipHash-2-4.
+3/3 reader
+  We define SipHash-c-d for larger c and d to provide a higher security
+3/4 reader
+  We define SipHash-c-d for smaller c and d to provide targets for
+3/5 reader
+  Cryptanalysts are thus invited to break
+3/6 reader
+  • SipHash-1-0, SipHash-2-0, SipHash-3-0, SipHash-4-0, etc.;
+3/7 reader
+  • SipHash-1-1, SipHash-2-1, SipHash-3-1, SipHash-4-1, etc.;
+3/8 reader
+  • SipHash-1-2, SipHash-2-2, SipHash-3-2, SipHash-4-2, etc.;
+3/9 reader
+  and so on.
+3/10 reader
+  Note that the standard PRF and MAC security goals allow the attacker
+3/11 reader
+  However, they do not allow access to any “leaked” information such as
+3/12 reader
+  SipR ound
+3/13 reader
+  SipR ound
+3/14 reader
+  SipR ound
+3/15 reader
+  SipR ound
+3/16 reader
+  SipR ound
+3/17 reader
+  SipR ound
+3/18 reader
+  SipR ound
+3/19 reader
+  SipR ound
+3/20 reader
+  the key or the internal state.
+3/21 reader
+  They also do not allow “related keys”, “known keys”, “chosen
+3/22 reader
+  Of course, security is limited by the key size (128 bits).
+3/23 reader
+  In particular, attackers searching 2^s keys have chance 2^{s−128} of
+3/24 reader
+  This search is accelerated in standard ways by speedups in evaluation and
+3/25 reader
+  Security is also limited by the output size (64 bits).
+3/26 reader
+  In particular, when SipHash is used as a MAC, an attacker who blindly
+3/27 reader
+  We comment that SipHash is not meant to be, and (obviously) is not,
+4/1 reader
+  SipHash is an ARX algorithm, like the SHA-3 finalists BLAKE [3] and Skein
+4/2 reader
+  SipHash follows BLAKE’s minimalism (small code, small state) but
+4/3 reader
+  SipHash’s input injection is inspired by another SHA-3 finalist, JH
+4/4 reader
+  Choice of constants.
+4/6 reader
+  There is nothing special about this value; the only requirement was some
+4/7 reader
+  This constant may be set to a “personalization string” but we have
+4/8 reader
+  Note that two nonzero words of initialization constants would have been
+4/10 reader
+  We could have chosen any other non-zero value.
+4/11 reader
+  Without this constant, one can reach the internal state after
+4/12 reader
+  We found no way to exploit this property, but we felt it prudent to avoid
+4/13 reader
+  Choice of rotation counts.
+4/14 reader
+  Finding really bad rotation counts for ARX algorithms turns out to be
+4/15 reader
+  For example, randomly setting all rotations in BLAKE-512 or Skein to a
+4/18 reader
+  , 56} may allow known attacks to reach slightly more rounds, but no
+4/19 reader
+  The advantage of choosing such “aligned” rotation counts is that
+4/20 reader
+  Many 8-bit microcontrollers have only 1-bit shifts of bytes, so rotation
+4/21 reader
+  Even 64-bit systems can benefit from alignment, when a sequence of
+4/22 reader
+  For comparison, implementing BLAKE-256’s 16- and 8-bit rotations with
+4/23 reader
+  For SipHash, the rotation distances were chosen as a tradeoff between
+4/24 reader
+  We ran an automated search that picks random rotation counts, estimates
+4/25 reader
+  We then manually shortlisted a few sets, by choosing the ones with
+4/26 reader
+  We changed some of those values to the closest multiple of eight and
+4/27 reader
+  We chose counts 13, 16, 17, and 21 for the rotations in the two MIX
+4/28 reader
+  We aggressively set the two “asymmetric” rotation counts to 32 to
+4/29 reader
+  The 32-bit rotations significantly improve diffusion, and their position
+4/30 reader
+  Choice of injection structure.
+4/31 reader
+  Like JH, SipHash injects input before and after each block, with the
+4/32 reader
+  Any attack on the SipHash injection structure can be applied to the JH
+4/33 reader
+  A basic advantage of the JH/SipHash injection structure compared to the
+4/34 reader
+  A disadvantage is that each message block must be retained while the
+4/35 reader
+  Choice of padding rule.
+4/37 reader
+  We could have chosen a slightly simpler padding rule, such as appending a
+4/38 reader
+  However, our choice forces messages of different lengths modulo 256 to
+5/1 reader
+  We first consider attacks that are independent of the SipRound algorithm,
+5/2 reader
+  We then consider attacks on SipRound iterations, with a focus on our
+5/3 reader
+  Key-recovery.
+5/4 reader
+  Brute force will recover a key after on average 2^{127} evaluations of
+5/5 reader
+  The optimal strategy is to work with 1-word padded messages, so that
+5/6 reader
+  State-recovery.
+5/7 reader
+  A simple strategy to attack SipHash is to choose three input strings
+5/8 reader
+  The attacker checks the 192-bit guessed value against the two other
+5/9 reader
+  On average d2^{191} evaluations of SipRound are computed.
+5/10 reader
+  Internal collisions.
+5/11 reader
+  As for any MAC with 256-bit internal state, internal collisions can be
+5/12 reader
+  The padding of the message length forces attackers to search for
+5/13 reader
+  Truncated differentials.
+5/14 reader
+  To assess the strength of SipRound, we applied the same techniques that
+5/15 reader
+  We considered input differences in v_3 and sought biases in
+5/16 reader
+  The best results were obtained by setting a 1-bit difference in the most
+5/17 reader
+  After three iterations of SipRound many biases are found.
+5/18 reader
+  But after four or more iterations we did not detect any bias after
+5/19 reader
+  To attempt to distinguish our fast proposal SipHash-2-4 by exploiting
+5/20 reader
+  XOR-linearized characteristics.
+5/21 reader
+  We considered an attacker who injects a difference in the first message
+5/22 reader
+  This ensures that at least a quarter of the internal state is free of
+5/23 reader
+  Note that such an omniscient attacker would require the leakage of v_3
+5/24 reader
+  We used Leurent’s ARX toolkit [27] to verify that our characteristics
+5/25 reader
+  Table 5.1 shows the best characteristic we found: after two rounds there
+5/26 reader
+  The message injection reduces this to 15 bit differences (with no
+5/27 reader
+  The probability to follow this differential characteristic is estimated
+5/28 reader
+  For comparison, Table 5.2 shows the characteristic obtained with the same
+5/29 reader
+  Better characteristics may exist.
+5/30 reader
+  However we expect that finding (collections of) characteristics that both
+5/31 reader
+  SipRound has as many additions as xors, so lin-
+5/32 reader
+  Round Differences Prob.
+5/33 reader
+  ................ ................ ................ 8...............
+5/34 reader
+  1 1 (1)
+5/35 reader
+  ................ ................ 8............... 8...........8...
+5/36 reader
+  8...........8... 8............... ........8....... 8.....1...1.8...
+5/37 reader
+  2 13 (14)
+5/38 reader
+  ....8........... ............9... 8.....1.8.1.8... 8.1.......1.....
+5/39 reader
+  ..1.8.....1..... 8.....11a.1.1... 8.1.1...8.....1. ................
+5/40 reader
+  3 33 (47)
+5/41 reader
+  a...1...8.1.8.11 8.12b413a2...... 8.1.1...8.....1. 8.1.1...8.....1.
+5/42 reader
+  2.1.......1.8..1 6825e.1322.1..35 22....1....2a413 2........2..82.3
+5/43 reader
+  4 87 (134)
+5/44 reader
+  22118.344835e.13 f4378453.2172d3. .2....1..2.2261. .2...21.8..1.61.
+5/45 reader
+  a..1..24c834e4.3 fe918.6d5a74e34f ..15.b2.f6378443 ................
+5/46 reader
+  5 145 (279)
+5/47 reader
+  924..74c5e9.8.49 6e9d2b.7.e29f89e ..15.b2.f6378443 ..15.b2.f6378443
+5/48 reader
+  9255.c6ca8a7.4.a 38863c74.922a1e7 f81e7cdd6e882.27 f64bca9c2.c7.6ab
+5/49 reader
+  6 160 (439)
+5/50 reader
+  a185a5edaad33.18 6d5db13cf5b942fd .e55b6414e4f268c c4c9968648e4d.c7
+5/51 reader
+  Table 5.1.
+5/52 reader
+  For each SipRound, differences in v_0, v_1, v_2, v_3 before each
+5/53 reader
+  Every two rounds a message word is injected that cancels the difference
+5/54 reader
+  The probability estimate is given for each round, with the cumulative
+5/55 reader
+  earization with respect to integer addition seems unlikely to give much
+5/56 reader
+  Vanishing characteristics.
+5/57 reader
+  A particularly useful class of differential characteristics is that of
+5/58 reader
+  Vanishing characteristics obviously do not exist for any iteration of
+5/59 reader
+  No vanishing characteristic exists for one SipRound, as a non-zero
+5/60 reader
+  We ensured that no vanishing xor-linear characteristic exists for
+5/61 reader
+  For sequences of two words, we ensured that no sparse vanishing
+5/62 reader
+  Other attacks.
+5/63 reader
+  We briefly examine the applicability of other attacks to attack SipHash:
+5/64 reader
+  • Rotational attacks are differential attacks with respect to the
+5/65 reader
+  Due to the asymmetry in the initial state—at most half of the initial
+5/66 reader
+  • Cube attacks [26] exploit a low algebraic degree in the primitive
+5/67 reader
+  Due to the rapid growth of the degree in SipHash, as in other ARX
+5/68 reader
+  • Rebound attacks [28] are not known to be relevant for keyed
+5/69 reader
+  Round Differences Prob.
+5/70 reader
+  ................ ................ ................ 8...............
+5/71 reader
+  1 1 (1)
+5/72 reader
+  ................ ................ 8............... 8...........8...
+5/73 reader
+  8...........8... 8............... ........8....... 8.....1...1.8...
+5/74 reader
+  2 13 (14)
+5/75 reader
+  ....8........... ............9... 8.....1.8.1.8... 8.1.......1.....
+5/76 reader
+  ..1.8.....1..... 8.....11a.1.1... 8.1.1...8.....1. 8.1.82.......2..
+5/77 reader
+  3 42 (56)
+5/78 reader
+  a...1...8.1.8.11 8.12b413a2...... ....92..8....21. 82..92..82..82..
+5/79 reader
+  22..82...21..211 e835621322.1.235 22...21.8.122613 621.c21.42..42.3
+5/80 reader
+  4 103 (159)
+5/81 reader
+  2.11..24ca35e.13 66778453..57bd22 4.1.c...c212641. 82..82..8.11.6..
+5/82 reader
+  a21182244a24e613 2ec144fcb8.115dd c245d93226674453 e2.18..48a34a6.3
+5/83 reader
+  5 152 (311)
+5/84 reader
+  f225f3ce8cd.c6d8 a44f51d8d.9e5616 2.445936ac53e25. a.4.d3.2.a5...51
+5/85 reader
+  52652.cc868.c689 27baa9d2d.e.fcd8 7ccdb44684.b.8ee 32246acc8cb4ce93
+5/86 reader
+  6 187 (498)
+5/87 reader
+  566.3a5175df891e 2.e5d3.249fb3ea6 4ee9de8a.8bfc67d 2425523ec62cf459
+5/88 reader
+  Table 5.2.
+5/89 reader
+  For each SipRound, differences in v_0, v_1, v_2, v_3 before each
+5/90 reader
+  Every two rounds a message with no difference is injected.
+5/91 reader
+  The probability estimate is given for each half-round, with the
+5/92 reader
+  Fixed point.
+5/93 reader
+  Any iteration of SipRound admits a trivial distinguisher: the
+5/94 reader
+  This may make theoretical arguments based on the “ideal permutation”
+5/95 reader
+  But exploiting this property to attack SipHash seems very hard, for
+5/97 reader
+  Hitting the all-zero state, although easy to verify, is expected to be as
+5/99 reader
+  The ability to hit a predefined state implies the ability to recover the
+5/100 reader
+  That is, the zero-to-zero fixed point cannot be a significant problem for
+6/1 reader
+  Lower bounds for a 64-bit implementation.
+6/2 reader
+  SipRound involves 14 64-bit operations, so SipHash-2-4 involves 30 64-bit
+6/3 reader
+  A CPU core with 2 64-bit arithmetic units needs at least 1.875 cycles per
+6/4 reader
+  A CPU core with 4 64-bit arithmetic units needs at least 1 cycle per
+6/5 reader
+  The cost of finalization cannot be ignored for short messages.
+6/6 reader
+  For example, for an input of length between 16 and 23 bytes, a CPU core
+6/7 reader
+  Data byte length 8 16 24 32 40 48 56 64
+6/8 reader
+  Cycles 124 141 156 171 188 203 218 234 “bulldozer” Cycles per byte
+6/9 reader
+  Cycles 123 134 145 158 170 182 192 204 “ishmael” Cycles per byte
+6/10 reader
+  Cycles 135 144 162 171 189 207 216 225 “latour”
+6/11 reader
+  Cycles per byte 16.88 10.29 6.75 5.34 4.50 4.31 3.86 3.52
+6/12 reader
+  Table 6.1.
+6/13 reader
+  Speed measurements of SipHash-2-4 for short messages.
+6/14 reader
+  Lower bounds for a 32-bit implementation.
+6/15 reader
+  32-bit architectures are common in embedded systems, with for example
+6/16 reader
+  To estimate SipHash’s efficiency on ARM11, we can directly adapt the
+6/17 reader
+  Since SipRound consists of four MIX transforms— the 32-bit rotate is
+6/18 reader
+  This is 6 cycles per byte for SipHash-2-4.
+6/19 reader
+  An input of length between 16 and 23 bytes needs at least 240 cycles.
+6/20 reader
+  Implementation results.
+6/21 reader
+  We wrote a portable C implementation of SipHash, and ran preliminary
+6/22 reader
+  • “bulldozer”, a Linux desktop equipped with a processor from
+6/23 reader
+  • “ishmael”, a Linux laptop equipped with a processor from AMD’s
+6/24 reader
+  • “latour”, a Linux desktop equipped with an older Intel processor
+6/25 reader
+  We used compiler options -O3 -fomit-frame-pointer -funroll-loops.
+6/26 reader
+  On “bulldozer”, our C implementation of SipHash-2-4 processes long
+6/27 reader
+  On “ishmael”, SipHash-2-4 reaches 1.44 cycles per byte; this is due
+6/28 reader
+  Similar comments apply to “latour”.
+6/29 reader
+  These speeds are close to the lower bounds reported in §6, with
+6/30 reader
+  Table 6.1 reports speeds on short messages.
+6/31 reader
+  For comparison, the fastest SHA-3 finalist on “bulldozer” (BLAKE-512)
+6/32 reader
+  Figure 6.1 compares our implementation of SipHash on “bulldozer” with
+6/33 reader
+  Similar relative performance is observed on the other machines
+6/34 reader
+  One can see from these tables that SipHash-2-4 is extremely fast, and
+6/35 reader
+  For example, hashing 16 bytes takes 141 Bulldozer cycles with
+6/36 reader
+  Our conservative proposal SipHash-4-8 is still twice as fast as MD5.
+6/37 reader
+  ▯
+6/38 reader
+  Fig. 6.1.
+6/39 reader
+  Performance of SipHash-2-4 compared to non-cryptographic hash functions
+6/42 reader
+  , 128 bytes.
+6/43 reader
+  Curves on the right, from top to bottom, are MD5, SipHash, SpookyHash,
+6/44 reader
+  Automated benchmarks.
+6/45 reader
+  After the initial publication of SipHash, third-party applications were
+6/46 reader
+  These implementations (little, mmx, sse2-1, sse41) as well as our
+6/47 reader
+  A subset of the results are reported in Table 6.2.
+6/48 reader
+  Hardware efficiency.
+6/49 reader
+  ASICs can integrate SipHash with various degrees of area/throughput
+6/50 reader
+  • Compact architecture with a circuit for a half-SipRound only, that
+6/51 reader
+  For SipHash-
+6/52 reader
+  Table 6.2.
+6/53 reader
+  Performance of SipHash-2-4 on processors based on the amd64 64-bit
+6/54 reader
+  Processor Microarchitecture (core) Long 64 8
+6/55 reader
+  AMD FX-8120 Bulldozer (Zambezi) 1.95 3.75 16.25 AMD E-450 Bobcat
+6/56 reader
+  c-d this corresponds a latency of c/4 cycles per byte plus 2d cycles for
+6/57 reader
+  • High-speed architecture with a circuit for e = max(c, d) rounds, that
+6/58 reader
+  For SipHash-c-d this corresponds to a latency of 1/8 cycle per byte plus
+6/59 reader
+  Both architectures require 256 D-flip-flops to store the internal state,
+6/60 reader
+  For a technology with 8 gate-equivalents (GE) per full adder, 3 per xor,
+6/61 reader
+  With the compact architecture a 20-byte message is hashed by SipHash-2-4
+6/62 reader
+  An architecture implementing c = 2 rounds of SipHash-2-4 would take
+7/1 reader
+  We propose that hash tables switch to SipHash as a hash function.
+7/2 reader
+  On startup a program reads a secret SipHash key from the operating
+7/3 reader
+  This section explains the security benefits of SipHash in this context.
+7/4 reader
+  The small state of SipHash also allows each hash table to have its own
+7/5 reader
+  Any attacks must then be carried out separately for each hash table.
+7/6 reader
+  Review of hash tables.
+7/7 reader
+  Storing n strings in a linked list usually takes a total of Θ(n^2)
+7/8 reader
+  This can be a crippling performance problem when n is large.
+7/9 reader
+  Hash tables are advertised as providing much better performance.
+7/10 reader
+  The simplest type of hash table contains ℓ separate linked lists L[0],
+7/13 reader
+  , L[ℓ − 1] and stores each string m inside the linked list L[H(m) mod
+7/14 reader
+  Each linked list then has, on average, only n/ℓ strings.
+7/15 reader
+  Normally this improves performance by a factor close to n if ℓ is
+7/16 reader
+  There are other data structures that guarantee, e.g., O(n lg n)
+7/17 reader
+  These data structures avoid all of the security problems discussed below.
+7/18 reader
+  However, hash tables are perceived as being simpler and faster, and as a
+7/19 reader
+  Review of hash flooding.
+7/20 reader
+  Hash flooding is a denial-of-service attack against hash tables.
+7/21 reader
+  The attacker provides n strings m that have the same hash value H(m), or
+7/22 reader
+  The name “hash flooding” for this attack appeared in 1999, in the
+7/23 reader
+  if (++loop > 100) return 0; /* to protect against hash flooding */
+7/24 reader
+  This line of code protects dnscache against the attack by limiting each
+7/25 reader
+  However, this is obviously not a general-purpose solution to hash
+7/26 reader
+  Caches can afford to throw away unusual types of data, but most
+7/27 reader
+  Crosby and Wallach reintroduced the same attack in 2003 under the name
+7/28 reader
+  For example, Klink and Wälde reported 500 KB of carefully chosen POST
+7/29 reader
+  Advanced hash flooding.
+7/30 reader
+  Crosby and Wallach recommended replacing public functions H with secret
+7/33 reader
+  = m_0 · k_0 + m_1 · k_1 + · · · using a secret key (k_0, k_1, .
+7/36 reader
+  The idea is that an attacker has no way to guess which strings will
+7/37 reader
+  We question the security of this approach.
+7/38 reader
+  Consider, for example, a hash table containing one string m, where m is
+7/39 reader
+  Looking up another string m^′ will, with standard implementations, take
+7/40 reader
+  This timing information will often be visible to an attacker, and can be
+7/41 reader
+  By guessing ℓ choices of strings m^′ ≠ m the attacker finds one
+7/42 reader
+  The linearity of the Crosby–Wallach choice of H then implies that
+7/43 reader
+  With twice as many guesses the attacker finds an independent string
+7/44 reader
+  With a moderate number of guesses the attacker finds enough information
+7/46 reader
+  .) by Gaussian elimination, and easily computes any number of strings
+7/47 reader
+  One can blame the hash-table implementation for leaking information
+7/48 reader
+  Even worse, typical languages and libraries allow applications to see all
+7/49 reader
+  One could imagine changing languages and libraries to sort hash-table
+7/50 reader
+  One could also imagine changing applications to sort hash-table entries
+7/51 reader
+  We comment that many of the hash-flooding defenses proposed since
+7/52 reader
+  The most common public hash functions are of the form m_0 · k_0 + m_1 ·
+7/54 reader
+  . are public, and many of the proposed defenses simply add some entropy
+7/56 reader
+  .; but the attack works no matter how k_0, k_1, .
+7/58 reader
+  . are chosen.
+7/59 reader
+  Many more of the proposed defenses are minor variations of this linear
+7/60 reader
+  We do not claim novelty for observing how much damage a single equation
+7/61 reader
+  However, the fact that hash tables leak such equations through side
+7/62 reader
+  Stopping advanced hash flooding.
+7/63 reader
+  The worst possible exposure of hash-table indices would simply show the
+7/64 reader
+  The attacker’s goal, given this exposure, is to find many strings m
+7/65 reader
+  We propose choosing H to be a cryptographically strong PRF.
+7/66 reader
+  If H is a strong PRF then the truncation H mod ℓ is also a strong PRF
+7/67 reader
+  Typical hash-table applications hash a large number of short strings, so
+7/68 reader
+  We therefore propose choosing SipHash as H: we believe that SipHash is a
+7/69 reader
+  There are previous hash functions with competitive performance, and there
+7/70 reader
+  Of course, the attacker’s inability to predict new hash values does not
+7/71 reader
+  No matter how strong H is, the attacker will find two colliding strings
+7/72 reader
+  However, finding n colliding strings in this way requires the attacker to
+7/73 reader
+  For comparison, weak secret hash functions and (weak or strong) public
+7/74 reader
+  A strong secret hash function thus greatly reduces the damage caused by
+7/75 reader
+  The Python hash function.
+7/76 reader
+  Versions 2.7.3 and 3.2.3 of the Python programming language (released in
+7/77 reader
+  According to the Python manual, this option “[turns] on ‘hash
+7/81 reader
+  This is intended to provide protection against a denial of service caused
+7/85 reader
+  It is therefore expected that outputs of this hash function are
+7/86 reader
+  We point out that the keyed hashing introduced in Python 2.7.3 and 3.2.3
+7/87 reader
+  The internal state contains only 64 bits, so multicollisions can be found
+7/88 reader
+  A proof-of-concept Python script is given in Appendix B. We verified our
+7/89 reader
+  References
+7/90 reader
+  [1] — (no editor), 20th annual symposium on foundations of computer
+7/91 reader
+  MR 82a:68004.
+7/92 reader
+  See [33].
+7/93 reader
+  [2] Jean-Philippe Aumasson, Simon Fischer, Shahram Khazaei, Willi Meier,
+7/94 reader
+  URL: http://eprint.iacr.org/2007/ 472.
+7/95 reader
+  Citations in this document: §5.
+7/96 reader
+  [3] Jean-Philippe Aumasson, Luca Henzen, Willi Meier, Raphael C.-W.
+7/97 reader
+  Phan, SHA-3 proposal BLAKE (version 1.3) (2010).
+7/98 reader
+  URL: https://www.131002.net/blake/ blake.pdf.
+7/99 reader
+  Citations in this document: §4.
+7/100 reader
+  [4] Daniel J. Bernstein, Floating-point arithmetic and message
+7/101 reader
+  URL: http://cr.yp.to/papers.html#hash127.
+7/102 reader
+  Citations in this document: §1.
+7/103 reader
+  [5] Daniel J. Bernstein, The Poly1305-AES message-authentication code, in
+7/104 reader
+  URL: http://cr.yp.to/papers.html#poly1305.
+7/105 reader
+  Citations in this document: §1.
+7/106 reader
+  [6] Daniel J. Bernstein, Salsa20 security, in eSTREAM report 2005/025
+7/107 reader
+  http://cr.yp.to/snuffle/security.pdf.
+7/108 reader
+  Citations in this document: §5.
+7/109 reader
+  [7] Guido Bertoni, Joan Daemen, Michaeël Peeters, Gilles Van Assche, The
+7/110 reader
+  URL: http://keccak.noekeon.org/ Keccak-reference-3.0.pdf.
+7/111 reader
+  Citations in this document: §4.
+7/112 reader
+  [8] Eli Biham, Amr M. Youssef (editors), Selected areas in cryptography,
+7/113 reader
+  ISBN 978-3-540-74461-0.
+7/114 reader
+  See [25].
+7/115 reader
+  [9] John Black, Martin Cochran, MAC reforgeability, in FSE 2009 [15]
+7/116 reader
+  URL: http://eprint.iacr.org/2006/095.
+7/117 reader
+  Citations in this document: §7.
+7/118 reader
+  [10] John Black, Shai Halevi, Hugo Krawczyk, Ted Krovetz, Phillip
+7/119 reader
+  URL:
+7/120 reader
+  http://fastcrypto.org/umac/umac_proc.pdf.
+7/121 reader
+  Citations in this document: §1.
+7/122 reader
+  [11] John Black, Shai Halevi, Hugo Krawczyk, Ted Krovetz, Phillip
+7/123 reader
+  URL: http://fastcrypto.org/ umac/update.pdf.
+7/124 reader
+  Citations in this document: §1, §1.
+7/125 reader
+  [12] Richard E. Blahut, Daniel J. Costello, Jr., Ueli Maurer, Thomas
+7/126 reader
+  See [26].
+7/127 reader
+  [13] Scott A. Crosby, Dan S. Wallach, Denial of service via algorithmic
+7/128 reader
+  URL: http://www.cs.rice.
+7/129 reader
+  edu/~scrosby/hash/CrosbyWallach_UsenixSec2003.pdf.
+7/130 reader
+  Citations in this document: §7.
+7/131 reader
+  [14] Wei Dai, Ted Krovetz, VHASH security (2007).
+7/132 reader
+  URL: http://eprint.iacr.org/ 2007/338.
+7/133 reader
+  Citations in this document: §1.
+7/134 reader
+  [15] Orr Dunkelman (editor), Fast software encryption, 16th international
+7/135 reader
+  ISBN 978-3-642-03316-2.
+7/136 reader
+  See [9].
+7/137 reader
+  [16] Niels Ferguson, Stefan Lucks, Bruce Schneier, Doug Whiting, Mihir
+7/138 reader
+  URL: http://www.skein-hash.info/sites/default/files/ skein1.1.pdf.
+7/139 reader
+  Citations in this document: §4.
+7/140 reader
+  [17] Henri Gilbert, Helena Handschuh (editors), Fast software encryption:
+7/141 reader
+  ISBN 3-540-26541-4.
+7/142 reader
+  See [5].
+7/143 reader
+  [18] Google, The CityHash family of hash functions (2011).
+7/144 reader
+  URL: https://code.
+7/145 reader
+  google.com/p/cityhash/.
+7/146 reader
+  Citations in this document: §1.
+7/147 reader
+  [19] Helena Handschuh, Bart Preneel, Key-recovery attacks on universal
+7/148 reader
+  URL:
+7/149 reader
+  http://www.cosic.esat.kuleuven.be/publications/article-1150.pdf.
+7/150 reader
+  Citations in this document: §7.
+7/151 reader
+  [20] Seokhi Hong, Tetsu Iwata, Fast software encryption, 17th
+7/152 reader
+  ISBN 978-3-642-13857-7.
+7/153 reader
+  See [23].
+7/154 reader
+  [21] Bob Jenkins, SpookyHash: a 128-bit noncryptographic hash (2010).
+7/155 reader
+  URL: http:// burtleburtle.net/bob/hash/spooky.html.
+7/156 reader
+  Citations in this document: §1.
+7/157 reader
+  [22] Bob Jenkins, Issue 4: CityHash128 isn’t thorough enough (2011).
+7/158 reader
+  URL: https:// code.google.com/p/cityhash/issues/detail?id=4&can=1.
+7/159 reader
+  Citations in this document: §1.
+7/160 reader
+  [23] Dmitry Khovratovich, Ivica Nikolic, Rotational cryptanalysis of ARX,
+7/161 reader
+  URL: http://www.skein-hash.info/sites/default/ files/axr.pdf.
+7/162 reader
+  Citations in this document: §5.
+7/163 reader
+  [24] Alexander Klink, Julian Wälde, Efficient denial of service attacks
+7/164 reader
+  URL: http://events.ccc.de/congress/2011/Fahrplan/ events/4680.en.html.
+7/165 reader
+  Citations in this document: §7.
+7/166 reader
+  [25] Ted Krovetz, Message authentication on 64-bit architectures, in [8]
+7/167 reader
+  URL: http://eprint.iacr.org/2006/037.
+7/168 reader
+  Citations in this document: §1.
+7/169 reader
+  [26] Xuejia Lai, Higher order derivatives and differential cryptanalysis,
+7/170 reader
+  Citations in this document: §5.
+7/171 reader
+  [27] Gaëtan Leurent, The ARX toolkit (2012).
+7/172 reader
+  URL: http://www.di.ens.fr/ ~leurent/arxtools.html.
+7/173 reader
+  Citations in this document: §5.
+7/174 reader
+  [28] Florian Mendel, Christian Rechberger, Martin Schläffer, Søren S.
+7/175 reader
+  See [9].
+7/176 reader
+  [29] Kaisa Nyberg (editor), Fast software encryption, 15th international
+7/177 reader
+  ISBN 978-3-540-71038-7.
+7/178 reader
+  See [2].
+7/179 reader
+  [30] Souradyuti Paul, Improved indifferentiability security bound for the
+7/180 reader
+  URL: http://csrc.nist.gov/groups/ST/hash/
+7/181 reader
+  Citations in this document: §4.
+7/182 reader
+  [31] Peter Schwabe, Bo-Yin Yang, Shang-Yi Yang, SHA-3 on ARM11
+7/183 reader
+  URL: http://cryptojedi.org/ papers/sha3arm-20120422.pdf.
+7/184 reader
+  Citations in this document: §6.
+7/185 reader
+  [32] David Wagner (editor), Advances in cryptology—CRYPTO 2008, 28th
+7/186 reader
+  ISBN 978-3-540-85173-8.
+7/187 reader
+  See [19].
+7/188 reader
+  [33] Mark N. Wegman, J. Lawrence Carter, New classes and applications of
+7/189 reader
+  URL: http://cr.
+7/190 reader
+  yp.to/bib/entries.html#1979/wegman.
+7/191 reader
+  [34] Mark N. Wegman, J. Lawrence Carter, New hash functions and their use
+7/192 reader
+  ISSN 0022-0000.
+7/193 reader
+  MR 82i:68017.
+7/194 reader
+  URL:
+7/195 reader
+  http://cr.yp.to/bib/entries.html#1981/wegman.
+7/196 reader
+  Citations in this document:
+7/197 reader
+  §1. [35] Michael Wiener (editor), Advances in cryptology—CRYPTO ’99,
+B/1 reader
+  The Python script below can be used to compute the key used in the
+B/2 reader
+  An example of usage is
+B/3 reader
+  $ python3 .2 -R poc.py 128 candidate solutions verified solution: 58
+B/4 reader
+  Note the equivalent keys, and the -R option.
+B/5 reader
+  solutions = [] mask = 0xffffffffffffffff
+B/6 reader
+  def bytes_hash( p, prefix , suffix ): if len(p) == 0: return 0 x = prefix
+B/7 reader
+  def solvebit( h1, h2, prefix , bits ): f1 = 1000003 f2 = f1*f1 target =
+B/8 reader
+  h1 = hash("\0") & mask h2 = hash("\0\0") & mask h3 = hash("python") &
+B/9 reader
+  solvebit( h1, h2, 0, 0 )
+B/10 reader
+  print("%d␣candidate␣solutions" % (len(solutions ))) for s in

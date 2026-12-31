@@ -1,0 +1,204 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  Several security-related standards used on the Internet define ASN.1 data
+1/2 reader
+  This document is about the textual encodings of the following formats:
+1/4 reader
+  Certificates, Certificate Revocation Lists (CRLs), and Subject Public Key
+1/6 reader
+  PKCS #10: Certification Request Syntax [RFC2986].
+1/8 reader
+  PKCS #7: Cryptographic Message Syntax [RFC2315].
+1/10 reader
+  Cryptographic Message Syntax [RFC5652].
+1/12 reader
+  PKCS #8: Private-Key Information Syntax [RFC5208], renamed to One
+1/14 reader
+  Attribute Certificates in An Internet Attribute Certificate Profile for
+1/15 reader
+  A disadvantage of a binary data format is that it cannot be interchanged
+1/16 reader
+  One advantage with text-based encodings is that they are easy to modify
+1/17 reader
+  The tradition within the RFC series can be traced back to Privacy-
+1/18 reader
+  Originally called "PEM encapsulation mechanism", "encapsulated PEM
+1/19 reader
+  Variations include OpenPGP ASCII armor [RFC4880] and OpenSSH key file
+1/20 reader
+  For reasons that basically boil down to non-coordination or inattention,
+1/21 reader
+  This document specifies the _textual encoding_ format, articulates the de
+1/22 reader
+  This document also provides common nomenclature for syntax elements,
+1/23 reader
+  Peter Gutmann's "X.509 Style Guide" [X.509SG] contains a section "base64
+1/24 reader
+  All figures are real, functional examples, with key lengths and inner
+1/25 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2/3 reader
+  (PEM [RFC1421] referred to this data as the "encapsulated text portion".)
+2/6 reader
+  The type of data encoded is labeled depending on the type label in the
+2/7 reader
+  For example, the line may be "-----BEGIN CERTIFICATE-----" to indicate
+2/13 reader
+  The label type implies that the encoded data follows the specified
+2/15 reader
+  However, not all parsers or generators prior to this document behave
+2/16 out it says what others may consider
+  A conforming parser MAY interpret the contents as another label type but
+2/17 reader
+  The labels described in this document identify container formats that are
+2/18 reader
+  These formats use the ASN.1 AlgorithmIdentifier structure as described in
+2/19 reader
+  Unlike legacy PEM encoding [RFC1421], OpenPGP ASCII armor, and the
+2/21 reader
+  (The provision for this empty area is a throwback to PEM, which defined
+2/22 reader
+  Implementers need to be aware that extant parsers diverge considerably on
+2/23 reader
+  In this document, "whitespace" means any character or series of
+2/24 reader
+  In US-ASCII, whitespace means HT (0x09), VT (0x0B), FF (0x0C), SP (0x20),
+2/25 reader
+  The common ABNF production WSP is congruent with "blank"; a new
+2/26 reader
+  The ABNF in Section 3 is specific to US-ASCII.
+2/27 reader
+  As these textual encodings can be used on many different systems as well
+2/28 reader
+  Most extant parsers ignore blanks at the ends of lines; blanks at the
+2/29 reader
+  These observations are codified in Figure 1.
+2/30 reader
+  The most lax parser implementations are not line-oriented at all and will
+2/31 reader
+  Such lax parsing may run the risk of accepting text that was not intended
+2/34 reader
+  These requirements are consistent with PEM [RFC1421].
+2/36 reader
+  This is used, for example, when a file contains several certificates.
+2/37 reader
+  Whether the instances are ordered or unordered depends on the context.
+3/1 head
+  The ABNF [RFC5234] of the textual encoding is:
+3/23 reader
+  The choice of parsing strategy depends on the context of use.
+4/1 head
+  For convenience, these figures summarize the structures, encodings, and
+4/5 reader
+  * This OID does not actually appear in PKCS #7 v1.5 [RFC2315].
+4/6 reader
+  It was defined in the ASN.1 module to PKCS #7 v1.6 [P7v1.6], and has been
+4/7 reader
+  Figure 5: ASN.1 Module Object Identifier Value Assignments
+5.1/5 reader
+  Historically, the label "X509 CERTIFICATE" and also less commonly "X.509
+5.2/1 reader
+  Many tools are known to emit explanatory text before the BEGIN and after
+5.2/2 out it is for whoever writes a file, and a reader takes any
+  If emitted, such text SHOULD be related to the certificate, such as
+5.2/4 reader
+  Figure 7: Certificate Example with Explanatory Text
+5.3/1 reader
+  Although textual encodings of PKIX structures can occur anywhere, many
+5.3/2 out it is for whoever writes a file, and a reader takes any
+  To promote interoperability and to separate DER encodings from textual
+5.3/3 out it is for whoever writes a file, and a reader takes any
+  Implementations should be aware that in spite of this recommendation,
+5.3/4 reader
+  This section does not disturb the official application/pkix-cert
+6/5 reader
+  Historically, the label "CRL" has rarely been used.
+6/6 reader
+  Today, it is not common and many popular tools do not understand the
+6/7 reader
+  Therefore, this document standardizes "X509 CRL" in order to promote
+7/2 out it asks something of authors, and nothing of who reads what they make
+  The encoded data MUST be a BER (DER strongly preferred; see Appendix B)
+7/5 reader
+  The label "NEW CERTIFICATE REQUEST" is also in wide use.
+7/6 out it asks something of authors, and nothing of who reads what they make
+  Generators conforming to this document MUST generate "CERTIFICATE
+7/7 out it says what others may consider
+  Parsers MAY treat "NEW CERTIFICATE REQUEST" as equivalent to "CERTIFICATE
+8/5 reader
+  The label "CERTIFICATE CHAIN" has been in use to denote a degenerate PKCS
+8/6 reader
+  Several modern tools do not support this label.
+8/7 out it asks something of authors, and nothing of who reads what they make
+  Generators MUST NOT generate the "CERTIFICATE CHAIN" label.
+8/9 reader
+  PKCS #7 is an old specification that has long been superseded by CMS
+8/10 out it asks something of authors, and nothing of who reads what they make
+  Implementations SHOULD NOT generate PKCS #7 when CMS is an alternative.
+9/5 reader
+  CMS is the IETF successor to PKCS #7.
+9/6 reader
+  Section 1.1.1 of [RFC5652] describes the changes since PKCS #7 v1.5.
+9/7 out it asks something of authors, and nothing of who reads what they make
+  Implementations SHOULD generate CMS when it is an alternative, promoting
+10/2 reader
+  Unencrypted PKCS #8 Private Key Information Syntax structures
+10/4 reader
+  The two are semantically identical and can be distinguished by version
+10/6 reader
+  Figure 12: PKCS #8 PrivateKeyInfo (OneAsymmetricKey) Example
+11/1 reader
+  Encrypted PKCS #8 Private Key Information Syntax structures
+11/4 reader
+  Figure 13: PKCS #8 EncryptedPrivateKeyInfo Example
+12/4 reader
+  Figure 14: Attribute Certificate Example
+13/4 reader
+  Figure 15: Subject Public Key Info Example
+14/2 reader
+  Implementers building implementations that rely on canonical
+14/3 reader
+  The first ambiguity is introduced by permitting the text- encoded
+14/4 reader
+  Variations of whitespace and non-base64 alphabetic characters can create
+14/5 reader
+  Data encoding ambiguities also create opportunities for side channels.
+14/6 reader
+  If canonical encodings are desired, the encoded structure must be decoded
+B/1 reader
+  This appendix is informative.
+B/2 reader
+  Consult the respective standards for the normative rules.
+B/3 reader
+  DER is a restricted profile of BER [X.690]; thus, all DER encodings of
+B/4 reader
+  Canonical encoding matters when performing cryptographic operations;
+B/5 reader
+  There are three principal reasons to encode with DER:
+B/7 reader
+  A digital signature is (supposed to be) computed over the DER encoding of
+B/8 reader
+  (In practice, an implementer might choose to have an implementation parse
+B/10 reader
+  In practice, cryptographic hashes are computed over the DER encoding for
+B/12 reader
+  In practice, the content is small.
+B/13 reader
+  DER always encodes data values in definite-length form (where the length
+B/14 reader
+  Figure 20 matches the structures in this document with the particular
+B/15 reader
+  Sec. Label Reasons ----+----------------------+------- 5 CERTIFICATE 1 2
+B/16 reader
+  Figure 20: Guide for DER Encoding
+B/17 reader
+  * Cryptographic Message Syntax is designed for content of any length;
+B/18 reader
+  Only certain parts -- namely, signed and authenticated attributes -- need
+B/19 reader
+  ~ Although not always "small", these encoded structures should not be
+B/20 reader
+  The parser ought to be informed of large things up front in any event;
+B/21 reader
+  Figure 20: Guide for DER Encoding

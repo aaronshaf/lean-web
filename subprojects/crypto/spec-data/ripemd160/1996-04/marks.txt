@@ -1,0 +1,332 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  Hash functions are functions that map bitstrings of arbitrary finite
+1/2 reader
+  Given h and an input x, computing h(x) must be easy.
+1/3 reader
+  A one-way hash function must satisfy the following properties:
+1/4 reader
+  – preimage resistance: it is computationally infeasible to find any
+1/5 reader
+  – second preimage resistance: it is computationally infeasible to find
+1/6 reader
+  For an ideal one-way hash function with an m-bit result, finding a
+1/7 reader
+  A collision resistant hash function is a one-way hash function that
+1/8 reader
+  ^⋆ An earlier version appeared in Fast Software Encryption, LNCS 1039,
+1/9 reader
+  The order of π and ρ^i in Section 3 has been exchanged, and four errors
+1/10 reader
+  ^{⋆⋆} N.F.W.O. postdoctoral researcher, sponsored by the National
+1/11 reader
+  – collision resistance: it is computationally infeasible to find a
+1/12 reader
+  For an ideal collision resistant hash function with an m-bit result, the
+1/13 reader
+  Almost all hash functions are iterative processes which hash inputs of
+1/14 reader
+  The input X is padded to a multiple of the block length and subsequently
+1/15 reader
+  The hash function h can then be described as follows:
+1/16 reader
+  H_0 = IV ; H_i = f(H_{i−1}, X_i), 1 ≤ i ≤ t h(X) = H_t .
+1/17 reader
+  Here f is the compression function of h, H_i is the chaining variable
+1/18 reader
+  Collision resistant hash functions were first used in the context of
+1/19 reader
+  Other applications include the protection of passwords, the construction
+1/20 reader
+  The first constructions for hash functions were based on block ciphers
+1/21 reader
+  Although some trust has been built up in the security of these proposals,
+1/24 reader
+  4 times slower than the corresponding block cipher.
+1/25 reader
+  Hash functions based on modular arithmetic are slow as well, and serious
+1/26 reader
+  The most popular hash functions, which are currently used in a wide
+1/27 reader
+  MD4 was proposed in 1990 by R. Rivest [13, 14]; it is a very fast hash
+1/28 reader
+  Because of unexpected vulnerabilities identified in [3] (namely
+1/29 reader
+  An additional argument was that although MD4 was not a very conservative
+1/30 reader
+  MD5 is probably the most widely used hash function, in spite of the fact
+1/31 reader
+  This does not pose a threat for standard applications of MD5, but still
+1/32 reader
+  The RIPE consortium^1 had as goal to propose a portfolio of recommended
+1/33 reader
+  Based on its independent evaluation of MD4 and MD5 [3, 4] the consortium
+1/34 reader
+  RIPEMD consists of essentially two parallel versions of MD4, with
+1/35 reader
+  ^1 C.W.I.
+1/36 reader
+  (NL) prime contractor, Århus University (DK), KPN (NL), K.U.Leuven (B),
+1/37 reader
+  (NL), and Siemens AG (D).
+1/38 reader
+  some improvements to the shifts and the order of the message words; the
+1/39 reader
+  At the end of the compression function, the words of left and right
+1/40 reader
+  A second alternative for MD5 is the Secure Hash Algorithm (SHA-1), which
+1/41 reader
+  The two main improvements are the increased size of the result (160 bits
+1/42 reader
+  This has as main consequence that it is much harder to make local changes
+1/43 reader
+  The first version of SHA, which was published in May 1993, had a weaker
+1/44 reader
+  However, no details have been made available.
+1/45 reader
+  This weakness was removed in the improved version, published in April
+1/46 reader
+  The remainder of this paper is organized as follows.
+1/47 reader
+  In §2 we discuss in more detail why a new version of RIPEMD is proposed.
+1/48 reader
+  In §3 we give a description of the new schemes, and in §4 we motivate
+1/49 reader
+  In §5 the performance of the new versions of RIPEMD are compared to
+1/50 reader
+  §6 presents the conclusions.
+2/1 reader
+  The main contribution of MD4 is that it is the first cryptographic hash
+2/2 reader
+  The use of serial operations and the favorable treatment of little-endian
+2/3 reader
+  However, introducing a new structure in cryptographic algorithms also
+2/4 reader
+  It became clear that existing techniques such as differential or linear
+2/5 reader
+  The attacks by B. den Boer and A. Bosselaers on two (out of three) rounds
+2/6 reader
+  More recently, the attack on MD4 was improved by S. Vaudenay [18]
+2/7 reader
+  This was a clear illustration that MD4 did not behave as one could expect
+2/8 reader
+  Early ’95 H. Dobbertin found collisions for the last two out of three
+2/9 reader
+  While this is not an immediate threat to RIPEMD with three rounds, the
+2/10 reader
+  Moreover, it introduced a new technique to cryptanalyze this type of
+2/11 reader
+  In the Fall of ’95, H. Dobbertin was able to extend these techniques to
+2/12 reader
+  The attack on MD4 requires only a few seconds on a PC, and still leaves
+2/13 reader
+  It is anticipated that these techniques can be used to produce collisions
+2/14 reader
+  This will probably require an additional effort, but it no longer seems
+2/15 reader
+  An independent reason to upgrade RIPEMD is the limited resistance against
+2/16 reader
+  P. van Oorschot and M. Wiener present in [17] a design for a $10 million
+2/17 reader
+  If only a $1 million budget is available, and the memory of an existing
+2/18 reader
+  Taking into account the fact that the cost of computation and memory is
+2/19 reader
+  Note that collisions obtained in this way need less than 10 random
+2/20 reader
+  RIPEMD is in use in several banking applications, and is (together with
+2/21 reader
+  However, the current situation brings us to the conclusion that it would
+2/22 reader
+  Therefore the authors designed a strengthened version of RIPEMD-160 which
+2/23 reader
+  Also, an improved 128-bit version is proposed, which should only be used
+2/24 reader
+  SHA-1 has already a 160-bit result, and because of some of its properties
+2/25 reader
+  However, its design criteria and the attack on the first version are
+3/1 reader
+  In this section we briefly describe RIPEMD-160, RIPEMD-128, and two
+3.1/2 head
+  This results in the following parameters (pseudo-code for RIPEMD-160 is
+3.1/15 head
+  Define the following Boolean functions:
+3.1/21 head
+  These Boolean functions are applied as follows:
+3.1/25 head
+  For both lines we take the following shifts:
+3.1/30 head
+  Take the integer parts of the following numbers:
+4/1 reader
+  The main design principle of RIPEMD-160 is to overcome the problems
+4/2 reader
+  Also, it was decided to aim for a rather conservative design which offers
+4/3 reader
+  The basic design philosophy of RIPEMD was to have two parallel
+4/4 reader
+  From the attack on RIPEMD we conclude that having only different additive
+4/5 reader
+  In RIPEMD-160, the order of the message blocks in the two iterations is
+4/6 reader
+  We envisage that in the next years it will become possible to attack one
+4/7 reader
+  The operation for RIPEMD-160 on the A register is related to that of MD5
+4/8 reader
+  SHA-1 has two rotates as well, but in different locations.
+4/9 reader
+  The value of 10 for the C register was chosen since it is not used for
+4/10 reader
+  The step operation for RIPEMD-128 is identical to that of MD4 (and
+4/11 reader
+  The permutation of the message words of RIPEMD was designed such that two
+4/12 reader
+  If this permutation would have been applied in RIPEMD-160, this criterion
+4/13 reader
+  Therefore, it was decided to exchange the values for 12 and 13, resulting
+4/14 reader
+  The permutation π was chosen such that two message words which are close
+4/15 reader
+  For the Boolean functions, it was decided to eliminate the majority
+4/16 reader
+  The Boolean functions are now the same as those used in MD5.
+4/17 reader
+  As mentioned above, the Boolean functions in the left and right half are
+4/18 reader
+  The shifts in RIPEMD were chosen according to a specific strategy, which
+4/19 reader
+  The same strategy has been extended to the strengthened algorithms in a
+4/20 reader
+  The design criteria are the following:
+4/21 reader
+  – the shifts are chosen between 5 and 15 (too small/large shifts are
+4/22 reader
+  – every message block should be rotated over different amounts, not all
+4/23 reader
+  – the shifts applied to each register should not have a special pattern
+4/24 reader
+  – not too many shift constants should be divisible by four.
+4/25 reader
+  Note that the design decisions require a compromise: it is not possible
+5/1 reader
+  In this section we compare the performance of RIPEMD-160, RIPEMD-128,
+5/2 reader
+  Implementations were written in Assembly language optimized for the
+5/3 reader
+  Note that the numbers are for realistic inputs, i.e., 256 Megabyte of
+5/4 reader
+  The relative speeds coincide more or less with predictions based on a
+5/5 reader
+  RIPEMD-160 is about 15% slower than SHA-1, half the speed of RIPEMD, and
+5/6 reader
+  On a big-endian RISC machine, the difference between SHA-1 and RIPEMD-160
+5/7 reader
+  RIPEMD-128 is 30% slower than RIPEMD.
+5/8 reader
+  Optimized C implementations are a factor of 1.8.
+5/11 reader
+  2.2 slower; for MD5 the speed of our C code is 36% faster than that of
+5/12 reader
+  Table 1.
+5/13 reader
+  Performance of several MD4-based hash functions on a 90 MHz Pentium
+5/14 reader
+  algorithm performance (Mbit/s)
+5/15 reader
+  Assembly C MD4 165.7 81.4 MD5 113.5 59.7 SHA-1 46.5 21.2 RIPEMD 82.1 44.0
+6/1 reader
+  We have proposed RIPEMD-160, which is an enhanced version of RIPEMD.
+6/2 reader
+  The design is made such that the confidence built up with RIPEMD is
+6/3 reader
+  The significant increase in security comes at the cost of a reduced
+6/4 reader
+  We encourage comments and results on the security of RIPEMD-160.
+6/5 reader
+  Acknowledgments We would like to thank Bert den Boer, Markus Dichtl,
+6/6 reader
+  References
+6/8 reader
+  R. Anderson, “The classification of hash functions,” Proc. of the IMA
+6/10 reader
+  I.B.
+6/11 reader
+  Damgård, “A design principle for hash functions,” Advances in
+6/12 reader
+  Crypto’89, LNCS 435, G. Brassard, Ed., Springer-Verlag, 1990, pp.
+6/14 reader
+  B. den Boer, A. Bosselaers, “An attack on the last two rounds of
+6/15 reader
+  Crypto’91, LNCS 576, J. Feigenbaum, Ed., Springer-Verlag, 1992, pp.
+6/17 reader
+  B. den Boer, A. Bosselaers, “Collisions for the compression function of
+6/18 reader
+  Eurocrypt’93, LNCS 765, T. Helleseth, Ed., Springer-Verlag, 1994, pp.
+6/20 reader
+  H. Dobbertin, “RIPEMD with two-round compress function is not
+6/22 reader
+  H. Dobbertin, “Cryptanalysis of MD4,” Fast Software Encryption, this
+6/24 reader
+  FIPS 180-1, Secure hash standard, NIST, US Department of Commerce,
+6/26 reader
+  R. Merkle, “One way hash functions and DES,” Advances in Cryptology,
+6/27 reader
+  Crypto’89, LNCS 435, G. Brassard, Ed., Springer-Verlag, 1990, pp.
+6/29 reader
+  C.H.
+6/30 reader
+  Meyer, M. Schilling, “Secure program load with Manipulation Detection
+6/31 reader
+  Securicom 1988, pp. 111–130.
+6/33 reader
+  B. Preneel, R. Govaerts, J. Vandewalle, “Hash functions based on block
+6/34 reader
+  Crypto’93, LNCS 773, D. Stinson, Ed., Springer-Verlag, 1994, pp.
+6/36 reader
+  B. Preneel, Cryptographic Hash Functions, Kluwer Academic Publishers, to
+6/38 reader
+  RIPE, “Integrity Primitives for Secure Information Systems.
+6/39 reader
+  Final Report of RACE Integrity Primitives Evaluation (RIPE-RACE 1040),”
+6/41 reader
+  R.L.
+6/42 reader
+  Rivest, “The MD4 message digest algorithm,” Advances in Cryptology,
+6/43 reader
+  Crypto’90, LNCS 537, S. Vanstone, Ed., Springer-Verlag, 1991, pp.
+6/45 reader
+  R.L.
+6/46 reader
+  Rivest, “The MD4 message-digest algorithm,” Request for Comments
+6/48 reader
+  R.L.
+6/49 reader
+  Rivest, “The MD5 message-digest algorithm,” Request for Comments
+6/51 reader
+  J. Touch, “Report on MD5 performance,” Request for Comments (RFC)
+6/53 reader
+  P.C. van Oorschot, M.J.
+6/54 reader
+  Wiener, “Parallel collision search with application to hash functions
+6/55 reader
+  2nd ACM Conference on Computer and Communications Security, ACM, 1994,
+6/57 reader
+  S. Vaudenay, “On the need for multipermutations: cryptanalysis of MD4
+6/58 reader
+  19. G. Yuval, “How to swindle Rabin,” Cryptologia, Vol. 3, No. 3,
+A/2 reader
+  The round function takes as input a 5-word chaining variable and a
+A/3 reader
+  All operations are defined on 32-bit words.
+A/4 reader
+  Padding is identical to that of MD4 [13, 14].
+A/5 reader
+  Test values are listed in Appendix B. First we define all the constants
+A/11 reader
+  It is assumed that the message after padding consists of t 16-word blocks
+A/27 reader
+  Fig. 1.
+A/28 reader
+  Outline of the compression function of RIPEMD-160.
+A/29 reader
+  Inputs are a 16-word message block X_i and a 5-word chaining variable

@@ -1,0 +1,178 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  In [RFC7748], the elliptic curves curve25519 and curve448 are described.
+1/2 reader
+  They are designed with performance and security in mind.
+1/3 reader
+  The curves may be used for Diffie-Hellman and digital signature
+1/4 reader
+  [RFC7748] describes the operations on these curves for the Diffie-
+1/5 reader
+  A convention has developed that when these two curves are used with the
+1/6 reader
+  This RFC defines the ASN.1 Object Identifiers (OIDs) for the operations
+1/7 reader
+  The use of these OIDs is described for public and private keys.
+1/8 reader
+  In [RFC8032] the elliptic curve signature system Edwards-curve Digital
+1/9 reader
+  EdDSA has defined two modes: the PureEdDSA mode without prehashing and
+1/10 reader
+  The convention used for identifying the algorithm/curve combinations is
+1/11 reader
+  This document does not provide the conventions needed for the prehash
+1/12 reader
+  The use of the OIDs is described for public keys, private keys and
+1/13 reader
+  [RFC8032] additionally defines the concept of a context.
+1/14 reader
+  Contexts can be used to differentiate signatures generated for different
+1/15 head
+  The use of contexts is not defined in this document for the following
+1/16 reader
+  o The current implementations of Ed25519 do not support the use of
+1/17 reader
+  o EdDSA is the only IETF algorithm that currently supports the use of
+1/18 reader
+  This may result in a decrease of security for those other algorithms.
+1/19 reader
+  o There are still ongoing discussions among the cryptographic community
+1/20 reader
+  o There needs to be discussions about the correct way to identify when
+1/21 reader
+  It is not clear if different OIDs should be used for different contexts
+2/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 reader
+  Certificates conforming to [RFC5280] can convey a public key for any
+3/2 reader
+  The certificate indicates the algorithm through an algorithm identifier.
+3/3 reader
+  An algorithm identifier consists of an OID and optional parameters.
+3/4 reader
+  The AlgorithmIdentifier type, which is included for convenience, is
+3/6 reader
+  The fields in AlgorithmIdentifier have the following meanings:
+3/7 reader
+  o algorithm identifies the cryptographic algorithm with an object
+3/8 reader
+  Four such OIDs are defined below.
+3/9 reader
+  o parameters, which are optional, are the associated parameters for the
+3/10 reader
+  In this document, we define four new OIDs for identifying the different
+3/12 reader
+  It is possible to find systems that require the parameters to be present.
+3/13 reader
+  This can be due to either a defect in the original 1997 syntax or a
+3/14 reader
+  The optimal solution is to fix these systems; where this is not possible,
+3/15 reader
+  The same algorithm identifiers are used for identifying a public key, a
+3/16 reader
+  Additional encoding information is provided below for each of these
+4/1 head
+  In the X.509 certificate, the subjectPublicKeyInfo field has the
+4/3 reader
+  o algorithm is the algorithm identifier and parameters for the public key
+4/5 reader
+  The algorithms defined in this document always encode the public key as
+4/6 reader
+  Both [RFC7748] and [RFC8032] define the public key value as being a byte
+4/7 reader
+  It should be noted that the public key is computed differently for each
+4/8 reader
+  The following is an example of a public key encoded using the textual
+5/1 reader
+  The intended application for the key is indicated in the keyUsage
+6/1 reader
+  Signatures can be placed in a number of different ASN.1 structures.
+6/2 reader
+  The top level structure for a certificate is given below as being
+6/6 reader
+  The data to be signed is prepared for EdDSA.
+6/7 reader
+  Then, a private key operation is performed to generate the signature
+6/10 reader
+  For the Certificate structure, the signature value is wrapped in the
+7/1 reader
+  "Asymmetric Key Packages" [RFC5958] describes how to encode a private key
+7/2 reader
+  For illustration, the ASN.1 structure OneAsymmetricKey is replicated
+7/3 reader
+  The algorithm- specific details of how a private key is encoded are left
+7/7 reader
+  For the keys defined in this document, the private key is always an
+7/15 reader
+  The following is an example of a private key encoded using the textual
+7/17 reader
+  The following example, in addition to encoding the private key, has an
+7/18 reader
+  As with the prior example, the textual encoding defined in [RFC7468] is
+7/20 reader
+  NOTE: There exist some private key import functions that have not picked
+7/21 reader
+  This means that they will not accept a private key structure that
+7/22 reader
+  This means a balancing act needs to be done between being able to do a
+8/1 reader
+  For the purpose of consistent cross-implementation naming, this section
+8/2 reader
+  Implementations SHOULD use these names when referring to the algorithms.
+8/3 reader
+  If there is a strong reason to deviate from these names -- for example,
+8/4 reader
+  Use the string "ECDH" when referring to a public key of type "X25519" or
+8/5 reader
+  When the curve is known, use the more specific string of "X25519" or
+8/6 reader
+  Use the string "EdDSA" when referring to a signing public key or
+8/7 reader
+  When the curve is known, use a more specific string.
+8/8 reader
+  For the id- Ed25519 value use the string "Ed25519".
+8/9 reader
+  For id-Ed448, use "Ed448".
+9/1 reader
+  For reference purposes, the ASN.1 syntax is presented as an ASN.1 module
+11/1 reader
+  For the ASN.1 module in Section 9, IANA has registered value 93 for
+11/2 reader
+  The OIDs are being independently registered in the IANA registry "SMI
+12/1 reader
+  The security considerations of [RFC5280], [RFC7748], and [RFC8032] apply
+12/2 reader
+  The procedures for going from a private key to a public key are different
+12/3 reader
+  This means that the same public key cannot be used for both ECDH and
+A/1 reader
+  There are a number of things that need to be dealt with when a new key
+A/2 reader
+  A partial list of these includes:
+A/3 reader
+  o ASN.1 encoding errors: Two items are highlighted here.
+A/4 reader
+  First, the use of an OCTET STRING rather than a BIT STRING for the public
+A/5 reader
+  The use of OCTET STRING was a copy error that existed in a previous draft
+A/6 reader
+  However, any early implementation may have this wrong.
+A/8 reader
+  This is called out in [RFC5958], but was not duplicated above.
+A/10 reader
+  In some cases, the enforcement is done at the time of importing, for
+A/11 reader
+  In other cases, the enforcement is done by rejecting the keys and having
+A/13 reader
+  Some systems are also going to be stricter on what they accept.
+A/15 reader
+  Despite this requirement, some acceptors will only decode DER formats.
+A/16 reader
+  The following is a BER encoding of a private key; it is valid, but it may
+A/18 reader
+  What follows here is a brief sampling of some incorrect keys.
+A/19 reader
+  In the following example, the private key does not match the masking
+A/20 reader
+  For this example, the top bits are set to zero and the bottom three bits

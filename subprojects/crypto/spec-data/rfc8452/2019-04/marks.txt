@@ -1,0 +1,204 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  The concept of Authenticated Encryption with Additional Data (AEAD)
+1/2 reader
+  The most popular AEAD, AES-GCM [GCM], is seeing widespread use due to its
+1/3 reader
+  However, some AEADs (including AES-GCM) suffer catastrophic failures of
+1/4 reader
+  While the requirements for AEADs specify that the pair of (key, nonce)
+1/5 reader
+  Nonce misuse-resistant AEADs do not suffer from this problem.
+1/6 reader
+  For this class of AEADs, encrypting two messages with the same nonce only
+1/7 reader
+  This is the minimum amount of information that a deterministic algorithm
+1/8 reader
+  This memo specifies two nonce misuse-resistant AEADs:
+1/9 reader
+  These AEADs are designed to be able to take advantage of existing
+1/10 reader
+  Encryption is, perforce, slower than AES-GCM, because two passes are
+1/11 reader
+  However, measurements suggest that it can still run at two-thirds of the
+1/12 reader
+  We suggest that these AEADs be considered in any situation where nonce
+1/13 reader
+  This includes situations where there is no stateful counter or where such
+1/14 out it says what others may consider
+  As discussed in Section 9, it is RECOMMENDED to use this scheme with
+1/15 reader
+  This document represents the consensus of the Crypto Forum Research Group
+2/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 reader
+  The GCM-SIV construction is similar to GCM: the block cipher is used in
+3/2 reader
+  The authenticator in GCM-SIV is called POLYVAL.
+3/3 reader
+  POLYVAL, like GHASH (the authenticator in AES-GCM; see [GCM], Section
+3/14 reader
+  See Appendix A for a more detailed explanation.
+4/12 head
+  In pseudocode form, where "++" indicates concatenation and "x[:8]"
+4/28 head
+  In pseudocode form, the encryption process can be expressed as:
+5/14 head
+  In pseudocode form, the decryption process can be expressed as:
+9/1 reader
+  AES-GCM-SIV decryption involves first producing an unauthenticated
+9/2 reader
+  This plaintext is vulnerable to manipulation by an attacker; thus, if an
+9/3 reader
+  AES-GCM might be less likely to lead implementations to do this because
+9/4 reader
+  Therefore, this text requires that implementations MUST NOT release
+9/5 reader
+  Thus, system designers should consider memory limitations when picking
+9/6 reader
+  A detailed cryptographic analysis of AES-GCM-SIV appears in
+9/7 reader
+  The AEADs defined in this document calculate fresh AES keys for each
+9/8 reader
+  This allows a larger number of plaintexts to be encrypted under a given
+9/9 reader
+  Without this step, AES-GCM-SIV encryption would be limited by the
+9/10 reader
+  This means that when 2^64 blocks have been encrypted overall, a
+9/11 reader
+  Thus, in order to limit the adversary's advantage to 2^-32, at most 2^48
+9/12 reader
+  In contrast, by deriving fresh keys from each nonce, it is possible to
+9/13 reader
+  We stress that nonce misuse-resistant schemes guarantee that if a nonce
+9/14 reader
+  Since this can also be a concern (as the fact that the same plaintext has
+9/15 reader
+  In addition, as we show below, better-than-birthday bounds are achieved
+9/16 reader
+  Finally, as shown in [BHT18], there is a great security benefit in the
+9/17 reader
+  We stress that the nonce misuse- resistance property is not intended to
+9/18 out it says what others may consider
+  Due to all of the above, it is RECOMMENDED that AES-GCM-SIV nonces be
+9/19 reader
+  Some example usage bounds for AES-GCM-SIV are given below.
+9/20 reader
+  The adversary's advantage is the "AdvEnc" from [key-derive] and is
+9/21 reader
+  The bounds below limit this advantage to 2^-32.
+9/22 head
+  For up to 256 uses of the same nonce and key (i.e., where one can assume
+9/23 reader
+  2^29 messages, where each plaintext is at most 1 GiB
+9/24 reader
+  2^35 messages, where each plaintext is at most 128 MiB 2^49 messages,
+9/25 reader
+  2^61 messages, where each plaintext is at most 16 KiB
+9/26 reader
+  Suzuki et al. [multi-birthday] show that even if nonces are selected
+9/27 reader
+  (Specifically, the probability is 1/((2^96)^(255)) * Binomial(q, 256),
+9/28 reader
+  Since 2^102 is vastly greater than the limit on the number of plaintexts
+9/29 reader
+  This also means that selecting nonces at random is a safe practice with
+9/30 head
+  The bounds obtained for random nonces are as follows (as above, for these
+9/31 reader
+  2^32 messages, where each plaintext is at most 8 GiB
+9/32 reader
+  2^48 messages, where each plaintext is at most 32 MiB
+9/33 reader
+  2^64 messages, where each plaintext is at most 128 KiB
+9/34 reader
+  For situations where, for some reason, an even higher number of nonce
+9/35 head
+  Theorem 7 in [AES-GCM-SIV] contains more details, but for up to 1,024
+9/36 reader
+  2^25 messages, where each plaintext is at most 1 GiB
+9/37 reader
+  2^31 messages, where each plaintext is at most 128 MiB
+9/38 reader
+  2^45 messages, where each plaintext is at most 1 MiB
+9/39 reader
+  2^57 messages, where each plaintext is at most 16 KiB
+9/40 reader
+  In addition to calculating fresh AES keys for each nonce, these AEADs
+9/41 reader
+  Previous versions of GCM-SIV did not do this and instead used part of the
+9/42 reader
+  Bleichenbacher pointed out [Bleichenbacher16] that this allowed an
+9/43 reader
+  If a user of this AEAD authenticated messages with a secret
+9/44 reader
+  This does not violate the standard properties of an AEAD as the
+9/45 reader
+  However, we want these AEADs to be robust against plausible misuse and
+9/46 reader
+  We also wish to note that the probability of successful forgery increases
+9/47 reader
+  The advantage defined in [key-derive] and used above is specified in
+9/48 reader
+  It thus covers both confidentiality and integrity, and Theorem 6.2 in
+9/49 reader
+  The latter is an artifact of the bound in the paper not being tight.
+9/50 reader
+  If an attacker is permitted extremely large numbers of attempts, then the
+9/51 reader
+  A security analysis of a similar scheme without nonce-based key
+9/52 reader
+  A larger table of bounds and other information appears at
+9/53 reader
+  The multiuser/multikey security of AES-GCM-SIV was studied by [BHT18],
+9/54 reader
+  This is the case when nonces are chosen randomly.
+10/1 reader
+  IANA has added two entries to the "AEAD Algorithms" registry:
+A/1 reader
+  GHASH and POLYVAL both operate in GF(2^128), although with different
+A/2 reader
+  Note that these irreducible polynomials are the "reverse" of each other.
+A/3 reader
+  GHASH also has a different mapping between 128-bit strings and field
+A/4 reader
+  Whereas POLYVAL takes the least significant to most significant bits of
+A/5 reader
+  This continues until, for the last byte, POLYVAL takes the least
+A/6 reader
+  The combination of these facts means that it's possible to "convert"
+A/7 reader
+  The differing interpretations of bit order takes care of reversing the
+A/8 reader
+  This may have a practical benefit for implementations that wish to
+A/12 reader
+  As a more general example, given 9c98c04df9387ded828175a92ba652d8,
+A/14 head
+  Now GHASH and POLYVAL can be defined in terms of one another:
+A/18 reader
+  If we wished to calculate this given only an implementation of GHASH,
+B/1 head
+  Some functional properties that differ between AES-GCM and AES-GCM- SIV
+B/2 reader
+  AES-GCM allows plaintexts to be encrypted in a streaming fashion -- i.e.,
+B/3 reader
+  AES-GCM-SIV requires two passes for encryption and so cannot do this.
+B/4 reader
+  AES-GCM allows a constant additional-data input to be precomputed in
+B/5 reader
+  AES-GCM-SIV varies the authenticator key based on the nonce and so does
+B/6 reader
+  The performance for AES-GCM versus AES-GCM-SIV on small machines can be
+B/8 reader
+  Then AES-GCM requires p + 1 AES operations and p + a + 1 field
+B/9 reader
+  Defined similarly, AES-GCM-SIV with AES-128 requires p + 5 AES operations
+B/10 reader
+  With AES-256, that becomes p + 7 AES operations.
+B/11 reader
+  With large machines, the available parallelism becomes far more
+B/12 reader
+  For such machines, we find that decryption of AES- GCM-SIV is only about
+B/13 reader
+  Encryption tends to run about two-thirds the speed because of the

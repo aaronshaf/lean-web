@@ -1,0 +1,204 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  This document defines the TurboSHAKE128, TurboSHAKE256 [TURBOSHAKE],
+1/2 reader
+  Both TurboSHAKE128 and TurboSHAKE256 are based on a Keccak-p permutation
+1/3 reader
+  TurboSHAKE is a sponge function family that makes use of Keccak-
+1/4 reader
+  Similarly to the SHAKE's security, it proposes two security strengths:
+1/5 reader
+  Halving the number of rounds compared to the original SHAKE functions
+1/6 reader
+  KangarooTwelve applies tree hashing on top of TurboSHAKE and comprises
+1/7 reader
+  Note that [KT] only defined KT128 under the name KangarooTwelve.
+1/8 reader
+  KT256 is defined in this document.
+1/9 reader
+  The SHA-3 and SHAKE functions process data in a serial manner and are
+1/10 reader
+  Similar to ParallelHash [SP800-185], KangarooTwelve splits the input
+1/11 reader
+  It then applies TurboSHAKE on each of them separately before applying
+1/12 reader
+  More precisely, KT128 uses TurboSHAKE128 and KT256 uses TurboSHAKE256.
+1/13 reader
+  They make use of Sakura coding for ensuring soundness of the tree hashing
+1/14 reader
+  The use of TurboSHAKE in KangarooTwelve makes it faster than
+1/15 reader
+  The security of TurboSHAKE128, TurboSHAKE256, KT128, and KT256 builds on
+1/16 head
+  With respect to functions defined in [FIPS202] and [SP800-185],
+1/17 reader
+  * Unlike SHA3-224, SHA3-256, SHA3-384, and SHA3-512, the TurboSHAKE and
+1/18 reader
+  * Unlike any functions in [FIPS202], and similar to functions in
+1/19 reader
+  * Unlike any functions in [FIPS202] and [SP800-185] except for
+1/20 reader
+  * Unlike ParallelHash, KT128 and KT256 do not have overhead when
+1/21 reader
+  * The permutation in the TurboSHAKE functions has half the number of
+1/22 reader
+  The KangarooTwelve functions immediately benefit from the same speedup,
+1/23 head
+  With respect to SHA-256, SHA-512, and other functions defined in
+1/24 reader
+  * Unlike any functions in [FIPS180], the TurboSHAKE and KangarooTwelve
+1/25 reader
+  * The TurboSHAKE functions produce output at the same rate as they
+1/26 reader
+  * Unlike the SHA-256 and SHA-512 functions, TurboSHAKE128, TurboSHAKE256,
+1/27 reader
+  * Unlike any functions in [FIPS180], TurboSHAKE128, TurboSHAKE256, KT128,
+1/28 reader
+  This document represents the consensus of the Crypto Forum Research Group
+1/29 reader
+  It has been reviewed by two members of the Crypto Review Panel, as well
+1/30 reader
+  It is not an IETF product and is not a standard.
+1.1/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+1.1/2 head
+  The following notations are used throughout the document:
+1.1/3 reader
+  * `...` denotes a string of bytes given in hexadecimal.
+1.1/4 reader
+  For example, `0B 80`.
+1.1/5 reader
+  * |s| denotes the length of a byte string `s`.
+1.1/6 reader
+  For example, |`FF FF`| = 2.
+1.1/7 reader
+  * `00`^b denotes a byte string consisting of the concatenation of b bytes
+1.1/8 reader
+  For example, `00`^7 = `00 00 00 00 00 00 00`.
+1.1/9 reader
+  * `00`^0 denotes the empty byte string.
+1.1/10 reader
+  * a||b denotes the concatenation of two strings, a and b. For example,
+1.1/11 reader
+  * s[n:m] denotes the selection of bytes from n (inclusive) to m
+1.1/12 reader
+  For example, for s = `A5 C6 D7`, s[0:1] = `A5` and s[1:3] = `C6 D7`.
+1.1/13 reader
+  * s[n:] denotes the selection of bytes from n to the end of a string
+1.1/15 head
+  In the following, x and y are byte strings of equal length:
+1.1/16 reader
+  * x^=y denotes x takes the value x XOR y.
+1.1/17 reader
+  * x & y denotes x AND y.
+1.1/18 head
+  In the following, x and y are integers:
+1.1/20 reader
+  * x-=y denotes x takes the value x - y.
+1.1/21 reader
+  * x**y denotes the exponentiation of x by y.
+1.1/22 reader
+  * x mod y denotes the remainder of the division of x by y.
+1.1/23 reader
+  * x / y denotes the integer dividend of the division of x by y.
+2.1/1 reader
+  TurboSHAKE is a family of eXtendable-Output Functions (XOFs).
+2.1/2 reader
+  Internally, it makes use of the sponge construction, parameterized by two
+2.1/3 reader
+  The rate gives the number of bits processed or produced per call to the
+2.1/4 reader
+  This document focuses on only two instances, namely TurboSHAKE128 and
+2.1/5 reader
+  (Note that the original definition includes a wider range of instances
+2.1/7 reader
+  * M byte string is the message,
+2.1/10 reader
+  * L positive integer is the requested number of output bytes.
+2.1/11 reader
+  Conceptually, an XOF can be viewed as a hash function with an infinitely
+2.1/12 reader
+  This means that calling an XOF with the same input parameters but two
+2.1/13 reader
+  Specifically, if L1 < L2, then TurboSHAKE(M, D, L1) is the same as the
+2.1/16 reader
+  The TurboSHAKE instance produces output that is a hash of the (M, D)
+2.1/17 reader
+  If D is fixed, this becomes a hash of the message M. However, a protocol
+2.1/18 reader
+  Specifically, for distinct values D1 and D2, TurboSHAKE(M, D1, L1) and
+2.1/19 out it says what others may consider
+  Note that an implementation MAY propose an incremental input interface
+2.1/21 out it says what others may consider
+  Independently, an implementation MAY propose an incremental output
+3.1/2 head
+  A KangarooTwelve instance takes two byte strings (M, C) and a positive
+3.2/3 reader
+  See Section 3.3.
+3.2/14 head
+  * Otherwise, compute FinalNode as follows:
+3.2/16 head
+  Finally, the KT128 output is retrieved:
+3.2/21 head
+  The following figure illustrates the computation flow of KT128 for |S| <=
+3.2/23 head
+  The following figure illustrates the computation flow of KT128 for |S| >
+3.2/26 head
+  The table below gathers the values of the domain separation bytes used by
+3.4/1 head
+  KT256 is specified exactly like KT128, with two differences:
+3.4/3 head
+  * The chaining values CV_1 to CV_(n-1) are 64 bytes long in KT256 and are
+4/2 reader
+  This document defines and recommends a method called HopMAC:
+6/1 reader
+  In the "Named Information Hash Algorithm Registry", k12-256 refers to the
+6/2 reader
+  Similarly, k12-512 refers to the hash function obtained by evaluating
+6/3 head
+  In the "COSE Algorithms" registry, IANA has added the following entries
+7/1 reader
+  This document is meant to serve as a stable reference and an
+7/2 reader
+  The security assurance of these functions relies on the cryptanalysis of
+7/5 head
+  To be more precise, KT128 is made of two layers:
+7/6 reader
+  * The inner function TurboSHAKE128.
+7/7 reader
+  The security assurance of this layer relies on cryptanalysis.
+7/8 reader
+  The TurboSHAKE128 function is exactly Keccak[r=1344, c=256] (as in
+7/9 reader
+  Any cryptanalysis of reduced-round Keccak is also cryptanalysis of
+7/10 reader
+  * The tree hashing over TurboSHAKE128.
+7/11 reader
+  This layer is a mode on top of TurboSHAKE128 that does not introduce any
+7/12 reader
+  This reasoning is detailed and formalized in [KT].
+7/13 reader
+  KT256 is structured as KT128, except that it uses TurboSHAKE256 as the
+7/14 reader
+  The TurboSHAKE256 function is exactly Keccak[r=1088, c=512] (as in
+7/15 reader
+  TurboSHAKE128 and KT128 aim at 128-bit security.
+7/17 reader
+  So for 128-bit (second) preimage security, the output should be at least
+7/18 reader
+  Furthermore, when the output length is at least 256 bits, TurboSHAKE128
+7/19 reader
+  Similarly, TurboSHAKE256 and KT256 aim at 256-bit security.
+7/21 reader
+  So for 256-bit (second) preimage security, the output should be at least
+7/22 reader
+  Furthermore, when the output length is at least 512 bits, TurboSHAKE256
+7/23 reader
+  Unlike the SHA-256 and SHA-512 functions, TurboSHAKE128, TurboSHAKE256,
+7/24 reader
+  Also, they can naturally be used as a key derivation function.
+7/25 out it says what others may consider
+  The input must be an injective encoding of secret and diversification
+7/26 reader
+  The input does not need to be uniformly distributed, e.g., it can be a

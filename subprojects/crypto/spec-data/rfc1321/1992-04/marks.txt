@@ -1,0 +1,390 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  This document describes the MD5 message-digest algorithm.
+1/2 Crypto.Md5.digest
+  The algorithm takes as input a message of arbitrary length and produces
+1/3 reader
+  It is conjectured that it is computationally infeasible to produce two
+1/4 reader
+  The MD5 algorithm is intended for digital signature applications, where a
+1/5 reader
+  The MD5 algorithm is designed to be quite fast on 32-bit machines.
+1/6 reader
+  In addition, the MD5 algorithm does not require any large substitution
+1/7 reader
+  The MD5 algorithm is an extension of the MD4 message-digest algorithm
+1/8 reader
+  MD5 is slightly slower than MD4, but is more "conservative" in design.
+1/9 reader
+  MD5 was designed because it was felt that MD4 was perhaps being adopted
+1/10 reader
+  MD5 backs off a bit, giving up a little in speed for a much greater
+1/11 reader
+  It incorporates some suggestions made by various reviewers, and contains
+1/12 reader
+  The MD5 algorithm is being placed in the public domain for review and
+1/15 Crypto.Rsa.digestInfo
+  In the X.509 type AlgorithmIdentifier [3], the parameters for MD5 should
+2/1 reader
+  In this document a "word" is a 32-bit quantity and a "byte" is an
+2/2 reader
+  A sequence of bits can be interpreted in a natural manner as a sequence
+2/3 reader
+  Similarly, a sequence of bytes can be interpreted as a sequence of 32-bit
+2/4 reader
+  Let x_i denote "x sub i".
+2/5 reader
+  If the subscript is an expression, we surround it in braces, as in
+2/6 reader
+  Similarly, we use ^ for superscripts (exponentiation), so that x^i
+2/7 reader
+  Let the symbol "+" denote addition of words (i.e., modulo-2^32 addition).
+2/8 Crypto.rotl32
+  Let X <<< s denote the 32-bit value obtained by circularly shifting
+2/9 reader
+  Let not(X) denote the bit-wise complement of X, and let X v Y denote the
+3/1 reader
+  We begin by supposing that we have a b-bit message as input, and that we
+3/2 reader
+  Here b is an arbitrary nonnegative integer; b may be zero, it need not be
+3/3 head
+  We imagine the bits of the message written down as follows:
+3/5 head
+  The following five steps are performed to compute the message digest of
+3.1/1 Crypto.paddedMessage
+  The message is "padded" (extended) so that its length (in bits) is
+3.1/2 Crypto.paddedMessage
+  That is, the message is extended so that it is just 64 bits shy of being
+3.1/3 Crypto.paddedMessage
+  Padding is always performed, even if the length of the message is already
+3.1/4 Crypto.paddedMessage
+  Padding is performed as follows: a single "1" bit is appended to the
+3.1/5 Crypto.paddedMessage
+  In all, at least one bit and at most 512 bits are appended.
+3.2/1 Crypto.paddedMessage
+  A 64-bit representation of b (the length of the message before the
+3.2/2 Crypto.paddedMessage
+  In the unlikely event that b is greater than 2^64, then only the
+3.2/3 Crypto.paddedMessage
+  (These bits are appended as two 32-bit words and appended low-order word
+3.2/4 Crypto.paddedMessage
+  At this point the resulting message (after padding with bits and with b)
+3.2/5 Crypto.paddedMessage
+  Equivalently, this message has a length that is an exact multiple of 16
+3.2/6 Crypto.paddedMessage
+  Let M[0 ...
+3.2/7 Crypto.paddedMessage
+  N-1] denote the words of the resulting message, where N is a multiple of
+3.3/1 Crypto.Md.State, Crypto.Md.initial
+  A four-word buffer (A,B,C,D) is used to compute the message digest.
+3.3/2 Crypto.Md.State, Crypto.Md.initial
+  Here each of A, B, C, D is a 32-bit register.
+3.3/3 Crypto.Md.State, Crypto.Md.initial
+  These registers are initialized to the following values in hexadecimal,
+3.3/4 Crypto.Md.State, Crypto.Md.initial
+  word A: 01 23 45 67 word B: 89 ab cd ef word C: fe dc ba 98 word D: 76 54
+3.4/3 Crypto.Md.f
+  In each bit position F acts as a conditional: if X then Y else Z. The
+3.4/4 reader
+  It is interesting to note that if the bits of X, Y, and Z are independent
+3.4/5 Crypto.Md5.g, Crypto.Md.h, Crypto.Md5.i
+  The functions G, H, and I are similar to the function F, in that they act
+3.4/6 reader
+  Note that the function H is the bit-wise "xor" or "parity" function of
+3.4/7 Crypto.Md5.constants
+  This step uses a 64-element table T[1 ...
+3.4/8 Crypto.Md5.constants
+  64] constructed from the sine function.
+3.4/9 Crypto.Md5.constants
+  Let T[i] denote the i-th element of the table, which is equal to the
+3.4/10 reader
+  The elements of the table are given in the appendix.
+3.4/11 head
+  Do the following:
+3.5/1 Crypto.Md.digest
+  The message digest produced as output is A, B, C, D. That is, we begin
+3.5/2 reader
+  This completes the description of MD5.
+3.5/3 reader
+  A reference implementation in C is given in the appendix.
+4/1 reader
+  The MD5 message-digest algorithm is simple to implement, and provides a
+4/2 reader
+  It is conjectured that the difficulty of coming up with two messages
+4/3 reader
+  The MD5 algorithm has been carefully scrutinized for weaknesses.
+4/4 reader
+  It is, however, a relatively new algorithm and further security analysis
+5/1 reader
+  The following are the differences between MD4 and MD5:
+5/3 reader
+  A fourth round has been added.
+5/5 reader
+  Each step now has a unique additive constant.
+5/7 reader
+  The function g in round 2 was changed from (XY v XZ v YZ) to (XZ v Y
+5/9 reader
+  Each step now adds in the result of the previous step.
+5/10 reader
+  This promotes a faster "avalanche effect".
+5/12 reader
+  The order in which input words are accessed in rounds 2 and 3 is changed,
+5/14 reader
+  The shift amounts in each round have been approximately optimized, to
+5/15 reader
+  The shifts in different rounds are distinct.
+A/1 reader
+  This appendix contains the following files taken from RSAREF: A
+A/2 reader
+  global.h -- global header file
+A/3 reader
+  md5.h -- header file for MD5
+A/4 reader
+  md5c.c -- source code for MD5
+A/5 reader
+  For more information on RSAREF, send email to <rsaref@rsa.com>.
+A/6 reader
+  The appendix also includes the following file:
+A/7 reader
+  mddriver.c -- test driver for MD2, MD4 and MD5
+A/8 reader
+  The driver compiles for MD5 by default but can compile for MD2 or MD4 if
+A/9 reader
+  The implementation is portable and should work on many different
+A/10 reader
+  However, it is not difficult to optimize the implementation on particular
+A/11 reader
+  For example, on "little-endian" platforms where the lowest-addressed byte
+A.1/1 reader
+  /* GLOBAL.H - RSAREF types and constants */
+A.1/2 reader
+  /* PROTOTYPES should be set to one if and only if the compiler supports
+A.1/3 reader
+  been defined with C compiler flags. */ #ifndef PROTOTYPES #define
+A.1/4 reader
+  /* POINTER defines a generic pointer type */ typedef unsigned char
+A.1/5 reader
+  /* UINT2 defines a two byte word */ typedef unsigned short int UINT2;
+A.1/6 reader
+  /* UINT4 defines a four byte word */ typedef unsigned long int UINT4;
+A.1/7 reader
+  /* PROTO_LIST is defined depending on how PROTOTYPES is defined above. If
+A.2/1 reader
+  /* MD5.H - header file for MD5C.C */
+A.2/2 reader
+  /* Copyright (C) 1991-2, RSA Data Security, Inc. Created 1991. All rights
+A.2/3 reader
+  License to copy and use this software is granted provided that it is
+A.2/4 reader
+  License is also granted to make and use derivative works provided that
+A.2/5 reader
+  RSA Data Security, Inc. makes no representations concerning either the
+A.2/6 reader
+  It is provided "as is" without express or implied warranty of any kind.
+A.2/7 out it is a condition of the license, and the documentation has what that asks for
+  These notices must be retained in any copies of any part of this
+A.2/8 reader
+  /* MD5 context. */ typedef struct { UINT4 state[4]; /* state (ABCD) */
+A.2/9 reader
+  void MD5Init PROTO_LIST ((MD5_CTX *)); void MD5Update PROTO_LIST
+A.3/1 reader
+  /* MD5C.C - RSA Data Security, Inc., MD5 message-digest algorithm */
+A.3/2 reader
+  /* Copyright (C) 1991-2, RSA Data Security, Inc. Created 1991. All rights
+A.3/3 reader
+  License to copy and use this software is granted provided that it is
+A.3/4 reader
+  License is also granted to make and use derivative works provided that
+A.3/5 reader
+  RSA Data Security, Inc. makes no representations concerning either the
+A.3/6 reader
+  It is provided "as is" without express or implied warranty of any kind.
+A.3/7 out it is a condition of the license, and the documentation has what that asks for
+  These notices must be retained in any copies of any part of this
+A.3/8 reader
+  #include "global.h" #include "md5.h"
+A.3/9 reader
+  /* Constants for MD5Transform routine. */
+A.3/10 reader
+  #define S11 7 #define S12 12 #define S13 17 #define S14 22 #define S21 5
+A.3/11 reader
+  static void MD5Transform PROTO_LIST ((UINT4 [4], unsigned char [64]));
+A.3/12 reader
+  static unsigned char PADDING[64] = { 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+A.3/13 reader
+  /* F, G, H and I are basic MD5 functions. */ #define F(x, y, z) (((x) &
+A.3/14 reader
+  /* ROTATE_LEFT rotates x left n bits. */ #define ROTATE_LEFT(x, n) (((x)
+A.3/15 reader
+  /* FF, GG, HH, and II transformations for rounds 1, 2, 3, and 4. Rotation
+A.3/16 reader
+  (a) += (b); \ } #define GG(a, b, c, d, x, s, ac) { \
+A.3/17 reader
+  (a) += G ((b), (c), (d)) + (x) + (UINT4)(ac); \
+A.3/18 reader
+  (a) = ROTATE_LEFT ((a), (s)); \
+A.3/19 reader
+  (a) += (b); \ } #define HH(a, b, c, d, x, s, ac) { \
+A.3/20 reader
+  (a) += H ((b), (c), (d)) + (x) + (UINT4)(ac); \
+A.3/21 reader
+  (a) = ROTATE_LEFT ((a), (s)); \
+A.3/22 reader
+  (a) += (b); \ } #define II(a, b, c, d, x, s, ac) { \
+A.3/23 reader
+  (a) += I ((b), (c), (d)) + (x) + (UINT4)(ac); \
+A.3/24 reader
+  (a) = ROTATE_LEFT ((a), (s)); \
+A.3/25 reader
+  (a) += (b); \ }
+A.3/26 reader
+  /* MD5 initialization. Begins an MD5 operation, writing a new context. */
+A.3/27 reader
+  /* MD5 block update operation. Continues an MD5 message-digest operation,
+A.3/28 reader
+  /* Compute number of bytes mod 64 */ index = (unsigned
+A.3/29 reader
+  /* Update number of bits */ if ((context->count[0] += ((UINT4)inputLen <<
+A.3/30 reader
+  < ((UINT4)inputLen << 3)) context->count[1]++; context->count[1] +=
+A.3/31 reader
+  partLen = 64 - index;
+A.3/32 reader
+  /* Transform as many times as possible. */ if (inputLen >= partLen) {
+A.3/33 reader
+  for (i = partLen; i + 63 < inputLen; i += 64) MD5Transform
+A.3/34 reader
+  index = 0; } else i = 0;
+A.3/35 reader
+  /* Buffer remaining input */ MD5_memcpy
+A.3/36 reader
+  /* MD5 finalization. Ends an MD5 message-digest operation, writing the
+A.3/37 reader
+  /* Save number of bits */ Encode (bits, context->count, 8);
+A.3/38 reader
+  /* Pad out to 56 mod 64. */ index = (unsigned int)((context->count[0] >>
+A.3/39 reader
+  /* Append length (before padding) */ MD5Update (context, bits, 8);
+A.3/40 reader
+  /* Store state in digest */ Encode (digest, context->state, 16);
+A.3/41 reader
+  /* Zeroize sensitive information. */ MD5_memset ((POINTER)context, 0,
+A.3/42 reader
+  /* MD5 basic transformation. Transforms state based on block. */ static
+A.3/43 reader
+  Decode (x, block, 64);
+A.3/44 reader
+  /* Round 1 */ FF (a, b, c, d, x[ 0], S11, 0xd76aa478); /* 1 */ FF (d, a,
+A.3/45 reader
+  /* Round 2 */ GG (a, b, c, d, x[ 1], S21, 0xf61e2562); /* 17 */ GG (d, a,
+A.3/46 reader
+  /* Round 3 */ HH (a, b, c, d, x[ 5], S31, 0xfffa3942); /* 33 */ HH (d, a,
+A.3/47 reader
+  /* Round 4 */ II (a, b, c, d, x[ 0], S41, 0xf4292244); /* 49 */ II (d, a,
+A.3/48 reader
+  state[0] += a; state[1] += b; state[2] += c; state[3] += d;
+A.3/49 reader
+  /* Zeroize sensitive information.
+A.3/50 reader
+  */ MD5_memset ((POINTER)x, 0, sizeof (x)); }
+A.3/51 reader
+  /* Encodes input (UINT4) into output (unsigned char). Assumes len is a
+A.3/52 reader
+  for (i = 0, j = 0; j < len; i++, j += 4) { output[j] = (unsigned
+A.3/53 reader
+  /* Decodes input (unsigned char) into output (UINT4). Assumes len is a
+A.3/54 reader
+  for (i = 0, j = 0; j < len; i++, j += 4) output[i] = ((UINT4)input[j]) |
+A.3/55 reader
+  /* Note: Replace "for loop" with standard memcpy if possible. */
+A.3/56 reader
+  static void MD5_memcpy (output, input, len) POINTER output; POINTER
+A.3/57 reader
+  for (i = 0; i < len; i++)
+A.3/58 reader
+  output[i] = input[i]; }
+A.3/59 reader
+  /* Note: Replace "for loop" with standard memset if possible. */ static
+A.3/60 reader
+  for (i = 0; i < len; i++) ((char *)output)[i] = (char)value; }
+A.4/1 reader
+  /* MDDRIVER.C - test driver for MD2, MD4 and MD5 */
+A.4/2 reader
+  /* Copyright (C) 1990-2, RSA Data Security, Inc. Created 1990. All rights
+A.4/3 reader
+  RSA Data Security, Inc. makes no representations concerning either the
+A.4/4 reader
+  It is provided "as is" without express or implied warranty of any kind.
+A.4/5 out it is a condition of the license, and the documentation has what that asks for
+  These notices must be retained in any copies of any part of this
+A.4/6 reader
+  /* The following makes MD default to MD5 if it has not already been
+A.4/7 reader
+  #include <stdio.h> #include <time.h> #include <string.h> #include
+A.4/8 reader
+  /* Length of test block, number of test blocks. */ #define TEST_BLOCK_LEN
+A.4/9 reader
+  static void MDString PROTO_LIST ((char *)); static void MDTimeTrial
+A.4/10 reader
+  #if MD == 2 #define MD_CTX MD2_CTX #define MDInit MD2Init #define
+A.4/11 reader
+  /* Main driver.
+A.4/12 reader
+  Arguments (may be any combination): -sstring - digests string -t - runs
+A.4/13 reader
+  char *argv[]; { int i;
+A.4/14 reader
+  if (argc > 1) for (i = 1; i < argc; i++) if (argv[i][0] == '-' &&
+A.4/15 reader
+  return (0); }
+A.4/16 reader
+  /* Digests a string and prints the result. */ static void MDString
+A.4/17 reader
+  MDInit (&context); MDUpdate (&context, string, len); MDFinal (digest,
+A.4/18 reader
+  printf ("MD%d (\"%s\") = ", MD, string); MDPrint (digest); printf ("\n");
+A.4/19 reader
+  /* Measures the time to digest TEST_BLOCK_COUNT TEST_BLOCK_LEN-byte
+A.4/20 reader
+  printf ("MD%d time trial. Digesting %d %d-byte blocks ...", MD,
+A.4/21 reader
+  /* Initialize block */ for (i = 0; i < TEST_BLOCK_LEN; i++) block[i] =
+A.4/22 reader
+  /* Start timer */ time (&startTime);
+A.4/23 reader
+  /* Digest blocks */ MDInit (&context); for (i = 0; i < TEST_BLOCK_COUNT;
+A.4/24 reader
+  /* Stop timer */ time (&endTime);
+A.4/25 reader
+  printf (" done\n"); printf ("Digest = "); MDPrint (digest); printf
+A.4/26 reader
+  /* Digests a reference suite of strings and prints the results. */ static
+A.4/27 reader
+  MDString (""); MDString ("a"); MDString ("abc"); MDString ("message
+A.4/28 reader
+  /* Digests a file and prints the result.
+A.4/29 reader
+  */ static void MDFile (filename) char *filename; { FILE *file; MD_CTX
+A.4/30 reader
+  if ((file = fopen (filename, "rb")) == NULL) printf ("%s can't be
+A.4/31 reader
+  else { MDInit (&context); while (len = fread (buffer, 1, 1024, file))
+A.4/32 reader
+  fclose (file);
+A.4/33 reader
+  printf ("MD%d (%s) = ", MD, filename); MDPrint (digest); printf ("\n"); }
+A.4/34 reader
+  /* Digests the standard input and prints the result. */ static void
+A.4/35 reader
+  MDInit (&context); while (len = fread (buffer, 1, 16, stdin)) MDUpdate
+A.4/36 reader
+  MDPrint (digest); printf ("\n"); }
+A.4/37 reader
+  /* Prints a message digest in hexadecimal. */ static void MDPrint
+A.4/38 reader
+  unsigned int i;
+A.4/39 reader
+  for (i = 0; i < 16; i++) printf ("%02x", digest[i]); }
+Security_Considerations/1 reader
+  The level of security discussed in this memo is considered to be

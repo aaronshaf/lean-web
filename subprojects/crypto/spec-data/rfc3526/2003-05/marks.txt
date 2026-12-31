@@ -1,0 +1,54 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  One of the important protocol parameters negotiated by Internet Key
+1/2 reader
+  IKE currently defines 4 groups.
+1/3 reader
+  These groups are approximately as strong as a symmetric key of 70-80
+1/4 reader
+  The new Advanced Encryption Standard (AES) cipher [AES], which has more
+1/5 reader
+  For the 128-bit AES we need about a 3200-bit group [Orman01].
+1/6 reader
+  The 192 and 256-bit keys would need groups that are about 8000 and 15400
+1/7 reader
+  Another source [RSA13] [Rousseau00] estimates that the security
+1/8 reader
+  Because of this disagreement, we just specify different groups without
+1/9 reader
+  With current hardware groups bigger than 8192-bits being too slow for
+1/10 out it says what others may consider
+  The exponent size used in the Diffie-Hellman must be selected so that it
+1/11 out it says what others may consider
+  It should not be the weakest link in the security system.
+1/12 out it says what others may consider
+  It should have double the entropy of the strength of the entire system,
+2/1 reader
+  The 1536 bit MODP group has been used for the implementations for quite a
+2/2 reader
+  Implementations have been using group 5 to designate this group, we
+2/4 head
+  Its hexadecimal value is:
+3/3 head
+  Its hexadecimal value is:
+4/3 head
+  Its hexadecimal value is:
+5/3 head
+  Its hexadecimal value is:
+6/3 head
+  Its hexadecimal value is:
+8/1 reader
+  This document describes new stronger groups to be used in IKE.
+8/2 reader
+  The strengths of the groups defined here are always estimates and there
+8/3 reader
+  For the strength estimates below we took the both ends of the scale so
+9/1 reader
+  IKE [RFC-2409] defines 4 Diffie-Hellman Groups, numbered 1 through 4.
+9/2 reader
+  This document defines a new group 5, and new groups from 14 to 18.
+9/3 reader
+  Requests for additional assignment are via "IETF Consensus" as defined in
+9/4 reader
+  Specifically, new groups are expected to be documented in a Standards

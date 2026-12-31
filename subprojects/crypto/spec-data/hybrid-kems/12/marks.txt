@@ -1,0 +1,798 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  Post-quantum (PQ) cryptographic algorithms are based on problems that are
+1/2 reader
+  Key Encapsulation Mechanisms (KEMs) are a standardized class of
+1/3 reader
+  Given the novelty of PQ algorithms, however, there is some concern that
+1/4 reader
+  Hybrid constructions that combine both PQ and traditional algorithms can
+1/5 reader
+  If constructed properly, a hybrid KEM will retain certain security
+1/6 reader
+  If the PQ KEM is broken, then the hybrid KEM should continue to provide
+1/7 reader
+  If the traditional KEM is broken -- whether by a quantum computer running
+1/8 reader
+  The advent of quantum computing lends particular urgency to the latter
+1/9 reader
+  In addition to guarding against algorithm weaknesses, this property also
+1/10 reader
+  Hybrid KEMs can also facilitate faster deployment of PQ security by
+1/11 reader
+  In this document, we define generic frameworks for constructing hybrid
+1/12 reader
+  The aim of this document is to provide a small set of techniques to
+1/13 reader
+  We define four generic frameworks as variants of a common overall scheme.
+1/14 reader
+  The variations are based on (1) what type of cryptographic object is
+1/15 reader
+  Hybrid KEMs built using PQ KEMs that satisfy C2PRI can achieve the same
+1/16 reader
+  The remainder of this document is structured as follows: first, in
+1/17 reader
+  Then, in Section 6, we lay out the security analyses that support these
+1/18 reader
+  Finally, we discuss some "path not taken", related topics that might be
+2/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 reader
+  This document is consistent with terminology defined in [RFC9794].
+3/2 reader
+  In particular, this document defines PQ/T Hybrid KEMs, where "PQ" refers
+3/3 reader
+  Hexadecimal values 0x... represent byte strings (not integers).
+3/4 reader
+  We write x $← {0,1}^n to denote drawing x uniformly at random from the
+3/5 reader
+  A function f that maps from one domain to another is denoted using a
+3/6 reader
+  Constants and algorithms belonging to a particular component are written
+3/7 reader
+  The same symbol (such as Nseed or Nout) may name the analogous quantity
+3/8 reader
+  The following functions are used throughout this document:
+3/9 reader
+  * random(n): return a pseudorandom byte string of length n bytes produced
+3/10 reader
+  * concat(x0, ..., xN): Concatenation of byte strings.
+3/11 reader
+  For example, concat(0x01, 0x0203, 0x040506) = 0x010203040506.
+3/12 reader
+  * split(N1, N2, x): Split a byte string x of length N1 + N2 into its
+3/13 reader
+  This function is the inverse of concat(x1, x2) when x1 is N1 bytes long
+3/14 reader
+  It is an error to call this function with a byte string that does not
+3/15 out how long something takes is not part of what a program does
+  Since this function operates over secret data x, it MUST be constant-time
+4/1 head
+  The generic hybrid PQ/T KEM frameworks we define depend on the following
+4/2 reader
+  * Key Encapsulation Mechanisms (Section 4.1)
+4/5 reader
+  * Key Derivation Functions (Section 4.4)
+4/6 reader
+  In the remainder of this section, we describe functional aspects of these
+4/7 reader
+  The security properties we require in order for the resulting hybrid KEM
+4.1/5 head
+  A Key Encapsulation Mechanism (KEM) comprises the following algorithms:
+4.1/6 reader
+  * GenerateKeyPair() -> (dk, ek): A randomized algorithm that generates a
+4.1/7 reader
+  * DeriveKeyPair(seed) -> (dk, ek): A deterministic algorithm that takes
+4.1/8 reader
+  * Encaps(ek) -> (ss, ct): A probabilistic encapsulation algorithm, which
+4.1/9 reader
+  * Decaps(dk, ct) -> ss: A deterministic decapsulation algorithm, which
+4.1/10 reader
+  In the notation above, Decaps is written as if it always returns an
+4.1/11 reader
+  In the event of a decapsulation failure, Decaps MAY instead return an
+4.1/12 reader
+  This allows the KEM interface to represent both implicitly rejecting KEMs
+4.1/13 reader
+  The security analyses in Section 6 take this variation into account.
+4.1/14 reader
+  We assume that the values produced and consumed by the above functions
+4.1/15 reader
+  * Nseed: The length in bytes of a key seed
+4.1/16 reader
+  * Nek: The length in bytes of a public encapsulation key
+4.1/17 reader
+  * Ndk: The length in bytes of a secret decapsulation key
+4.1/18 reader
+  * Nct: The length in bytes of a ciphertext produced by Encaps
+4.1/19 reader
+  * Nss: The length in bytes of a shared secret produced by Encaps or
+4.2/2 reader
+  Nominal groups are an abstract model of the groups over which we
+4.2/3 reader
+  In practice they are instantiated with elliptic curve groups, but the
+4.2/4 head
+  A nominal group comprises a set G together with a distinguished basis
+4.2/5 reader
+  * Exp(p, x) -> q: An algorithm that produces an element q of G from an
+4.2/6 reader
+  - The integers x are called "scalars" to distinguish them from group
+4.2/7 reader
+  The nominal group G is assumed to comprise a finite number of elements r;
+4.2/8 out it says how standards are to be written
+  - Exp must respect multiplication in its scalar argument x, so that
+4.2/9 reader
+  * RandomScalar(seed) -> k: Produce a uniform pseudorandom scalar from the
+4.2/10 reader
+  * ElementToSharedSecret(P) -> ss: Extract a shared secret from an element
+4.2/13 reader
+  For some groups (for example P-256 and ristretto255), there exist byte
+4.2/14 reader
+  When Exp is given such an invalid element, it returns an error rather
+4.2/15 reader
+  A hybrid KEM whose nominal group can fail in this way is an instance of
+4.2/16 reader
+  This operates only on public data (the ciphertext), so failing explicitly
+4.2/17 head
+  We assume that scalars and group elements are represented by byte strings
+4.2/18 reader
+  * Nseed: The length in bytes of a seed (input to RandomScalar)
+4.2/19 reader
+  * Nscalar: The length in bytes of a scalar
+4.2/20 reader
+  * Nelem: The length in bytes of a serialized group element
+4.2/21 reader
+  * Nss: The length in bytes of a shared secret produced by
+4.2/22 reader
+  Groups used with the hybrid KEM framework in this document should be
+4.3/1 reader
+  A pseudorandom generator (PRG) is a deterministic function whose outputs
+4.3/2 reader
+  When the input is chosen uniformly at random, this induces a certain
+4.3/3 reader
+  The output distribution is pseudorandom if it is indistinguishable from
+4.3/4 head
+  The PRGs used in this document have a simpler form, with fixed output
+4.3/5 reader
+  * Nout: The length in bytes of an output from this PRG.
+4.3/6 reader
+  Where it is necessary to distinguish it from the output length of other
+4.3/7 reader
+  * PRG(seed) -> output: Produce a byte string of length Nout from an input
+4.3/8 reader
+  The fixed sizes are for both security and simplicity.
+4.3/9 out it says how standards are to be written
+  A PRG used with the frameworks in this document MUST be a secure
+4.3/10 reader
+  It expands a single seed into a longer output, of which a subset is
+4.3/11 reader
+  The security requirements for PRGs used with the frameworks in this
+4.4/1 reader
+  A Key Derivation Function (KDF) is a function that produces keying
+4.4/2 head
+  While KDFs in the literature can typically consume and produce byte
+4.4/3 reader
+  * Nout: The length in bytes of an output from this KDF.
+4.4/4 reader
+  Where it is necessary to distinguish it from the output length of other
+4.4/5 reader
+  * KDF(input) -> output: Produce a byte string of length Nout from an
+4.4/6 reader
+  The fixed sizes are for both security and simplicity.
+4.4/7 out it says how standards are to be written
+  Any KDF that utilizes HKDF [HKDF] MUST fully specify HKDF's salt, IKM,
+4.4/8 reader
+  The security requirements for KDFs used with the frameworks in this
+5/1 reader
+  In this section, we define four frameworks for building hybrid KEMs.
+5/2 reader
+  These frameworks are based on a common set of subroutines for things like
+5/3 reader
+  The four frameworks vary along two axes:
+5/5 reader
+  Whether traditional component is a nominal group or a KEM
+5/7 reader
+  Whether to rely on the C2PRI property for the post-quantum component
+5/8 reader
+  The choice of which framework to use when building a hybrid KEM will
+5/10 head
+  Table 1: Hybrid KEM frameworks
+5/11 head
+  Instantiating one of these frameworks creates a hybrid KEM KEM_H based on
+5/12 reader
+  * A traditional component that is either a nominal group Group_T or a KEM
+5/13 reader
+  * KEM_PQ: A post-quantum KEM
+5/14 reader
+  * PRG: A PRG producing byte strings of length KEM_PQ.Nseed + Comp_T.Nseed
+5/15 reader
+  * KDF: A KDF producing byte strings of length KEM_H.Nss (KDF.Nout ==
+5/16 reader
+  * Label - A byte string used to label the specific combination of the
+5/17 reader
+  This value should be registered in the Hybrid KEM Labels IANA registry to
+5/18 out it says how standards are to be written
+  KEM_PQ, Group_T, PRG, and KDF MUST meet the interfaces described in
+5/19 head
+  The constants for public values are derived from the concatenation of
+5/21 head
+  The Nseed and Nss constants should reflect the overall security level of
+5/24 reader
+  For legacy cases where it is not possible to derive per-component
+5.1/1 reader
+  The four hybrid KEM frameworks share a substantial amount of structure,
+5.1.1/1 reader
+  Hybrid KEM frameworks that use a nominal group for the traditional
+5.1.1/2 reader
+  The "encapsulation key" is the receiver's public key group element; the
+5.1.2/1 reader
+  Hybrid KEM frameworks that use a KEM for the traditional component invoke
+5.1.3/1 reader
+  A combiner function uses the KDF used in the hybrid KEM to combine the
+5.1.3/2 head
+  The two combiner functions defined in this document are as follows:
+5.1.3/5 reader
+  Note that while the names of the inputs are suggestive of the shared
+5.1.3/6 reader
+  In particular, when the framework is instantiated with a nominal group,
+5.1.3/7 reader
+  The choice of combiner brings with it certain assumptions under which the
+5.1.3/8 reader
+  The UniversalCombiner combiner explicitly computes over shared secrets,
+5.1.3/9 reader
+  This allows the resulting hybrid KEM to be secure as long as either
+5.1.3/10 reader
+  The C2PRICombiner combiner does not compute over the ciphertext or
+5.1.3/11 reader
+  The resulting hybrid KEM will be secure if the PQ component is IND-CCA
+5.2/1 head
+  All four frameworks share a common key generation function, and a
+5.2/4 reader
+  In some deployment environments, it is not possible to instantiate this
+5.2/5 reader
+  Some implementations of component schemes do not support the
+5.2/6 reader
+  Likewise in the nominal group case, a (scalar, group element) pair will
+5.2/7 out it says what others may consider
+  An implementation of a hybrid KEM in such environments MAY deviate from
+5.2/8 reader
+  * DeriveKeyPair is not implemented.
+5.2/9 reader
+  * GenerateKeyPair returns a decapsulation key that carries both the
+5.2/10 reader
+  dk_H = (dk_PQ, ek_PQ, dk_T, ek_T) ek_H = (ek_PQ, ek_T)
+5.2/11 reader
+  Each element can be a key or a pointer/handle to a key.
+5.2/12 reader
+  Carrying the component encapsulation keys explicitly avoids relying on
+5.2/13 reader
+  * The expandDecapsKeyG and expandDecapsKeyK functions are replaced by the
+5.2/15 reader
+  These deviations have both interoperability and security impacts.
+5.2/16 reader
+  From an interoperability point of view, the use of a second format for
+5.2/17 reader
+  Separate key generation / handling also reduces binding properties from
+5.2/18 reader
+  As discussed below, binding properties can address a variety of attack
+5.2/19 reader
+  The above hybrid KEM framework assures binding properties in the face of
+5.2/20 reader
+  The additional protection provided by the default "shared seed" key
+5.2/21 reader
+  Allowing for separate private key generation and handling also introduces
+5.2/22 out it asks something of authors, and nothing of who reads what they make
+  A given key pair MUST NOT be used in both a hybrid KEM and a non-hybrid
+5.2/23 out it asks something of authors, and nothing of who reads what they make
+  A pair of key pairs generated for a hybrid algorithm MUST only be used
+5.2/24 out it asks something of authors, and nothing of who reads what they make
+  Likewise, key pairs generated outside of the context of a hybrid KEM MUST
+5.2/25 reader
+  The "shared seed" style of key generation prevents such reuse, because
+5.2/26 reader
+  As a result, this alternative style of key generation should only be used
+5.2/27 reader
+  In scenarios where separate key generation is used and decapsulation keys
+5.3/1 reader
+  This framework combines a PQ KEM with a nominal group, using the
+5.3/2 reader
+  It should be used in cases where the application wants to use a nominal
+5.4/1 reader
+  This framework combines a PQ KEM with a traditional KEM, using the
+5.4/2 reader
+  It should be used in cases where the application wants to use a KEM for
+5.5/1 reader
+  This framework combines a PQ KEM with a nominal group, using the C2PRI
+5.5/2 reader
+  It should be used in cases where the application wants to use a nominal
+5.6/1 reader
+  This framework combines a PQ KEM with a traditional KEM, using the C2PRI
+5.6/2 reader
+  It should be used in cases where the application wants to use a KEM for
+6/1 reader
+  Hybrid KEMs provide security by combining two or more schemes so that
+6/2 reader
+  Informally, these hybrid KEMs are secure if the KDF is secure, and either
+6/3 reader
+  In this section, we review the important security properties for hybrid
+6.1/1 reader
+  In order to precisely define our security objectives for a hybrid KEM, we
+6.1.1/1 reader
+  The first goal we have for our hybrid KEM constructions is
+6.1.1/2 reader
+  This is most common security goal for KEMs and public- key encryption.
+6.1.1/3 reader
+  For KEMs, IND-CCA requires that no efficient adversary, given a
+6.1.1/4 reader
+  (Readers should note that this definition is slightly different than the
+6.1.1/5 reader
+  Whether a given KEM provides IND-CCA depends on whether the attacker is
+6.1.1/6 reader
+  Post-quantum KEMs are intended to provide IND-CCA security against such
+6.1.1/7 reader
+  Traditional KEMs are not.
+6.1.1/8 reader
+  IND-CCA is the standard security notion for KEMs; most PQ KEMs were
+6.1.1/9 reader
+  For traditional algorithms, things are less clear.
+6.1.1/10 reader
+  The DHKEM construction in [RFC9180] is an IND-CCA KEM based on
+6.1.1/11 reader
+  RSA- KEM is IND-CCA secure [ISO18033-2], and RSA-OAEP public-key
+6.1.2/1 reader
+  Ciphertext Second-Preimage Resistance (C2PRI) is the property that given
+6.1.2/2 reader
+  In other words, if an honest party computes (ss, ct) = Encaps(ek), then
+6.1.2/3 reader
+  A related notion in the literature is chosen-ciphertext resistance (CCR)
+6.1.2/4 reader
+  C2PRI targets preimage-resistance, whereas CCR targets
+6.1.2/5 reader
+  In the language of the binding properties discussed in Section 6.1.4, CCR
+6.1.2/6 reader
+  C2PRI is a weaker property than CCR / LEAK-BIND-K,PK-CT because it
+6.1.2/7 reader
+  Several PQ KEMs have been shown to have C2PRI.
+6.1.2/8 reader
+  ML-KEM [FIPS203] was shown to have this property in [XWING], and [CHH_25]
+6.1.3/1 reader
+  The strong Diffie-Hellman problem is whether an attacker can compute g^xy
+6.1.3/2 reader
+  (This is the notion specified in [XWING], not the notion of the same name
+6.1.3/3 reader
+  When we say that the strong Diffie-Hellman problem is hard in a group, we
+6.1.3/4 reader
+  An attacker with access to a quantum computer that can execute Shor's
+6.1.3/5 reader
+  As shown in [ABH_21], this problem is hard in prime-order groups such as
+6.1.4/1 reader
+  It is often useful for a KEM to have certain "binding" properties, by
+6.1.4/2 reader
+  Recent work [CDM23] gave a useful framework of definitions for these
+6.1.4/3 reader
+  Binding for KEMs is related to other properties for KEMs and public-key
+6.1.4/4 reader
+  The framework given by [CDM23] refers to these properties with labels of
+6.1.4/5 reader
+  The first element X is the model for how the attacker can access the
+6.1.4/6 reader
+  P-Q means that given the value P, it is hard to produce another Q that
+6.1.4/7 reader
+  For example, LEAK-BIND-K-PK means that for a given shared secret (K)
+6.1.4/8 reader
+  There is quite a bit of diversity in the binding properties provided by
+6.1.4/9 reader
+  Table 5 of [CDM23] shows the binding properties of a few KEMs.
+6.1.4/10 reader
+  For example: DHKEM provides MAL-level binding for several properties.
+6.1.4/11 reader
+  ML-KEM provides only LEAK-level binding [SCHMIEG2024].
+6.1.4/12 reader
+  Classic McEliece provides MAL-BIND-K-CT, but no assurance at all of
+6.1.5/1 out it says how standards are to be written
+  The KDF used with a hybrid KEM MUST be indifferentiable from a random
+6.1.5/2 out it says how standards are to be written
+  This is a conservative choice given a review of the existing security
+6.1.5/3 out it says how standards are to be written
+  Proofs of our target binding properties for our hybrid KEMs require the
+6.1.5/4 out it says how standards are to be written
+  If the KDF is a RO, the key derivation step in the hybrid KEMs can be
+6.1.5/5 out it says how standards are to be written
+  Thus, analyses which require the KDF to be a PRF, such as the one given
+6.1.5/6 out it says how standards are to be written
+  Sponge-based constructions such as SHA-3 [FIPS202] have been shown to be
+6.1.5/7 out it says how standards are to be written
+  HKDF has been shown to be indifferentiable from a random oracle under
+6.1.5/8 out it says how standards are to be written
+  * that HMAC is indifferentiable from a random oracle, which for
+6.1.5/9 out it says how standards are to be written
+  * the input domains used by HKDF's internal HMAC calls are disjoint.
+6.1.5/10 out it says how standards are to be written
+  Following Lemma 6 of [LBB20], it suffices that the domains for IKM, for
+6.1.5/11 out it says how standards are to be written
+  In general this is easily achieved by considerations of length alone: it
+6.1.5/12 out it says how standards are to be written
+  This MUST be enforced by the concrete instantiations that use HKDF as a
+6.1.5/13 out it says how standards are to be written
+  Using HKDF as a KDF in the sense defined in this document requires
+6.1.5/14 out it says how standards are to be written
+  Concrete instantiations MUST define this mapping in such a way that no
+6.1.5/15 out it says how standards are to be written
+  The choice of the KDF security level SHOULD be made based on the security
+6.1.5/16 out it says how standards are to be written
+  The KDF SHOULD at least have the security level of the strongest
+6.1.6/1 reader
+  The functions used to expand a key seed to multiple key seeds is closer
+6.1.6/2 reader
+  A secure PRG is an algorithm PRG : {0, 1}^n → {0, 1}^m, such that no
+6.1.6/3 reader
+  The uniform string r ∈ {0, 1}^n is called the seed of the PRG.
+6.1.6/4 reader
+  A PRG is not to be confused with a random (or pseudorandom) _number_
+6.1.6/5 reader
+  PRGs are related to extendable output functions (XOFs) which can be built
+6.1.6/6 reader
+  Examples include SHAKE256.
+6.2/1 reader
+  The security notions for hybrid KEMs are largely the same as for other
+6.2/2 reader
+  In this section we discuss the intended security properties for hybrid
+6.2.1/1 reader
+  The idea of a hybrid KEM is that it should maintain its security if only
+6.2.1/2 reader
+  For a PQ/T hybrid KEM, this means that the hybrid KEM should be secure
+6.2.1/3 head
+  More precisely, the hybrid KEM should meet two different notions of
+6.2.1/4 head
+  * IND-CCA against a classical attacker if all of the following are true:
+6.2.1/5 reader
+  - KDF is indifferentiable from a random oracle
+6.2.1/6 reader
+  - If using Group_T: The strong Diffie-Hellman problem is hard in Group_T
+6.2.1/7 reader
+  - If using KEM_T: KEM_T is IND-CCA against a classical attacker
+6.2.1/8 reader
+  - If using C2PRICombiner: KEM_PQ is C2PRI
+6.2.1/9 head
+  * IND-CCA against a quantum attacker if all of the following are true:
+6.2.1/10 reader
+  - KDF is indifferentiable from a random oracle
+6.2.1/11 reader
+  - KEM_PQ is IND-CCA against a quantum attacker
+6.2.1/12 reader
+  Some IND-CCA analyses do not strictly require the KDF to be
+6.2.1/13 reader
+  For simplicity we ignore this here; the security analyses described below
+6.2.2/1 reader
+  The most salient binding properties for a hybrid KEM to be used in
+6.2.2/2 reader
+  The LEAK attack model is most appropriate for Internet protocols.
+6.2.2/3 reader
+  There have been attacks in the LEAK model [BJKS24] [FG24], so a hybrid
+6.2.2/4 reader
+  Internet applications generally assume that private keys are honestly
+6.2.2/5 reader
+  The LEAK-BIND-K-PK and LEAK-BIND-K-CT properties are naturally aligned
+6.2.2/6 reader
+  Protocols based on traditional algorithms frequently need to incorporate
+6.2.2/7 reader
+  The LEAK-BIND-K-PK and LEAK- BIND-K-CT properties prevent these attacks
+6.2.2/8 reader
+  Protocol designers may still need or want to include the ciphertext or
+6.2.2/9 reader
+  Implementors should not interpret the paragraph above as absolving them
+6.3/1 reader
+  Security properties not targeted by these designs are listed in Section
+6.4/1 reader
+  In this section, we describe how the hybrid KEM framework in this
+6.4.1/1 reader
+  The UG construction has two complementary IND-CCA analyses: one for when
+6.4.1/2 reader
+  Both are technically novel but are substantially similar to the existing
+6.4.1/3 reader
+  [CG26] by the editorial team describes the analysis of UG in detail.
+6.4.1/4 reader
+  The first IND-CCA analysis, based on SDH, is similar to the corresponding
+6.4.1/5 reader
+  Notably, since the PQ KEM key and ciphertext are hashed, the C2PRI
+6.4.1/6 reader
+  The second IND-CCA analysis is a straightforward reduction to the IND-CCA
+6.4.1/7 reader
+  This document's UK construction does not have a dedicated IND-CCA
+6.4.1/8 reader
+  However, we argue that the proof goes through with trivial modifications
+6.4.1/9 reader
+  The relevant step is claim 3 of Theorem 1, which reduces to the split-key
+6.4.1/10 reader
+  ([GHP18] call the KDF a "core" function, and denote it as W.) We observe
+6.4.1/11 reader
+  Since the reduction chooses the public encapsulation keys itself, they
+6.4.1/12 reader
+  We reiterate that modulo some low-level technical details, our
+6.4.1/13 reader
+  Example 3 from [GHP18] qualifies g(k_1,...,k_n) = k_1 || ...
+6.4.1/14 reader
+  || k_n as ϵ-almost uniform with ϵ = 1/len(k_1 || ...
+6.4.1/15 reader
+  || k_n).
+6.4.1/16 reader
+  Like UG, the CG construction has two complementary IND-CCA analyses.
+6.4.1/17 reader
+  Both were given in [XWING].
+6.4.1/18 reader
+  We summarize them but elide some details.
+6.4.1/19 reader
+  One analysis (Theorem 1) [XWING] shows that if the KDF is modelled as a
+6.4.1/20 reader
+  The other (Theorem 2) [XWING] shows that if the PQ-KEM is IND-CCA and the
+6.4.1/21 reader
+  As long as the aforementioned security requirements of the component
+6.4.1/22 reader
+  The CK construction has two complementary IND-CCA analyses: one for when
+6.4.1/23 reader
+  Both are technically novel but are substantially similar to the existing
+6.4.1/24 reader
+  [COS_26] by the editorial team and collaborators describes the analysis
+6.4.1/25 reader
+  Therefore all four hybrid KEMs in this document are IND-CCA when
+6.4.1/26 reader
+  Any changes to the algorithms, including key generation/derivation, are
+6.4.1/27 reader
+  The IND-CCA analyses of UG in [CG26], CG in [XWING], and CK in [COS_26]
+6.4.1/28 reader
+  This apparent mismatch is resolved by a standard hybrid argument: by the
+6.4.1/29 reader
+  Thus, any IND-CCA adversary against the shared-seed scheme implies an
+6.4.1/30 reader
+  The same observation underlies the binding sketches in Section Section
+6.4.2/1 reader
+  There are four hybrid KEM frameworks, and two target binding properties,
+6.4.2/2 reader
+  The CG and CK binding analyses additionally require the corresponding
+6.4.2/3 reader
+  None of these exact results were known; thus the following are results by
+6.4.2/4 reader
+  We include informal justifications here and defer rigorous proofs to a
+6.4.2/5 reader
+  We note that these sketches implicitly ignore the fact that in our hybrid
+6.4.2/6 reader
+  We justify this simplification by noting that in the LEAK model - in
+6.4.2/7 reader
+  The derivation of component scheme key pairs from the common random seed
+6.4.2/8 reader
+  The paper that establishes the IND-CCA security of the UG construction
+6.4.2/9 reader
+  Instead, [CG26] Section 4.3 observes that the binding arguments for UK
+6.4.2/10 reader
+  The sketches rely on collision resistance of the KDF (Section 6.1.5), and
+6.4.2/11 reader
+  Two points of notation apply throughout the sketches below.
+6.4.2/12 reader
+  First, we describe the LEAK-BIND games in terms of two honestly-generated
+6.4.2/13 reader
+  In that game the adversary may set the second key pair equal to the
+6.4.2/14 reader
+  Second, we write reject for the abstract decapsulation-failure symbol
+6.4.2/15 reader
+  As noted in Section 4.1, a Decaps in this document may return reject (for
+6.4.2/16 reader
+  The LEAK-BIND games are won only by a collision on non-reject keys --
+6.4.2.1.1/1 reader
+  Claim: If KDF is collision-resistant, then UG is LEAK-BIND-K-CT.
+6.4.2.1.1/2 reader
+  Justification: To win LEAK-BIND-K-CT, given knowledge of two
+6.4.2.1.1/3 reader
+  Since UG includes the ciphertexts in the key derivation, the condition
+6.4.2.1.1/4 reader
+  This argument also covers the case where both ciphertexts are
+6.4.2.1.2/1 reader
+  Claim: If KDF is collision-resistant, then UG is LEAK-BIND-K-PK.
+6.4.2.1.2/2 reader
+  Justification: As described above, in the LEAK-BIND-K-PK game, to win the
+6.4.2.1.2/3 reader
+  Again, since UG includes the public keys in the KDF, the distinctness
+6.4.2.2.1/1 reader
+  Claim: If KDF is collision-resistant, then UK is LEAK-BIND-K-CT.
+6.4.2.2.1/2 reader
+  Justification: To win LEAK-BIND-K-CT, given knowledge of two
+6.4.2.2.1/3 reader
+  Since UK includes the ciphertexts in the key derivation, the condition
+6.4.2.2.1/4 reader
+  This argument also covers the case where both ciphertexts are
+6.4.2.2.2/1 reader
+  Claim: If KDF is collision-resistant, then UK is LEAK-BIND-K-PK.
+6.4.2.2.2/2 reader
+  Justification: As described above, in the LEAK-BIND-K-PK game, to win the
+6.4.2.2.2/3 reader
+  Again, since UK includes the public keys in the KDF, the distinctness
+6.4.2.3/1 reader
+  The LEAK-BIND proofs for CG are a bit more subtle than for UK; the main
+6.4.2.3/2 reader
+  We will show that CG still has our target LEAK-BIND properties as long as
+6.4.2.3/3 reader
+  We note that our preliminary results suggest that a different proof
+6.4.2.3.1/1 reader
+  Claim: If KDF is collision-resistant and the PQ KEM is LEAK-BIND- K-CT,
+6.4.2.3.1/2 reader
+  Justification: To win the adversary must construct two distinct CG
+6.4.2.3.1/3 reader
+  Call the CG ciphertexts output by the adversary (ct_PQ^0, ct_T^0) and
+6.4.2.3.1/4 reader
+  Distinctness implies (ct_PQ^0, ct_T^0) != (ct_PQ^1, ct_T^1).
+6.4.2.3.1/5 reader
+  Since ct_T is included in the KDF, if ct_T^0 != ct_T^1, a win must
+6.4.2.3.1/6 reader
+  Thus we can restrict attention to the case where ct_PQ^0 != ct_PQ^1 but
+6.4.2.3.1/7 reader
+  In this case, there are two relevant sub-cases: either ss_PQ^0 (:=
+6.4.2.3.1/8 reader
+  If they are not equal, the KDF inputs are again distinct, so a LEAK-
+6.4.2.3.1/9 reader
+  If ss_PQ^0 = ss_PQ^1, we can show a reduction to the LEAK-BIND-K-CT
+6.4.2.3.1/10 reader
+  The reduction is given two PQ KEM key pairs as input and must output two
+6.4.2.3.1/11 reader
+  Per the LEAK-BIND-K-CT game of [CDM23] (Figure 5), these two ciphertexts
+6.4.2.3.1/12 reader
+  The reduction does this by generating two nominal-group key pairs and
+6.4.2.3.1/13 reader
+  Then the reduction outputs the PQ KEM ciphertexts output by the
+6.4.2.3.1/14 reader
+  The probability that the adversary wins and ss_PQ^0 = ss_PQ^1 and ct_PQ^0
+6.4.2.3.1/15 reader
+  We conclude by noting these cases are exhaustive.
+6.4.2.3.2/1 reader
+  Claim: If KDF is collision-resistant and the PQ KEM is LEAK-BIND- K-PK,
+6.4.2.3.2/2 reader
+  Justification: Similar to the above, we proceed by a case analysis on the
+6.4.2.3.2/3 reader
+  The condition is (ek_PQ^0, ek_T^0) != (ek_PQ^1, ek_T^1) and ss_H^0 =
+6.4.2.3.2/4 reader
+  Again, as above we argue that the only nontrivial case is the one where
+6.4.2.3.2/5 reader
+  In this case the result of KEM_PQ.Decaps for the two PQ KEM keys can
+6.4.2.3.2/6 reader
+  IF they are different, we again get a KDF collision from a win.
+6.4.2.3.2/7 reader
+  If they are the same, in a similar way as above, we can build a reduction
+6.4.2.3.2/8 reader
+  Again, we conclude by noting that these cases are exhaustive.
+6.4.2.4.1/1 reader
+  Claim: If KDF is collision-resistant and the PQ KEM is LEAK-BIND- K-CT,
+6.4.2.4.1/2 reader
+  Justification: To win the adversary must construct two distinct CK
+6.4.2.4.1/3 reader
+  Call the CK ciphertexts output by the adversary (ct_PQ^0, ct_T^0) and
+6.4.2.4.1/4 reader
+  Distinctness implies (ct_PQ^0, ct_T^0) != (ct_PQ^1, ct_T^1).
+6.4.2.4.1/5 reader
+  Since ct_T is included in the KDF, if ct_T^0 != ct_T^1, a win must
+6.4.2.4.1/6 reader
+  Thus we can restrict attention to the case where ct_PQ^0 != ct_PQ^1 but
+6.4.2.4.1/7 reader
+  In this case, there are two relevant sub-cases: either ss_PQ^0 (:=
+6.4.2.4.1/8 reader
+  If they are not equal, the KDF inputs are again distinct, so a LEAK-
+6.4.2.4.1/9 reader
+  If ss_PQ^0 = ss_PQ^1, we can show a reduction to the LEAK-BIND-K-CT
+6.4.2.4.1/10 reader
+  The reduction is given two PQ KEM key pairs as input and must output two
+6.4.2.4.1/11 reader
+  Per the LEAK-BIND-K-CT game of [CDM23] (Figure 5), these two ciphertexts
+6.4.2.4.1/12 reader
+  The reduction does this by generating two traditional KEM key pairs and
+6.4.2.4.1/13 reader
+  Then the reduction outputs the PQ KEM ciphertexts output by the
+6.4.2.4.1/14 reader
+  The probability that the adversary wins and ss_PQ^0 = ss_PQ^1 and ct_PQ^0
+6.4.2.4.1/15 reader
+  We conclude by noting these cases are exhaustive.
+6.4.2.4.2/1 reader
+  Claim: If KDF is collision-resistant and the PQ KEM is LEAK-BIND- K-PK,
+6.4.2.4.2/2 reader
+  Justification: Similar to the above, we proceed by a case analysis on the
+6.4.2.4.2/3 reader
+  The condition is (ek_PQ^0, ek_T^0) != (ek_PQ^1, ek_T^1) and ss_H^0 =
+6.4.2.4.2/4 reader
+  Again, as above we argue that the only nontrivial case is the one where
+6.4.2.4.2/5 reader
+  In this case the result of KEM_PQ.Decaps for the two PQ KEM keys can
+6.4.2.4.2/6 reader
+  IF they are different, we again get a KDF collision from a win.
+6.4.2.4.2/7 reader
+  If they are the same, in a similar way as above, we can build a reduction
+6.4.2.4.2/8 reader
+  Again, we conclude by noting that these cases are exhaustive.
+6.5.1/1 reader
+  ASCII-encoded bytes provide oracle cloning [BDG20] in the security game
+6.5.1/2 reader
+  The IND-CCA security of hybrid KEMs often relies on the KDF function KDF
+6.5.1/3 reader
+  By design, the calls to KDF in these frameworks and usage anywhere else
+6.5.1/4 reader
+  This justifies modeling them as independent functions even if
+6.5.1/5 reader
+  This domain separation is achieved by using suffix-free sets of label
+6.5.1/6 reader
+  Recall that a set is suffix-free if no element is a suffix of another
+6.5.1/7 reader
+  Length differentiation is sometimes used to achieve domain separation but
+6.5.2/1 reader
+  Variable-length secrets are generally dangerous.
+6.5.2/2 reader
+  In particular, using key material of variable length and processing it
+6.5.2/3 reader
+  In broad terms, when the secret is longer, the hash function may need to
+6.5.2/4 reader
+  In some unfortunate circumstances, this has led to timing attacks, e.g.
+6.5.2/5 reader
+  Furthermore, [AVIRAM] identified a risk of using variable-length secrets
+6.5.2/6 reader
+  If concatenation were to be used with values that are not fixed- length,
+6.5.2/7 out it says how standards are to be written
+  Therefore, this specification MUST only be used with algorithms which
+7/1 reader
+  This document requests that IANA create a registry "Hybrid KEM Labels",
+7/2 reader
+  The registry should be administered under the First Come First Served
+7/3 reader
+  Template:
+7/4 reader
+  * Label: The name of the wire format
+7/5 reader
+  * Framework: The framework used in the hybrid KEM.
+7/6 reader
+  This value MUST be one of the following values: "UG", "UK", "CG", or
+7/7 reader
+  * PQ component: The name of the post-quantum KEM used in the hybrid KEM.
+7/8 reader
+  * Traditional component: The name of the traditional KEM or nominal group
+7/9 reader
+  * KDF: The name of the Key Derivation Function used in the hybrid KEM.
+7/10 reader
+  * PRG: The name of the Pseudorandom Generator used in the hybrid KEM.
+7/11 reader
+  * Nseed: An integer representing the size of a seed for this hybrid KEM.
+7/12 reader
+  * Nss: An integer representing the size of a shared secret for this
+7/13 reader
+  * Reference (optional): The document where this hybrid KEM is defined
+7/14 out it says how standards are to be written
+  To preserve the domain separation described in Section 6.5.1, the set of
+7/15 out it says how standards are to be written
+  A registration request whose Label is a suffix of an already-registered
+7/16 reader
+  The registry should initially be empty.
+8/1 reader
+  Security properties and design considerations that were considered and
+8/2 reader
+  * Anonymity [GMP22], deniability, obfuscation, other forms of key-
+8/3 reader
+  * More than two components: this document restricts the scope to two
+8/4 reader
+  * Parameterized output length: not analyzed as part of any security
+A/1 head
+  When verifying the behavior of a KEM implementation (e.g., by generating
+A/2 reader
+  * EncapsDerand(ek, randomness) -> (shared_secret, ct): A deterministic
+A/3 out it says how standards are to be written
+  An implementation that exposes EncapsDerand must also define a required
+A/4 reader
+  * Nrandom: The length in bytes of the randomness provided to EncapsDerand
+A/5 reader
+  The corresponding change for a nominal group is to replace randomly-
+A/6 reader
+  In other words, for a nominal group, Nrandom = Nseed.
+A/7 reader
+  When a hybrid KEM is instantiated with constituents that support
+A/8 reader
+  The structure of the hybrid KEM's EncapsDerand algorithm is the same as
+A/9 reader
+  * The EncapsDerand algorithm also takes a randomness parameter, which is
+A/10 reader
+  * Invocations of Encaps or RandomScalar (with a random input) in the
+A/11 reader
+  * The randomness used by the PQ constituent is the first PQ.Nrandom bytes
+A/12 reader
+  * The randomness used by the traditional constituent is the final

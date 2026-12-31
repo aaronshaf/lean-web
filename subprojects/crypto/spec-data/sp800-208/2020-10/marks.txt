@@ -1,0 +1,68 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2.3/1 reader
+  SHA-256(M) SHA-256 hash function as specified in [3].
+2.3/2 reader
+  SHA-256/192(M) T_{192}(SHA-256(M)), the most significant (i.e., leftmost)
+2.3/3 reader
+  SHAKE256/256(M) SHAKE256(M, 256), where SHAKE256 is specified in Section
+2.3/4 reader
+  The output length is 256 bits.
+2.3/5 reader
+  SHAKE256/192(M) SHAKE256(M, 192), where SHAKE256 is specified in Section
+2.3/6 reader
+  The output length is 192 bits.
+2.3/7 reader
+  T_{192}(X) A truncation function that outputs the most significant (i.e.,
+2.3/8 reader
+  192 bits of the input bit string X.
+2.3/9 reader
+  n The number of bytes in the output of a hash function.
+2.3/10 reader
+  m In LMS, the number of bytes associated with each node of a Merkle
+2.3/11 reader
+  tree.
+2.3/12 reader
+  w 1.
+2.3/13 reader
+  In XMSS, the length of a Winternitz chain.
+2.3/14 reader
+  A single Winternitz chain uses log_2(w) bits from the hash or checksum.
+2.3/16 reader
+  In LMS, the number of bits from the hash or checksum used in a single
+2.3/17 reader
+  The length of a Winternitz chain is 2^w.
+2.3/18 reader
+  (Note that using a Winternitz parameter of w = 4 in LMS would be
+2.3/19 reader
+  p The number of n-byte string elements in an LM-OTS private key, public
+2.3/20 reader
+  Len The number of n-byte string elements in a WOTS+ private key, public
+2.3/21 reader
+  H In LMS and XMSS, the height of the tree.
+2.3/22 reader
+  In XMSS^{MT}, the total height of the multi-tree (the trees at each level
+2.3/23 reader
+  D The number of levels of trees in XMSS^{MT}.
+2.3/24 reader
+  L The number of levels of trees in HSS.
+2.3/25 reader
+  I A 16-byte string used in LMS as a key pair identifier.
+2.3/26 reader
+  C In LMS, the n-byte randomizer used for randomized message hashing.
+2.3/27 reader
+  R In XMSS, the n-byte randomizer used for randomized message hashing.
+2.3/28 reader
+  SK_PRF An n-byte key used to pseudorandomly generate the randomizer r.
+2.3/29 reader
+  S_XMSS A secret random value used for pseudorandom key generation in
+2.3/30 reader
+  XMSS.
+2.3/31 reader
+  ADRS A 32-byte data structure used in XMSS when generating prefixes
+2.3/32 reader
+  SEED 1.
+2.3/33 reader
+  In XMSS, the public, random, unique identifier for the long-term key.
+2.3/35 reader
+  In LMS, a secret random value used for pseudorandom key generation.

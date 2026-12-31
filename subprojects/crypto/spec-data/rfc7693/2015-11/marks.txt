@@ -1,0 +1,348 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  The BLAKE2 cryptographic hash function [BLAKE2] was designed by Jean-
+1/2 head
+  BLAKE2 comes in two basic flavors:
+1/3 reader
+  o BLAKE2b (or just BLAKE2) is optimized for 64-bit platforms and produces
+1/4 reader
+  o BLAKE2s is optimized for 8- to 32-bit platforms and produces digests of
+1/5 reader
+  Both BLAKE2b and BLAKE2s are believed to be highly secure and perform
+1/6 reader
+  BLAKE2 does not require a special "HMAC" (Hashed Message Authentication
+1/7 reader
+  The BLAKE2 hash function may be used by digital signature algorithms and
+1/8 reader
+  The BLAKE2 suite provides a more efficient alternative to US Secure Hash
+1/9 reader
+  BLAKE2s-128 is especially suited as a fast and more secure drop-in
+1/10 reader
+  To aid implementation, we provide a trace of BLAKE2b-512 hash computation
+1/11 reader
+  A reference implementation in C programming language for BLAKE2b can be
+1/12 reader
+  These implementations MAY be validated with the more exhaustive Test
+1/13 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2.1/1 head
+  The following table summarizes various parameters and their ranges:
+2.2/1 head
+  These variables are used in the algorithm description:
+2.2/5 reader
+  m[0..15] Sixteen words of a single message block.
+2.2/7 reader
+  d[0..dd-1] Padded input blocks.
+2.2/8 reader
+  Each has "bb" bytes.
+2.2/9 reader
+  t Message byte offset at the end of the current block.
+2.3/1 head
+  For real-valued x, we define the following functions:
+2.3/2 reader
+  floor(x) Floor, the largest integer <= x.
+2.3/3 reader
+  ceil(x) Ceiling, the smallest integer >= x.
+2.3/5 head
+  Operator notation in pseudocode:
+2.3/7 reader
+  a ^ b = Bitwise exclusive-or operation between "a" and "b".
+2.3/8 reader
+  a mod b = Remainder "a" modulo "b", always in range [0, b-1].
+2.4/1 reader
+  All mathematical operations are on 64-bit words in BLAKE2b and on 32-bit
+2.4/2 reader
+  We may also perform operations on vectors of words.
+2.4/3 reader
+  Vector indexing is zero based; the first element of an n-element vector
+2.4/4 reader
+  All elements are denoted by v[0..n-1].
+2.4/6 head
+  Consider this sequence of eight hexadecimal bytes:
+2.4/8 reader
+  When interpreted as a 32-bit word from the beginning memory address,
+2.4/9 reader
+  When interpreted as a 64-bit word, bytes x[0..7] have a numerical value
+2.5/1 head
+  We specify the parameter block words p[0..7] as follows:
+2.5/8 reader
+  Note: [BLAKE2] defines additional variants of BLAKE2 with features such
+2.6/1 head
+  We define the Initialization Vector constant IV mathematically as:
+2.6/3 reader
+  The numerical values of IV can also be found in implementations in
+2.6/4 reader
+  Note: BLAKE2b IV is the same as SHA-512 IV, and BLAKE2s IV is the same as
+3.1/3 reader
+  The rotation constants (R1, R2, R3, R4) are given in Section 2.1.
+3.2/2 reader
+  Local vector v[0..15] is used in processing.
+3.2/5 reader
+  Rounds are numbered from 0 to r - 1.
+3.3/1 reader
+  We refer the reader to Appendices C and D for reference C language
+3.3/9 reader
+  See Section 2 for a description of various variables and constants used.
+4/1 out it says what others may consider
+  An implementation of BLAKE2b and/or BLAKE2s MAY support the following
+4/2 reader
+  These parameters and identifiers are intended to be suitable as drop-in
+4/3 out it says what others may consider
+  Developers adapting BLAKE2 to ASN.1-based message formats SHOULD use the
+4/4 reader
+  The same OID can be used for both keyed and unkeyed hashing since in the
+5/1 reader
+  This document is intended to provide convenient open-source access by the
+5/2 reader
+  We wish to make no independent assertion to its security in this
+5/3 reader
+  We refer the reader to [BLAKE] and [BLAKE2] for detailed cryptanalytic
+5/4 reader
+  In order to avoid bloat, the reference implementations in Appendices C
+5/5 reader
+  Such cleanup can be added if needed.
+C.1/1 reader
+  // blake2b.h // BLAKE2b Hashing Context and API Prototypes
+C.1/2 reader
+  #ifndef BLAKE2B_H #define BLAKE2B_H
+C.1/3 reader
+  #include <stdint.h> #include <stddef.h>
+C.1/4 reader
+  // state context typedef struct { uint8_t b[128]; // input buffer
+C.1/5 reader
+  // Initialize the hashing context "ctx" with optional key "key". // 1 <=
+C.1/6 reader
+  // Add "inlen" bytes from "in" into the hash. void
+C.1/7 reader
+  // Generate the message digest (size given in init). // Result placed in
+C.1/8 reader
+  // All-in-one convenience function. int blake2b(void *out, size_t outlen,
+C.1/9 reader
+  #endif
+C.2/1 reader
+  // blake2b.c // A simple BLAKE2b Reference Implementation.
+C.2/2 reader
+  #include "blake2b.h"
+C.2/3 reader
+  // Cyclic right rotation.
+C.2/4 reader
+  #ifndef ROTR64 #define ROTR64(x, y) (((x) >> (y)) ^ ((x) << (64 - (y))))
+C.2/5 reader
+  // Little-endian byte access.
+C.2/6 reader
+  #define B2B_GET64(p) \ (((uint64_t) ((uint8_t *) (p))[0]) ^ \
+C.2/7 reader
+  // G Mixing function.
+C.2/8 reader
+  #define B2B_G(a, b, c, d, x, y) { \ v[a] = v[a] + v[b] + x; \ v[d] =
+C.2/9 reader
+  // Initialization Vector.
+C.2/10 reader
+  static const uint64_t blake2b_iv[8] = { 0x6A09E667F3BCC908,
+C.2/11 reader
+  // Compression function. "last" flag indicates last block.
+C.2/12 reader
+  static void blake2b_compress(blake2b_ctx *ctx, int last) { const uint8_t
+C.2/13 reader
+  for (i = 0; i < 8; i++) { // init work variables v[i] = ctx->h[i]; v[i +
+C.2/14 reader
+  for (i = 0; i < 16; i++) // get little-endian words m[i] =
+C.2/15 reader
+  for (i = 0; i < 12; i++) { // twelve rounds B2B_G( 0, 4, 8, 12,
+C.2/16 reader
+  for( i = 0; i < 8; ++i ) ctx->h[i] ^= v[i] ^ v[i + 8]; }
+C.2/17 reader
+  // Initialize the hashing context "ctx" with optional key "key". // 1 <=
+C.2/18 reader
+  int blake2b_init(blake2b_ctx *ctx, size_t outlen, const void *key, size_t
+C.2/19 reader
+  if (outlen == 0 || outlen > 64 || keylen > 64) return -1; // illegal
+C.2/20 reader
+  for (i = 0; i < 8; i++) // state, "param block" ctx->h[i] =
+C.2/21 reader
+  ctx->t[0] = 0; // input count low word ctx->t[1] = 0; // input count high
+C.2/22 reader
+  for (i = keylen; i < 128; i++) // zero input block ctx->b[i] = 0; if
+C.2/23 reader
+  return 0; }
+C.2/24 reader
+  // Add "inlen" bytes from "in" into the hash.
+C.2/25 reader
+  void blake2b_update(blake2b_ctx *ctx, const void *in, size_t inlen) //
+C.2/26 reader
+  for (i = 0; i < inlen; i++) { if (ctx->c == 128) { // buffer full ?
+C.2/27 reader
+  // Generate the message digest (size given in init). // Result placed in
+C.2/28 reader
+  void blake2b_final(blake2b_ctx *ctx, void *out) { size_t i;
+C.2/29 reader
+  ctx->t[0] += ctx->c; // mark last block offset if (ctx->t[0] < ctx->c) //
+C.2/30 reader
+  while (ctx->c < 128) // fill up with zeros ctx->b[ctx->c++] = 0;
+C.2/31 reader
+  // Convenience function for all-in-one computation.
+C.2/32 reader
+  int blake2b(void *out, size_t outlen, const void *key, size_t keylen,
+C.2/33 reader
+  if (blake2b_init(&ctx, outlen, key, keylen)) return -1;
+C.2/34 reader
+  return 0; }
+D.1/1 reader
+  // blake2s.h // BLAKE2s Hashing Context and API Prototypes
+D.1/2 reader
+  #ifndef BLAKE2S_H #define BLAKE2S_H
+D.1/3 reader
+  #include <stdint.h> #include <stddef.h>
+D.1/4 reader
+  // state context typedef struct { uint8_t b[64]; // input buffer uint32_t
+D.1/5 reader
+  // Initialize the hashing context "ctx" with optional key "key". // 1 <=
+D.1/6 reader
+  // Add "inlen" bytes from "in" into the hash. void
+D.1/7 reader
+  // Generate the message digest (size given in init). // Result placed in
+D.1/8 reader
+  // All-in-one convenience function. int blake2s(void *out, size_t outlen,
+D.1/9 reader
+  #endif
+D.2/1 reader
+  // blake2s.c // A simple blake2s Reference Implementation.
+D.2/2 reader
+  #include "blake2s.h"
+D.2/3 reader
+  // Cyclic right rotation.
+D.2/4 reader
+  #ifndef ROTR32 #define ROTR32(x, y) (((x) >> (y)) ^ ((x) << (32 - (y))))
+D.2/5 reader
+  // Little-endian byte access.
+D.2/6 reader
+  #define B2S_GET32(p) \ (((uint32_t) ((uint8_t *) (p))[0]) ^ \
+D.2/7 reader
+  // Mixing function G.
+D.2/8 reader
+  #define B2S_G(a, b, c, d, x, y) { \ v[a] = v[a] + v[b] + x; \ v[d] =
+D.2/9 reader
+  // Initialization Vector.
+D.2/10 reader
+  static const uint32_t blake2s_iv[8] = { 0x6A09E667, 0xBB67AE85,
+D.2/11 reader
+  // Compression function. "last" flag indicates last block.
+D.2/12 reader
+  static void blake2s_compress(blake2s_ctx *ctx, int last) { const uint8_t
+D.2/13 reader
+  for (i = 0; i < 8; i++) { // init work variables v[i] = ctx->h[i]; v[i +
+D.2/14 reader
+  v[12] ^= ctx->t[0]; // low 32 bits of offset v[13] ^= ctx->t[1]; // high
+D.2/15 reader
+  for (i = 0; i < 16; i++) // get little-endian words m[i] =
+D.2/16 reader
+  for (i = 0; i < 10; i++) { // ten rounds B2S_G( 0, 4, 8, 12, m[sigma[i][
+D.2/17 reader
+  for( i = 0; i < 8; ++i ) ctx->h[i] ^= v[i] ^ v[i + 8]; }
+D.2/18 reader
+  // Initialize the hashing context "ctx" with optional key "key". // 1 <=
+D.2/19 reader
+  int blake2s_init(blake2s_ctx *ctx, size_t outlen, const void *key, size_t
+D.2/20 reader
+  if (outlen == 0 || outlen > 32 || keylen > 32) return -1; // illegal
+D.2/21 reader
+  for (i = 0; i < 8; i++) // state, "param block" ctx->h[i] =
+D.2/22 reader
+  ctx->t[0] = 0; // input count low word ctx->t[1] = 0; // input count high
+D.2/23 reader
+  for (i = keylen; i < 64; i++) // zero input block ctx->b[i] = 0; if
+D.2/24 reader
+  return 0; } // Add "inlen" bytes from "in" into the hash.
+D.2/25 reader
+  void blake2s_update(blake2s_ctx *ctx, const void *in, size_t inlen) //
+D.2/26 reader
+  for (i = 0; i < inlen; i++) { if (ctx->c == 64) { // buffer full ?
+D.2/27 reader
+  // Generate the message digest (size given in init). // Result placed in
+D.2/28 reader
+  void blake2s_final(blake2s_ctx *ctx, void *out) { size_t i;
+D.2/29 reader
+  ctx->t[0] += ctx->c; // mark last block offset if (ctx->t[0] < ctx->c) //
+D.2/30 reader
+  while (ctx->c < 64) // fill up with zeros ctx->b[ctx->c++] = 0;
+D.2/31 reader
+  // little endian convert and store for (i = 0; i < ctx->outlen; i++) {
+D.2/32 reader
+  // Convenience function for all-in-one computation.
+D.2/33 reader
+  int blake2s(void *out, size_t outlen, const void *key, size_t keylen,
+D.2/34 reader
+  if (blake2s_init(&ctx, outlen, key, keylen)) return -1;
+D.2/35 reader
+  return 0; }
+E/1 reader
+  This module computes a series of keyed and unkeyed hashes from
+E/2 reader
+  This is a fairly exhaustive, yet compact and fast method for verifying
+E/3 out it says what others may consider
+  Such testing is RECOMMENDED, especially when compiling the implementation
+E/4 reader
+  Furthermore, some security standards, such as FIPS-140, may require a
+E/5 reader
+  // test_main.c // Self test Modules for BLAKE2b and BLAKE2s -- and a stub
+E/6 reader
+  #include <stdio.h>
+E/7 reader
+  #include "blake2b.h" #include "blake2s.h"
+E/8 reader
+  // Deterministic sequences (Fibonacci generator).
+E/9 reader
+  static void selftest_seq(uint8_t *out, size_t len, uint32_t seed) {
+E/10 reader
+  a = 0xDEAD4BAD * seed; // prime b = 1;
+E/11 reader
+  for (i = 0; i < len; i++) { // fill the buf t = a + b; a = b; b = t;
+E/12 reader
+  }
+E/13 reader
+  // BLAKE2b self-test validation. Return 0 when OK.
+E/14 reader
+  int blake2b_selftest() { // grand hash of hash results const uint8_t
+E/15 reader
+  size_t i, j, outlen, inlen; uint8_t in[1024], md[64], key[64];
+E/16 reader
+  // 256-bit hash for testing if (blake2b_init(&ctx, 32, NULL, 0)) return
+E/17 reader
+  for (i = 0; i < 4; i++) { outlen = b2b_md_len[i]; for (j = 0; j < 6; j++)
+E/18 reader
+  selftest_seq(in, inlen, inlen); // unkeyed hash blake2b(md, outlen, NULL,
+E/19 reader
+  selftest_seq(key, outlen, outlen); // keyed hash blake2b(md, outlen, key,
+E/20 reader
+  // compute and compare the hash of hashes blake2b_final(&ctx, md); for (i
+E/21 reader
+  return 0;
+E/22 reader
+  }
+E/23 reader
+  // BLAKE2s self-test validation. Return 0 when OK.
+E/24 reader
+  int blake2s_selftest() { // Grand hash of hash results. const uint8_t
+E/25 reader
+  size_t i, j, outlen, inlen; uint8_t in[1024], md[32], key[32];
+E/26 reader
+  // 256-bit hash for testing. if (blake2s_init(&ctx, 32, NULL, 0)) return
+E/27 reader
+  for (i = 0; i < 4; i++) { outlen = b2s_md_len[i]; for (j = 0; j < 6; j++)
+E/28 reader
+  selftest_seq(in, inlen, inlen); // unkeyed hash blake2s(md, outlen, NULL,
+E/29 reader
+  selftest_seq(key, outlen, outlen); // keyed hash blake2s(md, outlen, key,
+E/30 reader
+  // Compute and compare the hash of hashes. blake2s_final(&ctx, md); for
+E/31 reader
+  return 0;
+E/32 reader
+  }
+E/33 reader
+  // Test driver.
+E/34 reader
+  int main(int argc, char **argv) { printf("blake2b_selftest() = %s\n",
+E/35 reader
+  return 0; }

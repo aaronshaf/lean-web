@@ -1,0 +1,2430 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+announcement_1/1 reader
+  1.
+announcement_1/2 reader
+  Name of Standard.
+announcement_1/3 reader
+  Module-Lattice-Based Digital Signature Standard (FIPS 204).
+announcement_2/1 reader
+  2.
+announcement_2/2 reader
+  Category of Standard.
+announcement_2/3 reader
+  Computer Security.
+announcement_2/4 reader
+  Subcategory.
+announcement_2/5 reader
+  Cryptography.
+announcement_3/1 reader
+  3.
+announcement_3/2 reader
+  Explanation.
+announcement_3/3 reader
+  This standard specifies ML-DSA, a lattice-based digital signature
+announcement_3/4 reader
+  Additional digital signature schemes are specified and approved in other
+announcement_3/5 reader
+  A digital signature is represented in a computer as a string of bits and
+announcement_3/6 reader
+  Digital signatures may be generated on both stored and transmitted data.
+announcement_3/7 reader
+  Signature generation uses a private key to generate a digital signature.
+announcement_3/8 reader
+  Signature verification uses a public key that corresponds to but is not
+announcement_3/9 reader
+  Each signatory possesses a key-pair composed of a private key and a
+announcement_3/10 reader
+  Public keys may be known by the public, but private keys must be kept
+announcement_3/11 reader
+  Anyone can verify the signature by employing the signatory’s public
+announcement_3/12 reader
+  Only the user who possesses the private key can generate a signature that
+announcement_3/13 reader
+  The digital signature is provided to the intended verifier along with the
+announcement_3/14 reader
+  The verifying entity verifies the signature by using the claimed
+announcement_3/15 reader
+  Similar procedures may be used to generate and verify signatures for both
+announcement_3/16 reader
+  This standard specifies several parameter sets for ML-DSA that are
+announcement_3/17 reader
+  Additional parameter sets may be specified and approved in future NIST
+announcement_4/1 reader
+  4.
+announcement_4/2 reader
+  Approving Authority.
+announcement_4/3 reader
+  Secretary of Commerce.
+announcement_5/1 reader
+  5.
+announcement_5/2 reader
+  Maintenance Agency.
+announcement_5/3 reader
+  Department of Commerce, National Institute of Standards and Technology,
+announcement_6/1 reader
+  6.
+announcement_6/2 reader
+  Applicability.
+announcement_6/3 out it says what others may consider
+  This standard is applicable to all federal departments and agencies for
+announcement_6/4 out it says what others may consider
+  Either this standard, FIPS 205, FIPS 186-5, or NIST Special Publication
+announcement_6/5 reader
+  In the future, additional digital signature schemes may be specified and
+announcement_6/6 reader
+  The adoption and use of this standard are available to private and
+announcement_7/1 reader
+  7.
+announcement_7/2 reader
+  Applications.
+announcement_7/3 reader
+  A digital signature algorithm allows an entity to authenticate the
+announcement_7/4 reader
+  The recipient of a signed message can use a digital signature as evidence
+announcement_7/5 reader
+  This is known as non-repudiation since the signatory cannot easily
+announcement_7/6 reader
+  A digital signature algorithm is intended for use in electronic mail,
+announcement_8/1 reader
+  8.
+announcement_8/2 reader
+  Implementations.
+announcement_8/3 reader
+  A digital signature algorithm may be implemented in software, firmware,
+announcement_8/4 reader
+  NIST will develop a validation program to test implementations for
+announcement_8/5 reader
+  For every computational procedure that is specified in this standard, a
+announcement_8/6 reader
+  In other words, different procedures that produce the correct output for
+announcement_8/7 reader
+  Information about validation programs is available at
+announcement_8/8 reader
+  Examples for digital signature algorithms are available at
+announcement_8/9 out it says what others may consider
+  Agencies are advised that digital signature key pairs shall not be used
+announcement_9/1 reader
+  9.
+announcement_9/2 reader
+  Other Approved Security Functions.
+announcement_9/3 Crypto.MlDsa.H, Crypto.Sha3.shake128, Crypto.Sha3.shake256
+  Digital signature implementations that comply with this standard shall
+announcement_9/4 reader
+  Approved cryptographic algorithms and techniques include those that are
+announcement_9/5 reader
+  a. Specified in a Federal Information Processing Standards (FIPS)
+announcement_9/6 reader
+  b. Adopted in a FIPS or NIST recommendation, or
+announcement_9/7 reader
+  c. Specified in the list of approved security functions in SP 800-140C.
+announcement_10/1 reader
+  10.
+announcement_10/2 reader
+  Export Control.
+announcement_10/3 reader
+  Certain cryptographic devices and technical data regarding them are
+announcement_10/4 out it says what others may consider
+  Exports of cryptographic modules that implement this standard and
+announcement_10/5 reader
+  Department of Commerce.
+announcement_10/6 reader
+  Information about export regulations is available at
+announcement_11/1 reader
+  11.
+announcement_11/2 reader
+  Patents.
+announcement_11/3 reader
+  The algorithm in this standard may be covered by U.S. or foreign patents.
+announcement_12/1 reader
+  12.
+announcement_12/2 reader
+  Implementation Schedule.
+announcement_12/3 reader
+  This standard becomes effective immediately upon final publication.
+announcement_13/1 reader
+  13.
+announcement_13/2 reader
+  Specifications.
+announcement_13/3 reader
+  Federal Information Processing Standards (FIPS) 204, Module-Lattice-Based
+announcement_14/1 reader
+  14.
+announcement_14/2 reader
+  Qualifications.
+announcement_14/3 reader
+  The security of a digital signature system depends on maintaining the
+announcement_14/4 out it says what others may consider
+  Signatories shall, therefore, guard against the disclosure of their
+announcement_14/5 reader
+  While it is the intent of this standard to specify general security
+announcement_14/6 out it says what others may consider
+  It is the responsibility of an implementer to ensure that any module that
+announcement_14/7 reader
+  Similarly, the use of a product containing an implementation that
+announcement_14/8 out it says what others may consider
+  The responsible authority in each agency or department shall ensure that
+announcement_14/9 reader
+  Since a standard of this nature must be flexible enough to adapt to
+announcement_15/1 reader
+  15.
+announcement_15/2 reader
+  Waiver Procedure.
+announcement_15/3 reader
+  The Federal Information Security Management Act (FISMA) does not allow
+announcement_16/1 reader
+  16.
+announcement_16/2 reader
+  Where to Obtain Copies of the Standard.
+announcement_16/3 reader
+  This publication is available by accessing https://csrc.nist.
+announcement_16/4 reader
+  Other computer security publications are available at the same website.
+announcement_17/1 reader
+  17.
+announcement_17/2 reader
+  How to Cite This Publication.
+announcement_17/3 reader
+  NIST has assigned NIST FIPS 204 as the publication identifier for this
+announcement_17/4 reader
+  NIST recommends that it be cited as follows:
+announcement_17/5 reader
+  National Institute of Standards and Technology (2024)
+announcement_17/6 reader
+  (Department of Commerce, Washington, D.C.), Federal Information
+announcement_18/1 reader
+  18.
+announcement_18/2 reader
+  Inquiries and Comments.
+announcement_18/3 reader
+  Inquiries and comments about this FIPS may be submitted to
+announcement_18/4 reader
+  Federal Information Processing Standards Publication 204
+announcement_18/5 reader
+  Specification for the
+announcement_18/6 reader
+  Module-Lattice-Based Digital Signature Standard
+announcement_18/7 reader
+  1 Introduction 1
+1.1/1 reader
+  This standard defines a digital signature scheme, which includes a method
+1.1/2 reader
+  NIST Special Publication (SP) 800-175B [2], Guideline for Using
+1.1/3 reader
+  This standard specifies the mathematical steps that need to be performed
+1.1/4 reader
+  In order for digital signatures to be valid, additional assurances are
+1.1/5 reader
+  SP 800-89, Recommendation for Obtaining Assurances for Digital Signature
+1.1/6 reader
+  The digital signature scheme approved in this standard is the
+1.1/7 reader
+  ML-DSA is believed to be secure, even against adversaries in possession
+1.1/8 reader
+  In particular, ML-DSA is believed to be strongly unforgeable, which
+1.1/9 reader
+  In addition, a signature generated by this scheme can be used as evidence
+1.1/10 reader
+  The latter property is known as non-repudiation since the signatory
+1.1/11 reader
+  This standard gives algorithms for ML-DSA key generation, signature
+1.1/12 reader
+  ML-DSA is standardized with three possible parameter sets, each of which
+1.1/13 reader
+  Section 4 describes the global parameters used by these algorithms and
+1.1/14 reader
+  ML-DSA can be used in place of other digital signature schemes specified
+1.2/1 reader
+  Over the past several years, there has been steady progress toward
+1.2/2 reader
+  The security of many commonly used public-key cryptosystems will be at
+1.2/3 reader
+  This would include key-establishment schemes and digital signatures that
+1.2/4 reader
+  As a result, in 2016, NIST initiated a public Post-Quantum Cryptography
+1.2/5 reader
+  A total of 82 candidate algorithms were submitted to NIST for
+1.2/6 reader
+  After three rounds of evaluation and analysis, NIST selected the first
+1.2/7 reader
+  ML-DSA is derived from one of the selected schemes, CRYSTALS-DILITHIUM
+1.2/8 reader
+  Government information well into the foreseeable future, including after
+1.2/9 reader
+  For the differences between ML-DSA and CRYSTALS-DILITHIUM, see Appendix
+2.1/1 reader
+  approved FIPS-approved and/or NIST-recommended.
+2.1/2 reader
+  An algorithm or technique that is either 1) specified in a FIPS or NIST
+2.1/3 reader
+  assurance of Confidence that an entity possesses a private key and any
+2.1/4 reader
+  asymmetric Cryptography that uses two separate keys to exchange data —
+2.1/5 reader
+  Also known as public-key cryptography.
+2.1/6 reader
+  bit string An ordered sequence of zeros and ones.
+2.1/7 reader
+  byte An integer from the set {0, 1, 2, …, 255}.
+2.1/8 reader
+  byte string An ordered sequence of bytes.
+2.1/9 reader
+  certificate A set of data that uniquely identifies a public key that has
+2.1/10 reader
+  The certificate contains the owner’s public key and possibly other
+2.1/11 reader
+  certification authority The entity in a public-key infrastructure (PKI)
+2.1/12 reader
+  claimed signatory From the verifier’s perspective, the claimed
+2.1/13 reader
+  destroy An action applied to a key or a piece of secret data.
+2.1/14 reader
+  After a key or a piece of secret data is destroyed, no information about
+2.1/15 reader
+  digital signature The result of a cryptographic transformation of data
+2.1/16 reader
+  entity An individual person, organization, device, or process.
+2.1/17 reader
+  Used interchangeably with party.
+2.1/18 reader
+  equivalent process Two processes are equivalent if the same output is
+2.1/19 reader
+  eXtendable-Output A function on bit strings in which the output can be
+2.1/20 reader
+  Approved XOFs (e.g., those specified in FIPS 202 [7]) are designed to
+2.1/21 reader
+  1.
+2.1/22 reader
+  (One-way) It is computationally infeasible to find any input that maps to
+2.1/23 reader
+  2.
+2.1/24 reader
+  (Collision-resistant) It is computationally infeasible to find any two
+2.1/25 reader
+  fresh random value A previously unused output of a random bit generator.
+2.1/26 reader
+  hash function A function on bit strings in which the length of the output
+2.1/27 reader
+  Approved hash functions (such as those specified in FIPS 180 [8] and FIPS
+2.1/28 reader
+  1.
+2.1/29 reader
+  (One-way) It is computationally infeasible to find any input that maps to
+2.1/30 reader
+  2.
+2.1/31 reader
+  (Collision-resistant) It is computationally infeasible to find any two
+2.1/32 reader
+  hash value See message digest.
+2.1/33 reader
+  key A parameter used in conjunction with a cryptographic algorithm that
+2.1/34 reader
+  Examples of cryptographic algorithms applicable to this standard include:
+2.1/35 reader
+  1.
+2.1/36 reader
+  The computation of a digital signature from data
+2.1/37 reader
+  2.
+2.1/38 reader
+  The verification of a digital signature
+2.1/39 reader
+  key pair A public key and its corresponding private key.
+2.1/40 reader
+  little-endian The property of a byte string having its bytes positioned
+2.1/41 reader
+  In particular, the leftmost (first) byte is the least significant, and
+2.1/42 reader
+  The term “little-endian” may also be applied in the same manner to
+2.1/43 reader
+  message The data that is signed.
+2.1/44 reader
+  Also known as signed data during the signature verification and
+2.1/45 reader
+  message digest The result of applying a hash function to a message.
+2.1/46 reader
+  Also known as a hash value.
+2.1/47 reader
+  non-repudiation A service that is used to provide assurance of the
+2.1/48 reader
+  owner A key pair owner is the entity authorized to use the private key of
+2.1/49 reader
+  party An individual person, organization, device, or process.
+2.1/50 reader
+  Used interchangeably with entity.
+2.1/51 reader
+  public-key A framework that is established to issue, maintain, and revoke
+2.1/52 reader
+  The private key is uniquely associated with the owner and is not made
+2.1/53 reader
+  The private key is used to compute a digital signature that may be
+2.1/54 reader
+  pseudorandom A process or data produced by a process is said to be
+2.1/55 reader
+  For cryptographic purposes, “effectively random” means
+2.1/56 reader
+  public key A cryptographic key that is used with an asymmetric
+2.1/57 reader
+  The public key is associated with an owner and may be made public.
+2.1/58 reader
+  In the case of digital signatures, the public key is used to verify a
+2.1/59 reader
+  security category A number associated with the security strength of a
+2.1/60 reader
+  security strength A number associated with the amount of work (i.e., the
+2.1/61 reader
+  seed A bit string used as input to a pseudorandom process.
+2.1/62 reader
+  shall Used to indicate a requirement of this standard.
+2.1/63 reader
+  should Used to indicate a strong recommendation but not a requirement of
+2.1/64 reader
+  Ignoring the recommendation could lead to undesirable results.
+2.1/65 reader
+  signatory The entity that generates a digital signature on data using a
+2.1/66 reader
+  signature generation The process of using a digital signature algorithm
+2.1/67 reader
+  signature validation The mathematical verification of the digital
+2.1/68 reader
+  signature verification The process of using a digital signature algorithm
+2.1/69 reader
+  signed data The data or message upon which a digital signature has been
+2.1/70 reader
+  Also see message.
+2.1/71 reader
+  trusted third party An entity other than the key pair owner and the
+2.1/72 reader
+  verifier The entity that verifies the authenticity of a digital signature
+2.2/1 reader
+  AES Advanced Encryption Standard
+2.2/2 reader
+  API Application Programming Interface
+2.2/3 reader
+  DER Distinguished Encoding Rules
+2.2/4 reader
+  FIPS Federal Information Processing Standard
+2.2/5 reader
+  ML-DSA Module-Lattice-Based Digital Signature Algorithm
+2.2/6 reader
+  MLWE Module Learning With Errors
+2.2/7 reader
+  NIST National Institute of Standards and Technology
+2.2/8 reader
+  NIST IR NIST Interagency or Internal Report
+2.2/9 reader
+  NTT Number Theoretic Transform
+2.2/10 reader
+  OID Object Identifier
+2.2/11 reader
+  PQC Post-Quantum Cryptography
+2.2/12 reader
+  RBG Random Bit Generator
+2.2/13 reader
+  SHA Secure Hash Algorithm
+2.2/14 reader
+  SHAKE Secure Hash Algorithm KECCAK
+2.2/15 reader
+  SP Special Publication
+2.2/16 reader
+  SUF-CMA Strongly existentially UnForgeable under Chosen Message Attack
+2.2/17 reader
+  XOF eXtendable-Output Function
+2.3/1 reader
+  The following symbols and mathematical expressions are used in this
+2.3/2 Crypto.MlDsa.q
+  q The prime number q = 2^{23} − 2^{13} + 1 = 8380417.
+2.3/3 reader
+  B The set {0, 1, … , 255} of integers represented by a byte.
+2.3/4 reader
+  ℕ The set of natural numbers {1, 2, 3, …}.
+2.3/5 reader
+  ℤ The ring of integers.
+2.3/6 reader
+  ℤ_m The ring of integers modulo m whose set of elements is {0, 1, … ,
+2.3/7 reader
+  ℤ_m^n The set of n-tuples over ℤ_m equipped with the ℤ-module
+2.3/8 reader
+  R The ring of single-variable polynomials over ℤ modulo X^{256} + 1,
+2.3/9 Crypto.MlDsa.Poly, Crypto.Lattice.Poly.mul
+  R_m The ring of single-variable polynomials over ℤ_m modulo X^{256} +
+2.3/10 Crypto.MlDsa.sampleInBall, Crypto.MlDsa.sampleInBall_spec
+  B_τ The set of all polynomials p = ∑_{i=0}^{255} p_iX^i in R_q that
+2.3/11 Crypto.MlDsa.sampleInBall, Crypto.MlDsa.sampleInBall_spec
+  (See Section 7.3.)
+2.3/12 reader
+  Π Used to denote a direct product of two or more rings, where addition
+2.3/13 Crypto.MlDsa.Poly, Crypto.MlDsa.multiply
+  T_q The ring Π_{j=0}^{255} ℤ_q.
+2.3/14 reader
+  A × B Cartesian product of two sets A, B.
+2.3/15 reader
+  [a, b] For two integers a ≤ b, [a, b] denotes the set of integers {a, a
+2.3/16 Crypto.MlDsa.bitlen
+  bitlen a The bit length of a positive integer a. The bit length of a is
+2.3/17 Crypto.MlDsa.bitRev8
+  BitRev_8(r) Bit reversal of an 8-bit integer r. If r = r_0 +2r_1 +4r_2
+2.3/18 reader
+  0x Prefix to an integer written in hexadecimal representation.
+2.3/19 reader
+  log_2 x The base 2 logarithm of x. For example, log_2(16) = 4.
+2.3/20 reader
+  mod If α is a positive integer and m ∈ ℤ or m ∈ ℤ_α, then m mod
+2.3/21 Crypto.MlDsa.modPm
+  mod^± If α is a positive integer and m ∈ ℤ or m ∈ ℤ_α, then m
+2.3/22 reader
+  ⌊x⌋ The largest integer less than or equal to the real number x,
+2.3/23 reader
+  ⌈x⌉ The least integer greater than or equal to the real number x,
+2.3/24 reader
+  For example, ⌈5⌉ = 5 and ⌈5.3⌉ = 6.
+2.3/25 Crypto.MlDsa.size, Crypto.MlDsa.isBelow
+  ‖⋅‖_∞ The infinity norm. For an element w ∈ ℤ, ‖w‖_∞ =
+2.3/26 reader
+  a!
+2.3/27 reader
+  The factorial quantity 1 ⋅ 2 ⋅ 3 ⋅ … ⋅ a. The value 0! is
+2.3/28 reader
+  (_b^a) For a ≥ b, the quantity a!/(b!(a − b)!).
+2.3/29 reader
+  s ← x In pseudocode, this notation means that the variable s is
+2.3/30 Crypto.MlDsa.keyGen, Crypto.MlDsa.sign
+  s ← B^ℓ In pseudocode, this notation means that the variable s is
+2.3/31 Crypto.MlDsa.keyGen, Crypto.MlDsa.sign
+  The bytes must be generated using randomness from an approved RBG.
+2.3/32 Crypto.MlDsa.keyGen, Crypto.MlDsa.sign
+  See Section 3.6.1.
+2.3/33 reader
+  ^1 In this specification, bitlen a is only ever called with a small
+2.3/34 reader
+  x ∈ S ← y Type casting.
+2.3/35 reader
+  The variable x is assigned a value in a set S that is constructed from
+2.3/36 reader
+  [[a < b]] A Boolean predicate.
+2.3/37 reader
+  A comparison operator inside double square brackets [[a < b]] denotes
+2.3/38 reader
+  Booleans can also be interpreted as elements of ℤ_2 with 1 denoting
+2.3/39 reader
+  ⟨⟨f(x)⟩⟩ A temporary variable that stores the output of a
+2.3/40 reader
+  This is equivalent to defining a temporary variable y ← f(x).
+2.3/41 reader
+  Naming the variable ⟨⟨f(x)⟩⟩ makes the pseudocode less cluttered.
+2.3/42 reader
+  a||b Concatenation of two bit or byte strings a and b.
+2.3/43 reader
+  a ∘ b Multiplication of a and b in the ring T_q.
+2.3/44 reader
+  a ⋅ b or ab Multiplication in any of the rings ℤ, ℤ_m, R, or R_m.
+2.3/45 reader
+  a + b Addition of a and b.
+2.3/46 reader
+  a/b Division of integers.
+2.3/47 reader
+  When this notation is used, a and b are always integers.
+2.3/48 reader
+  If b cannot be assumed to divide a, then either ⌊a/b⌋ or ⌈a/b⌉ is
+2.3/49 reader
+  ⊥ Blank symbol that indicates failure or the lack of an output from an
+2.4.1/1 reader
+  Elements of the rings ℤ, ℤ_q, ℤ_2, R, and R_q are denoted by
+2.4.1/2 Crypto.MlDsa.Poly
+  Elements of the ring T_q are length-256 arrays of elements of ℤ_q, and
+2.4.1/3 Crypto.MlDsa.multiply, Crypto.Lattice.Poly.add
+  The addition and multiplication of elements of T_q are performed
+2.4.1/4 Crypto.MlDsa.multiply, Crypto.Lattice.Poly.add
+  Thus, the ith entry of the product of two elements û and v̂ of T_q is
+2.4.1/5 reader
+  The multiplication operation in T_q is denoted by the symbol ∘ (see
+2.4.1/6 reader
+  When a product a ⋅ b or a sum a + b is written and either a or b is a
+2.4.1/7 reader
+  Likewise, an element of R or ℤ may be “typecast” to an element of
+2.4.1/8 reader
+  In both cases, the element itself or its coefficients are mapped from ℤ
+2.4.1/9 Crypto.MlDsa.Poly, Crypto.Lattice.Poly.at, Crypto.MlDsa.eval
+  The coefficients of an element w of R or R_m are denoted by w_i so that w
+2.4.1/10 Crypto.MlDsa.Poly, Crypto.Lattice.Poly.at, Crypto.MlDsa.eval
+  If w is in R (respectively, R_m) and t is in ℤ (respectively, ℤ_d),
+2.4.2/1 reader
+  Vectors with elements in R or R_m are denoted by bold lowercase letters
+2.4.2/2 reader
+  Matrices with elements in R or R_m are denoted by bold uppercase letters
+2.4.2/3 reader
+  If S is a ring and v is a length-L vector over S, then the entries in the
+2.4.2/4 reader
+  v[0], v[1], … , v[L − 1].
+2.4.2/5 reader
+  The entries of a K × L matrix A over S are denoted as A[i, j], where 0
+2.4.2/6 reader
+  The set of all length-L vectors over S is denoted by S^L .
+2.4.2/7 reader
+  The set of all K × L matrices over S is denoted by S^{K×L} .
+2.4.2/8 reader
+  A length-L vector can also be treated as an L × 1 matrix.
+2.5/1 Crypto.MlDsa.ntt, Crypto.MlDsa.ntt_nttInverse, Crypto.MlDsa.nttInverse_ntt
+  The Number Theoretic Transform (NTT) is a specific isomorphism between
+2.5/3 Crypto.MlDsa.ntt, Crypto.MlDsa.ntt_eq
+  If w ∈ R_q, then
+2.5/4 Crypto.MlDsa.ntt, Crypto.MlDsa.ntt_eq
+  NTT(w) = (w(ζ_0), w(ζ_1), … , w(ζ_{255})) ∈ T_q, (2.1)
+2.5/5 Crypto.MlDsa.ntt, Crypto.MlDsa.ntt_eq
+  where ζ_i = w(ζ^{2BitRev_8(i)+1}) mod q. See Section 7.5 for an
+2.5/6 reader
+  The motivation for using NTT is that multiplication is considerably
+2.5/7 Crypto.MlDsa.ntt_mul
+  Since NTT is an isomorphism, for any a, b ∈ R_q,
+2.5/8 Crypto.MlDsa.ntt_mul
+  NTT(ab) = NTT(a) ∘ NTT(b). (2.2)
+2.5/9 Crypto.MlDsa.dot, Crypto.MlDsa.product, Crypto.MlDsa.expandA
+  If A is a matrix with entries from R_q, then NTT(A) denotes the matrix
+2.5/10 Crypto.MlDsa.dot, Crypto.MlDsa.product, Crypto.MlDsa.expandA
+  Thus, NTT(AB) = NTT(A) ∘ NTT(B).
+2.5/11 Crypto.MlDsa.dot, Crypto.MlDsa.product, Crypto.MlDsa.expandA
+  Explicit algorithms for linear algebra over T_q are given in Section 7.6.
+3/1 reader
+  ML-DSA is a digital signature scheme based on CRYSTALS-DILITHIUM [6].
+3/2 Crypto.MlDsa.keyGen, Crypto.MlDsa.sign, Crypto.MlDsa.verify
+  It consists of three main algorithms: ML-DSA.KeyGen (Algorithm 1),
+3/3 reader
+  The ML-DSA scheme uses the Fiat-Shamir With Aborts construction [10, 11]
+3/4 reader
+  This document also defines a closely related but domain-separated
+3/5 reader
+  It consists of three main algorithms: ML-DSA.KeyGen (Algorithm 1), which
+3.1/1 reader
+  ML-DSA is designed to be strongly existentially unforgeable under chosen
+3.1/2 reader
+  That is, it is expected that even if an adversary can get the honest
+3.1/3 reader
+  Beyond unforgeability, ML-DSA is designed to satisfy additional security
+3.2/1 reader
+  Security for lattice-based digital signature schemes is typically related
+3.2/2 reader
+  The LWE problem [15] is to recover a vector s ∈ ℤ_q^n given a set of
+3.2/3 reader
+  For appropriate choices of parameters, these problems are intractable for
+3.2/4 reader
+  When the module ℤ_q^n in LWE and SIS is replaced by a module over a
+3.2/5 reader
+  The security of ML-DSA is based on the MLWE problem over R_q and a
+3.3/1 reader
+  ML-DSA is a Schnorr-like signature with several optimizations.
+3.3/2 reader
+  The Schnorr signature scheme applies the Fiat-Shamir heuristic to an
+3.3/3 reader
+  1.
+3.3/4 reader
+  Commitment: The prover generates a random positive integer r that is less
+3.3/5 reader
+  2.
+3.3/6 reader
+  Challenge: The verifier sends a random positive integer c that is less
+3.3/7 reader
+  ^2Specifically, the LWE problem is to solve a system of equations of the
+3.3/8 reader
+  3.
+3.3/9 reader
+  Response: The prover returns s = r − cx reduced modulo the order of g,
+3.3/10 reader
+  This protocol is made noninteractive and turned into a signature scheme
+3.3/11 reader
+  For this signature scheme, y is the public key, and x is the private key.
+3.3/12 reader
+  The basic idea of ML-DSA and similar lattice signature schemes is to
+3.3/13 reader
+  Such an interactive protocol would proceed as follows:
+3.3/14 reader
+  1.
+3.3/15 reader
+  Commitment: The prover generates y ∈ ℤ_q^L with small coefficients
+3.3/16 reader
+  2.
+3.3/17 reader
+  Challenge: The verifier sends a vector c ∈ ℤ_q^n with small
+3.3/18 reader
+  3.
+3.3/19 reader
+  Response: The prover returns z = y + S_1c, and the verifier checks that z
+3.3/20 reader
+  As written, the above protocol has a security flaw: the response z will
+3.3/21 reader
+  Likewise r = w_{Approx} − Az + Tc = y_2 + S_2c is biased in a direction
+3.3/22 reader
+  However, this flaw can be corrected when converting the interactive
+3.3/23 reader
+  As with Schnorr signatures, the signer derives the challenge by a
+3.3/24 reader
+  To correct the bias, the signer applies rejection sampling to z; if
+3.3/25 reader
+  In the simplified Fiat-Shamir With Aborts signature, the public key is
+3.3/26 head
+  In the ML-DSA standard, a number of tweaks and modifications are added to
+3.3/27 Crypto.MlDsa.expandA, Crypto.MlDsa.expandS, Crypto.MlDsa.expandMask
+  • To reduce key and signature size and to use fast NTT-based polynomial
+3.3/28 Crypto.MlDsa.expandA, Crypto.MlDsa.expandS, Crypto.MlDsa.expandMask
+  Relative to the basic scheme described above, it replaces dimension-n ×
+3.3/29 Crypto.MlDsa.expandA, Crypto.MlDsa.expandS, Crypto.MlDsa.expandMask
+  Thus, instead of A ∈ ℤ_q^{K×L} , T ∈ ℤ_q^{K×n} , S_1 ∈
+3.3/30 Crypto.MlDsa.expandA, Crypto.MlDsa.publicEncode
+  • To further reduce the size of the public key, the matrix A is
+3.3/31 Crypto.MlDsa.power2Round, Crypto.MlDsa.publicEncode
+  • For a still further reduction in public key size, the ML-DSA public
+3.3/32 reader
+  • To obtain beyond unforgeability (BUFF) properties noted in [14],
+3.3/33 Crypto.MlDsa.attempt, Crypto.MlDsa.representative
+  • To reduce signature size, rather than including the commitment
+3.3/34 Crypto.MlDsa.makeHint, Crypto.MlDsa.hintPack, Crypto.MlDsa.useHint
+  • To ensure that w_1 can be reconstructed by the verifier from z and
+3.3/35 Crypto.MlDsa.attempt
+  • Additionally, to ensure correctness, a second stage of rejection
+3.3/36 Crypto.MlDsa.mlDsa44, Crypto.MlDsa.mlDsa65, Crypto.MlDsa.mlDsa87
+  In this document, the abbreviations ML-DSA-44, ML-DSA-65, and ML-DSA-87
+3.3/37 Crypto.MlDsa.mlDsa44, Crypto.MlDsa.mlDsa65, Crypto.MlDsa.mlDsa87
+  In these abbreviations, the numerical suffix refers to the dimension of
+3.4/1 out it says what others may consider
+  For ML-DSA to be secure, the signer’s commitment value y must not be
+3.4/2 reader
+  This requires randomness.
+3.4/3 reader
+  In principle, the randomness leading to y can be produced either with the
+3.4/4 Crypto.MlDsa.signRepresentative, Crypto.MlDsa.sign
+  By default, this standard specifies the signing algorithm to use both
+3.4/5 Crypto.MlDsa.signRepresentative, Crypto.MlDsa.sign
+  This is referred to as the “hedged” variant of the signing procedure.
+3.4/6 reader
+  The use of fresh randomness during signing helps mitigate side-channel
+3.4/7 reader
+  This document also permits a fully deterministic variant of the signing
+3.4/8 reader
+  However, the lack of randomness in the deterministic variant makes the
+3.4/9 out it says what others may consider
+  Therefore, this variant should not be used on platforms where
+3.4/10 reader
+  Only implementing the hedged variant (i.e., without the deterministic
+3.4/11 reader
+  The same verification algorithm will work to verify signatures produced
+3.4/12 Crypto.MlDsa.signRepresentative, Crypto.MlDsa.sign
+  The hedged and deterministic signing procedure differ only at line 5 of
+3.5/1 reader
+  Secure key management is an essential requirement for the use of digital
+3.5/2 reader
+  This is context-dependent and involves more than the key generation,
+3.5/3 reader
+  Guidance for key management is provided in the SP 800-57 series [9, 17,
+3.5/4 reader
+  Digital signatures are most useful when bound to an identity.
+3.5/5 reader
+  Binding a public key to an identity requires proof of possession of the
+3.5/6 reader
+  In the PKI context, issuing certificates involves assurances of identity
+3.5/7 out it says what others may consider
+  When a public-key certificate is not available, users of digital
+3.5/8 reader
+  Methods for obtaining assurances of identity and proof of possession are
+3.6/1 reader
+  This section describes several required assurances when implementing
+3.6/2 reader
+  These are in addition to the considerations in Section 3.5.
+3.6.1/1 Crypto.MlDsa.keyGen
+  Algorithm 1, implementing key generation for ML-DSA, uses an RBG to
+3.6.1/2 out it says what others may consider
+  Moreover, the RBG used shall have a security strength of at least 192
+3.6.1/3 out it says what others may consider
+  For ML-DSA-44, the RBG should have a security strength of at least 192
+3.6.1/4 reader
+  If an approved RBG with at least 128 bits of security but less than 192
+3.6.1/5 Crypto.MlDsa.sign, Crypto.MlDsa.signRepresentative
+  Additionally, the value rnd is generated using an RBG in the default
+3.6.1/6 reader
+  While this value should ideally be generated by an approved RBG, other
+3.6.1/7 reader
+  The primary purpose of rnd is to facilitate countermeasures to
+3.6.2/1 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.verify
+  Algorithm 3, implementing verification for ML-DSA, and Algorithm 5,
+3.6.2/2 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.verify
+  If an implementation of ML-DSA can accept inputs for σ or pk of any
+3.6.2/3 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.verify
+  Failing to check the length of pk or σ may interfere with the security
+3.6.3/1 reader
+  The data used internally by the key generation and signing algorithms in
+3.6.3/2 reader
+  The data used internally by verification algorithms is similarly
+3.6.3/3 reader
+  Intermediate values of the verification algorithm may reveal information
+3.6.3/4 Crypto.MlDsa.sign, Crypto.MlDsa.verify
+  Therefore, implementations of ML-DSA shall ensure that any potentially
+3.6.3/5 reader
+  Two particular cases in which implementations may refrain from destroying
+3.6.3/6 reader
+  1.
+3.6.3/7 reader
+  The seed ξ generated in step 1 of ML-DSA.KeyGen can be stored for the
+3.6.3/8 reader
+  ^3In addition, when signing is deterministic, there is leakage through
+3.6.3/9 reader
+  If the signer does not want to reveal the message being signed, hedged
+3.6.3/10 reader
+  using ML-DSA.KeyGen_internal.
+3.6.3/11 out it says what others may consider
+  As the seed can be used to compute the private key, it is sensitive data
+3.6.3/12 reader
+  2.
+3.6.3/13 reader
+  The matrix Â generated in step 3 of ML-DSA.KeyGen_internal can be
+3.6.3/14 reader
+  Likewise, the matrix Â generated in step 5 of the verification
+3.6.3/15 reader
+  In either case, the matrix Â is data that is easily computed from the
+3.6.3/16 out it says what others may consider
+  In certain situations (e.g., deterministic signing and the verification
+3.6.3/17 reader
+  A cryptographic device may leak critical information through side
+3.6.4/1 Crypto.MlDsa.decompose, Crypto.MlDsa.power2Round
+  Implementations of ML-DSA shall not use floating-point arithmetic, as
+3.7/1 Crypto.Sha3.shake256, Crypto.Sha3.shake128
+  This standard makes use of the functions SHAKE256 and SHAKE128, as
+3.7/2 Crypto.Sha3.shake256, Crypto.Sha3.shake128
+  While FIPS 202 specifies these functions as inputting and outputting bit
+3.7/3 Crypto.Sha3.shake256, Crypto.Sha3.shake128
+  This standard will always call these functions with an output length of a
+3.7/4 Crypto.Sha3.shake256, Crypto.MlDsa.representative
+  However, to allow the signing of messages that are not a whole number of
+3.7/5 Crypto.Sha3.shake256, Crypto.MlDsa.representative
+  The following equivalence will hold for any byte string str and integer
+3.7/6 Crypto.Sha3.shake256, Crypto.MlDsa.representative
+  SHAKE256(str, 8ℓ) = SHAKE256(BytesToBits(str), 8ℓ).
+3.7/32 reader
+  In addition to SHAKE128 and SHAKE256, HashML-DSA.Sign and
+3.7/33 reader
+  The pseudocode in this standard also treats these functions as returning
+3.7/34 reader
+  Here, it should be noted that the hash functions defined in [8] use
+4/1 head
+  Table 1.
+4/2 head
+  ML-DSA parameter sets
+4/3 Crypto.MlDsa.mlDsa44, Crypto.MlDsa.mlDsa65, Crypto.MlDsa.mlDsa87, Crypto.MlDsa.Params.beta
+  Parameters Values assigned by each parameter set (see Sections 6.1 and
+4/4 Crypto.MlDsa.mlDsa44, Crypto.MlDsa.mlDsa65, Crypto.MlDsa.mlDsa87, Crypto.MlDsa.Params.beta
+  q - modulus [see §6.1] 8380417 8380417 8380417 ζ - a 512th root of
+4/5 Crypto.MlDsa.mlDsa44, Crypto.MlDsa.mlDsa65, Crypto.MlDsa.mlDsa87, Crypto.MlDsa.Params.beta
+  β = τ ⋅ η [see §6.2] 78 196 120 ω - max # of 1’s in the hint h
+4/6 Crypto.MlDsa.mlDsa44, Crypto.MlDsa.mlDsa65, Crypto.MlDsa.mlDsa87, Crypto.MlDsa.Params.beta
+  Claimed security strength Category 2 Category 3 Category 5
+4/7 Crypto.MlDsa.Params, Crypto.MlDsa.mlDsa44, Crypto.MlDsa.mlDsa65, Crypto.MlDsa.mlDsa87
+  Three ML-DSA parameter sets are included in Table 1.
+4/8 Crypto.MlDsa.Params, Crypto.MlDsa.mlDsa44, Crypto.MlDsa.mlDsa65, Crypto.MlDsa.mlDsa87
+  Each parameter set assigns values for all of the parameters used in the
+4/9 reader
+  For informational purposes, some parameters used in the analysis of these
+4/10 reader
+  In particular, “repetitions” refers to the expected number of
+4/11 reader
+  The names of the parameter sets are of the form “ML-DSA-kℓ,” where
+4/12 reader
+  These parameter sets were designed to meet certain security strength
+4/13 reader
+  These security strength categories are explained further in SP 800-57,
+4/14 reader
+  Using this approach, security strength is not described by a single
+4/15 reader
+  Instead, each ML-DSA parameter set is claimed to be at least as secure as
+4/16 reader
+  More precisely, it is claimed that the computational resources needed to
+4/17 reader
+  Different models of computation can be more or less realistic and,
+4/18 reader
+  Some commonly studied models are discussed in [27].
+4/19 reader
+  Concretely, the parameter set ML-DSA-44 is claimed to be in security
+4/20 reader
+  For additional discussion of the security strength of MLWE-based
+4/22 reader
+  Certain optimizations are possible when storing ML-DSA public and private
+4/23 reader
+  If additional space is available, one can precompute and store Â to
+4/24 reader
+  Alternatively, if one wants to reduce the space needed for the private
+4/25 reader
+  For additional details, see Section 3.1 in [6].
+5/1 reader
+  The signing, verifying, and key generation functions can be split into
+5/2 reader
+  The external components generate randomness and perform various checks
+5/3 reader
+  The internal components are deterministic and can assume that the
+5/4 reader
+  The distinction between external and internal functions also simplifies
+5.1/1 Crypto.MlDsa.keyGen
+  The key generation algorithm ML-DSA.KeyGen takes no input and outputs a
+5.1/2 Crypto.MlDsa.keyGen
+  The algorithm uses an approved RBG to generate a 256-bit (32-byte) random
+Algorithm_1/1 Crypto.MlDsa.keyGen
+  Algorithm 1 ML-DSA.KeyGen()
+Algorithm_1/2 Crypto.MlDsa.keyGen
+  Generates a public-private key pair.
+Algorithm_1/3 Crypto.MlDsa.keyGen
+  Output: Public key pk ∈ B^{32+32k(bitlen (q−1)−d)}
+Algorithm_1/4 Crypto.MlDsa.keyGen
+  and private key sk ∈ B^{32+32+64+32⋅((ℓ+k)⋅bitlen (2η)+dk)}.
+Algorithm_1/5 Crypto.MlDsa.keyGen
+  1: ξ ← B^{32} ▷ choose random seed
+Algorithm_1/6 Crypto.MlDsa.keyGen
+  2: if ξ = NULL then
+Algorithm_1/7 Crypto.MlDsa.keyGen
+  3: return ⊥ ▷ return an error indication if random bit generation
+Algorithm_1/8 Crypto.MlDsa.keyGen
+  4: end if
+Algorithm_1/9 Crypto.MlDsa.keyGen
+  5: return ML-DSA.KeyGen_internal (ξ)
+5.2/1 Crypto.MlDsa.sign, Crypto.MlDsa.signRepresentative
+  The signing algorithm ML-DSA.Sign (Algorithm 2) takes a private key, a
+5.2/2 Crypto.MlDsa.sign, Crypto.MlDsa.signRepresentative
+  It outputs a signature that is encoded as a byte string.
+5.2/3 Crypto.MlDsa.sign, Crypto.MlDsa.signRepresentative
+  For the default “hedged” version of ML-DSA signing, the algorithm (at
+5.2/4 Crypto.MlDsa.sign, Crypto.MlDsa.signRepresentative
+  If the deterministic variant is desired, then rnd is set to the fixed
+5.2/5 Crypto.MlDsa.sign, Crypto.MlDsa.signRepresentative
+  The value rnd, the private key, and the encoded message are input to
+5.2/6 Crypto.MlDsa.sign, Crypto.MlDsa.signRepresentative
+  ^4By default, the context is the empty string, though applications may
+Algorithm_2/1 Crypto.MlDsa.sign, Crypto.MlDsa.header, Crypto.MlDsa.representative
+  Algorithm 2 ML-DSA.Sign(sk, M, ctx)
+Algorithm_2/2 Crypto.MlDsa.sign, Crypto.MlDsa.header, Crypto.MlDsa.representative
+  Generates an ML-DSA signature.
+Algorithm_2/3 Crypto.MlDsa.sign, Crypto.MlDsa.header, Crypto.MlDsa.representative
+  Input: Private key sk ∈ B^{32+32+64+32⋅((ℓ+k)⋅bitlen (2η)+dk)},
+Algorithm_2/4 Crypto.MlDsa.sign, Crypto.MlDsa.header, Crypto.MlDsa.representative
+  Output: Signature σ ∈ B^{λ/4+ℓ⋅32⋅(1+bitlen (γ_1−1))+ω+k}.
+Algorithm_2/5 Crypto.MlDsa.sign, Crypto.MlDsa.header, Crypto.MlDsa.representative
+  1: if |ctx| > 255 then
+Algorithm_2/6 Crypto.MlDsa.sign, Crypto.MlDsa.header, Crypto.MlDsa.representative
+  2: return ⊥ ▷ return an error indication if the context string is too
+Algorithm_2/7 Crypto.MlDsa.sign, Crypto.MlDsa.header, Crypto.MlDsa.representative
+  3: end if
+Algorithm_2/8 Crypto.MlDsa.sign, Crypto.MlDsa.header, Crypto.MlDsa.representative
+  4:
+Algorithm_2/9 Crypto.MlDsa.sign, Crypto.MlDsa.header, Crypto.MlDsa.representative
+  5: rnd ← B^{32} ▷ for the optional deterministic variant, substitute
+Algorithm_2/10 Crypto.MlDsa.sign, Crypto.MlDsa.header, Crypto.MlDsa.representative
+  6: if rnd = NULL then
+Algorithm_2/11 Crypto.MlDsa.sign, Crypto.MlDsa.header, Crypto.MlDsa.representative
+  7: return ⊥ ▷ return an error indication if random bit generation
+Algorithm_2/12 Crypto.MlDsa.sign, Crypto.MlDsa.header, Crypto.MlDsa.representative
+  8: end if
+Algorithm_2/13 Crypto.MlDsa.sign, Crypto.MlDsa.header, Crypto.MlDsa.representative
+  9:
+Algorithm_2/14 Crypto.MlDsa.sign, Crypto.MlDsa.header, Crypto.MlDsa.representative
+  10: M^′ ← BytesToBits(IntegerToBytes(0, 1) ∥ IntegerToBytes(|ctx|,
+Algorithm_2/15 Crypto.MlDsa.sign, Crypto.MlDsa.header, Crypto.MlDsa.representative
+  11: σ ← ML-DSA.Sign_internal(sk, M^′, rnd)
+Algorithm_2/16 Crypto.MlDsa.sign, Crypto.MlDsa.header, Crypto.MlDsa.representative
+  12: return σ
+5.3/1 Crypto.MlDsa.verify, Crypto.MlDsa.verifyRepresentative
+  The verification algorithm ML-DSA.Verify (Algorithm 3) takes a public
+5.3/2 Crypto.MlDsa.verify, Crypto.MlDsa.verifyRepresentative
+  The public key, signature, and context string are all encoded as byte
+5.3/3 Crypto.MlDsa.verify, Crypto.MlDsa.verifyRepresentative
+  ML-DSA.Verify outputs a Boolean value that is true if the signature is
+5.3/4 Crypto.MlDsa.verify, Crypto.MlDsa.verifyRepresentative
+  The verification is accomplished by calling ML-DSA.Verify_internal
+Algorithm_3/1 Crypto.MlDsa.verify, Crypto.MlDsa.header, Crypto.MlDsa.representative
+  Algorithm 3 ML-DSA.Verify(pk, M, σ, ctx)
+Algorithm_3/2 Crypto.MlDsa.verify, Crypto.MlDsa.header, Crypto.MlDsa.representative
+  Verifies a signature σ for a message M.
+Algorithm_3/3 Crypto.MlDsa.verify, Crypto.MlDsa.header, Crypto.MlDsa.representative
+  Input: Public key pk ∈ B^{32+32k(bitlen (q−1)−d)}, message M ∈
+Algorithm_3/4 Crypto.MlDsa.verify, Crypto.MlDsa.header, Crypto.MlDsa.representative
+  Output: Boolean.
+Algorithm_3/5 Crypto.MlDsa.verify, Crypto.MlDsa.header, Crypto.MlDsa.representative
+  1: if |ctx| > 255 then
+Algorithm_3/6 Crypto.MlDsa.verify, Crypto.MlDsa.header, Crypto.MlDsa.representative
+  2: return ⊥ ▷ return an error indication if the context string is too
+Algorithm_3/7 Crypto.MlDsa.verify, Crypto.MlDsa.header, Crypto.MlDsa.representative
+  3: end if
+Algorithm_3/8 Crypto.MlDsa.verify, Crypto.MlDsa.header, Crypto.MlDsa.representative
+  4:
+Algorithm_3/9 Crypto.MlDsa.verify, Crypto.MlDsa.header, Crypto.MlDsa.representative
+  5: M^′ ← BytesToBits(IntegerToBytes(0, 1) ∥ IntegerToBytes(|ctx|,
+Algorithm_3/10 Crypto.MlDsa.verify, Crypto.MlDsa.header, Crypto.MlDsa.representative
+  6: return ML-DSA.Verify_internal(pk, M^′, σ)
+5.4/1 reader
+  For some cryptographic modules that generate ML-DSA signatures, hashing
+5.4/2 reader
+  For example, the platform may require hardware support for hashing to
+5.4/3 reader
+  For some use cases, this may be addressed by signing a digest of the
+5.4/4 reader
+  This version of ML-DSA is known as “pre-hash” ML-DSA or HashML-DSA .
+5.4/5 reader
+  In general, the “pure” ML-DSA version is preferred.
+5.4/6 reader
+  While key generation for HashML-DSA is the same as for ML-DSA, it is not
+5.4/7 reader
+  Like ML-DSA, the signing algorithm of HashML-DSA takes the content to be
+5.4/8 reader
+  The context string has a maximum length of 255 bytes.
+5.4/9 reader
+  By default, the context is the empty string, though applications may
+5.4/10 out it says what others may consider
+  The identifier for a signature (e.g., the object identifier [OID]) should
+5.4/11 out it says what others may consider
+  In the case of pre-hash signatures, the identifier should also indicate
+5.4/12 out it says what others may consider
+  If a non-empty context string is to be used, this should either be
+5.4/13 reader
+  If the default “hedged” variant of is used, the 32-byte random value
+5.4/14 reader
+  However, all other steps of signing may be performed outside of the
+5.4/15 out it says what others may consider
+  In the case of pre-hashing, the hash or XOF of the content to be signed
+5.4/16 reader
+  If the content to be signed is large, hashing of the content is often
+5.4/17 reader
+  For example, in the Cryptographic Message Syntax [29], a digest of the
+5.4/18 reader
+  If the content is not hashed at the application level, the pre-hash
+5.4/19 out it says what others may consider
+  In order to maintain the same level of security strength when the content
+6/1 reader
+  This section describes the functions for ML-DSA key generation, signature
+6/2 Crypto.MlDsa.keyGen, Crypto.MlDsa.signRepresentative
+  Where randomness is required, the random values are provided as inputs to
+6/3 reader
+  The interfaces specified in this section will be used when testing of
+6/4 Crypto.MlDsa.keyGen, Crypto.MlDsa.sign
+  Other than for testing purposes, the interfaces for key generation and
+6/5 reader
+  Section 5 provides guidance on the interfaces to be made available to
+6.1/1 Crypto.MlDsa.keyGen, Crypto.MlDsa.expandA, Crypto.MlDsa.expandS
+  The internal key generation algorithm ML-DSA.KeyGen_internal takes a
+6.1/2 Crypto.MlDsa.keyGen, Crypto.MlDsa.expandA, Crypto.MlDsa.expandS
+  The seed ξ is expanded as needed using an XOF (i.e., a byte-variant of
+6.1/3 Crypto.MlDsa.keyGen, Crypto.MlDsa.expandA, Crypto.MlDsa.expandS
+  • A 32-byte public random seed ρ. Using this seed, a polynomial matrix
+6.1/4 Crypto.MlDsa.keyGen, Crypto.MlDsa.expandA, Crypto.MlDsa.expandS
+  • A 64-byte private random seed ρ^′ .
+6.1/5 Crypto.MlDsa.keyGen, Crypto.MlDsa.expandA, Crypto.MlDsa.expandS
+  Using this seed, the polynomial vectors s_1 ∈ R_q^ℓ and s_2 ∈ R_q^k
+6.1/6 Crypto.MlDsa.keyGen, Crypto.MlDsa.expandA, Crypto.MlDsa.expandS
+  • A 32-byte private random seed K for use during signing.
+6.1/7 Crypto.MlDsa.keyGen, Crypto.MlDsa.product, Crypto.MlDsa.plus
+  The core cryptographic operation computes the public value
+6.1/8 Crypto.MlDsa.keyGen, Crypto.MlDsa.product, Crypto.MlDsa.plus
+  t = As_1 + s_2.
+6.1/9 reader
+  The vector t together with the matrix A may be considered an expanded
+6.1/10 Crypto.MlDsa.power2Round, Crypto.MlDsa.publicEncode
+  The vector t is compressed in the actual public key by dropping the d
+6.1/11 reader
+  This compression is an optimization for performance, not security.
+6.1/12 reader
+  The low-order bits of t can be reconstructed from a small number of
+6.1/13 Crypto.MlDsa.publicEncode
+  The ML-DSA public key pk is a byte encoding of the public random seed ρ
+6.1/14 Crypto.MlDsa.Secret, Crypto.MlDsa.Secret.encode
+  The ML-DSA private key sk is a byte encoding of the public random seed
+6.1/15 reader
+  ^7In some cases, it is permissible to modify the format of the private
+6.1/16 Crypto.MlDsa.keyGen
+  ^8Single-byte encodings of the parameters k and ℓ are included in the
+6.1/17 Crypto.MlDsa.keyGen
+  For implementations that use the seed in place of the private key, this
+6.1/18 Crypto.MlDsa.expandA
+  ^9More precisely, since only the NTT form of A, Â ∈ T_q^{k×ℓ} =
+6.1/19 Crypto.MlDsa.expandA
+  code actually computes Â as a pseudorandom sample over T_q^{k×ℓ} ,
+6.1/20 Crypto.MlDsa.Secret, Crypto.MlDsa.Secret.encode
+  vectors s_1 and s_2, and a polynomial vector t_0 encoding the d least
+Algorithm_6/1 Crypto.MlDsa.keyGen, Crypto.MlDsa.publicEncode, Crypto.MlDsa.Secret.encode, Crypto.MlDsa.power2Round
+  Algorithm 6 ML-DSA.KeyGen_internal(ξ)
+Algorithm_6/2 Crypto.MlDsa.keyGen, Crypto.MlDsa.publicEncode, Crypto.MlDsa.Secret.encode, Crypto.MlDsa.power2Round
+  Generates a public-private key pair from a seed.
+Algorithm_6/3 Crypto.MlDsa.keyGen, Crypto.MlDsa.publicEncode, Crypto.MlDsa.Secret.encode, Crypto.MlDsa.power2Round
+  Input: Seed ξ ∈ B^{32} Output: Public key pk ∈ B^{32+32k(bitlen
+Algorithm_6/4 Crypto.MlDsa.keyGen, Crypto.MlDsa.publicEncode, Crypto.MlDsa.Secret.encode, Crypto.MlDsa.power2Round
+  and private key sk ∈ B^{32+32+64+32⋅((ℓ+k)⋅bitlen (2η)+dk)}.
+Algorithm_6/5 Crypto.MlDsa.keyGen, Crypto.MlDsa.publicEncode, Crypto.MlDsa.Secret.encode, Crypto.MlDsa.power2Round
+  1: (ρ, ρ^′, K) ∈ B^{32} × B^{64} × B^{32} ←
+Algorithm_6/6 Crypto.MlDsa.keyGen, Crypto.MlDsa.publicEncode, Crypto.MlDsa.Secret.encode, Crypto.MlDsa.power2Round
+  2: ▷ expand seed
+Algorithm_6/7 Crypto.MlDsa.keyGen, Crypto.MlDsa.publicEncode, Crypto.MlDsa.Secret.encode, Crypto.MlDsa.power2Round
+  3: Â ← ExpandA(ρ) ▷ A is generated and stored in NTT
+Algorithm_6/8 Crypto.MlDsa.keyGen, Crypto.MlDsa.publicEncode, Crypto.MlDsa.Secret.encode, Crypto.MlDsa.power2Round
+  4: (s_1, s_2) ← ExpandS(ρ^′)
+Algorithm_6/9 Crypto.MlDsa.keyGen, Crypto.MlDsa.publicEncode, Crypto.MlDsa.Secret.encode, Crypto.MlDsa.power2Round
+  5: t ← NTT^{−1}(Â ∘ NTT(s_1)) + s_2 ▷ compute t = As_1 + s_2
+Algorithm_6/10 Crypto.MlDsa.keyGen, Crypto.MlDsa.publicEncode, Crypto.MlDsa.Secret.encode, Crypto.MlDsa.power2Round
+  6: (t_1, t_0) ← Power2Round(t) ▷ compress t
+Algorithm_6/11 Crypto.MlDsa.keyGen, Crypto.MlDsa.publicEncode, Crypto.MlDsa.Secret.encode, Crypto.MlDsa.power2Round
+  7: ▷ PowerTwoRound is applied componentwise (see explanatory text in
+Algorithm_6/12 Crypto.MlDsa.keyGen, Crypto.MlDsa.publicEncode, Crypto.MlDsa.Secret.encode, Crypto.MlDsa.power2Round
+  8: pk ← pkEncode(ρ, t_1)
+Algorithm_6/13 Crypto.MlDsa.keyGen, Crypto.MlDsa.publicEncode, Crypto.MlDsa.Secret.encode, Crypto.MlDsa.power2Round
+  9: tr ← H(pk, 64)
+Algorithm_6/14 Crypto.MlDsa.keyGen, Crypto.MlDsa.publicEncode, Crypto.MlDsa.Secret.encode, Crypto.MlDsa.power2Round
+  10: sk ← skEncode(ρ, K, tr, s_1, s_2, t_0) ▷ K and tr are for use in
+Algorithm_6/15 Crypto.MlDsa.keyGen, Crypto.MlDsa.publicEncode, Crypto.MlDsa.Secret.encode, Crypto.MlDsa.power2Round
+  11: return (pk, sk)
+6.2/1 Crypto.MlDsa.signRepresentative, Crypto.MlDsa.representative
+  ML-DSA.Sign_internal (Algorithm 7) outputs a signature encoded as a byte
+6.2/2 Crypto.MlDsa.signRepresentative, Crypto.MlDsa.representative
+  It takes a private key sk encoded as a byte string, a formatted message
+6.2/3 Crypto.MlDsa.signRepresentative, Crypto.MlDsa.sign
+  There are two ways that a signing algorithm can use ML-DSA.Sign_internal:
+6.2/4 Crypto.MlDsa.signRepresentative, Crypto.MlDsa.sign
+  The default “hedged” variants of ML-DSA.Sign and HashML-DSA.Sign use
+6.2/5 Crypto.MlDsa.Secret.decode, Crypto.MlDsa.expandA
+  In both variants, the signer first extracts the following from the
+6.2/6 Crypto.MlDsa.representative
+  Before the message M is signed, it is concatenated with the public-key
+6.2/7 Crypto.MlDsa.signRepresentative
+  The signer produces an additional 64-byte seed ρ^″ for private
+6.2/8 Crypto.MlDsa.signRepresentative
+  In the default hedged variant, rnd is the output of an RBG, while in the
+6.2/9 Crypto.MlDsa.signRepresentative
+  This is the only difference between the deterministic and hedged variant
+6.2/10 Crypto.MlDsa.rounds, Crypto.MlDsa.attempt
+  The main part of the signing algorithm consists of a rejection sampling
+6.2/11 Crypto.MlDsa.rounds, Crypto.MlDsa.attempt
+  The loop is repeated until a valid signature is produced, which can then
+6.2/12 Crypto.MlDsa.rounds
+  ^{10}Implementations may limit the number of iterations in this loop to
+6.2/13 Crypto.MlDsa.rounds
+  If this
+6.2/14 reader
+  and (aside from the rejection step) is similar in structure to Schnorr
+6.2/15 Crypto.MlDsa.attempt
+  The signer first produces a “commitment” w_1 and then pseudorandomly
+6.2/16 Crypto.MlDsa.attempt
+  In more detail, the main computations involved in the rejection sampling
+6.2/17 Crypto.MlDsa.expandMask
+  • Using the ExpandMask function (Algorithm 34), the seed ρ^″ , and a
+6.2/18 Crypto.MlDsa.attempt, Crypto.MlDsa.highBits
+  • From y, the signer computes the commitment w_1 by computing w = Ay
+6.2/19 Crypto.MlDsa.attempt, Crypto.MlDsa.w1Encode, Crypto.MlDsa.sampleInBall
+  • w_1 and μ are concatenated and hashed to produce the commitment hash
+6.2/20 Crypto.MlDsa.attempt, Crypto.MlDsa.makeHint
+  • The signer computes the response z = y + cs_1 and performs various
+6.2/21 Crypto.MlDsa.attempt, Crypto.MlDsa.makeHint
+  If any of the checks fails, the signer will continue the rejection
+6.2/22 Crypto.MlDsa.attempt, Crypto.MlDsa.makeHint
+  • If the checks pass, the signer can compute a hint polynomial h, which
+6.2/23 Crypto.MlDsa.attempt, Crypto.MlDsa.makeHint
+  This uses the function MakeHint (Algorithm 39).
+6.2/24 Crypto.MlDsa.attempt, Crypto.MlDsa.makeHint
+  The signer will then output the final signature, which is a byte encoding
+6.2/25 reader
+  In addition, there is an alternative way of implementing the validity
+6.2/26 reader
+  This method may also be used in implementations of ML-DSA.
+6.2/27 reader
+  In Algorithm 7, variables are sometimes used to store products to avoid
+6.2/28 reader
+  These precomputed products are denoted in the pseudocode by a pair of
+6.2/29 Crypto.MlDsa.rounds, Crypto.MlDsa.signRepresentative
+  option is used and the maximum number of iterations is exceeded without
+6.2/30 Crypto.MlDsa.rounds, Crypto.MlDsa.signRepresentative
+  See Appendix C.
+6.2/31 reader
+  ^{11}The length of c̃ is determined by the desired security with respect
+6.2/32 reader
+  Here, a length of λ/4 bytes or equivalently 2λ bits is required for λ
+Algorithm_7/1 Crypto.MlDsa.signRepresentative, Crypto.MlDsa.Secret.decode
+  Algorithm 7 ML-DSA.Sign_internal(sk, M^′, rnd)
+Algorithm_7/2 Crypto.MlDsa.signRepresentative, Crypto.MlDsa.Secret.decode
+  Deterministic algorithm to generate a signature for a formatted message
+Algorithm_7/3 Crypto.MlDsa.signRepresentative, Crypto.MlDsa.Secret.decode
+  Input: Private key sk ∈ B^{32+32+64+32⋅((ℓ+k)⋅bitlen (2η)+dk)},
+Algorithm_7/4 Crypto.MlDsa.signRepresentative, Crypto.MlDsa.Secret.decode
+  Output: Signature σ ∈ B^{λ/4+ℓ⋅32⋅(1+bitlen (γ_1−1))+ω+k}.
+Algorithm_7/5 Crypto.MlDsa.signRepresentative, Crypto.MlDsa.Secret.decode
+  1: (ρ, K, tr, s_1, s_2, t_0) ← skDecode(sk)
+Algorithm_7/6 Crypto.MlDsa.signRepresentative, Crypto.MlDsa.ntt
+  2: ŝ_1 ← NTT(s_1)
+Algorithm_7/7 Crypto.MlDsa.signRepresentative, Crypto.MlDsa.ntt
+  3: ŝ_2 ← NTT(s_2)
+Algorithm_7/8 Crypto.MlDsa.signRepresentative, Crypto.MlDsa.ntt
+  4: t̂_0 ← NTT(t_0)
+Algorithm_7/9 Crypto.MlDsa.signRepresentative, Crypto.MlDsa.ntt
+  5: Â ← ExpandA(ρ) ▷ A is generated and stored in NTT
+Algorithm_7/10 Crypto.MlDsa.representative
+  6: μ ← H(BytesToBits(tr)||M^′, 64) ▷ message representative that
+Algorithm_7/11 Crypto.MlDsa.signRepresentative
+  7: ρ^″ ← H(K||rnd||μ, 64) ▷ compute private random seed
+Algorithm_7/12 Crypto.MlDsa.rounds, Crypto.MlDsa.signRepresentative
+  8: κ ← 0 ▷ initialize counter κ
+Algorithm_7/13 Crypto.MlDsa.rounds, Crypto.MlDsa.signRepresentative
+  9: (z, h) ← ⊥
+Algorithm_7/14 Crypto.MlDsa.rounds, Crypto.MlDsa.signRepresentative
+  10: while (z, h) = ⊥ do ▷ rejection sampling loop
+Algorithm_7/15 Crypto.MlDsa.attempt
+  11: y ∈ R_q^ℓ ← ExpandMask(ρ^″, κ)
+Algorithm_7/16 Crypto.MlDsa.attempt
+  12: w ← NTT^{−1}(Â ∘ NTT(y))
+Algorithm_7/17 Crypto.MlDsa.attempt
+  13: w_1 ← HighBits(w) ▷ signer’s commitment
+Algorithm_7/18 Crypto.MlDsa.attempt
+  14: ▷ HighBits is applied componentwise (see explanatory text in
+Algorithm_7/19 Crypto.MlDsa.attempt
+  15: c̃ ← H(μ||w1Encode(w_1), λ/4) ▷ commitment hash
+Algorithm_7/20 Crypto.MlDsa.attempt
+  16: c ∈ R_q ← SampleInBall(c̃) ▷ verifier’s challenge
+Algorithm_7/21 Crypto.MlDsa.attempt
+  17: ĉ ← NTT(c)
+Algorithm_7/22 Crypto.MlDsa.attempt
+  18: ⟨⟨cs_1⟩⟩ ← NTT^{−1}(ĉ ∘ ŝ_1 )
+Algorithm_7/23 Crypto.MlDsa.attempt
+  19: ⟨⟨cs_2⟩⟩ ← NTT^{−1}(ĉ ∘ ŝ_2 )
+Algorithm_7/24 Crypto.MlDsa.attempt
+  20: z ← y + ⟨⟨cs_1⟩⟩ ▷ signer’s response
+Algorithm_7/25 Crypto.MlDsa.attempt
+  21: r_0 ← LowBits(w − ⟨⟨cs_2⟩⟩)
+Algorithm_7/26 Crypto.MlDsa.attempt
+  22: ▷ LowBits is applied componentwise (see explanatory text in Section
+Algorithm_7/27 Crypto.MlDsa.attempt
+  23: if ||z||_∞ ≥ γ_1 − β or ||r_0||_∞ ≥ γ_2 − β then (z,
+Algorithm_7/28 Crypto.MlDsa.attempt
+  24: else
+Algorithm_7/29 Crypto.MlDsa.attempt
+  25: ⟨⟨ct_0⟩⟩ ← NTT^{−1}(ĉ ∘ t̂_0)
+Algorithm_7/30 Crypto.MlDsa.attempt
+  26: h ← MakeHint(−⟨⟨ct_0⟩⟩, w − ⟨⟨cs_2⟩⟩ +
+Algorithm_7/31 Crypto.MlDsa.attempt
+  27: ▷ MakeHint is applied componentwise (see explanatory text in
+Algorithm_7/32 Crypto.MlDsa.attempt
+  28: if ||⟨⟨ct_0⟩⟩||_∞ ≥ γ_2 or the number of 1’s in h is
+Algorithm_7/33 Crypto.MlDsa.attempt
+  29: end if
+Algorithm_7/34 Crypto.MlDsa.attempt
+  30: end if
+Algorithm_7/35 Crypto.MlDsa.rounds
+  31: κ ← κ + ℓ ▷ increment counter
+Algorithm_7/36 Crypto.MlDsa.rounds
+  32: end while
+Algorithm_7/37 Crypto.MlDsa.attempt, Crypto.MlDsa.hintPack, Crypto.MlDsa.bitPack
+  33: σ ← sigEncode(c̃, z mod^±q, h)
+Algorithm_7/38 Crypto.MlDsa.signRepresentative, Crypto.MlDsa.Secret.decode
+  34: return σ
+6.3/1 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.verify
+  The algorithm ML-DSA.Verify_internal (Algorithm 8) takes a public key pk
+6.3/2 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.verify
+  No randomness is required for ML-DSA.Verify_internal.
+6.3/3 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.verify
+  It produces a Boolean value (i.e., a value that is true if the signature
+6.3/4 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.verify
+  Algorithm 8 specifies the lengths of the signature σ and the public key
+6.3/5 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.verify
+  If an implementation of ML-DSA.Verify_internal can accept inputs for σ
+6.3/6 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.hintUnpack
+  The verifier first extracts the public random seed ρ and the compressed
+6.3/7 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.representative
+  Assuming that the signature is successfully extracted from its byte
+6.3/8 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.representative
+  In ML-DSA.Verify_internal, the reconstructed value of w_1 is called
+6.3/9 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.representative
+  This w_1^′ is computed through the following process:
+6.3/10 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.representative
+  • Derive the challenge polynomial c from the signer’s commitment hash
+6.3/11 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.representative
+  • Use the signer’s response z to compute
+6.3/12 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.representative
+  w_{Approx}^′ = Az − ct_1 ⋅ 2^d.
+6.3/13 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.representative
+  Assuming the signature was computed correctly, as in
+6.3/14 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.representative
+  w = Ay = Az − ct + cs_2 ≈ w_{Approx}^′ = Az − ct_1 ⋅ 2^d
+6.3/15 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.representative
+  because c and s_2 have small coefficients, and t_1 ⋅ 2^d ≈ t .
+6.3/16 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.representative
+  • Use the signer’s hint h to obtain w_1^′ from w_{Approx}^′.
+6.3/17 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.representative
+  Finally, the verifier checks that the signer’s response z and the
+6.3/18 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.isBelow
+  More precisely, the verifier checks that all of the coefficients of z are
+6.3/19 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.isBelow
+  If all of these checks succeed, then ML-DSA.Verify_internal returns true.
+6.3/20 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.isBelow
+  Otherwise, it returns false.
+Algorithm_8/1 Crypto.MlDsa.verifyRepresentative
+  Algorithm 8 ML-DSA.Verify_internal(pk, M^′, σ)
+Algorithm_8/2 Crypto.MlDsa.verifyRepresentative
+  Internal function to verify a signature σ for a formatted message M^′
+Algorithm_8/3 Crypto.MlDsa.verifyRepresentative
+  Input: Public key pk ∈ B^{32+32k(bitlen (q−1)−d)} and message M^′
+Algorithm_8/4 Crypto.MlDsa.verifyRepresentative
+  1: (ρ, t_1) ← pkDecode(pk)
+Algorithm_8/5 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.hintUnpack, Crypto.MlDsa.bitUnpack
+  2: (c̃, z, h) ← sigDecode(σ) ▷ signer’s commitment hash c̃,
+Algorithm_8/6 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.hintUnpack, Crypto.MlDsa.bitUnpack
+  3: if h = ⊥ then return false ▷ hint was not properly encoded
+Algorithm_8/7 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.hintUnpack, Crypto.MlDsa.bitUnpack
+  4: end if
+Algorithm_8/8 Crypto.MlDsa.verifyRepresentative
+  5: Â ← ExpandA(ρ) ▷ A is generated and stored in NTT
+Algorithm_8/9 Crypto.MlDsa.verifyRepresentative
+  6: tr ← H(pk, 64)
+Algorithm_8/10 Crypto.MlDsa.representative, Crypto.MlDsa.verify
+  7: μ ← (H(BytesToBits(tr)||M^′, 64)) ▷ message representative that
+Algorithm_8/11 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.sampleInBall, Crypto.MlDsa.useHint, Crypto.MlDsa.w1Encode
+  8: c ∈ R_q ← SampleInBall(c̃) ▷ compute verifier’s challenge
+Algorithm_8/12 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.sampleInBall, Crypto.MlDsa.useHint, Crypto.MlDsa.w1Encode
+  9: w_{Approx}^′ ← NTT^{−1}(Â ∘ NTT(z) − NTT(c) ∘ NTT(t_1
+Algorithm_8/13 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.sampleInBall, Crypto.MlDsa.useHint, Crypto.MlDsa.w1Encode
+  10: w_1^′ ← UseHint(h, w_{Approx}^′ ) ▷ reconstruction of
+Algorithm_8/14 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.sampleInBall, Crypto.MlDsa.useHint, Crypto.MlDsa.w1Encode
+  11: ▷ UseHint is applied componentwise (see explanatory text in Section
+Algorithm_8/15 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.sampleInBall, Crypto.MlDsa.useHint, Crypto.MlDsa.w1Encode
+  12: c̃^′ ← H(μ||w1Encode(w_1^′), λ/4) ▷ hash it; this should
+Algorithm_8/16 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.sampleInBall, Crypto.MlDsa.useHint, Crypto.MlDsa.w1Encode
+  13: return [[ ||z||_∞ < γ_1 − β]] and [[c̃ = c̃^′ ]]
+7/1 head
+  This section provides pseudocode for subroutines utilized by ML-DSA,
+7.1/1 reader
+  While the primary data type in ML-DSA is a byte string, other data types
+7.1/2 reader
+  The goal in this section is to construct procedures for translating
+7.1/3 reader
+  Algorithms 9–13 are intermediate procedures for converting between bit
+7.1/4 Crypto.MlDsa.takeThree
+  Algorithms 14 and 15 translate byte strings into coefficients of
+7.1/5 Crypto.MlDsa.fromHalfByte
+  CoeffFromHalfByte uses an element of {0, 1, … , 15} to either generate
+7.1/6 Crypto.MlDsa.rejNttPoly, Crypto.MlDsa.rejBoundedPoly
+  These two procedures will be used in the uniform sampling algorithms
+7.1/7 Crypto.MlDsa.bitPack, Crypto.MlDsa.bitUnpack, Crypto.Lattice.pack, Crypto.Lattice.unpack
+  Algorithms 16–19 efficiently translate an element w ∈ R into a byte
+7.1/8 Crypto.MlDsa.bitPack, Crypto.MlDsa.bitUnpack, Crypto.Lattice.pack, Crypto.Lattice.unpack
+  SimpleBitPack assumes that w_i ∈ [0, b] for some positive integer b and
+7.1/9 Crypto.MlDsa.bitPack, Crypto.MlDsa.bitUnpack, Crypto.Lattice.pack, Crypto.Lattice.unpack
+  The BitPack algorithm works by merely subtracting w from the polynomial
+7.1/10 Crypto.MlDsa.bitPack, Crypto.MlDsa.bitUnpack, Crypto.Lattice.pack, Crypto.Lattice.unpack
+  SimpleBitUnpack and BitUnpack are used to decode the byte strings
+7.1/11 Crypto.MlDsa.Secret.decode
+  For some choices of a and b, there exist malformed byte strings that will
+7.1/12 Crypto.MlDsa.Secret.decode
+  This can be a concern when running SimpleBitUnpack and BitUnpack on
+7.1/13 Crypto.MlDsa.hintPack
+  Algorithms 20 and 21 carry out byte-string-to-polynomial conversions for
+7.1/14 Crypto.MlDsa.hintPack
+  In particular, the signing and verification algorithms (Sections 6.2 and
+7.1/15 Crypto.MlDsa.hintPack
+  HintBitPack (h) outputs a byte string y of length ω + k. The last k
+7.1/16 Crypto.MlDsa.hintUnpack
+  HintBitUnpack reverses the procedure performed by HintBitPack and
+Algorithm_11/1 Crypto.ofNatLE
+  Algorithm 11 IntegerToBytes(x, α)
+Algorithm_11/2 Crypto.ofNatLE
+  Computes a base-256 representation of x mod 256^α using little-endian
+Algorithm_11/3 Crypto.ofNatLE
+  Input: A nonnegative integer x and a positive integer α. Output: A byte
+Algorithm_11/4 Crypto.ofNatLE
+  1: x^′ ← x
+Algorithm_11/5 Crypto.ofNatLE
+  2: for i from 0 to α − 1 do
+Algorithm_11/6 Crypto.ofNatLE
+  3: y[i] ← x^′ mod 256
+Algorithm_11/7 Crypto.ofNatLE
+  4: x^′ ← ⌊x^′ /256⌋
+Algorithm_11/8 Crypto.ofNatLE
+  5: end for
+Algorithm_11/9 Crypto.ofNatLE
+  6: return y
+Algorithm_14/1 Crypto.MlDsa.takeThree
+  Algorithm 14 CoeffFromThreeBytes(b_0, b_1, b_2)
+Algorithm_14/2 Crypto.MlDsa.takeThree
+  Generates an element of {0, 1, 2, … , q − 1} ∪ {⊥}.
+Algorithm_14/3 Crypto.MlDsa.takeThree
+  Input: Bytes b_0, b_1, b_2.
+Algorithm_14/4 Crypto.MlDsa.takeThree
+  Output: An integer modulo q or ⊥.
+Algorithm_14/5 Crypto.MlDsa.takeThree
+  1: b_2^′ ← b_2
+Algorithm_14/6 Crypto.MlDsa.takeThree
+  2: if b_2^′ > 127 then
+Algorithm_14/7 Crypto.MlDsa.takeThree
+  3: b_2^′ ← b_2^′ − 128 ▷ set the top bit of b_2^′ to zero
+Algorithm_14/8 Crypto.MlDsa.takeThree
+  4: end if
+Algorithm_14/9 Crypto.MlDsa.takeThree
+  5: z ← 2^{16} ⋅ b_2^′ + 2^8 ⋅ b_1 + b_0 ▷ 0 ≤ z ≤ 2^{23}
+Algorithm_14/10 Crypto.MlDsa.takeThree
+  6: if z < q then return z ▷ rejection sampling
+Algorithm_14/11 Crypto.MlDsa.takeThree
+  7: else return ⊥
+Algorithm_14/12 Crypto.MlDsa.takeThree
+  8: end if
+Algorithm_15/1 Crypto.MlDsa.fromHalfByte
+  Algorithm 15 CoeffFromHalfByte(b)
+Algorithm_15/2 Crypto.MlDsa.fromHalfByte
+  Let η ∈ {2, 4}. Generates an element of {−η, −η + 1, … , η}
+Algorithm_15/3 Crypto.MlDsa.fromHalfByte
+  Input: Integer b ∈ {0, 1, … , 15}.
+Algorithm_15/4 Crypto.MlDsa.fromHalfByte
+  Output: An integer between −η and η, or ⊥.
+Algorithm_15/5 Crypto.MlDsa.fromHalfByte
+  1: if η = 2 and b < 15 then return 2 − (b mod 5) ▷ rejection
+Algorithm_15/6 Crypto.MlDsa.fromHalfByte
+  2: else
+Algorithm_15/7 Crypto.MlDsa.fromHalfByte
+  3: if η = 4 and b < 9 then return 4 − b ▷ rejection sampling from
+Algorithm_15/8 Crypto.MlDsa.fromHalfByte
+  4: else return ⊥
+Algorithm_15/9 Crypto.MlDsa.fromHalfByte
+  5: end if
+Algorithm_15/10 Crypto.MlDsa.fromHalfByte
+  6: end if
+Algorithm_20/1 Crypto.MlDsa.hintPack, Crypto.MlDsa.places, Crypto.MlDsa.ends
+  Algorithm 20 HintBitPack(h)
+Algorithm_20/2 Crypto.MlDsa.hintPack, Crypto.MlDsa.places, Crypto.MlDsa.ends
+  Encodes a polynomial vector h with binary coefficients into a byte
+Algorithm_20/3 Crypto.MlDsa.hintPack, Crypto.MlDsa.places, Crypto.MlDsa.ends
+  Input: A polynomial vector h ∈ R_2^k such that the polynomials h[0],
+Algorithm_20/4 Crypto.MlDsa.hintPack, Crypto.MlDsa.places, Crypto.MlDsa.ends
+  Output: A byte string y of length ω + k that encodes h as described
+Algorithm_20/5 Crypto.MlDsa.hintPack, Crypto.MlDsa.places, Crypto.MlDsa.ends
+  1: y ∈ B^{ω+k} ← 0^{ω+k}
+Algorithm_20/6 Crypto.MlDsa.hintPack, Crypto.MlDsa.places, Crypto.MlDsa.ends
+  2: Index ← 0 ▷ Index for writing the first ω bytes of y
+Algorithm_20/7 Crypto.MlDsa.hintPack, Crypto.MlDsa.places, Crypto.MlDsa.ends
+  3: for i from 0 to k − 1 do ▷ look at h[i]
+Algorithm_20/8 Crypto.MlDsa.hintPack, Crypto.MlDsa.places, Crypto.MlDsa.ends
+  4: for j from 0 to 255 do
+Algorithm_20/9 Crypto.MlDsa.hintPack, Crypto.MlDsa.places, Crypto.MlDsa.ends
+  5: if h[i]_j ≠ 0 then
+Algorithm_20/10 Crypto.MlDsa.hintPack, Crypto.MlDsa.places, Crypto.MlDsa.ends
+  6: y[Index] ← j ▷ store the locations of the nonzero coefficients in
+Algorithm_20/11 Crypto.MlDsa.hintPack, Crypto.MlDsa.places, Crypto.MlDsa.ends
+  7: Index ← Index + 1
+Algorithm_20/12 Crypto.MlDsa.hintPack, Crypto.MlDsa.places, Crypto.MlDsa.ends
+  8: end if
+Algorithm_20/13 Crypto.MlDsa.hintPack, Crypto.MlDsa.places, Crypto.MlDsa.ends
+  9: end for
+Algorithm_20/14 Crypto.MlDsa.hintPack, Crypto.MlDsa.places, Crypto.MlDsa.ends
+  10: y[ω + i] ← Index ▷ after processing h[i], store the value of
+Algorithm_20/15 Crypto.MlDsa.hintPack, Crypto.MlDsa.places, Crypto.MlDsa.ends
+  11: end for
+Algorithm_20/16 Crypto.MlDsa.hintPack, Crypto.MlDsa.places, Crypto.MlDsa.ends
+  12: return y
+Algorithm_21/1 Crypto.MlDsa.hintUnpack, Crypto.MlDsa.hintUnpackFrom, Crypto.MlDsa.increasing
+  Algorithm 21 HintBitUnpack(y)
+Algorithm_21/2 Crypto.MlDsa.hintUnpack, Crypto.MlDsa.hintUnpackFrom, Crypto.MlDsa.increasing
+  Reverses the procedure HintBitPack.
+Algorithm_21/3 Crypto.MlDsa.hintUnpack, Crypto.MlDsa.hintUnpackFrom, Crypto.MlDsa.increasing
+  Input: A byte string y of length ω + k that encodes h as described
+Algorithm_21/4 Crypto.MlDsa.hintUnpack, Crypto.MlDsa.hintUnpackFrom, Crypto.MlDsa.increasing
+  Output: A polynomial vector h ∈ R_2^k or ⊥.
+Algorithm_21/5 Crypto.MlDsa.hintUnpack, Crypto.MlDsa.hintUnpackFrom, Crypto.MlDsa.increasing
+  1: h ∈ R_2^k ← 0^k
+Algorithm_21/6 Crypto.MlDsa.hintUnpack, Crypto.MlDsa.hintUnpackFrom, Crypto.MlDsa.increasing
+  2: Index ← 0 ▷ Index for reading the first ω bytes of y
+Algorithm_21/7 Crypto.MlDsa.hintUnpack, Crypto.MlDsa.hintUnpackFrom, Crypto.MlDsa.increasing
+  3: for i from 0 to k − 1 do ▷ reconstruct h[i]
+Algorithm_21/8 Crypto.MlDsa.hintUnpack, Crypto.MlDsa.hintUnpackFrom, Crypto.MlDsa.increasing
+  4: if y[ω + i] < Index or y[ω + i] > ω then return ⊥ ▷ malformed
+Algorithm_21/9 Crypto.MlDsa.hintUnpack, Crypto.MlDsa.hintUnpackFrom, Crypto.MlDsa.increasing
+  5: end if
+Algorithm_21/10 Crypto.MlDsa.hintUnpack, Crypto.MlDsa.hintUnpackFrom, Crypto.MlDsa.increasing
+  6: First ← Index
+Algorithm_21/11 Crypto.MlDsa.hintUnpack, Crypto.MlDsa.hintUnpackFrom, Crypto.MlDsa.increasing
+  7: while Index < y[ω + i] do ▷ y[ω + i] says how far one can advance
+Algorithm_21/12 Crypto.MlDsa.hintUnpack, Crypto.MlDsa.hintUnpackFrom, Crypto.MlDsa.increasing
+  8: if Index > First then
+Algorithm_21/13 Crypto.MlDsa.hintUnpack, Crypto.MlDsa.hintUnpackFrom, Crypto.MlDsa.increasing
+  9: if y[Index − 1] ≥ y[Index] then return ⊥ ▷ malformed input
+Algorithm_21/14 Crypto.MlDsa.hintUnpack, Crypto.MlDsa.hintUnpackFrom, Crypto.MlDsa.increasing
+  10: end if
+Algorithm_21/15 Crypto.MlDsa.hintUnpack, Crypto.MlDsa.hintUnpackFrom, Crypto.MlDsa.increasing
+  11: end if
+Algorithm_21/16 Crypto.MlDsa.hintUnpack, Crypto.MlDsa.hintUnpackFrom, Crypto.MlDsa.increasing
+  12: h[i]_{y[Index]} ← 1 ▷ y[Index] says which coefficient in h[i]
+Algorithm_21/17 Crypto.MlDsa.hintUnpack, Crypto.MlDsa.hintUnpackFrom, Crypto.MlDsa.increasing
+  13: Index ← Index + 1
+Algorithm_21/18 Crypto.MlDsa.hintUnpack, Crypto.MlDsa.hintUnpackFrom, Crypto.MlDsa.increasing
+  14: end while
+Algorithm_21/19 Crypto.MlDsa.hintUnpack, Crypto.MlDsa.hintUnpackFrom, Crypto.MlDsa.increasing
+  15: end for
+Algorithm_21/20 Crypto.MlDsa.hintUnpack, Crypto.MlDsa.hintUnpackFrom, Crypto.MlDsa.increasing
+  16: for i from Index to ω − 1 do ▷ read any leftover bytes in the
+Algorithm_21/21 Crypto.MlDsa.hintUnpack, Crypto.MlDsa.hintUnpackFrom, Crypto.MlDsa.increasing
+  17: if y[i] ≠ 0 then return ⊥ ▷ malformed input
+Algorithm_21/22 Crypto.MlDsa.hintUnpack, Crypto.MlDsa.hintUnpackFrom, Crypto.MlDsa.increasing
+  18: end if
+Algorithm_21/23 Crypto.MlDsa.hintUnpack, Crypto.MlDsa.hintUnpackFrom, Crypto.MlDsa.increasing
+  19: end for
+Algorithm_21/24 Crypto.MlDsa.hintUnpack, Crypto.MlDsa.hintUnpackFrom, Crypto.MlDsa.increasing
+  20: return h
+7.2/1 Crypto.MlDsa.publicEncode, Crypto.MlDsa.Secret.encode, Crypto.MlDsa.Secret.decode
+  Algorithms 22–27 translate keys and signatures for ML-DSA into byte
+7.2/2 Crypto.MlDsa.publicEncode, Crypto.MlDsa.Secret.encode, Crypto.MlDsa.Secret.decode
+  These procedures take certain sequences of algebraic objects, encode them
+7.2/3 Crypto.MlDsa.publicEncode, Crypto.MlDsa.Secret.encode, Crypto.MlDsa.Secret.decode
+  First, pkEncode and pkDecode translate ML-DSA public keys into byte
+7.2/4 Crypto.MlDsa.verifyRepresentative, Crypto.Lattice.unpack_lt
+  When verifying a signature, pkDecode might be run on an input that comes
+7.2/5 Crypto.MlDsa.verifyRepresentative, Crypto.Lattice.unpack_lt
+  Thus, care is required when using SimpleBitUnpack.
+7.2/6 Crypto.MlDsa.verifyRepresentative, Crypto.Lattice.unpack_lt
+  As used here, SimpleBitUnpack always returns values in the correct range.
+7.2/7 Crypto.MlDsa.Secret.encode, Crypto.MlDsa.Secret.decode
+  Next, skEncode and skDecode translate ML-DSA secret keys into byte
+7.2/8 Crypto.MlDsa.Secret.decode
+  Note that there exist malformed inputs that can cause skDecode to return
+7.2/9 Crypto.MlDsa.Secret.decode
+  Hence, skDecode should only be run on inputs that come from trusted
+7.2/10 Crypto.MlDsa.attempt, Crypto.MlDsa.verifyRepresentative
+  Next, sigEncode and sigDecode translate ML-DSA signatures into byte
+7.2/11 Crypto.MlDsa.attempt, Crypto.MlDsa.verifyRepresentative
+  When verifying a signature, sigDecode might take input that comes from an
+7.2/12 Crypto.MlDsa.attempt, Crypto.MlDsa.verifyRepresentative
+  Thus, care is required when using BitUnpack.
+7.2/13 Crypto.MlDsa.attempt, Crypto.MlDsa.verifyRepresentative
+  As used here, BitUnpack always returns values in the correct range.
+7.2/14 Crypto.MlDsa.w1Encode
+  w1Encode is a specific subroutine used in ML-DSA.Sign.
+7.2/15 Crypto.MlDsa.w1Encode
+  The procedure w1Encode encodes a polynomial vector w_1 into a string of
+Algorithm_22/1 Crypto.MlDsa.publicEncode
+  Algorithm 22 pkEncode(ρ, t_1)
+Algorithm_22/2 Crypto.MlDsa.publicEncode
+  Encodes a public key for ML-DSA into a byte string.
+Algorithm_22/3 Crypto.MlDsa.publicEncode
+  Input:ρ ∈ B^{32}, t_1 ∈ R^k with coefficients in [0, 2^{bitlen
+Algorithm_22/4 Crypto.MlDsa.publicEncode
+  Output: Public key pk ∈ B^{32+32k(bitlen (q−1)−d)}.
+Algorithm_22/5 Crypto.MlDsa.publicEncode
+  1: pk ← ρ
+Algorithm_22/6 Crypto.MlDsa.publicEncode
+  2: for i from 0 to k − 1 do
+Algorithm_22/7 Crypto.MlDsa.publicEncode
+  3: pk ← pk || SimpleBitPack (t_1[i], 2^{bitlen (q−1)−d} − 1)
+Algorithm_22/8 Crypto.MlDsa.publicEncode
+  4: end for
+Algorithm_22/9 Crypto.MlDsa.publicEncode
+  5: return pk
+Algorithm_23/1 Crypto.MlDsa.verifyRepresentative, Crypto.Lattice.unpack
+  Algorithm 23 pkDecode(pk)
+Algorithm_23/2 Crypto.MlDsa.verifyRepresentative, Crypto.Lattice.unpack
+  Reverses the procedure pkEncode.
+Algorithm_23/3 Crypto.MlDsa.verifyRepresentative, Crypto.Lattice.unpack
+  Input: Public key pk ∈ B^{32+32k(bitlen (q−1)−d)}. Output: ρ ∈
+Algorithm_23/4 Crypto.MlDsa.verifyRepresentative, Crypto.Lattice.unpack
+  1: (ρ, z_0, … , z_{k−1}) ∈ B^{32} × (B^{32(bitlen
+Algorithm_23/5 Crypto.MlDsa.verifyRepresentative, Crypto.Lattice.unpack
+  2: for i from 0 to k − 1 do
+Algorithm_23/6 Crypto.MlDsa.verifyRepresentative, Crypto.Lattice.unpack
+  3: t_1[i] ← SimpleBitUnpack(z_i, 2^{bitlen (q−1)−d} − 1) ▷ This
+Algorithm_23/7 Crypto.MlDsa.verifyRepresentative, Crypto.Lattice.unpack
+  4: end for
+Algorithm_23/8 Crypto.MlDsa.verifyRepresentative, Crypto.Lattice.unpack
+  5: return (ρ, t_1)
+Algorithm_24/1 Crypto.MlDsa.Secret.encode
+  Algorithm 24 skEncode(ρ, K, tr, s_1, s_2, t_0)
+Algorithm_24/2 Crypto.MlDsa.Secret.encode
+  Encodes a secret key for ML-DSA into a byte string.
+Algorithm_24/3 Crypto.MlDsa.Secret.encode
+  Input: ρ ∈ B^{32}, K ∈ B^{32}, tr ∈ B^{64} , s_1 ∈ R^ℓ with
+Algorithm_24/4 Crypto.MlDsa.Secret.encode
+  Output: Private key sk ∈ B^{32+32+64+32⋅((k+ℓ)⋅bitlen (2η)+dk)}.
+Algorithm_24/5 Crypto.MlDsa.Secret.encode
+  1: sk ← ρ||K||tr
+Algorithm_24/6 Crypto.MlDsa.Secret.encode
+  2: for i from 0 to ℓ − 1 do
+Algorithm_24/7 Crypto.MlDsa.Secret.encode
+  3: sk ← sk || BitPack (s_1[i], η, η)
+Algorithm_24/8 Crypto.MlDsa.Secret.encode
+  4: end for
+Algorithm_24/9 Crypto.MlDsa.Secret.encode
+  5: for i from 0 to k − 1 do
+Algorithm_24/10 Crypto.MlDsa.Secret.encode
+  6: sk ← sk || BitPack (s_2[i], η, η)
+Algorithm_24/11 Crypto.MlDsa.Secret.encode
+  7: end for
+Algorithm_24/12 Crypto.MlDsa.Secret.encode
+  8: for i from 0 to k − 1 do
+Algorithm_24/13 Crypto.MlDsa.Secret.encode
+  9: sk ← sk || BitPack (t_0[i], 2^{d−1} − 1, 2^{d−1})
+Algorithm_24/14 Crypto.MlDsa.Secret.encode
+  10: end for
+Algorithm_24/15 Crypto.MlDsa.Secret.encode
+  11: return sk
+Algorithm_25/1 Crypto.MlDsa.Secret.decode
+  Algorithm 25 skDecode(sk)
+Algorithm_25/2 Crypto.MlDsa.Secret.decode
+  Reverses the procedure skEncode.
+Algorithm_25/3 Crypto.MlDsa.Secret.decode
+  Input: Private key sk ∈ B^{32+32+64+32⋅((ℓ+k)⋅bitlen (2η)+dk)}.
+Algorithm_25/4 Crypto.MlDsa.Secret.decode
+  1: (ρ, K, tr, y_0, … , y_{ℓ−1}, z_0, … , z_{k−1}, w_0, … ,
+Algorithm_25/5 Crypto.MlDsa.Secret.decode
+  (B^{32⋅bitlen (2η)})^k × (B^{32d})^k ← sk
+Algorithm_25/6 Crypto.MlDsa.Secret.decode
+  2: for i from 0 to ℓ − 1 do
+Algorithm_25/7 Crypto.MlDsa.Secret.decode
+  3: s_1[i] ← BitUnpack(y_i, η, η) ▷ this may lie outside [−η, η]
+Algorithm_25/8 Crypto.MlDsa.Secret.decode
+  4: end for
+Algorithm_25/9 Crypto.MlDsa.Secret.decode
+  5: for i from 0 to k − 1 do
+Algorithm_25/10 Crypto.MlDsa.Secret.decode
+  6: s_2[i] ← BitUnpack(z_i, η, η) ▷ this may lie outside [−η, η]
+Algorithm_25/11 Crypto.MlDsa.Secret.decode
+  7: end for
+Algorithm_25/12 Crypto.MlDsa.Secret.decode
+  8: for i from 0 to k − 1 do
+Algorithm_25/13 Crypto.MlDsa.Secret.decode
+  9: t_0[i] ← BitUnpack(w_i, 2^{d−1} − 1, 2^{d−1}) ▷ this is
+Algorithm_25/14 Crypto.MlDsa.Secret.decode
+  10: end for
+Algorithm_25/15 Crypto.MlDsa.Secret.decode
+  11: return (ρ, K, tr, s_1, s_2, t_0)
+Algorithm_26/1 Crypto.MlDsa.attempt, Crypto.MlDsa.bitPack, Crypto.MlDsa.hintPack
+  Algorithm 26 sigEncode(c̃, z, h)
+Algorithm_26/2 Crypto.MlDsa.attempt, Crypto.MlDsa.bitPack, Crypto.MlDsa.hintPack
+  Encodes a signature into a byte string.
+Algorithm_26/3 Crypto.MlDsa.attempt, Crypto.MlDsa.bitPack, Crypto.MlDsa.hintPack
+  Input: c̃ ∈ B^{λ/4}, z ∈ R^ℓ with coefficients in [−γ_1 + 1,
+Algorithm_26/4 Crypto.MlDsa.attempt, Crypto.MlDsa.bitPack, Crypto.MlDsa.hintPack
+  1: σ ← c̃
+Algorithm_26/5 Crypto.MlDsa.attempt, Crypto.MlDsa.bitPack, Crypto.MlDsa.hintPack
+  2: for i from 0 to ℓ − 1 do
+Algorithm_26/6 Crypto.MlDsa.attempt, Crypto.MlDsa.bitPack, Crypto.MlDsa.hintPack
+  3: σ ← σ || BitPack (z[i], γ_1 − 1, γ_1)
+Algorithm_26/7 Crypto.MlDsa.attempt, Crypto.MlDsa.bitPack, Crypto.MlDsa.hintPack
+  4: end for
+Algorithm_26/8 Crypto.MlDsa.attempt, Crypto.MlDsa.bitPack, Crypto.MlDsa.hintPack
+  5: σ ← σ || HintBitPack (h)
+Algorithm_26/9 Crypto.MlDsa.attempt, Crypto.MlDsa.bitPack, Crypto.MlDsa.hintPack
+  6: return σ
+Algorithm_27/1 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.bitUnpack, Crypto.MlDsa.hintUnpack
+  Algorithm 27 sigDecode(σ)
+Algorithm_27/2 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.bitUnpack, Crypto.MlDsa.hintUnpack
+  Reverses the procedure sigEncode.
+Algorithm_27/3 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.bitUnpack, Crypto.MlDsa.hintUnpack
+  Input: Signature σ ∈ B^{λ/4+ℓ⋅32⋅(1+bitlen (γ_1−1))+ω+k}.
+Algorithm_27/4 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.bitUnpack, Crypto.MlDsa.hintUnpack
+  1: (c̃, x_0, … , x_{ℓ−1}, y) ∈ B^{λ/4} × (B^{32⋅(1+bitlen
+Algorithm_27/5 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.bitUnpack, Crypto.MlDsa.hintUnpack
+  2: for i from 0 to ℓ − 1 do
+Algorithm_27/6 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.bitUnpack, Crypto.MlDsa.hintUnpack
+  3: z[i] ← BitUnpack(x_i, γ_1 − 1, γ_1) ▷ this is in the correct
+Algorithm_27/7 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.bitUnpack, Crypto.MlDsa.hintUnpack
+  4: end for
+Algorithm_27/8 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.bitUnpack, Crypto.MlDsa.hintUnpack
+  5: h ← HintBitUnpack(y)
+Algorithm_27/9 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.bitUnpack, Crypto.MlDsa.hintUnpack
+  6: return (c̃, z, h)
+Algorithm_28/1 Crypto.MlDsa.w1Encode
+  Algorithm 28 w1Encode(w_1)
+Algorithm_28/2 Crypto.MlDsa.w1Encode
+  Encodes a polynomial vector w_1 into a byte string.
+Algorithm_28/3 Crypto.MlDsa.w1Encode
+  Input: w_1 ∈ R^k whose polynomial coordinates have coefficients in [0,
+Algorithm_28/4 Crypto.MlDsa.w1Encode
+  Output: A byte string representation w̃_1 ∈ B^{32k⋅bitlen
+Algorithm_28/5 Crypto.MlDsa.w1Encode
+  1: w̃_1 ← ()
+Algorithm_28/6 Crypto.MlDsa.w1Encode
+  2: for i from 0 to k − 1 do
+Algorithm_28/7 Crypto.MlDsa.w1Encode
+  3: w̃_1 ← w̃_1 || SimpleBitPack (w_1[i], (q − 1)/(2γ_2) − 1)
+Algorithm_28/8 Crypto.MlDsa.w1Encode
+  4: end for
+Algorithm_28/9 Crypto.MlDsa.w1Encode
+  5: return w̃_1
+7.3/1 head
+  This section specifies various algorithms for generating algebraic
+7.3/2 Crypto.MlDsa.sampleInBall, Crypto.MlDsa.sampleInBall_spec
+  The first procedure to be defined is SampleInBall.
+7.3/3 Crypto.MlDsa.sampleInBall, Crypto.MlDsa.sampleInBall_spec
+  As in Section 2.3, B_τ denotes the set of all polynomials c ∈ R such
+7.3/4 Crypto.MlDsa.sampleInBall, Crypto.MlDsa.sampleInBall_spec
+  • Each coefficient of c is either −1, 0, or 1, and
+7.3/5 Crypto.MlDsa.sampleInBall, Crypto.MlDsa.sampleInBall_spec
+  • Exactly τ of the coefficients of c are nonzero.
+7.3/6 Crypto.MlDsa.sampleInBall, Crypto.MlDsa.sampleInBall_spec
+  SampleInBall pseudorandomly generates an element of B_τ using the XOF of
+7.3/7 Crypto.MlDsa.sampleInBall, Crypto.MlDsa.sampleInBall_spec
+  H is applied to ρ, and the first 8 bytes of the output are used to
+7.3/8 Crypto.MlDsa.rejNttPoly, Crypto.MlDsa.rejBoundedPoly, Crypto.MlDsa.expandA, Crypto.MlDsa.expandS, Crypto.MlDsa.expandMask
+  Algorithms 30–34 are the pseudorandom procedures RejNTTPoly,
+7.3/9 Crypto.MlDsa.rejNttPoly, Crypto.MlDsa.rejBoundedPoly, Crypto.MlDsa.expandA, Crypto.MlDsa.expandS, Crypto.MlDsa.expandMask
+  Each generates elements of R or T_q under different input and output
+7.3/10 Crypto.MlDsa.rejNttPoly, Crypto.MlDsa.rejBoundedPoly, Crypto.MlDsa.expandA, Crypto.MlDsa.expandS, Crypto.MlDsa.expandMask
+  RejNTTPoly and ExpandA make use of the more efficient XOF G, whereas the
+7.3/11 Crypto.MlDsa.expandMask
+  The procedure ExpandMask (Algorithm 34) generates a polynomial vector y
+7.3/12 Crypto.MlDsa.expandMask
+  In addition to the seed ρ, ExpandMask also accepts an integer input μ
+7.3/13 Crypto.MlDsa.sampleInBall
+  ^{12}The parameter τ is always less than or equal to 64, and thus 8
+Algorithm_29/1 Crypto.MlDsa.sampleInBall, Crypto.MlDsa.Ball.next, Crypto.MlDsa.Ball.take
+  Algorithm 29 SampleInBall(ρ)
+Algorithm_29/2 Crypto.MlDsa.sampleInBall, Crypto.MlDsa.Ball.next, Crypto.MlDsa.Ball.take
+  Samples a polynomial c ∈ R with coefficients from {−1, 0, 1} and
+Algorithm_29/3 Crypto.MlDsa.sampleInBall, Crypto.MlDsa.Ball.next, Crypto.MlDsa.Ball.take
+  Input: A seed ρ ∈ B^{λ/4} Output: A polynomial c in R.
+Algorithm_29/4 Crypto.MlDsa.sampleInBall, Crypto.MlDsa.Ball.next, Crypto.MlDsa.Ball.take
+  1: c ← 0
+Algorithm_29/5 Crypto.MlDsa.sampleInBall, Crypto.MlDsa.Ball.next, Crypto.MlDsa.Ball.take
+  2: ctx ← H.Init()
+Algorithm_29/6 Crypto.MlDsa.sampleInBall, Crypto.MlDsa.Ball.next, Crypto.MlDsa.Ball.take
+  3: ctx ← H.Absorb(ctx, ρ)
+Algorithm_29/7 Crypto.MlDsa.sampleInBall, Crypto.MlDsa.Ball.next, Crypto.MlDsa.Ball.take
+  4: (ctx, s) ← H.Squeeze(ctx, 8)
+Algorithm_29/8 Crypto.MlDsa.sampleInBall, Crypto.MlDsa.Ball.next, Crypto.MlDsa.Ball.take
+  5: ℎ ← BytesToBits(s) ▷ ℎ is a bit string of length 64
+Algorithm_29/9 Crypto.MlDsa.sampleInBall, Crypto.MlDsa.Ball.next, Crypto.MlDsa.Ball.take
+  6: for i from 256 − τ to 255 do
+Algorithm_29/10 Crypto.MlDsa.sampleInBall, Crypto.MlDsa.Ball.next, Crypto.MlDsa.Ball.take
+  7: (ctx, j) ← H.Squeeze(ctx, 1)
+Algorithm_29/11 Crypto.MlDsa.sampleInBall, Crypto.MlDsa.Ball.next, Crypto.MlDsa.Ball.take
+  8: while j > i do ▷ rejection sampling in {0, … , i}
+Algorithm_29/12 Crypto.MlDsa.sampleInBall, Crypto.MlDsa.Ball.next, Crypto.MlDsa.Ball.take
+  9: (ctx, j) ← H.Squeeze(ctx, 1)
+Algorithm_29/13 Crypto.MlDsa.sampleInBall, Crypto.MlDsa.Ball.next, Crypto.MlDsa.Ball.take
+  10: end while ▷ j is a pseudorandom byte that is ≤ i
+Algorithm_29/14 Crypto.MlDsa.sampleInBall, Crypto.MlDsa.Ball.next, Crypto.MlDsa.Ball.take
+  11: c_i ← c_j
+Algorithm_29/15 Crypto.MlDsa.sampleInBall, Crypto.MlDsa.Ball.next, Crypto.MlDsa.Ball.take
+  12: c_j ← (−1)^{ℎ[i+τ−256]}
+Algorithm_29/16 Crypto.MlDsa.sampleInBall, Crypto.MlDsa.Ball.next, Crypto.MlDsa.Ball.take
+  13: end for
+Algorithm_29/17 Crypto.MlDsa.sampleInBall, Crypto.MlDsa.Ball.next, Crypto.MlDsa.Ball.take
+  14: return c
+Algorithm_30/1 Crypto.MlDsa.rejNttPoly, Crypto.MlDsa.takeThree, Crypto.MlDsa.whole
+  Algorithm 30 RejNTTPoly(ρ)
+Algorithm_30/2 Crypto.MlDsa.rejNttPoly, Crypto.MlDsa.takeThree, Crypto.MlDsa.whole
+  Samples a polynomial ∈ T_q.
+Algorithm_30/3 Crypto.MlDsa.rejNttPoly, Crypto.MlDsa.takeThree, Crypto.MlDsa.whole
+  Input: A seed ρ ∈ B^{34} . Output: An element â ∈ T_q.
+Algorithm_30/4 Crypto.MlDsa.rejNttPoly, Crypto.MlDsa.takeThree, Crypto.MlDsa.whole
+  1: j ← 0
+Algorithm_30/5 Crypto.MlDsa.rejNttPoly, Crypto.MlDsa.takeThree, Crypto.MlDsa.whole
+  2: ctx ← G.Init()
+Algorithm_30/6 Crypto.MlDsa.rejNttPoly, Crypto.MlDsa.takeThree, Crypto.MlDsa.whole
+  3: ctx ← G.Absorb(ctx, ρ)
+Algorithm_30/7 Crypto.MlDsa.rejNttPoly, Crypto.MlDsa.takeThree, Crypto.MlDsa.whole
+  4: while j < 256 do
+Algorithm_30/8 Crypto.MlDsa.rejNttPoly, Crypto.MlDsa.takeThree, Crypto.MlDsa.whole
+  5: (ctx, s) ← G.Squeeze(ctx, 3)
+Algorithm_30/9 Crypto.MlDsa.rejNttPoly, Crypto.MlDsa.takeThree, Crypto.MlDsa.whole
+  6: â[j] ← CoeffFromThreeBytes(s[0], s[1], s[2])
+Algorithm_30/10 Crypto.MlDsa.rejNttPoly, Crypto.MlDsa.takeThree, Crypto.MlDsa.whole
+  7: if â[j] ≠ ⊥ then
+Algorithm_30/11 Crypto.MlDsa.rejNttPoly, Crypto.MlDsa.takeThree, Crypto.MlDsa.whole
+  8: j ← j + 1
+Algorithm_30/12 Crypto.MlDsa.rejNttPoly, Crypto.MlDsa.takeThree, Crypto.MlDsa.whole
+  9: end if
+Algorithm_30/13 Crypto.MlDsa.rejNttPoly, Crypto.MlDsa.takeThree, Crypto.MlDsa.whole
+  10: end while
+Algorithm_30/14 Crypto.MlDsa.rejNttPoly, Crypto.MlDsa.takeThree, Crypto.MlDsa.whole
+  11: return â
+Algorithm_31/1 Crypto.MlDsa.rejBoundedPoly, Crypto.MlDsa.takeHalves, Crypto.MlDsa.pushed
+  Algorithm 31 RejBoundedPoly(ρ)
+Algorithm_31/2 Crypto.MlDsa.rejBoundedPoly, Crypto.MlDsa.takeHalves, Crypto.MlDsa.pushed
+  Samples an element a ∈ R with coefficients in [−η, η] computed via
+Algorithm_31/3 Crypto.MlDsa.rejBoundedPoly, Crypto.MlDsa.takeHalves, Crypto.MlDsa.pushed
+  Input: A seed ρ ∈ B^{66} .
+Algorithm_31/4 Crypto.MlDsa.rejBoundedPoly, Crypto.MlDsa.takeHalves, Crypto.MlDsa.pushed
+  Output: A polynomial a ∈ R.
+Algorithm_31/5 Crypto.MlDsa.rejBoundedPoly, Crypto.MlDsa.takeHalves, Crypto.MlDsa.pushed
+  1: j ← 0
+Algorithm_31/6 Crypto.MlDsa.rejBoundedPoly, Crypto.MlDsa.takeHalves, Crypto.MlDsa.pushed
+  2: ctx ← H.Init()
+Algorithm_31/7 Crypto.MlDsa.rejBoundedPoly, Crypto.MlDsa.takeHalves, Crypto.MlDsa.pushed
+  3: ctx ← H.Absorb(ctx, ρ)
+Algorithm_31/8 Crypto.MlDsa.rejBoundedPoly, Crypto.MlDsa.takeHalves, Crypto.MlDsa.pushed
+  4: while j < 256 do
+Algorithm_31/9 Crypto.MlDsa.rejBoundedPoly, Crypto.MlDsa.takeHalves, Crypto.MlDsa.pushed
+  5: z ← H.Squeeze(ctx, 1)
+Algorithm_31/10 Crypto.MlDsa.rejBoundedPoly, Crypto.MlDsa.takeHalves, Crypto.MlDsa.pushed
+  6: z_0 ← CoeffFromHalfByte(z mod 16)
+Algorithm_31/11 Crypto.MlDsa.rejBoundedPoly, Crypto.MlDsa.takeHalves, Crypto.MlDsa.pushed
+  7: z_1 ← CoeffFromHalfByte(⌊z/16⌋)
+Algorithm_31/12 Crypto.MlDsa.rejBoundedPoly, Crypto.MlDsa.takeHalves, Crypto.MlDsa.pushed
+  8: if z_0 ≠ ⊥ then
+Algorithm_31/13 Crypto.MlDsa.rejBoundedPoly, Crypto.MlDsa.takeHalves, Crypto.MlDsa.pushed
+  9: a_j ← z_0
+Algorithm_31/14 Crypto.MlDsa.rejBoundedPoly, Crypto.MlDsa.takeHalves, Crypto.MlDsa.pushed
+  10: j ← j + 1
+Algorithm_31/15 Crypto.MlDsa.rejBoundedPoly, Crypto.MlDsa.takeHalves, Crypto.MlDsa.pushed
+  11: end if
+Algorithm_31/16 Crypto.MlDsa.rejBoundedPoly, Crypto.MlDsa.takeHalves, Crypto.MlDsa.pushed
+  12: if z_1 ≠ ⊥ and j < 256 then
+Algorithm_31/17 Crypto.MlDsa.rejBoundedPoly, Crypto.MlDsa.takeHalves, Crypto.MlDsa.pushed
+  13: a_j ← z_1
+Algorithm_31/18 Crypto.MlDsa.rejBoundedPoly, Crypto.MlDsa.takeHalves, Crypto.MlDsa.pushed
+  14: j ← j + 1
+Algorithm_31/19 Crypto.MlDsa.rejBoundedPoly, Crypto.MlDsa.takeHalves, Crypto.MlDsa.pushed
+  15: end if
+Algorithm_31/20 Crypto.MlDsa.rejBoundedPoly, Crypto.MlDsa.takeHalves, Crypto.MlDsa.pushed
+  16: end while
+Algorithm_31/21 Crypto.MlDsa.rejBoundedPoly, Crypto.MlDsa.takeHalves, Crypto.MlDsa.pushed
+  17: return a
+Algorithm_32/1 Crypto.MlDsa.expandA
+  Algorithm 32 ExpandA(ρ)
+Algorithm_32/2 Crypto.MlDsa.expandA
+  Samples a k × ℓ matrix Â of elements of T_q.
+Algorithm_32/3 Crypto.MlDsa.expandA
+  Input: A seed ρ ∈ B^{32} . Output: Matrix Â ∈ (T_q)^{k×ℓ} .
+Algorithm_32/4 Crypto.MlDsa.expandA
+  1: for r from 0 to k − 1 do
+Algorithm_32/5 Crypto.MlDsa.expandA
+  2: for s from 0 to ℓ − 1 do
+Algorithm_32/6 Crypto.MlDsa.expandA
+  3: ρ^′ ← ρ||IntegerToBytes(s, 1)||IntegerToBytes(r, 1)
+Algorithm_32/7 Crypto.MlDsa.expandA
+  4: Â[r, s] ← RejNTTPoly(ρ^′) ▷ seed ρ^′ depends on s and r
+Algorithm_32/8 Crypto.MlDsa.expandA
+  5: end for
+Algorithm_32/9 Crypto.MlDsa.expandA
+  6: end for
+Algorithm_32/10 Crypto.MlDsa.expandA
+  7: return Â
+Algorithm_33/1 Crypto.MlDsa.expandS
+  Algorithm 33 ExpandS(ρ)
+Algorithm_33/2 Crypto.MlDsa.expandS
+  Samples vectors s_1 ∈ R^ℓ and s_2 ∈ R^k , each with polynomial
+Algorithm_33/3 Crypto.MlDsa.expandS
+  Input: A seed ρ ∈ B^{64} .
+Algorithm_33/4 Crypto.MlDsa.expandS
+  Output: Vectors s_1, s_2 of polynomials in R.
+Algorithm_33/5 Crypto.MlDsa.expandS
+  1: for r from 0 to ℓ − 1 do
+Algorithm_33/6 Crypto.MlDsa.expandS
+  2: s_1[r] ← RejBoundedPoly(ρ||IntegerToBytes(r, 2)) ▷ seed depends
+Algorithm_33/7 Crypto.MlDsa.expandS
+  3: end for
+Algorithm_33/8 Crypto.MlDsa.expandS
+  4: for r from 0 to k − 1 do
+Algorithm_33/9 Crypto.MlDsa.expandS
+  5: s_2[r] ← RejBoundedPoly(ρ||IntegerToBytes(r + ℓ, 2)) ▷ seed
+Algorithm_33/10 Crypto.MlDsa.expandS
+  6: end for
+Algorithm_33/11 Crypto.MlDsa.expandS
+  7: return (s_1, s_2)
+Algorithm_34/1 Crypto.MlDsa.expandMask
+  Algorithm 34 ExpandMask(ρ, μ)
+Algorithm_34/2 Crypto.MlDsa.expandMask
+  Samples a vector y ∈ R^ℓ such that each polynomial y[r] has
+Algorithm_34/3 Crypto.MlDsa.expandMask
+  Input: A seed ρ ∈ B^{64} and a nonnegative integer μ. Output: Vector
+Algorithm_34/4 Crypto.MlDsa.expandMask
+  1: c ← 1 + bitlen (γ_1 − 1) ▷ γ_1 is always a power of 2
+Algorithm_34/5 Crypto.MlDsa.expandMask
+  2: for r from 0 to ℓ − 1 do
+Algorithm_34/6 Crypto.MlDsa.expandMask
+  3: ρ^′ ← ρ||IntegerToBytes(μ + r, 2)
+Algorithm_34/7 Crypto.MlDsa.expandMask
+  4: v ← H(ρ^′, 32c) ▷ seed depends on μ + r
+Algorithm_34/8 Crypto.MlDsa.expandMask
+  5: y[r] ← BitUnpack(v, γ_1 − 1, γ_1)
+Algorithm_34/9 Crypto.MlDsa.expandMask
+  6: end for
+Algorithm_34/10 Crypto.MlDsa.expandMask
+  7: return y
+7.4/1 Crypto.MlDsa.power2Round, Crypto.MlDsa.highBits, Crypto.MlDsa.lowBits, Crypto.MlDsa.makeHint, Crypto.MlDsa.useHint
+  This specification uses the auxiliary functions Power2Round, Decompose,
+7.4/2 Crypto.MlDsa.power2Round, Crypto.MlDsa.highBits, Crypto.MlDsa.lowBits, Crypto.MlDsa.makeHint, Crypto.MlDsa.useHint
+  However, this specification also uses these functions where r, z ∈
+7.4/3 Crypto.MlDsa.power2Round, Crypto.MlDsa.highBits, Crypto.MlDsa.lowBits, Crypto.MlDsa.makeHint, Crypto.MlDsa.useHint
+  In this case, the functions are applied coefficientwise to the
+7.4/4 Crypto.MlDsa.power2Round, Crypto.MlDsa.highBits, Crypto.MlDsa.lowBits, Crypto.MlDsa.makeHint, Crypto.MlDsa.useHint
+  In particular:
+7.4/5 Crypto.MlDsa.power2Round, Crypto.MlDsa.highBits, Crypto.MlDsa.lowBits, Crypto.MlDsa.makeHint, Crypto.MlDsa.useHint
+  • For r ∈ R_q^k , define (r_1, r_0) ∈ (R^k)^2 = Power2Round(r) so
+7.4/6 Crypto.MlDsa.power2Round, Crypto.MlDsa.highBits, Crypto.MlDsa.lowBits, Crypto.MlDsa.makeHint, Crypto.MlDsa.useHint
+  ((r_1[i])_j, (r_0[i])_j) = Power2Round((r[i])_j).
+7.4/7 Crypto.MlDsa.power2Round, Crypto.MlDsa.highBits, Crypto.MlDsa.lowBits, Crypto.MlDsa.makeHint, Crypto.MlDsa.useHint
+  • For r ∈ R_q^k , define (r_1, r_0) ∈ (R^k)^2 = Decompose(r) so
+7.4/8 Crypto.MlDsa.power2Round, Crypto.MlDsa.highBits, Crypto.MlDsa.lowBits, Crypto.MlDsa.makeHint, Crypto.MlDsa.useHint
+  ((r_1[i])_j, (r_0[i])_j) = Decompose((r[i])_j).
+7.4/9 Crypto.MlDsa.power2Round, Crypto.MlDsa.highBits, Crypto.MlDsa.lowBits, Crypto.MlDsa.makeHint, Crypto.MlDsa.useHint
+  • For r ∈ R_q^k , define r_1 = HighBits (r) so that:
+7.4/10 Crypto.MlDsa.power2Round, Crypto.MlDsa.highBits, Crypto.MlDsa.lowBits, Crypto.MlDsa.makeHint, Crypto.MlDsa.useHint
+  (r_1[i])_j = HighBits((r[i])_j).
+7.4/11 Crypto.MlDsa.power2Round, Crypto.MlDsa.highBits, Crypto.MlDsa.lowBits, Crypto.MlDsa.makeHint, Crypto.MlDsa.useHint
+  • For r ∈ R_q^k , define r_0 = LowBits(r) so that:
+7.4/12 Crypto.MlDsa.power2Round, Crypto.MlDsa.highBits, Crypto.MlDsa.lowBits, Crypto.MlDsa.makeHint, Crypto.MlDsa.useHint
+  (r_0[i])_j = LowBits((r[i])_j).
+7.4/13 Crypto.MlDsa.power2Round, Crypto.MlDsa.highBits, Crypto.MlDsa.lowBits, Crypto.MlDsa.makeHint, Crypto.MlDsa.useHint
+  • For z, r ∈ R_q^k , define h ∈ R_2^k = MakeHint(z, r) so that:
+7.4/14 Crypto.MlDsa.power2Round, Crypto.MlDsa.highBits, Crypto.MlDsa.lowBits, Crypto.MlDsa.makeHint, Crypto.MlDsa.useHint
+  (h[i])_j = MakeHint((z[i])_j, (r[i])_j).
+7.4/15 Crypto.MlDsa.power2Round, Crypto.MlDsa.highBits, Crypto.MlDsa.lowBits, Crypto.MlDsa.makeHint, Crypto.MlDsa.useHint
+  • For h ∈ R_2^k and r ∈ R_q^k , define r_1 ∈ R^k = UseHint(h, r)
+7.4/16 Crypto.MlDsa.power2Round, Crypto.MlDsa.highBits, Crypto.MlDsa.lowBits, Crypto.MlDsa.makeHint, Crypto.MlDsa.useHint
+  r_1[i]_j = UseHint((h[i])_j, (r[i])_j).
+7.4/17 reader
+  These algorithms are used to support the key compression optimization of
+7.4/18 reader
+  They involve dropping the d low-order bits of each coefficient of the
+7.4/19 reader
+  However, in order to make this optimization work, additional information
+7.4/20 reader
+  Hints are created during signing and used during verification by the
+7.4/21 Crypto.MlDsa.useHint_makeHint
+  In the verification of a valid signature, the hint allows the verifier to
+7.4/22 Crypto.MlDsa.attempt, Crypto.MlDsa.highBits, Crypto.MlDsa.lowBits
+  The signer directly obtains w_1 using the function HighBits, and the part
+7.4/23 Crypto.MlDsa.power2Round, Crypto.MlDsa.power2Round_spec
+  Power2Round decomposes an input r ∈ ℤ_q into integers that represent
+7.4/24 reader
+  However, for the purpose of computations related to hints, this method of
+7.4/25 reader
+  In contrast to other unequal pairs of values of r_1 ⋅ 2^d and r_1^′
+7.4/26 reader
+  To avoid this problem, this specification defines Decompose, which is
+7.4/27 Crypto.MlDsa.decompose, Crypto.MlDsa.decompose_spec
+  • r is generally decomposed as r mod q = r_1 ⋅ α + r_0, where α =
+7.4/28 Crypto.MlDsa.decompose, Crypto.MlDsa.decompose_spec
+  • If the straightforward rounding procedure would return (r_1 = (q −
+7.4/29 Crypto.MlDsa.highBits, Crypto.MlDsa.lowBits, Crypto.MlDsa.makeHint, Crypto.MlDsa.useHint
+  The functions HighBits and LowBits — which only return r_1 and r_0,
+7.4/30 reader
+  For additional discussion of the mathematical properties of these
+Algorithm_35/1 Crypto.MlDsa.power2Round, Crypto.MlDsa.power2Round_spec
+  Algorithm 35 Power2Round(r)
+Algorithm_35/2 Crypto.MlDsa.power2Round, Crypto.MlDsa.power2Round_spec
+  Decomposes r into (r_1, r_0) such that r ≡ r_12^d + r_0 mod q.
+Algorithm_35/3 Crypto.MlDsa.power2Round, Crypto.MlDsa.power2Round_spec
+  Input: r ∈ ℤ_q. Output: Integers (r_1, r_0).
+Algorithm_35/4 Crypto.MlDsa.power2Round, Crypto.MlDsa.power2Round_spec
+  1: r^+ ← r mod q
+Algorithm_35/5 Crypto.MlDsa.power2Round, Crypto.MlDsa.power2Round_spec
+  2: r_0 ← r^+ mod^± 2^d
+Algorithm_35/6 Crypto.MlDsa.power2Round, Crypto.MlDsa.power2Round_spec
+  3: return ((r^+ − r_0)/2^d, r_0)
+Algorithm_36/1 Crypto.MlDsa.decompose, Crypto.MlDsa.decompose_spec
+  Algorithm 36 Decompose(r)
+Algorithm_36/2 Crypto.MlDsa.decompose, Crypto.MlDsa.decompose_spec
+  Decomposes r into (r_1, r_0) such that r ≡ r_1(2γ_2) + r_0 mod q.
+Algorithm_36/3 Crypto.MlDsa.decompose, Crypto.MlDsa.decompose_spec
+  Input: r ∈ ℤ_q. Output: Integers (r_1, r_0).
+Algorithm_36/4 Crypto.MlDsa.decompose, Crypto.MlDsa.decompose_spec
+  1: r^+ ← r mod q
+Algorithm_36/5 Crypto.MlDsa.decompose, Crypto.MlDsa.decompose_spec
+  2: r_0 ← r^+ mod^±(2γ_2)
+Algorithm_36/6 Crypto.MlDsa.decompose, Crypto.MlDsa.decompose_spec
+  3: if r^+ − r_0 = q − 1 then
+Algorithm_36/7 Crypto.MlDsa.decompose, Crypto.MlDsa.decompose_spec
+  4: r_1 ← 0
+Algorithm_36/8 Crypto.MlDsa.decompose, Crypto.MlDsa.decompose_spec
+  5: r_0 ← r_0 − 1
+Algorithm_36/9 Crypto.MlDsa.decompose, Crypto.MlDsa.decompose_spec
+  6: else r_1 ← (r^+ − r_0)/(2γ_2)
+Algorithm_36/10 Crypto.MlDsa.decompose, Crypto.MlDsa.decompose_spec
+  7: end if
+Algorithm_36/11 Crypto.MlDsa.decompose, Crypto.MlDsa.decompose_spec
+  8: return (r_1, r_0)
+Algorithm_37/1 Crypto.MlDsa.highBits
+  Algorithm 37 HighBits(r)
+Algorithm_37/2 Crypto.MlDsa.highBits
+  Returns r_1 from the output of Decompose (r).
+Algorithm_37/3 Crypto.MlDsa.highBits
+  Input: r ∈ ℤ_q.
+Algorithm_37/4 Crypto.MlDsa.highBits
+  Output: Integer r_1.
+Algorithm_37/5 Crypto.MlDsa.highBits
+  1: (r_1, r_0) ← Decompose(r)
+Algorithm_37/6 Crypto.MlDsa.highBits
+  2: return r_1
+Algorithm_38/1 Crypto.MlDsa.lowBits
+  Algorithm 38 LowBits(r)
+Algorithm_38/2 Crypto.MlDsa.lowBits
+  Returns r_0 from the output of Decompose (r).
+Algorithm_38/3 Crypto.MlDsa.lowBits
+  Input: r ∈ ℤ_q.
+Algorithm_38/4 Crypto.MlDsa.lowBits
+  Output: Integer r_0.
+Algorithm_38/5 Crypto.MlDsa.lowBits
+  1: (r_1, r_0) ← Decompose(r)
+Algorithm_38/6 Crypto.MlDsa.lowBits
+  2: return r_0
+Algorithm_39/1 Crypto.MlDsa.makeHint
+  Algorithm 39 MakeHint(z, r)
+Algorithm_39/2 Crypto.MlDsa.makeHint
+  Computes hint bit indicating whether adding z to r alters the high bits
+Algorithm_39/3 Crypto.MlDsa.makeHint
+  Input: z, r ∈ ℤ_q.
+Algorithm_39/4 Crypto.MlDsa.makeHint
+  Output: Boolean.
+Algorithm_39/5 Crypto.MlDsa.makeHint
+  1: r_1 ← HighBits(r)
+Algorithm_39/6 Crypto.MlDsa.makeHint
+  2: v_1 ← HighBits(r + z)
+Algorithm_39/7 Crypto.MlDsa.makeHint
+  3: return [[r_1 ≠ v_1]]
+7.5/1 reader
+  The following algorithms implement the NTT and its inverse (NTT^{−1}),
+7.5/2 reader
+  There are other optimizations that are not included in this standard.
+7.5/3 reader
+  In particular, mod q and mod^±q are expensive operations whose use can
+7.5/4 Crypto.MlDsa.Poly
+  An element of R_q is a polynomial in ℤ_q[X]/(X^{256} + 1), and an
+7.5/5 Crypto.MlDsa.ntt, Crypto.MlDsa.nttInverse, Crypto.MlDsa.ntt_nttInverse
+  The NTT algorithm takes a polynomial w ∈ R_q as input and returns ŵ
+7.5/6 Crypto.MlDsa.ntt, Crypto.MlDsa.nttInverse, Crypto.MlDsa.ntt_nttInverse
+  NTT^{−1} takes ŵ ∈ T_q as input and returns w such that ŵ =
+7.5/7 reader
+  This document always distinguishes between elements of R_q and elements
+7.5/8 reader
+  However, the natural data structure for both of these sets is as an
+7.5/9 reader
+  This would allow the NTT and NTT^{−1} algorithms to perform computation
+7.5/10 reader
+  That optimization is not included in this document.
+7.5/14 Crypto.MlDsa.zetas
+  The values ζ^{BitRev_8(k)} mod q for k = 1, … , 255 used in line 10 of
+7.5/15 Crypto.MlDsa.zetas
+  The table of zetas is given in Appendix B. If Montgomery Multiplication
+7.5/16 Crypto.MlDsa.bitRev8
+  NTT and NTT^{−1} use BitRev_8, which reverses the order of bits in an
+Algorithm_41/1 Crypto.MlDsa.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  Algorithm 41 NTT(w)
+Algorithm_41/2 Crypto.MlDsa.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  Computes the NTT.
+Algorithm_41/3 Crypto.MlDsa.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  Input: Polynomial w(X) = ∑_{j=0}^{255} w_jX^j ∈ R_q. Output: ŵ =
+Algorithm_41/4 Crypto.MlDsa.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  1: for j from 0 to 255 do
+Algorithm_41/5 Crypto.MlDsa.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  2: ŵ[j] ← w_j
+Algorithm_41/6 Crypto.MlDsa.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  3: end for
+Algorithm_41/7 Crypto.MlDsa.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  4: m ← 0
+Algorithm_41/8 Crypto.MlDsa.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  5: len ← 128
+Algorithm_41/9 Crypto.MlDsa.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  6: while len ≥ 1 do
+Algorithm_41/10 Crypto.MlDsa.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  7: start ← 0
+Algorithm_41/11 Crypto.MlDsa.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  8: while start < 256 do
+Algorithm_41/12 Crypto.MlDsa.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  9: m ← m + 1
+Algorithm_41/13 Crypto.MlDsa.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  10: z ← zetas[m] ▷ z ← ζ^{BitRev_8(m)} mod q
+Algorithm_41/14 Crypto.MlDsa.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  11: for j from start to start + len − 1 do
+Algorithm_41/15 Crypto.MlDsa.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  12: t ← (z ⋅ ŵ[j + len]) mod q
+Algorithm_41/16 Crypto.MlDsa.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  13: ŵ[j + len] ← (ŵ[j] − t) mod q
+Algorithm_41/17 Crypto.MlDsa.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  14: ŵ[j] ← (ŵ[j] + t) mod q
+Algorithm_41/18 Crypto.MlDsa.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  15: end for
+Algorithm_41/19 Crypto.MlDsa.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  16: start ← start + 2 ⋅ len
+Algorithm_41/20 Crypto.MlDsa.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  17: end while
+Algorithm_41/21 Crypto.MlDsa.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  18: len ← ⌊len/2⌋
+Algorithm_41/22 Crypto.MlDsa.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  19: end while
+Algorithm_41/23 Crypto.MlDsa.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  20: return ŵ
+Algorithm_42/1 Crypto.MlDsa.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  Algorithm 42 NTT^{−1}(ŵ)
+Algorithm_42/2 Crypto.MlDsa.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  Computes the inverse of the NTT.
+Algorithm_42/3 Crypto.MlDsa.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  Input: ŵ = (ŵ[0], … , ŵ[255]) ∈ T_q. Output: Polynomial w(X) =
+Algorithm_42/4 Crypto.MlDsa.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  1: for j from 0 to 255 do
+Algorithm_42/5 Crypto.MlDsa.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  2: w_j ← ŵ[j]
+Algorithm_42/6 Crypto.MlDsa.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  3: end for
+Algorithm_42/7 Crypto.MlDsa.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  4: m ← 256
+Algorithm_42/8 Crypto.MlDsa.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  5: len ← 1
+Algorithm_42/9 Crypto.MlDsa.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  6: while len < 256 do
+Algorithm_42/10 Crypto.MlDsa.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  7: start ← 0
+Algorithm_42/11 Crypto.MlDsa.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  8: while start < 256 do
+Algorithm_42/12 Crypto.MlDsa.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  9: m ← m − 1
+Algorithm_42/13 Crypto.MlDsa.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  10: z ← −zetas[m] ▷ z ← −ζ^{BitRev_8(m)} mod q
+Algorithm_42/14 Crypto.MlDsa.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  11: for j from start to start + len − 1 do
+Algorithm_42/15 Crypto.MlDsa.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  12: t ← w_j
+Algorithm_42/16 Crypto.MlDsa.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  13: w_j ← (t + w_{j+len}) mod q
+Algorithm_42/17 Crypto.MlDsa.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  14: w_{j+len} ← (t − w_{j+len}) mod q
+Algorithm_42/18 Crypto.MlDsa.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  15: w_{j+len} ← (z ⋅ w_{j+len}) mod q
+Algorithm_42/19 Crypto.MlDsa.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  16: end for
+Algorithm_42/20 Crypto.MlDsa.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  17: start ← start + 2 ⋅ len
+Algorithm_42/21 Crypto.MlDsa.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  18: end while
+Algorithm_42/22 Crypto.MlDsa.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  19: len ← 2 ⋅ len
+Algorithm_42/23 Crypto.MlDsa.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  20: end while
+Algorithm_42/24 Crypto.MlDsa.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  21: f ← 8347681 ▷ f = 256^{−1} mod q
+Algorithm_42/25 Crypto.MlDsa.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  22: for j from 0 to 255 do
+Algorithm_42/26 Crypto.MlDsa.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  23: w_j ← (f ⋅ w_j) mod q
+Algorithm_42/27 Crypto.MlDsa.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  24: end for
+Algorithm_42/28 Crypto.MlDsa.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  25: return w
+7.6/1 Crypto.MlDsa.ntt, Crypto.MlDsa.multiply, Crypto.Lattice.Poly.add
+  The NTT converts elements of the ring R_q (where addition and
+7.6/2 Crypto.MlDsa.ntt, Crypto.MlDsa.multiply, Crypto.Lattice.Poly.add
+  This section gives explicit algorithms for linear algebra over the ring
+7.6/3 Crypto.MlDsa.ntt, Crypto.MlDsa.multiply, Crypto.Lattice.Poly.add
+  The ring T_q is defined to be the direct product ring
+7.6/4 Crypto.MlDsa.Poly, Crypto.Lattice.Poly.at
+  Thus, an element â ∈ T_q is an array of length 256, and its elements
+Algorithm_44/1 Crypto.Lattice.Poly.add
+  Algorithm 44 AddNTT(â, b̂)
+Algorithm_44/2 Crypto.Lattice.Poly.add
+  Computes the sum â + b̂ of two elements â, b̂ ∈ T_q.
+Algorithm_44/3 Crypto.Lattice.Poly.add
+  Input: â, b̂ ∈ T_q.
+Algorithm_44/4 Crypto.Lattice.Poly.add
+  Output: ĉ ∈ T_q.
+Algorithm_44/5 Crypto.Lattice.Poly.add
+  1: for i from 0 to 255 do
+Algorithm_44/6 Crypto.Lattice.Poly.add
+  2: ĉ[i] ← â[i] + b̂[i]
+Algorithm_44/7 Crypto.Lattice.Poly.add
+  3: end for
+Algorithm_44/8 Crypto.Lattice.Poly.add
+  4: return ĉ
+Algorithm_45/1 Crypto.MlDsa.multiply
+  Algorithm 45 MultiplyNTT(â, b̂)
+Algorithm_45/2 Crypto.MlDsa.multiply
+  Computes the product â ∘ b̂ of two elements â, b̂ ∈ T_q.
+Algorithm_45/3 Crypto.MlDsa.multiply
+  Input: â, b̂ ∈ T_q.
+Algorithm_45/4 Crypto.MlDsa.multiply
+  Output: ĉ ∈ T_q.
+Algorithm_45/5 Crypto.MlDsa.multiply
+  1: for i from 0 to 255 do
+Algorithm_45/6 Crypto.MlDsa.multiply
+  2: ĉ[i] ← â[i] ⋅ b̂[i]
+Algorithm_45/7 Crypto.MlDsa.multiply
+  3: end for
+Algorithm_45/8 Crypto.MlDsa.multiply
+  4: return ĉ
+Algorithm_46/1 Crypto.MlDsa.plus
+  Algorithm 46 AddVectorNTT(v̂, ŵ)
+Algorithm_46/2 Crypto.MlDsa.plus
+  Computes the sum v̂ + ŵ of two vectors v̂, ŵ over T_q.
+Algorithm_46/3 Crypto.MlDsa.plus
+  Input: ℓ ∈ ℕ, v̂ ∈ T_q^ℓ , ŵ ∈ T_q^ℓ .
+Algorithm_46/4 Crypto.MlDsa.plus
+  Output: û ∈ T_q^ℓ .
+Algorithm_46/5 Crypto.MlDsa.plus
+  1: for i from 0 to ℓ − 1 do
+Algorithm_46/6 Crypto.MlDsa.plus
+  2: û[i] ← AddNTT(v̂[i], ŵ[i])
+Algorithm_46/7 Crypto.MlDsa.plus
+  3: end for
+Algorithm_46/8 Crypto.MlDsa.plus
+  4: return û
+Algorithm_47/1 Crypto.MlDsa.times, Crypto.MlDsa.multiply
+  Algorithm 47 ScalarVectorNTT(ĉ, v̂)
+Algorithm_47/2 Crypto.MlDsa.times, Crypto.MlDsa.multiply
+  Computes the product ĉ ∘ v̂ of a scalar ĉ and a vector v̂ over
+Algorithm_47/3 Crypto.MlDsa.times, Crypto.MlDsa.multiply
+  Input: ĉ ∈ T_q, ℓ ∈ ℕ, v̂ ∈ T_q^ℓ .
+Algorithm_47/4 Crypto.MlDsa.times, Crypto.MlDsa.multiply
+  Output: ŵ ∈ T_q^ℓ .
+Algorithm_47/5 Crypto.MlDsa.times, Crypto.MlDsa.multiply
+  1: for i from 0 to ℓ − 1 do
+Algorithm_47/6 Crypto.MlDsa.times, Crypto.MlDsa.multiply
+  2: ŵ[i] ← MultiplyNTT(ĉ, v̂[i])
+Algorithm_47/7 Crypto.MlDsa.times, Crypto.MlDsa.multiply
+  3: end for
+Algorithm_47/8 Crypto.MlDsa.times, Crypto.MlDsa.multiply
+  4: return ŵ
+Algorithm_48/1 Crypto.MlDsa.product, Crypto.MlDsa.dot
+  Algorithm 48 MatrixVectorNTT(M̂, v̂)
+Algorithm_48/2 Crypto.MlDsa.product, Crypto.MlDsa.dot
+  Computes the product M̂ ∘ v̂ of a matrix M̂ and a vector v̂ over
+Algorithm_48/3 Crypto.MlDsa.product, Crypto.MlDsa.dot
+  Input: k, ℓ ∈ ℕ, M̂ ∈ T_q^{k×ℓ} , v̂ ∈ T_q^ℓ .
+Algorithm_48/4 Crypto.MlDsa.product, Crypto.MlDsa.dot
+  Output: ŵ ∈ T_q^k .
+Algorithm_48/5 Crypto.MlDsa.product, Crypto.MlDsa.dot
+  1: ŵ ← 0^k
+Algorithm_48/6 Crypto.MlDsa.product, Crypto.MlDsa.dot
+  2: for i from 0 to k − 1 do
+Algorithm_48/7 Crypto.MlDsa.product, Crypto.MlDsa.dot
+  3: for j from 0 to ℓ − 1 do
+Algorithm_48/8 Crypto.MlDsa.product, Crypto.MlDsa.dot
+  4: ŵ[i] ← AddNTT(ŵ[i], MultiplyNTT(M̂[i, j], v̂[j]))
+Algorithm_48/9 Crypto.MlDsa.product, Crypto.MlDsa.dot
+  5: end for
+Algorithm_48/10 Crypto.MlDsa.product, Crypto.MlDsa.dot
+  6: end for
+Algorithm_48/11 Crypto.MlDsa.product, Crypto.MlDsa.dot
+  7: return ŵ
+A/1 reader
+  This document uses modular multiplications of the form a ⋅ b modulo q.
+A/2 reader
+  If a is an integer modulo q, then its Montgomery form with multiplier
+A/3 reader
+  Suppose that two integers u and v modulo q are in Montgomery form.
+A/4 reader
+  Their product modulo q is c = u ⋅ v ⋅ 2^{−32} , which is also in
+A/5 reader
+  If the integer product of u and v does not overflow a 64-bit signed
+A/6 reader
+  The MontgomeryReduce function takes an integer a with absolute value at
+A/7 reader
+  It returns an integer r such that r = a ⋅ 2^{−32} mod q. The output
+A/8 reader
+  The “modulo 2^{32}” operation simply extracts the 32 least
+A/9 reader
+  The value (a − t ⋅ q) on line 3 is an integer divisible by 2^{32} .
+A/10 reader
+  Therefore, the division consists of simply taking the most significant 32
+A/11 reader
+  Extracting the four low- or high-order bytes is often done using
+A/12 reader
+  With this algorithm, the modular product of a and b is c =
+A/13 reader
+  The return value of the algorithm is not necessarily less than q in
+A/14 reader
+  This is not a concern in practice since the objective of Montgomery
+A/15 reader
+  If necessary, the result can be normalized to an integer in (−q, q)
+A/16 reader
+  Converting an integer modulo q to Montgomery form by multiplying by
+A/17 reader
+  When a sequence of modular operations is to be performed, the operands
+A/18 reader
+  The operations are then performed, and the factor 2^{32} is extracted
+A/19 reader
+  ^{13}This section does not distinguish between different versions of the
+A/20 reader
+  There are three such versions of “x = a modulo q”: i) x ∈ [0, q −
+A/21 reader
+  The last version corresponds to the^‶ %^″ operator in most
+B/1 Crypto.MlDsa.zetas
+  The values ζ^{BitRev_8(k)} mod q for k = 1, … , 255 used in the NTT
+B/2 Crypto.MlDsa.zetas
+  This table of zetas is given below.
+B/3 Crypto.MlDsa.zetas
+  zetas[0..255] = {
+B/4 Crypto.MlDsa.zetas
+  0, 4808194, 3765607, 3761513, 5178923, 5496691, 5234739, 5178987,
+B/5 Crypto.MlDsa.zetas
+  7778734, 3542485, 2682288, 2129892, 3764867, 7375178, 557458, 7159240,
+B/6 Crypto.MlDsa.zetas
+  5010068, 4317364, 2663378, 6705802, 4855975, 7946292, 676590, 7044481,
+B/7 Crypto.MlDsa.zetas
+  5152541, 1714295, 2453983, 1460718, 7737789, 4795319, 2815639, 2283733,
+B/8 Crypto.MlDsa.zetas
+  3602218, 3182878, 2740543, 4793971, 5269599, 2101410, 3704823, 1159875,
+B/9 Crypto.MlDsa.zetas
+  394148, 928749, 1095468, 4874037, 2071829, 4361428, 3241972, 2156050,
+B/10 Crypto.MlDsa.zetas
+  3415069, 1759347, 7562881, 4805951, 3756790, 6444618, 6663429, 4430364,
+B/11 Crypto.MlDsa.zetas
+  5483103, 3192354, 556856, 3870317, 2917338, 1853806, 3345963, 1858416,
+B/12 Crypto.MlDsa.zetas
+  3073009, 1277625, 5744944, 3852015, 4183372, 5157610, 5258977, 8106357,
+B/13 Crypto.MlDsa.zetas
+  2508980, 2028118, 1937570, 4564692, 2811291, 5396636, 7270901, 4158088,
+B/14 Crypto.MlDsa.zetas
+  1528066, 482649, 1148858, 5418153, 7814814, 169688, 2462444, 5046034,
+B/15 Crypto.MlDsa.zetas
+  4213992, 4892034, 1987814, 5183169, 1736313, 235407, 5130263, 3258457,
+B/16 Crypto.MlDsa.zetas
+  5801164, 1787943, 5989328, 6125690, 3482206, 4197502, 7080401, 6018354,
+B/17 Crypto.MlDsa.zetas
+  7062739, 2461387, 3035980, 621164, 3901472, 7153756, 2925816, 3374250,
+B/18 Crypto.MlDsa.zetas
+  1356448, 5604662, 2683270, 5601629, 4912752, 2312838, 7727142, 7921254,
+B/19 Crypto.MlDsa.zetas
+  348812, 8052569, 1011223, 6026202, 4561790, 6458164, 6143691, 1744507,
+B/20 Crypto.MlDsa.zetas
+  1753, 6444997, 5720892, 6924527, 2660408, 6600190, 8321269, 2772600,
+B/21 Crypto.MlDsa.zetas
+  1182243, 87208, 636927, 4415111, 4423672, 6084020, 5095502, 4663471,
+B/22 Crypto.MlDsa.zetas
+  8352605, 822541, 1009365, 5926272, 6400920, 1596822, 4423473, 4620952,
+B/23 Crypto.MlDsa.zetas
+  6695264, 4969849, 2678278, 4611469, 4829411, 635956, 8129971, 5925040,
+B/24 Crypto.MlDsa.zetas
+  4234153, 6607829, 2192938, 6653329, 2387513, 4768667, 8111961, 5199961,
+B/25 Crypto.MlDsa.zetas
+  3747250, 2296099, 1239911, 4541938, 3195676, 2642980, 1254190, 8368000,
+B/26 Crypto.MlDsa.zetas
+  2998219, 141835, 8291116, 2513018, 7025525, 613238, 7070156, 6161950,
+B/27 Crypto.MlDsa.zetas
+  7921677, 6458423, 4040196, 4908348, 2039144, 6500539, 7561656, 6201452,
+B/28 Crypto.MlDsa.zetas
+  6757063, 2105286, 6006015, 6346610, 586241, 7200804, 527981, 5637006,
+B/29 Crypto.MlDsa.zetas
+  6903432, 1994046, 2491325, 6987258, 507927, 7192532, 7655613, 6545891,
+B/30 Crypto.MlDsa.zetas
+  5346675, 8041997, 2647994, 3009748, 5767564, 4148469, 749577, 4357667,
+B/31 Crypto.MlDsa.zetas
+  3980599, 2569011, 6764887, 1723229, 1665318, 2028038, 1163598, 5011144,
+B/32 Crypto.MlDsa.zetas
+  3994671, 8368538, 7009900, 3020393, 3363542, 214880, 545376, 7609976,
+B/33 Crypto.MlDsa.zetas
+  3105558, 7277073, 508145, 7826699, 860144, 3430436, 140244, 6866265,
+B/34 Crypto.MlDsa.zetas
+  6195333, 3123762, 2358373, 6187330, 5365997, 6663603, 2926054, 7987710,
+B/35 Crypto.MlDsa.zetas
+  8077412, 3531229, 4405932, 4606686, 1900052, 7598542, 1054478, 7648983 }
+C/1 reader
+  There are four algorithms in this standard with loops that iterate an
+C/2 reader
+  Three of the four algorithms involve sampling from the output of an XOF,
+C/3 Crypto.Lattice.sample, Crypto.MlDsa.rounds
+  Implementations should not bound the number of iterations in these loops
+C/4 reader
+  The limits yield a probability of approximately 2^{−256} (or less) of
+C/5 reader
+  The probability is calculated under standard assumptions about the output
+C/6 reader
+  Table 3.
+C/7 reader
+  While loop and XOF output limits for a 2^{−256} or less probability of
+C/8 reader
+  Algorithm Minimum allowable limit Minimum allowable limit
+C/9 reader
+  (Loop iterations) (XOF output bytes)
+C/10 reader
+  ML-DSA.Sign_internal 814 N/A
+C/11 reader
+  RejBoundedPoly 481 481
+C/12 reader
+  RejNTTPoly 298 894
+C/13 reader
+  SampleInBall 121 221
+C/14 Crypto.Lattice.sample, Crypto.MlDsa.rounds
+  Implementations may limit the number of iterations of a while loop or the
+C/15 Crypto.Lattice.sample, Crypto.MlDsa.rounds
+  If this option is used and the maximum number of iterations or XOF output
+C/16 Crypto.Lattice.sample, Crypto.MlDsa.rounds
+  If a return value or exception is produced, it shall be the same for any
+C/17 reader
+  There is essentially no performance penalty for using a larger than
+C/18 reader
+  Because of this, limits were chosen that lower-bound the probability of
+C/19 reader
+  ML-DSA.Sign_internal
+C/20 reader
+  Table 1 contains the expected repetitions in the rejection sampling loop
+C/21 reader
+  These are 4.25, 5.1, and 3.85 for Categories 2, 3, and 5, respectively.
+C/22 reader
+  Therefore, the probability that the number of repetitions exceeds n is
+C/23 reader
+  Solving ((5.1−1)/5.1)^n ≤ 2^{−256} yields n = 814.
+C/24 reader
+  RejBoundedPoly
+C/25 reader
+  Let X be the number of coefficients generated in n iterations of the
+C/26 reader
+  Then X is Binomial(2n, θ), where θ is either 9/16 or 15/16, depending
+C/27 reader
+  Each iteration consumes one byte of output from H.
+C/28 reader
+  ^{14}RejBoundedPoly, RejNTTPoly, and SampleInBall use the incremental
+C/29 reader
+  ^{15}Note that 0, 1, or 2 coefficients are generated in each iteration.
+C/30 reader
+  RejNTTPoly
+C/31 reader
+  The number of valid coefficients generated in n calls to G.Squeeze in
+C/32 reader
+  It follows that after 298 calls, the probability of failure is less than
+C/33 reader
+  Each iteration consumes three bytes of output from G.
+C/34 reader
+  SampleInBall
+C/35 reader
+  Step 9 in SampleInBall is executed every time a pseudorandom byte is
+C/36 reader
+  The parameter τ is 39, 49, and 60 for categories 2, 3, and 5,
+C/37 reader
+  Therefore, the probability that this step is executed more than n times
+C/38 reader
+  Solving (59/256)^n ≤ 2^{−256} yields a bound of n = 121 for the while
+C/39 reader
+  Each iteration consumes one byte of output from H.
+C/40 reader
+  Each call to SampleInBall extracts eight bytes from H and then performs
+C/41 reader
+  ⎧ 1 if n ≤ 8 P(n, τ) = ⎨ 0 if τ = 1 and n > 8 .
+C/42 reader
+  ⎩ ((257−τ)/256) P(n − 1, τ − 1) + ((τ−1)/256) P(n − 1, τ)
+C/43 reader
+  P (n, 60) is less than 2^{−256} when n is 221 or greater.
+C/44 Crypto.Lattice.sample, Crypto.MlDsa.rounds
+  Implementations may limit the number of bytes extracted from H to n ≥
+C/45 Crypto.Lattice.sample, Crypto.MlDsa.rounds
+  Such implementations must stop the execution of SampleInBall, return a
+D/1 reader
+  ML-DSA is derived from Version 3.1 of CRYSTALS-DILITHIUM [6].
+D/2 reader
+  Version 3.1 differs slightly from the most recent version that appears on
+D/3 reader
+  Appendices D.1, D.2, and D.3 document the differences between Versions 3
+D.1/1 reader
+  The lengths of the variables ρ^′ (private random seed) and μ (message
+D.1/2 reader
+  The increase in the length of μ corrects a security flaw that appeared
+D.1/3 reader
+  Additionally, the length of the variable tr (the hash of the public key)
+D.1/4 reader
+  In key generation, the variable ς was relabeled as ρ^′ and increased
+D.2/1 reader
+  In order to ensure the properties noted in [14], ML-DSA increases the
+D.2/2 reader
+  In draft ML-DSA, only the first 256 bits of c̃ are used in the
+D.2/3 reader
+  In Version 3.1 of the CRYSTALS-DILITHIUM submission, the default version
+D.2/4 reader
+  In ML-DSA, ρ^′ is generated by a “hedged” procedure in which
+D.2/5 reader
+  The ML-DSA standard also allows for an optional deterministic version in
+D.2/6 reader
+  The draft ML-DSA standard also included pseudocode that unintentionally
+D.2/7 reader
+  Failure to perform this check results in a signature scheme that is not
+D.3/1 reader
+  In the final version of the ML-DSA standard, the omitted malformed input
+D.3/2 reader
+  Additionally, in the final version of ML-DSA, all of the bits of c̃ are
+D.3/3 reader
+  Based on comments that were submitted on the draft version, more details
+D.3/4 reader
+  These modifications include domain separation for the cases in which the
+D.3/5 reader
+  The changes were made by explicitly defining external functions for both
+D.3/6 reader
+  Domain separation is included in the input to the internal function (see
+D.3/7 reader
+  To simplify APIs and for testing purposes, this document also introduced
+D.3/8 reader
+  Finally, to offer misuse resistance against the possibility that keys for

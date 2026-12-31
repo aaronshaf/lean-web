@@ -1,0 +1,1490 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  There are hundreds of standardized formats for binary representation of
+1/2 reader
+  Of those, some are for specific domains of information, while others are
+1/3 reader
+  In the IETF, probably the best-known formats in the latter category are
+1/4 reader
+  The format defined here follows some specific design goals that are not
+1/5 reader
+  The underlying data model is an extended version of the JSON data model
+1/6 reader
+  It is important to note that this is not a proposal that the grammar in
+1/7 reader
+  Instead, this document simply defines its own data model that starts from
+1/8 reader
+  Appendix E lists some existing binary formats and discusses how well they
+1/9 reader
+  This document obsoletes [RFC7049], providing editorial improvements, new
+1/10 reader
+  It does not create a new version of the format.
+1.1/1 head
+  The objectives of CBOR, roughly in decreasing order of importance, are:
+1.1/3 reader
+  The representation must be able to unambiguously encode most common data
+1.1/4 reader
+  * It must represent a reasonable set of basic data types and structures
+1.1/5 reader
+  "Reasonable" here is largely influenced by the capabilities of JSON, with
+1.1/6 reader
+  The structures supported are limited to arrays and trees; loops and
+1.1/7 reader
+  * There is no requirement that all data formats be uniquely encoded; that
+1.1/9 reader
+  The code for an encoder or decoder must be able to be compact in order to
+1.1/10 reader
+  * An encoder and a decoder need to be implementable in a very small
+1.1/11 reader
+  * The format should use contemporary machine representations of data (for
+1.1/13 reader
+  Data must be able to be decoded without a schema description.
+1.1/14 reader
+  * Similar to JSON, encoded data should be self-describing so that a
+1.1/16 reader
+  The serialization must be reasonably compact, but data compactness is
+1.1/17 reader
+  * "Reasonable" here is bounded by JSON as an upper bound in size and by
+1.1/18 reader
+  Using either general compression schemes or extensive bit-fiddling
+1.1/20 reader
+  The format must be applicable to both constrained nodes and high- volume
+1.1/21 reader
+  * This means it must be reasonably frugal in CPU usage for both encoding
+1.1/22 reader
+  This is relevant both for constrained nodes and for potential usage in
+1.1/24 reader
+  The format must support all JSON data types for conversion to and from
+1.1/25 reader
+  * It must support a reasonable level of conversion as long as the data
+1.1/26 reader
+  It must be possible to define a unidirectional mapping towards JSON for
+1.1/28 reader
+  The format must be extensible, and the extended data must be decodable by
+1.1/29 reader
+  * The format is designed for decades of use.
+1.1/30 reader
+  * The format must support a form of extensibility that allows fallback so
+1.1/31 reader
+  * The format must be able to be extended in the future by later IETF
+1.2/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+1.2/2 reader
+  The term "byte" is used in its now-customary sense as a synonym for
+1.2/3 reader
+  All multi-byte values are encoded in network byte order (that is, most
+1.2/4 head
+  This specification makes use of the following terminology:
+1.2/5 reader
+  Data item: A single piece of CBOR data.
+1.2/6 reader
+  The structure of a data item may contain zero, one, or more nested data
+1.2/7 reader
+  The term is used both for the data item in representation format and for
+1.2/8 reader
+  Decoder: A process that decodes a well-formed encoded CBOR data item and
+1.2/9 reader
+  Formally speaking, a decoder contains a parser to break up the input
+1.2/10 reader
+  Encoder: A process that generates the (well-formed) representation format
+1.2/11 reader
+  Data Stream: A sequence of zero or more data items, not further assembled
+1.2/12 reader
+  The independent data items that make up a data stream are sometimes also
+1.2/13 reader
+  Well-formed: A data item that follows the syntactic structure of CBOR.
+1.2/14 reader
+  A well-formed data item uses the initial bytes and the byte strings
+1.2/15 reader
+  CBOR decoders by definition only return contents from well-formed data
+1.2/16 reader
+  Valid: A data item that is well-formed and also follows the semantic
+1.2/17 reader
+  Expected: Besides its normal English meaning, the term "expected" is used
+1.2/18 reader
+  Well-formed (processable at all), valid (checked by a validity-checking
+1.2/19 reader
+  Stream decoder: A process that decodes a data stream and makes each of
+1.2/20 reader
+  Terms and concepts for floating-point values such as Infinity, NaN (not a
+1.2/21 reader
+  Where bit arithmetic or data types are explained, this document uses the
+1.2/22 reader
+  For example, 2 to the power of 64 is notated: 2^(64).
+1.2/23 reader
+  In the plain-text version of this specification, superscript notation is
+1.2/24 reader
+  That notation is not optimized for this RFC; it is unfortunately
+1.2/25 reader
+  Examples and pseudocode assume that signed integers use two's complement
+1.2/26 reader
+  Similar to the "0x" notation for hexadecimal numbers, numbers in binary
+1.2/27 reader
+  Underscores can be added to a number solely for readability, so
+1.2/28 reader
+  Encoded CBOR data items are sometimes given in the "0x" or "0b" notation;
+1.2/29 reader
+  Words may be _italicized_ for emphasis; in the plain text form of this
+1.2/30 reader
+  Verbatim text (e.g., names from a programming language) may be set in
+2/2 reader
+  Its basic generic data model is extensible by the registration of "simple
+2/3 reader
+  Applications can then create a subset of the resulting extended generic
+2/4 reader
+  Within environments that can represent the data items in the generic data
+2/5 reader
+  The ability to provide generic encoders and decoders is an explicit
+2/6 head
+  In the basic (unextended) generic data model defined in Section 3, a data
+2/15 reader
+  Note that integer and floating-point values are distinct in this model,
+2/16 reader
+  Also note that serialization variants are not visible at the generic data
+2/17 reader
+  This deliberate absence of visibility includes the number of bytes of the
+2/18 reader
+  It also includes the choice of encoding for an "argument" (see Section 3)
+2.1/1 head
+  This basic generic data model has been extended in this document by the
+2.1/3 reader
+  * integer and floating-point values with a larger range and precision
+2.1/4 reader
+  * application data types such as a point in time or date/time string
+2.1/5 reader
+  Additional elements of the extended generic data model can be (and have
+2.1/6 reader
+  Even if such an extension is unknown to a generic encoder or decoder,
+2.1/7 reader
+  In other words, the basic generic data model is stable as defined in this
+2.1/8 reader
+  While there is a strong expectation that generic encoders and decoders
+2.2/1 reader
+  The specific data model for a CBOR-based protocol usually takes a subset
+2.2/2 reader
+  When documenting such specific data models and specifying the types of
+2.2/3 reader
+  Specific data models can also specify value equivalency (including values
+2.2/5 reader
+  However, if a specific data model declares that floating-point and
+3/1 reader
+  A CBOR data item (Section 2) is encoded to or decoded from a byte string
+3/2 reader
+  The encoding is summarized in Table 7 in Appendix B, indexed by the
+3/6 head
+  With a few exceptions, the additional information's value describes how
+3/14 reader
+  For major types 2 to 5, the item's length is indefinite, and for major
+3/17 reader
+  For example, in major type 0, the argument is the value of the data item
+3/21 reader
+  A CBOR decoder implementation can be based on a jump table with all 256
+3/22 reader
+  A decoder in a constrained implementation can instead use the structure
+3.1/1 reader
+  The following lists the major types and the additional information and
+3.1/4 reader
+  For example, the integer 10 is denoted as the one byte 0b000_01010 (major
+3.1/5 reader
+  The integer 500 would be 0b000_11001 (major type 0, additional
+3.1/8 reader
+  For example, the integer -500 would be 0b001_11001 (major type 1,
+3.1/11 reader
+  For example, a byte string whose length is 5 would have an initial byte
+3.1/12 reader
+  A byte string whose length is 500 would have 3 initial bytes of
+3.1/16 reader
+  This type is provided for systems that need to interpret or display
+3.1/17 reader
+  In contrast to formats such as JSON, the Unicode characters in this type
+3.1/18 reader
+  Thus, a newline character (U+000A) is always represented in a string as
+3.1/20 reader
+  In other formats, arrays are also called lists, sequences, or tuples (a
+3.1/23 reader
+  For example, an array that contains 10 items of any type would have an
+3.1/25 reader
+  Maps are also called tables, dictionaries, hashes, or objects (in JSON).
+3.1/28 reader
+  For example, a map that contains 9 pairs would have an initial byte of
+3.1/33 reader
+  See Section 3.4.
+3.1/35 reader
+  See Section 3.3.
+3.1/36 reader
+  These eight major types lead to a simple table showing which of the 256
+3.1/37 reader
+  In major types 6 and 7, many of the possible values are reserved for
+3.1/38 reader
+  See Section 9 for more information on these values.
+3.1/39 reader
+  Table 1 summarizes the major types defined by CBOR, ignoring Section 3.2
+3.1/40 reader
+  The number N in this table stands for the argument.
+3.1/42 head
+  Table 1: Overview over the Definite-Length Use of CBOR Major Types (N =
+3.2/1 reader
+  Four CBOR items (arrays, maps, byte strings, and text strings) can be
+3.2/2 reader
+  This is useful if the encoding of the item needs to begin before the
+3.2/3 reader
+  (The ability to start sending a data item before all of it is known is
+3.2/4 reader
+  Indefinite-length arrays and maps are dealt with differently than
+3.2.1/2 reader
+  It is not itself a data item: it is just a syntactic feature to close an
+3.2.2/2 reader
+  In other words, indefinite-length arrays and maps look identical to other
+3.2.2/5 reader
+  A "break" only terminates a single item, so nested indefinite-length
+3.2.2/6 reader
+  For example, assume an encoder wants to represent the abstract array [1,
+3.2.2/7 head
+  The definite-length encoding would be 0x8301820203820405:
+3.2.2/9 head
+  Indefinite-length encoding could be applied independently to each of the
+3.2.2/14 reader
+  An example of an indefinite-length map (that happens to have two key/
+3.2.3/6 reader
+  The design does not allow nesting indefinite-length strings as chunks
+3.2.3/7 reader
+  If it were allowed, it would require decoder implementations to keep a
+3.2.3/8 reader
+  It is unnecessary on the encoder side because the inner indefinite-length
+3.2.3/11 reader
+  For example, assume an encoded data item consisting of the bytes:
+3.2.3/13 reader
+  After decoding, this results in a single byte string with seven bytes:
+3.2.4/1 reader
+  Table 2 summarizes the major types defined by CBOR as used for
+3.2.4/2 reader
+  +============+===================+==================================+ |
+3.2.4/3 reader
+  Table 2: Overview of the Indefinite-Length Use of CBOR Major Types
+3.3/5 head
+  Table 3: Values for Additional Information in Major Type 7
+3.3/8 reader
+  This maintains the structure of the initial bytes: as for the other major
+3.3/9 reader
+  Table 4 lists the numeric values assigned and available for simple
+3.3/17 reader
+  (See Appendix D for some information about 16-bit floating- point
+3.4/4 reader
+  We use the term _tag_ for the entire data item consisting of both a tag
+3.4/5 reader
+  For example, assume that a byte string of length 12 is marked with a tag
+3.4/6 reader
+  The encoded data item would start with a byte 0b110_00010 (major type 6,
+3.4/7 reader
+  In the extended generic data model, a tag number's definition describes
+3.4/8 reader
+  These semantics may include equivalence of some tagged data items with
+3.4/9 reader
+  For instance, 0xc24101, a bignum the tag content of which is the byte
+3.4/10 reader
+  The tag definition may specify a preferred serialization (Section 4.1)
+3.4/11 reader
+  The tag definition usually defines which nested data items are valid for
+3.4/12 reader
+  Tag definitions may restrict their content to a very specific syntactic
+3.4/13 reader
+  An example for the latter is how tags 40 and 1040 accept multiple ways to
+3.4/14 reader
+  As a matter of convention, many tags do not accept "null" or "undefined"
+3.4/16 reader
+  The primary purpose of tags in this specification is to define common
+3.4/17 reader
+  A secondary purpose is to provide conversion hints when it is foreseen
+3.4/18 reader
+  Understanding the semantics of tags is optional for a decoder; it can
+3.4/20 reader
+  Tags can nest: if tag A encloses tag B, which encloses data item C, tag A
+3.4/21 reader
+  IANA maintains a registry of tag numbers as described in Section 9.2.
+3.4/22 reader
+  Table 5 provides a list of tag numbers that were defined in [RFC7049]
+3.4/23 reader
+  (Tag number 35 was also defined in [RFC7049]; a discussion of this tag
+3.4/24 reader
+  Note that many other tag numbers have been defined since the publication
+3.4/25 reader
+  +=======+=============+==================================+ | Tag | Data
+3.4/26 reader
+  Table 5: Tag Numbers Defined in RFC 7049
+3.4/27 reader
+  Conceptually, tags are interpreted in the generic data model, not at
+3.4/28 reader
+  A small number of tags (at this time, tag number 25 and tag number 29
+3.4/29 reader
+  This means these tags cannot be implemented on top of an arbitrary
+3.4/30 out it says what others may consider
+  The definition of new tags with this property is NOT RECOMMENDED.
+3.4/31 reader
+  IANA allocated tag numbers 65535, 4294967295, and 18446744073709551615
+3.4/32 reader
+  These can be used as a convenience for implementers who want a
+3.4/33 reader
+  That allocation is described in Section 10 of [CBOR-TAGS].
+3.4/34 reader
+  These tags are not intended to occur in actual CBOR data items;
+3.4/35 reader
+  Protocols can extend the generic data model (Section 2) with data items
+3.4.1/1 out nothing that a browser or Node does reaches it
+  Tag number 0 contains a text string in the standard format described by
+3.4.1/2 out nothing that a browser or Node does reaches it
+  A nested item of another type or a text string that doesn't match the
+3.4.2/1 out nothing that a browser or Node does reaches it
+  Tag number 1 contains a numerical value counting the number of seconds
+3.4.2/2 out nothing that a browser or Node does reaches it
+  The tag content MUST be an unsigned or negative integer (major types 0
+3.4.2/3 out nothing that a browser or Node does reaches it
+  Other contained types are invalid.
+3.4.2/4 reader
+  Nonnegative values (major type 0 and nonnegative floating-point numbers)
+3.4.2/5 reader
+  (POSIX time is also known as "UNIX Epoch time".)
+3.4.2/6 reader
+  Leap seconds are handled specially by POSIX time, and this results in a
+3.4.2/7 reader
+  Note that applications that require the expression of times beyond early
+3.4.2/8 out nothing that a browser or Node does reaches it
+  Negative values (major type 1 and negative floating-point numbers) are
+3.4.2/9 out nothing that a browser or Node does reaches it
+  The same applies to non-finite values.
+3.4.2/10 out nothing that a browser or Node does reaches it
+  To indicate fractional seconds, floating-point values can be used within
+3.4.2/11 reader
+  Note that this generally requires binary64 support, as binary16 and
+3.4.2/12 reader
+  An application that requires tag number 1 support may restrict the tag
+3.4.2/13 reader
+  Note that platform types for date/time may include "null" or "undefined"
+3.4.2/14 reader
+  While emitting tag number 1 values with non-finite tag content values
+3.4.2/15 reader
+  Application protocol designers are encouraged to consider these cases and
+3.4.3/1 reader
+  Protocols using tag numbers 2 and 3 extend the generic data model
+3.4.3/2 reader
+  In the basic generic data model, bignum values are not equal to integers
+3.4.3/3 out nothing that a browser or Node does reaches it
+  Bignums are encoded as a byte string data item, which is interpreted as
+3.4.3/4 out nothing that a browser or Node does reaches it
+  Contained items of other types are invalid.
+3.4.3/5 out nothing that a browser or Node does reaches it
+  For tag number 2, the value of the bignum is n. For tag number 3, the
+3.4.3/6 out nothing that a browser or Node does reaches it
+  Decoders that understand these tags MUST be able to decode bignums that
+3.4.3/7 out nothing that a browser or Node does reaches it
+  The preferred serialization of an integer that can be represented using
+3.4.3/8 reader
+  Note that this means the non-preferred choice of a bignum representation
+3.4.3/9 reader
+  For example, the number 18446744073709551616 (2^(64)) is represented as
+3.4.3/10 head
+  In hexadecimal:
+3.4.3/11 out nothing that a browser or Node does reaches it
+  C2 -- Tag 2 49 -- Byte string of length 9 010000000000000000 -- Bytes
+3.4.4/1 reader
+  Protocols using tag number 4 extend the generic data model with data
+3.4.4/2 reader
+  Protocols using tag number 5 extend the generic data model with data
+3.4.4/3 reader
+  As with bignums, values of different types are not equal in the generic
+3.4.4/4 reader
+  Decimal fractions combine an integer mantissa with a base-10 scaling
+3.4.4/5 reader
+  They are most useful if an application needs the exact representation of
+3.4.4/6 reader
+  "Bigfloats" combine an integer mantissa with a base-2 scaling factor.
+3.4.4/7 reader
+  They are binary floating-point values that can exceed the range or the
+3.4.4/8 reader
+  Bigfloats may also be used by constrained applications that need some
+3.4.4/9 out nothing that a browser or Node does reaches it
+  A decimal fraction or a bigfloat is represented as a tagged array that
+3.4.4/10 out nothing that a browser or Node does reaches it
+  Bigfloats (tag number 5) use base-2 exponents; the value of a bigfloat
+3.4.4/11 out nothing that a browser or Node does reaches it
+  The exponent e MUST be represented in an integer of major type 0 or 1,
+3.4.4/12 out nothing that a browser or Node does reaches it
+  Contained items with other structures are invalid.
+3.4.4/13 reader
+  An example of a decimal fraction is the representation of the number
+3.4.4/14 head
+  In hexadecimal:
+3.4.4/15 out nothing that a browser or Node does reaches it
+  C4 -- Tag 4 82 -- Array of length 2 21 -- -2 19 6ab3 -- 27315
+3.4.4/16 reader
+  An example of a bigfloat is the representation of the number 1.5 as
+3.4.4/17 head
+  In hexadecimal:
+3.4.4/18 out nothing that a browser or Node does reaches it
+  C5 -- Tag 5 82 -- Array of length 2 20 -- -1 03 -- 3
+3.4.4/19 reader
+  Decimal fractions and bigfloats provide no representation of Infinity,
+3.4.5/1 reader
+  The tags in this section are for content hints that might be used by
+3.4.5/2 reader
+  These content hints do not extend the generic data model.
+3.4.5.1/1 reader
+  Sometimes it is beneficial to carry an embedded CBOR data item that is
+3.4.5.1/2 out nothing that a browser or Node does reaches it
+  Tag number 24 (CBOR data item) can be used to tag the embedded byte
+3.4.5.1/3 out nothing that a browser or Node does reaches it
+  Contained items that aren't byte strings are invalid.
+3.4.5.1/4 out nothing that a browser or Node does reaches it
+  A contained byte string is valid if it encodes a well-formed CBOR data
+3.4.5.2/1 reader
+  Tag numbers 21 to 23 indicate that a byte string might require a specific
+3.4.5.2/2 reader
+  These tags are useful when an encoder knows that the byte string data it
+3.4.5.2/3 reader
+  That usage specifies that some strings are encoded as base64, base64url,
+3.4.5.2/4 reader
+  The encoder uses byte strings instead of doing the encoding itself to
+3.4.5.2/5 reader
+  The encoder does not know whether or not the converter will be generic,
+3.4.5.2/6 out nothing that a browser or Node does reaches it
+  The data item tagged can be a byte string or any other data item.
+3.4.5.2/7 out nothing that a browser or Node does reaches it
+  In the latter case, the tag applies to all of the byte string data items
+3.4.5.2/8 out nothing that a browser or Node does reaches it
+  These three tag numbers suggest conversions to three of the base data
+3.4.5.2/9 out nothing that a browser or Node does reaches it
+  Tag number 21 suggests conversion to base64url encoding (Section 5 of
+3.4.5.2/10 out nothing that a browser or Node does reaches it
+  Tag number 22 suggests conversion to classical base64 encoding (Section 4
+3.4.5.2/11 out nothing that a browser or Node does reaches it
+  For both base64url and base64, padding bits are set to zero (see Section
+3.4.5.2/12 out nothing that a browser or Node does reaches it
+  Tag number 23 suggests conversion to base16 (hex) encoding with uppercase
+3.4.5.2/13 reader
+  Note that, for all three tag numbers, the encoding of the empty byte
+3.4.5.3/1 reader
+  Some text strings hold data that have formats widely used on the
+3.4.5.3/2 reader
+  There are tags for some of these formats.
+3.4.5.3/3 out nothing that a browser or Node does reaches it
+  * Tag number 32 is for URIs, as defined in [RFC3986].
+3.4.5.3/4 out nothing that a browser or Node does reaches it
+  If the text string doesn't match the "URI-reference" production, the
+3.4.5.3/5 out nothing that a browser or Node does reaches it
+  * Tag numbers 33 and 34 are for base64url- and base64-encoded text
+3.4.5.3/6 head
+  If any of the following apply:
+3.4.5.3/7 out nothing that a browser or Node does reaches it
+  - the encoded text string contains non-alphabet characters or only 1
+3.4.5.3/8 out nothing that a browser or Node does reaches it
+  - the padding bits in a 2- or 3-character block are not 0, or
+3.4.5.3/9 out nothing that a browser or Node does reaches it
+  - the base64 encoding has the wrong number of padding characters, or
+3.4.5.3/10 out nothing that a browser or Node does reaches it
+  - the base64url encoding has padding characters,
+3.4.5.3/11 out nothing that a browser or Node does reaches it
+  the string is invalid.
+3.4.5.3/12 out nothing that a browser or Node does reaches it
+  * Tag number 36 is for MIME messages (including all headers), as defined
+3.4.5.3/13 out nothing that a browser or Node does reaches it
+  A text string that isn't a valid MIME message is invalid.
+3.4.5.3/14 reader
+  (For this tag, validity checking may be particularly onerous for a
+3.4.5.3/15 reader
+  Note that many MIME messages are general binary data and therefore cannot
+3.4.5.3/16 reader
+  Note that tag numbers 33 and 34 differ from 21 and 22 in that the data is
+3.4.5.3/17 reader
+  [RFC7049] also defined a tag number 35 for regular expressions that are
+3.4.5.3/18 reader
+  The state of the art in these regular expression specifications has since
+3.4.5.3/19 reader
+  Instead, this tag remains available (as registered in [RFC7049]) for
+3.4.5.3/20 reader
+  As this specification clarifies tag validity beyond [RFC7049], we note
+3.4.6/1 reader
+  In many applications, it will be clear from the context that CBOR is
+3.4.6/2 reader
+  For instance, a specific protocol might specify the use of CBOR, or a
+3.4.6/3 reader
+  However, there may be applications where such context information is not
+3.4.6/4 reader
+  Here, it may help to have some distinguishing characteristics for the
+3.4.6/5 out nothing that a browser or Node does reaches it
+  Tag number 55799 is defined for this purpose, specifically for use at the
+3.4.6/6 out nothing that a browser or Node does reaches it
+  It does not impart any special semantics on the data item that it
+3.4.6/7 out nothing that a browser or Node does reaches it
+  The serialization of this tag's head is 0xd9d9f7, which does not appear
+3.4.6/8 reader
+  In particular, 0xd9d9f7 is not a valid start of a Unicode text in any
+3.4.6/9 reader
+  For instance, a decoder might be able to decode both CBOR and JSON.
+3.4.6/10 reader
+  Such a decoder would need to mechanically distinguish the two formats.
+3.4.6/11 reader
+  An easy way for an encoder to help the decoder would be to tag the entire
+4.1/1 reader
+  For some values at the data model level, CBOR provides multiple
+4.1/2 reader
+  For many applications, it is desirable that an encoder always chooses a
+4.1/3 reader
+  Some constrained decoders may be limited in their ability to decode
+4.1/4 reader
+  An encoder that always uses preferred serialization ("preferred encoder")
+4.1/5 reader
+  Generally speaking, a preferred encoder is more universally interoperable
+4.1/6 reader
+  Similarly, a constrained encoder may be limited in the variety of
+4.1/7 reader
+  For instance, a constrained encoder could be designed to always use the
+4.1/8 reader
+  A decoder that does not rely on receiving only preferred serializations
+4.1/9 reader
+  Full implementations of CBOR decoders are by definition variation
+4.2/3 reader
+  This section defines a set of restrictions that can serve as the base of
+4.2.1/1 head
+  A CBOR encoding satisfies the "core deterministic encoding requirements"
+4.2.1/9 reader
+  (One implementation of this is to have all floats start as a 64-bit
+4.2.1/10 reader
+  This also works to select 16-bit float for positive and negative Infinity
+4.2.1/12 reader
+  They can be encoded as definite-length items instead.
+4.2.1/14 reader
+  For example, the following keys are sorted correctly:
+4.2.1/23 reader
+  | Implementation note: the self-delimiting nature of the CBOR | encoding
+4.2.1/24 reader
+  The bytewise | lexicographic comparison of deterministic encodings of |
+4.2.2/1 reader
+  CBOR tags present additional considerations for deterministic encoding.
+4.2.2/2 reader
+  If a CBOR-based protocol were to provide the same semantics for the
+4.2.2/3 reader
+  For example, a protocol might give encoders the choice of representing a
+4.2.2/4 reader
+  This protocol's deterministic encoding needs either to require that the
+4.2.2/5 reader
+  In a protocol that does require tags in certain places to obtain specific
+4.2.2/6 reader
+  Deterministic encoding considerations also apply to the content of tags.
+4.2.2/7 reader
+  If a protocol includes a field that can express integers with an absolute
+4.2.2/8 reader
+  Preferred serialization uses the latter choice, which is therefore
+4.2.2/9 reader
+  Protocols that include floating-point values, whether represented using
+4.2.2/10 reader
+  * Although IEEE floating-point values can represent both positive and
+4.2.2/11 reader
+  (The application may also want to restrict the precision of
+4.2.2/12 reader
+  * If a protocol includes a field that can express floating-point values,
+4.2.2/13 reader
+  Example rules for this are:
+4.2.2/15 reader
+  Encode integral values that fit in 64 bits as values from major types 0
+4.2.2/17 reader
+  Encode all values as the preferred floating-point representation that
+4.2.2/19 reader
+  Encode all values as 64-bit floating-point representations.
+4.2.2/20 reader
+  Rule 1 straddles the boundaries between integers and floating- point
+4.2.2/21 out it says how standards are to be written
+  * If NaN is an allowed value, and there is no intent to support NaN
+4.2.2/22 reader
+  If that simple choice is not possible, specific attention will be needed
+4.2.2/23 reader
+  * Subnormal numbers (nonzero numbers with the lowest possible exponent of
+4.2.2/24 reader
+  A protocol's deterministic encoding may want to specifically accommodate
+4.2.2/25 reader
+  * The same number can be represented by different decimal fractions, by
+4.2.2/26 reader
+  Depending on the implementation, it may not always be practical to
+4.2.2/27 reader
+  An application protocol that presents choices of this kind for the
+4.2.3/1 reader
+  The core deterministic encoding requirements (Section 4.2.1) sort map
+4.2.3/2 head
+  Protocols that need to be compatible with the order specified in
+4.2.3/8 reader
+  For example, under the length-first core deterministic encoding
+4.2.3/17 reader
+  | Although [RFC7049] used the term "Canonical CBOR" for its form | of
+4.2.3/18 reader
+  The terms are | essentially interchangeable, however, and the set of core
+5/1 reader
+  Data formats such as CBOR are often used in environments where there is
+5/2 reader
+  A specific design goal of CBOR is to not need any included or assumed
+5/3 reader
+  Of course, in real-world implementations, the encoder and the decoder
+5/4 reader
+  For example, an agreed-to format might be "the item is an array whose
+5/5 out it says how standards are to be written
+  CBOR-based protocols MUST specify how their decoders handle invalid and
+5/6 out it says how standards are to be written
+  CBOR-based protocols MAY specify that they treat arbitrary valid data as
+5/7 out it says how standards are to be written
+  Encoders for CBOR- based protocols MUST produce only valid items, that
+5/8 reader
+  An encoder can be capable of encoding as many or as few types of values
+5/9 reader
+  This lack of restrictions allows CBOR to be used in extremely constrained
+5/10 reader
+  The rest of this section discusses some considerations in creating
+5/11 reader
+  With few exceptions, it is advisory only and explicitly excludes any
+5/12 reader
+  The exceptions aim at facilitating interoperability of CBOR- based
+5.1/1 reader
+  In a streaming application, a data stream may be composed of a sequence
+5.1/2 reader
+  In such an environment, the decoder immediately begins decoding a new
+5.1/3 reader
+  Not all of the bytes making up a data item may be immediately available
+5.1/4 reader
+  Other decoders can present partial information about a top-level data
+5.1/5 out it says how standards are to be written
+  Such an application also MUST have a matching streaming security
+5.1/6 reader
+  Note that some applications and protocols will not want to use
+5.1/7 reader
+  Using indefinite-length encoding allows an encoder to not need to marshal
+5.1/8 reader
+  This might be fine for some applications but not others.
+5.2/1 reader
+  A generic CBOR decoder can decode all well-formed encoded CBOR data items
+5.2/2 reader
+  See Appendix C.
+5.2/3 reader
+  (The diagnostic notation, Section 8, may be used to present well- formed
+5.2/4 reader
+  Generic CBOR encoders provide an application interface that allows the
+5.2/5 reader
+  Even though CBOR attempts to minimize these cases, not all well- formed
+5.2/6 reader
+  Also, specific tags may make semantic constraints that may be violated,
+5.2/7 reader
+  There is no requirement that generic encoders and decoders make unnatural
+5.2/8 reader
+  Generic encoders and decoders are expected to forward simple values and
+5.3/1 reader
+  A well-formed but invalid CBOR data item (Section 1.2) presents a problem
+5.3/2 reader
+  A CBOR-based protocol could be specified in several layers, in which the
+5.3/3 out it says how standards are to be written
+  These layers can't notice any validity errors in data they don't process
+5.3/4 out it says how standards are to be written
+  The first layer that does process the semantics of an invalid CBOR item
+5.3/6 reader
+  Replace the problematic item with an error marker and continue with the
+5.3/8 reader
+  Issue an error and stop processing altogether.
+5.3/9 out it says how standards are to be written
+  A CBOR-based protocol MUST specify which of these options its decoders
+5.3/10 reader
+  Such problems might occur at the basic validity level of CBOR or in the
+5.3.1/1 head
+  Two kinds of validity errors can occur in the basic generic data model:
+5.3.1/3 reader
+  That data model includes maps (key-value mappings with unique keys), not
+5.3.1/4 reader
+  Thus, a generic decoder that gets a CBOR map item that has duplicate keys
+5.3.1/5 reader
+  On the other hand, a "streaming decoder" may not even be able to notice.
+5.3.1/6 reader
+  See Section 5.6 for more discussion of keys in maps.
+5.3.1/7 reader
+  Invalid UTF-8 string: A decoder might or might not want to verify that
+5.3.2/1 head
+  Two additional kinds of validity errors are introduced by adding tags to
+5.3.2/3 reader
+  A decoder that decodes the tagged data item into a native representation
+5.3.2/4 reader
+  Even decoders that don't have such native representations available in
+5.3.2/6 reader
+  A decoder that normally ingests such tags into equivalent platform types
+5.4/1 reader
+  A decoder with validity checking will expend the effort to reliably
+5.4/3 reader
+  The set of tags defined in the "Concise Binary Object Representation
+5.4/4 reader
+  A validity-checking decoder can do one of two things when it encounters
+5.4/5 reader
+  * It can report an error (and not return data).
+5.4/6 reader
+  Note that treating this case as an error can cause ossification and is
+5.4/7 reader
+  This error is not a validity error, per se.
+5.4/8 reader
+  This kind of error is more likely to be raised by a decoder that would be
+5.4/9 reader
+  * It can emit the unknown item (type, value, and, for tags, the decoded
+5.4/10 reader
+  The latter approach, which is also appropriate for decoders that do not
+5.4/11 reader
+  (For this, the decoder's API needs the ability to mark unknown items so
+5.4/12 reader
+  Since some of the processing needed for validity checking may have an
+5.4/13 reader
+  Some encoders will rely on their applications to provide input data in
+5.4/14 reader
+  A generic encoder may also want to provide a validity-checking mode where
+5.5/1 out it says how standards are to be written
+  CBOR-based protocols should take into account that different language
+5.5/2 reader
+  For example, the basic JavaScript number system treats all numbers as
+5.5/3 reader
+  Another example is that, since CBOR keeps the sign bit for its integer
+5.5/4 out it says how standards are to be written
+  A protocol that uses numbers should define its expectations on the
+5.5/5 reader
+  A CBOR-based protocol that includes floating-point numbers can restrict
+5.5/6 reader
+  For an integer-only application, a protocol may want to completely
+5.5/7 reader
+  A CBOR-based protocol designed for compactness may want to exclude
+5.5/8 reader
+  There is an expectation that encoders will use the most compact integer
+5.5/11 reader
+  CBOR-based protocols for constrained applications that provide a choice
+5.6/1 reader
+  The encoding and decoding applications need to agree on what types of
+5.6/2 reader
+  In applications that need to interwork with JSON-based applications,
+5.6/3 reader
+  In applications where keys are numeric in nature, and numeric ordering of
+5.6/4 out it says how standards are to be written
+  If multiple types of keys are to be used, consideration should be given
+5.6/5 reader
+  For example, in JavaScript Maps [ECMA262], a key of integer 1 cannot be
+5.6/6 out it says how standards are to be written
+  This means that, if integer keys are used, the protocol needs to avoid
+5.6/7 reader
+  Decoders that deliver data items nested within a CBOR data item
+5.6/8 reader
+  Similarly, an encoder that can start encoding data items before the
+5.6/9 out it says how standards are to be written
+  A CBOR-based protocol MUST define what to do when a receiving application
+5.6/10 out it says how standards are to be written
+  The resulting rule in the protocol MUST respect the CBOR data model: it
+5.6/11 reader
+  When processing maps that exhibit entries with duplicate keys, a generic
+5.6/12 reader
+  * Not accept maps with duplicate keys (that is, enforce validity for
+5.6/13 reader
+  These generic decoders are universally useful.
+5.6/14 reader
+  An application may still need to perform its own duplicate checking based
+5.6/15 reader
+  * Pass all map entries to the application, including ones with duplicate
+5.6/16 reader
+  This requires that the application handle (check against) duplicate keys,
+5.6/17 reader
+  * Lose some entries with duplicate keys, e.g., deliver only the final (or
+5.6/18 reader
+  With such a generic decoder, applications may get different results for a
+5.6/19 reader
+  In particular, applications cannot validate key uniqueness on their own
+5.6/20 reader
+  These generic decoders can only be used in situations where the data
+5.6/21 out it says how standards are to be written
+  Generic decoders need to document which of these three approaches they
+5.6/22 reader
+  The CBOR data model for maps does not allow ascribing semantics to the
+5.6/23 out it says how standards are to be written
+  Thus, a CBOR-based protocol MUST NOT specify that changing the key/value
+5.6/24 reader
+  (Any secondary effects of map ordering such as on timing, cache usage,
+5.6/25 reader
+  Applications for constrained devices should consider using small integers
+5.6/26 reader
+  Less frequently occurring keys can then use integers with longer
+5.6.1/9 reader
+  (Note that a generic decoder that provides processing for a specific tag
+5.6.1/12 reader
+  As discussed in Section 2.2, specific data models can make values
+5.6.1/13 reader
+  Note that this implies that a generic decoder may deliver a decoded map
+5.6.1/14 reader
+  Specific data models are not able to distinguish values for map keys that
+5.7/1 reader
+  In some CBOR-based protocols, the simple value (Section 3.3) of
+6/1 reader
+  This section gives non-normative advice about converting between CBOR and
+6/2 reader
+  Implementations of converters MAY use whichever advice here they want.
+6/3 reader
+  It is worth noting that a JSON text is a sequence of characters, not an
+6.1/1 reader
+  Most of the types in CBOR have direct analogs in JSON.
+6.1/2 reader
+  However, some do not, and someone implementing a CBOR-to-JSON converter
+6.1/3 reader
+  The following non-normative advice deals with these by converting them to
+6.1/4 reader
+  * An integer (major type 0 or 1) becomes a JSON number.
+6.1/5 reader
+  * A byte string (major type 2) that is not embedded in a tag that
+6.1/6 reader
+  * A UTF-8 string (major type 3) becomes a JSON string.
+6.1/7 reader
+  Note that JSON requires escaping certain characters ([RFC8259], Section
+6.1/8 reader
+  All other characters are copied unchanged into the JSON UTF-8 string.
+6.1/9 reader
+  * An array (major type 4) becomes a JSON array.
+6.1/10 reader
+  * A map (major type 5) becomes a JSON object. This is possible directly
+6.1/11 reader
+  * False (major type 7, additional information 20) becomes a JSON false.
+6.1/12 reader
+  * True (major type 7, additional information 21) becomes a JSON true.
+6.1/13 reader
+  * Null (major type 7, additional information 22) becomes a JSON null.
+6.1/14 reader
+  * A floating-point value (major type 7, additional information 25 through
+6.1/15 reader
+  * Any other simple value (major type 7, any additional information value
+6.1/16 reader
+  * A bignum (major type 6, tag number 2 or 3) is represented by encoding
+6.1/17 reader
+  For tag number 3 (negative bignum), a "~" (ASCII tilde) is inserted
+6.1/18 reader
+  (The conversion to a binary blob instead of a number is to prevent a
+6.1/19 reader
+  * A byte string with an encoding hint (major type 6, tag number 21
+6.1/20 reader
+  * For all other tags (major type 6, any other tag number), the tag
+6.1/21 reader
+  * Indefinite-length items are made definite before conversion.
+6.1/22 reader
+  A CBOR-to-JSON converter may want to keep to the JSON profile I-JSON
+6.1/23 reader
+  For example, this has implications on the range of integers that can be
+6.2/1 reader
+  All JSON values, once decoded, directly map into one or more CBOR values.
+6.2/2 reader
+  As with any kind of CBOR generation, decisions have to be made with
+6.2/3 reader
+  In a suggested conversion:
+6.2/4 reader
+  * JSON numbers without fractional parts (integer numbers) are represented
+6.2/5 reader
+  The default range that is represented as integer is -2^(53)+1..2^(53)-1
+6.2/6 reader
+  A CBOR-based protocol, or a generic converter implementation, may choose
+6.2/7 reader
+  (If the JSON was generated from a JavaScript implementation, its
+6.2/8 reader
+  * Numbers with fractional parts are represented as floating-point values,
+6.2/9 reader
+  The mathematical value of the JSON number is converted to binary64 using
+6.2/10 reader
+  Then, when encoding in CBOR, the preferred serialization uses the
+6.2/11 reader
+  Instead of using the default binary64 precision, there may be an
+6.2/12 reader
+  Decimal representation should only be used on the CBOR side if that is
+6.2/13 reader
+  CBOR has been designed to generally provide a more compact encoding than
+6.2/14 reader
+  One implementation strategy that might come to mind is to perform a
+6.2/15 reader
+  This strategy would need to carefully consider a number of pathological
+6.2/16 reader
+  Similarly, a few of the binary floating-point representations might cause
+6.2/17 reader
+  This may be hard to get right, and any ensuing vulnerabilities may be
+7/1 reader
+  Successful protocols evolve over time.
+7/2 reader
+  New ideas appear, implementation platforms improve, related protocols are
+7/3 reader
+  Facilitating protocol evolution is therefore an important design
+7/4 reader
+  For protocols that will use CBOR, CBOR provides some useful mechanisms to
+7/5 reader
+  Best practices for this are well known, particularly from JSON format
+7/6 reader
+  Therefore, such best practices are outside the scope of this
+7/7 reader
+  However, facilitating the evolution of CBOR itself is very well within
+7/8 reader
+  CBOR is designed to both provide a stable basis for development of
+7/9 reader
+  Since a successful protocol may live for decades, CBOR needs to be
+7/10 reader
+  This section provides some guidance for the evolution of CBOR.
+7/11 reader
+  It is necessarily more subjective than other parts of this document.
+7/12 reader
+  It is also necessarily incomplete, lest it turn into a textbook on
+7.1/1 reader
+  In a protocol design, opportunities for evolution are often included in
+7.1/2 reader
+  For example, there may be a codepoint space that is not fully allocated
+7.1/3 reader
+  Sizing the codepoint space may be difficult because the range required
+7.1/4 out it says how standards are to be written
+  Protocol designs should attempt to make the codepoint space large enough
+7.1/5 reader
+  CBOR has three major extension points:
+7.1/6 reader
+  the "simple" space (values in major type 7): Of the 24 efficient (and 224
+7.1/7 reader
+  Implementations receiving an unknown simple data item may easily be able
+7.1/8 reader
+  The IANA registry in Section 9.1 is the appropriate way to address the
+7.1/9 reader
+  the "tag" space (values in major type 6): The total codepoint space is
+7.1/10 reader
+  However, not all of these codepoints are equally efficient: the first 24
+7.1/11 reader
+  The next 232 values only consume two ("1+1") bytes, with nearly a quarter
+7.1/12 reader
+  These subspaces need some curation to last for a few more decades.
+7.1/13 reader
+  Implementations receiving an unknown tag number can choose to process
+7.1/14 reader
+  The IANA registry in Section 9.2 is the appropriate way to address the
+7.1/15 reader
+  the "additional information" space: An implementation receiving an
+7.1/16 reader
+  There are also very few codepoints left.
+7.1/17 reader
+  See also Section 7.2.
+7.2/1 reader
+  The human mind is sometimes drawn to filling in little perceived gaps to
+7.2/2 reader
+  We expect the remaining gaps in the codepoint space for the additional
+7.2/3 reader
+  The present specification does not manage the additional information
+7.2/4 reader
+  Instead, allocations out of this space can only be done by updating this
+7.2/5 reader
+  For an additional information value of n >= 24, the size of the
+7.2/6 reader
+  Therefore, additional information values 28 and 29 should be viewed as
+7.2/7 reader
+  Additional information value 30 is then the only additional information
+8/1 reader
+  CBOR is a binary interchange format.
+8/2 reader
+  To facilitate documentation and debugging, and in particular to
+8/3 reader
+  All actual interchange always happens in the binary format.
+8/4 reader
+  Note that this truly is a diagnostic format; it is not meant to be
+8/5 reader
+  Therefore, no formal definition (as in ABNF) is given in this document.
+8/6 reader
+  (Implementers looking for a text-based format for representing CBOR data
+8/7 reader
+  The diagnostic notation is loosely based on JSON as it is defined in RFC
+8/8 reader
+  The notation borrows the JSON syntax for numbers (integer and
+8/9 reader
+  Undefined is written >undefined< as in JavaScript.
+8/10 reader
+  The non-finite floating-point numbers Infinity, -Infinity, and NaN are
+8/11 reader
+  A tag is written as an integer number for the tag number, followed by the
+8/12 reader
+  0("2013-03-21T20:04:00Z")
+8/13 reader
+  or the equivalent relative time as the following:
+8/14 reader
+  1(1363896240)
+8/15 reader
+  Byte strings are notated in one of the base encodings, without padding,
+8/16 reader
+  For example, the byte string 0x12345678 could be written h'12345678',
+8/17 reader
+  Unassigned simple values are given as "simple()" with the appropriate
+8/18 reader
+  For example, "simple(42)" indicates major type 7, value 42.
+8/19 reader
+  A number of useful extensions to the diagnostic notation defined here are
+8/20 reader
+  Similarly, this notation could be extended in a separate document to
+8.1/1 reader
+  Sometimes it is useful to indicate in the diagnostic notation which of
+8.1/2 reader
+  The convention for encoding indicators is that anything starting with an
+8.1/3 reader
+  For example, "_" or "_3".
+8.1/4 reader
+  Encoding indicators are always optional.
+8.1/5 reader
+  A single underscore can be written after the opening brace of a map or
+8.1/6 reader
+  For example, [_ 1, 2] contains an indicator that an indefinite-length
+8.1/7 reader
+  An underscore followed by a decimal digit n indicates that the preceding
+8.1/8 reader
+  For example, 1.5_1 is a half-precision floating-point number, while 1.5_3
+8.1/9 reader
+  This encoding indicator is not shown in Appendix A.
+8.1/10 reader
+  (Note that the encoding indicator "_" is thus an abbreviation of the full
+8.1/11 reader
+  The detailed chunk structure of byte and text strings of indefinite
+8.1/12 reader
+  However, for an indefinite-length string with no chunks inside, (_ )
+8.1/13 reader
+  The basic forms ''_ and ""_ can be used instead and are reserved for the
+9/1 reader
+  IANA has created two registries for new CBOR values.
+9/2 reader
+  The registries are separate, that is, not under an umbrella registry, and
+9/3 reader
+  IANA has also assigned a new media type, an associated CoAP
+9.1/1 reader
+  IANA has created the "Concise Binary Object Representation (CBOR) Simple
+9.1/2 reader
+  The initial values are shown in Table 4.
+9.1/3 reader
+  New entries in the range 0 to 19 are assigned by Standards Action
+9.1/4 reader
+  It is suggested that IANA allocate values starting with the number 16 in
+9.1/5 reader
+  New entries in the range 32 to 255 are assigned by Specification
+9.2/1 reader
+  IANA has created the "Concise Binary Object Representation (CBOR) Tags"
+9.2/2 reader
+  The tags that were defined in [RFC7049] are described in detail in
+9.2/3 reader
+  New entries in the range 0 to 23 ("1+0") are assigned by Standards
+9.2/4 reader
+  New entries in the ranges 24 to 255 ("1+1") and 256 to 32767 (lower half
+9.2/5 reader
+  New entries in the range 32768 to 18446744073709551615 (upper half of
+9.2/6 head
+  The template for registration requests is:
+9.2/7 reader
+  * Data item
+9.2/8 reader
+  * Semantics (short form)
+9.2/9 head
+  In addition, First Come First Served requests should include:
+9.2/10 reader
+  * Point of contact
+9.2/11 reader
+  * Description of semantics (URL) -- This description is optional; the URL
+9.2/12 reader
+  Applicants exercising the First Come First Served range and making a
+9.3/1 head
+  The Internet media type [RFC6838] ("MIME type") for a single encoded CBOR
+9.3/3 reader
+  Subtype name: cbor
+9.3/4 reader
+  Required parameters: n/a
+9.3/5 reader
+  Optional parameters: n/a
+9.3/6 reader
+  Encoding considerations: Binary
+9.3/7 reader
+  Security considerations: See Section 10 of RFC 8949.
+9.3/8 reader
+  Interoperability considerations: n/a
+9.3/9 reader
+  Published specification: RFC 8949
+9.3/10 reader
+  Applications that use this media type: Many
+9.3/12 reader
+  Magic number(s): n/a File extension(s): .cbor Macintosh file type
+9.3/13 reader
+  Person & email address to contact for further information: IETF CBOR
+9.3/15 reader
+  Restrictions on usage: none
+9.3/16 reader
+  Author: IETF CBOR Working Group (cbor@ietf.org)
+9.3/17 reader
+  Change controller: The IESG (iesg@ietf.org)
+9.4/1 head
+  The CoAP Content-Format for CBOR has been registered in the "CoAP
+9.4/2 reader
+  Media Type: application/cbor
+9.4/3 reader
+  Encoding: -
+9.4/4 reader
+  ID: 60
+9.4/5 reader
+  Reference: RFC 8949
+9.5/1 reader
+  The structured syntax suffix [RFC6838] for media types based on a single
+9.5/2 reader
+  Name: Concise Binary Object Representation (CBOR)
+9.5/3 reader
+  +suffix: +cbor
+9.5/4 reader
+  References: RFC 8949
+9.5/5 reader
+  Encoding Considerations: CBOR is a binary format.
+9.5/6 reader
+  Interoperability Considerations: n/a
+9.5/7 out it says how standards are to be written
+  Fragment Identifier Considerations: The syntax and semantics of fragment
+9.5/8 reader
+  (At publication of RFC 8949, there is no fragment identification syntax
+9.5/9 out it says how standards are to be written
+  The syntax and semantics for fragment identifiers for a specific
+9.5/10 reader
+  * For cases defined in +cbor, where the fragment identifier resolves per
+9.5/11 reader
+  * For cases defined in +cbor, where the fragment identifier does not
+9.5/12 reader
+  * For cases not defined in +cbor, then process as specified in
+9.5/13 reader
+  Security Considerations: See Section 10 of RFC 8949.
+9.5/14 reader
+  Contact: IETF CBOR Working Group (cbor@ietf.org) or IETF Applications and
+9.5/15 reader
+  Author/Change Controller: IETF
+10/1 reader
+  A network-facing application can exhibit vulnerabilities in its
+10/2 reader
+  Complex parsers are well known as a likely source of such
+10/3 reader
+  CBOR attempts to narrow the opportunities for introducing such
+10/6 reader
+  Section 4.1 gives examples of limitations in interoperability when using
+10/7 reader
+  When a single data item is consumed both by such a constrained decoder
+10/8 reader
+  As discussed throughout this document, there are many values that can be
+10/9 reader
+  As just one example, the numeric value for the number "one" might be
+10/10 reader
+  A system interpreting CBOR input might accept either form for the number
+10/11 reader
+  Such acceptance or rejection can have security implications in the
+10/12 reader
+  Hostile input may be constructed to overrun buffers, to overflow or
+10/13 reader
+  CBOR data items might have lengths or sizes that are intentionally
+10/14 reader
+  Resource exhaustion attacks might attempt to lure a decoder into
+10/15 reader
+  Decoders need to have appropriate resource management to mitigate these
+10/16 reader
+  (Items for which very large sizes are given can also attempt to exploit
+10/17 reader
+  A CBOR decoder, by definition, only accepts well-formed CBOR; this is the
+10/18 reader
+  Input that is not well-formed CBOR causes no further processing from the
+10/19 reader
+  If possible, any data decoded up to this point should have no impact on
+10/20 reader
+  In addition to ascertaining well-formedness, a CBOR decoder might also
+10/21 reader
+  Alternatively, it can leave those checks to the application using the
+10/22 out it says how standards are to be written
+  This choice needs to be clearly documented in the decoder.
+10/23 reader
+  Beyond the validity at the CBOR level, an application also needs to
+10/24 reader
+  The input check itself may consume resources.
+10/25 reader
+  This is usually linear in the size of the input, which means that an
+10/26 reader
+  However, an attacker might be able to craft inputs that will take longer
+10/27 reader
+  Processing for arbitrary-precision numbers may exceed linear effort.
+10/28 reader
+  Also, some hash-table implementations that are used by decoders to build
+10/29 reader
+  Such superlinear efforts can be exploited by an attacker to exhaust
+10/30 reader
+  Note that tag number definitions and their implementations can add
+10/31 reader
+  CBOR encoders do not receive input directly from the network and are thus
+10/32 reader
+  However, CBOR encoders often have an API that takes input from another
+10/33 reader
+  The design and implementation of that API should assume the behavior of
+10/34 reader
+  It should check inputs for buffer overruns, overflow and underflow of
+10/35 out it says how standards are to be written
+  Protocols should be defined in such a way that potential multiple
+10/36 reader
+  For example, an attacker could make use of invalid input such as
+10/37 reader
+  To facilitate consistent interpretation, encoder and decoder
+10/38 reader
+  Note, however, that a generic decoder cannot know about all requirements
+10/39 reader
+  Also, since the set of defined tag numbers evolves, the application may
+10/40 out it says how standards are to be written
+  Generic decoders therefore need to document which tag numbers they
+10/41 reader
+  Section 3.4.3 notes that using the non-preferred choice of a bignum
+10/42 reader
+  This disparity causes a security issue if the two sets of semantics
+10/43 out it says how standards are to be written
+  Thus, applications using CBOR need to specify the data model that they
+10/44 reader
+  It is common to convert CBOR data to other formats.
+10/45 reader
+  In many cases, CBOR has more expressive types than other formats; this is
+10/46 reader
+  The loss of type information can cause security issues for the systems
+10/47 reader
+  Section 6.2 describes a possibly common usage scenario of converting
+10/48 reader
+  Security considerations for the use of base16 and base64 from [RFC4648],
+B/1 reader
+  For brevity, this jump table does not show initial bytes that are
+B/2 reader
+  It also only shows a selection of the initial bytes that can be used for
+B/3 reader
+  (All unsigned integers are in network byte order.)
+B/4 reader
+  +============+================================================+ | Byte |
+B/5 reader
+  Table 7: Jump Table for Initial Byte
+C/1 reader
+  The well-formedness of a CBOR item can be checked by the pseudocode in
+C/2 head
+  The data is well-formed if and only if:
+C/3 reader
+  * the pseudocode does not "fail";
+C/4 reader
+  * after execution of the pseudocode, no bytes are left in the input
+C/5 reader
+  The pseudocode has the following prerequisites:
+C/6 reader
+  * take(n) reads n bytes from the input data and returns them as a byte
+C/7 reader
+  If n bytes are no longer available, take(n) fails.
+C/8 reader
+  * uint() converts a byte string into an unsigned integer by interpreting
+C/9 reader
+  * Arithmetic works as in C.
+C/10 reader
+  * All variables are unsigned integers of sufficient range.
+C/11 reader
+  Note that "well_formed" returns the major type for well-formed
+C/12 reader
+  This is used in "well_formed_indefinite" to ascertain that
+C/13 reader
+  well_formed(breakable = false) { // process initial bytes ib =
+C/14 reader
+  well_formed_indefinite(mt, breakable) { switch (mt) { case 2: case 3:
+C/15 reader
+  Figure 1: Pseudocode for Well-Formedness Check
+C/16 reader
+  Note that the remaining complexity of a complete CBOR decoder is about
+C/17 reader
+  Major types 0 and 1 are designed in such a way that they can be encoded
+C/18 reader
+  This uses the fact that (-1-n), the transformation for major type 1, is
+C/19 reader
+  The sign of a number can be converted to -1 for negative and 0 for
+C/20 reader
+  void encode_sint(int64_t n) { uint64t ui = n >> 63; // extend sign to
+C/21 reader
+  Figure 2: Pseudocode for Encoding a Signed Integer
+C/22 reader
+  See Section 1.2 for some specific assumptions about the profile of the C
+D/1 reader
+  As half-precision floating-point numbers were only added to IEEE 754 in
+D/2 reader
+  It is very easy to include at least decoding support for them even
+D/3 reader
+  An example of a small decoder for half-precision floating-point numbers
+D/4 reader
+  A similar program for Python is in Figure 4; this code assumes that the
+D/5 reader
+  #include <math.h>
+D/6 reader
+  double decode_half(unsigned char *halfp) { unsigned half = (halfp[0] <<
+D/7 reader
+  Figure 3: C Code for a Half-Precision Decoder
+D/8 reader
+  import struct from math import ldexp
+D/9 reader
+  def decode_single(single): return struct.unpack("!f", struct.pack("!I",
+D/10 reader
+  def decode_half(half): valu = (half & 0x7fff) << 13 | (half & 0x8000) <<
+D/11 reader
+  Figure 4: Python Code for a Half-Precision Decoder
+E/1 reader
+  Objectives
+E/2 reader
+  The proposal for CBOR follows a history of binary formats that is as long
+E/3 reader
+  Different formats have had different objectives.
+E/4 reader
+  In most cases, the objectives of the format were never stated, although
+E/5 reader
+  Some formats were meant to be universally usable, although history has
+E/6 reader
+  CBOR differs from many of these formats due to it starting with a set of
+E/7 reader
+  This section compares a few of the dozens of formats with CBOR's
+E/8 reader
+  Note that the discussion here is not meant to be a criticism of any
+E/9 reader
+  A brief recap of the objectives from Section 1.1 is:
+E/10 reader
+  1. unambiguous encoding of most common data formats from Internet
+E/11 reader
+  2. code compactness for encoder or decoder
+E/12 reader
+  3. no schema description needed
+E/13 reader
+  4. reasonably compact serialization
+E/14 reader
+  5. applicability to constrained and unconstrained applications
+E/15 reader
+  6. good JSON conversion
+E/16 reader
+  7. extensibility
+E/17 reader
+  A discussion of CBOR and other formats with respect to a different set of
+E.1/1 reader
+  [ASN.1] has many serializations.
+E.1/2 reader
+  In the IETF, DER and BER are the most common.
+E.1/3 reader
+  The serialized output is not particularly compact for many items, and the
+E.1/4 reader
+  Few (if any) IETF protocols have adopted one of the several variants of
+E.1/5 reader
+  There could be many reasons for this, but one that is commonly stated is
+E.1/6 reader
+  There are different versions of the ASN.1 schema language in use, which
+E.2/1 reader
+  [MessagePack] is a concise, widely implemented counted binary
+E.2/2 reader
+  While the data model can be used to represent JSON data, MessagePack has
+E.2/3 reader
+  MessagePack has been essentially stable since it was first published
+E.2/4 reader
+  The evolution of MessagePack is impeded by an imperative to maintain
+E.2/5 reader
+  Repeated requests over the years from the MessagePack user community to
+E.2/6 reader
+  The extension mechanism for MessagePack remains unclear.
+E.3/1 reader
+  [BSON] is a data format that was developed for the storage of JSON- like
+E.3/2 reader
+  Its major distinguishing feature is the capability for in-place update,
+E.3/3 reader
+  BSON uses a counted representation except for map keys, which are
+E.3/4 reader
+  While BSON can be used for the representation of JSON-like objects on the
+E.3/5 reader
+  The status of how BSON extensions will be implemented remains unclear.
+E.4/1 reader
+  Message Services Data Transmission (MSDTP) is a very early example of a
+E.4/2 reader
+  It is included here for its historical value, not because it was ever
+E.5/1 reader
+  While CBOR's design objective of code compactness for encoders and
+E.5/2 reader
+  Table 8 shows some encoding examples for the simple nested array [1, [2,
+E.5/3 reader
+  +=============+============================+================+ | Format |
+E.5/4 reader
+  Table 8: Examples for Different Levels of Conciseness
+G/1 reader
+  As discussed in the introduction, this document formally obsoletes RFC
+G/2 reader
+  This document provides editorial improvements, added detail, and fixed
+G/3 reader
+  This document does not create a new version of the format.
+G.1/1 reader
+  The two verified errata on RFC 7049, [Err3764] and [Err3770], concerned
+G.1/2 reader
+  Also, RFC 7049 contained an example using the numeric value 24 for a
+G.1/3 reader
+  Errata report 5763 [Err5763] pointed to an error in the wording of the
+G.1/4 reader
+  Errata report 5434 [Err5434] pointed out that the Universal Binary JSON
+G.1/5 reader
+  It turned out that the UBJSON specification had completely changed since
+G.1/6 reader
+  Other errata reports [Err4409] [Err4963] [Err4964] complained that the
+G.1/7 reader
+  An editorial suggestion in errata report 4294 [Err4294] was also
+G.1/8 head
+  Other clerical changes include:
+G.1/9 reader
+  * the use of new xml2rfc functionality [RFC7991];
+G.1/10 reader
+  * more explanation of the notation used;
+G.1/11 reader
+  * the update of references, e.g., from RFC 4627 to [RFC8259], from
+G.1/12 reader
+  * in the discussion of diagnostic notation (Section 8), the "Extended
+G.1/13 reader
+  * the addition of this appendix.
+G.2/1 reader
+  The IANA considerations were generally updated (clerical changes, e.g.,
+G.2/2 reader
+  References to the respective IANA registries were added to the
+G.2/3 reader
+  In the "Concise Binary Object Representation (CBOR) Tags" registry
+G.3/1 reader
+  While revising the document, beyond the addressing of the errata reports,
+G.3/2 reader
+  This led to a number of editorial changes, including adding tables for
+G.3/3 reader
+  A significant addition is Section 2, which discusses the CBOR data model
+G.3/4 reader
+  The introduction of terms for those variations (basic generic, extended
+G.3/5 reader
+  As a format derived from the JSON ecosystem, RFC 7049 was influenced by
+G.3/6 reader
+  JSON does not provide distinct integers and floating- point values (and
+G.3/7 reader
+  CBOR provides binary representations of numbers, which do differ between
+G.3/8 reader
+  Experience from implementation and use suggested that the separation
+G.3/9 reader
+  Also, a suggestion (based on I-JSON [RFC7493]) was added for handling
+G.3/10 reader
+  For a single value in the data model, CBOR often provides multiple
+G.3/11 reader
+  A new section (Section 4) introduces the term "preferred serialization"
+G.3/12 reader
+  On the basis of this terminology, the section then discusses how a
+G.3/13 reader
+  The suggestion of "Core Deterministic Encoding Requirements" (Section
+G.3/14 reader
+  This document further eases the implementation of deterministic encoding
+G.3/15 reader
+  A description of the older suggestion is kept as an alternative, now
+G.3/16 reader
+  The terminology for well-formed and valid data was sharpened and more
+G.3/17 reader
+  Also, a third level of requirements that an application has on its input
+G.3/18 reader
+  Well-formed (processable at all), valid (checked by a validity-checking
+G.3/19 reader
+  The handling of non-well-formed simple values was clarified in text and
+G.3/20 reader
+  Appendix F was added to discuss well-formedness errors and provide
+G.3/21 reader
+  The pseudocode was updated to be more portable, and some portability
+G.3/22 reader
+  The discussion of validity has been sharpened in two areas.
+G.3/23 reader
+  Map validity (handling of duplicate keys) was clarified, and the domain
+G.3/24 reader
+  Also, while streamlining the terminology for tags, tag numbers, and tag
+G.3/25 reader
+  An implementation note (and note for future tag definitions) was added to
+G.3/26 reader
+  Tag 35 is not defined by this document; the registration based on the
+G.3/27 reader
+  Terminology was introduced in Section 3 for "argument" and "head",
+G.3/28 reader
+  The security considerations (Section 10) were mostly rewritten and

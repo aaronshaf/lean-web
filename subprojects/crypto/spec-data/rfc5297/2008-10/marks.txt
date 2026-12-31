@@ -1,0 +1,340 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1.1/1 reader
+  Various attacks have been described (e.g., [BADESP]) when data is merely
+1.1/2 reader
+  Therefore, combined modes of encryption and authentication have been
+1.1/3 reader
+  These provide conventional authenticated encryption when used with a
+1.1/4 reader
+  A deterministic, nonce-less, form of authenticated encryption has been
+1.1/5 reader
+  This is generally referred to as "Key Wrapping".
+1.1/6 reader
+  This memo describes a new block cipher mode, SIV, that provides both
+1.1/7 reader
+  It contains a Pseudo-Random Function (PRF) construction called S2V and an
+1.1/8 reader
+  SIV was specified by Phillip Rogaway and Thomas Shrimpton in [DAE].
+1.1/9 reader
+  The underlying block cipher used herein for both S2V and CTR is AES with
+1.1/10 reader
+  S2V uses AES in Cipher-based Message Authentication Code ([CMAC]) mode,
+1.1/11 reader
+  Associated data is data input to an authenticated-encryption mode that
+1.1/12 reader
+  [RFC5116] says that associated data can include "addresses, ports,
+1.1/13 reader
+  These are multiple, distinct inputs and may not be contiguous.
+1.1/14 reader
+  Other authenticated-encryption cipher modes allow only a single
+1.1/15 reader
+  Such a limitation may require implementation of a scatter/gather form of
+1.1/16 reader
+  SIV accepts multiple variable-length octet strings (hereinafter referred
+1.1/17 reader
+  This obviates the need for data marshalling or pre-processing of
+1.1/18 reader
+  By allowing associated data to consist of a vector of strings SIV also
+1.2/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+1.3.1/1 out it says what others may consider
+  A key distribution protocol must protect keys it is distributing.
+1.3.1/2 reader
+  This has not always been done correctly.
+1.3.1/3 reader
+  For example, RADIUS [RFC2865] uses Microsoft Point-to-Point Encryption
+1.3.1/4 reader
+  It provides no integrity checking of the encrypted key.
+1.3.1/5 reader
+  [RADKEY] specifies the use of [RFC3394] to wrap a key in a RADIUS request
+1.3.1/6 reader
+  SIV can be used as a drop-in replacement for any specification that uses
+1.3.1/7 reader
+  It is a more general purpose solution as it allows for associated data to
+1.3.2/1 reader
+  The nonce-based authenticated encryption schemes described above are
+1.3.2/2 reader
+  Depending on the specific scheme there are subtle and critical
+1.3.2/3 reader
+  [GCM] states that it provides "excellent security" if its nonce is
+1.3.2/4 reader
+  Confidentiality guarantees are voided if a counter in [RFC3610] is
+1.3.2/5 reader
+  In many cases, guaranteeing no reuse of a nonce/counter/IV is not a
+1.3.2/6 reader
+  For example, many applications obtain access to cryptographic functions
+1.3.2/7 reader
+  These libraries are typically not stateful and any nonce, initialization
+1.3.2/8 reader
+  Putting the construction of a security-critical datum outside the control
+1.3.2/9 reader
+  Perhaps his random number generator is not very good or maybe an
+1.3.2/10 reader
+  The fragility of the cipher mode may result in its inadvertent misuse.
+1.3.2/11 reader
+  Also, if one's environment is (knowingly or unknowingly) a virtual
+1.3.2/12 reader
+  If the nonce is random, a requirement that it never repeat will limit the
+1.3.2/13 out it says what others may consider
+  More sensibly, a random nonce is required to "almost always" be
+1.3.2/14 reader
+  SIV provides a level of resistance to nonce reuse and misuse.
+1.3.2/15 reader
+  If the nonce is never reused, then the usual notion of nonce-based
+1.3.2/16 reader
+  If, however, the nonce is reused, authenticity is retained and
+1.3.2/17 reader
+  See Security Considerations (Section 7).
+1.3.3/1 reader
+  A PRF is frequently used as a key derivation function (e.g., [WLAN]) by
+1.3.3/2 reader
+  Typically, this single string is the concatenation of a series of smaller
+1.3.3/3 reader
+  These are usually multiple strings but are mapped to a single string
+1.3.3/4 reader
+  Such a crude mapping is inefficient because additional data must be
+1.3.3/5 reader
+  Also, if only one or two of the inputs changed when deriving a new key,
+1.3.3/6 reader
+  When a PRF is used in this manner its input is a vector of strings and
+1.3.3/7 reader
+  The S2V ("string to vector") PRF construction accepts a vector of inputs
+1.3.3/8 reader
+  Constant inputs to the PRF need only be computed once.
+1.3.4/1 reader
+  SIV cannot perform at the same high throughput rates that other
+1.3.5/1 reader
+  The cipher mode described herein can do authenticated encryption, key
+1.3.5/2 reader
+  It is therefore possible to implement all these functions with a single
+1.3.5/3 reader
+  This is extremely attractive for devices that are memory and/or processor
+2.1/1 reader
+  SIV and S2V use the following notation:
+2.1/2 reader
+  len(A) returns the number of bits in A.
+2.1/3 reader
+  pad(X) indicates padding of string X, len(X) < 128, out to 128 bits by
+2.1/4 reader
+  leftmost(A,n) the n most significant bits of A.
+2.1/5 reader
+  rightmost(A,n) the n least significant bits of A.
+2.1/6 reader
+  A || B means concatenation of string A with string B.
+2.1/7 reader
+  A xor B is the exclusive OR operation on two equal length strings, A and
+2.1/8 reader
+  A xorend B where len(A) >= len(B), means xoring a string B onto the end
+2.1/9 reader
+  A bitand B is the logical AND operation on two equal length strings, A
+2.1/10 reader
+  dbl(S) is the multiplication of S and 0...010 in the finite field
+2.1/11 reader
+  See Doubling (Section 2.3).
+2.1/12 reader
+  a^b indicates a string that is "b" bits, each having the value "a".
+2.1/13 reader
+  <zero> indicates a string that is 128 zero bits.
+2.1/14 reader
+  <one> indicates a string that is 127 zero bits concatenated with a single
+2.1/15 reader
+  A/B indicates the greatest integer less than or equal to the real- valued
+2.1/16 reader
+  E(K,X) indicates AES encryption of string X using key K.
+2.2/1 reader
+  SIV-AES uses AES in CMAC mode (S2V) and in counter mode (CTR).
+2.2/2 reader
+  SIV- AES takes either a 256-, 384-, or 512-bit key (which is broken up
+2.2/3 reader
+  Its output is a ciphertext that comprises a synthetic initialization
+2.3/1 head
+  The doubling operation on a 128-bit input string is performed using a
+2.3/4 reader
+  Note that this is the same operation used to generate sub-keys for
+2.4/7 head
+  S2V with key K on a vector of n inputs S1, S2, ..., Sn-1, Sn, and len(Sn)
+2.4/10 head
+  S2V with key K on a vector of n inputs S1, S2, ..., Sn-1, Sn, and len(Sn)
+2.4/13 head
+  Algorithmically S2V can be described as:
+2.5/1 reader
+  CTR is a counter mode of AES.
+2.5/3 head
+  The ciphertext is produced by xoring the plaintext with the first len(P)
+2.5/7 head
+  More formally, for 32-bit addition, the counter is incremented as:
+2.5/11 head
+  For 64-bit addition, the counter is incremented as:
+2.6/7 head
+  The encryption construction of SIV is as follows:
+2.6/11 head
+  Algorithmically, SIV Encrypt can be described as:
+2.7/8 head
+  The decryption construction of SIV is as follows:
+2.7/11 head
+  Algorithmically, SIV-Decrypt can be described as:
+3/1 reader
+  SIV performs nonce-based authenticated encryption when a component of the
+3/2 reader
+  For purposes of interoperability the final component -- i.e., the string
+3/3 reader
+  Other associated data are optional.
+3/4 reader
+  It is up to the specific application of SIV to specify how the rest of
+3/5 out it says what others may consider
+  If the nonce is random, it SHOULD be at least 128 bits in length and be
+3/6 out it says what others may consider
+  A non- random source MAY also be used, for instance, a time stamp, or a
+3/7 reader
+  The definition of a nonce precludes reuse, but SIV is resistant to nonce
+3/8 reader
+  See Section 1.3.2 for a discussion on the security implications of nonce
+3/9 out it says what others may consider
+  It MAY be necessary to transport this nonce with the output generated by
+4/1 reader
+  When the plaintext to encrypt and authenticate contains data that is
+4/2 reader
+  Because S2V allows for associated data and imposes no unnatural size
+4/3 out it says what others may consider
+  Protocols that use SIV for deterministic authenticated encryption (i.e.,
+4/4 reader
+  It is not necessary to add a nonce component to the AD in this case.
+5/1 reader
+  Implementations that cannot or do not wish to support addition modulo
+5/2 reader
+  This allows implementations that natively support 32-bit or 64-bit
+5/3 reader
+  Of course, in this case, the amount of plaintext that can be safely
+5/4 reader
+  It is possible to optimize an implementation of S2V when it is being used
+5/5 reader
+  This is because S2V operates on a vector of distinct strings and
+5/6 reader
+  Depending on the location of variant components of the input different
+5/7 reader
+  The CMACed output of intermediate and invariant components can be
+5/8 reader
+  This can then be doubled and xored with the running sum to produce the
+5/9 reader
+  Or an intermediate value that represents the doubled and xored output of
+6/1 reader
+  [RFC5116] defines a uniform interface to cipher modes that provide
+6/2 reader
+  It does this via a registry of AEAD algorithms.
+6/3 reader
+  The Internet Assigned Numbers Authority (IANA) assigned three entries
+6/4 reader
+  [RFC5116] defines operations in octets, not bits.
+6/5 reader
+  Limits in this section will therefore be specified in octets.
+6/6 reader
+  The security analysis for each of these algorithms is in [DAE].
+6/7 reader
+  Unfortunately, [RFC5116] restricts AD input to a single component and
+6/8 out it says what others may consider
+  Therefore, when it is required to access SIV through the interface
+6/9 reader
+  Note that this requirement is not unique to SIV.
+6/10 out it says what others may consider
+  All cipher modes using [RFC5116] MUST similarly marshal multiple AD
+6/11 reader
+  [RFC5116] requires AEAD algorithm specifications to include maximal
+6/12 reader
+  SIV uses AES in counter mode and the security guarantees of SIV would be
+6/13 reader
+  Since the counter is 128 bits, a limit to the amount of plaintext that
+6/14 out it says what others may consider
+  To prevent the possibility of collisions, [CMAC] recommends that no more
+6/15 reader
+  This is not a limit on the amount of data that can be passed to CMAC,
+6/16 reader
+  There is no practical limit to the amount of data that can be made to a
+6/17 reader
+  A collision in the output of S2V would mean the same counter would be
+6/18 reader
+  This would void the security guarantees of SIV.
+6/19 reader
+  The "Birthday Paradox" (see [APPCRY]) would imply that no more than 2^64
+6/20 reader
+  It is prudent to follow the example of [CMAC] though, and further limit
+6/21 reader
+  Note that [RFC5116] does not provide a variable to describe this limit.
+6/22 reader
+  The counter-space for SIV is 2^128.
+6/23 reader
+  Each invocation of SIV consumes a portion of that counter-space and the
+6/24 reader
+  Multiple invocations of SIV with the same key can increase the
+6/25 reader
+  The total amount of plaintext that can be safely protected with a single
+6.1/1 reader
+  The AES-SIV-CMAC-256 AEAD algorithm works as specified in Sections 2.6
+6.1/2 head
+  The input and output lengths for AES-SIV-CMAC-256 as defined by [RFC5116]
+6.1/3 reader
+  K_LEN is 32 octets.
+6.1/5 reader
+  A_MAX is unlimited.
+6.1/6 reader
+  N_MIN is 1 octet.
+6.1/7 reader
+  N_MAX is unlimited.
+6.1/9 reader
+  The security implications of nonce reuse and/or misuse are described in
+6.2/1 reader
+  The AES-SIV-CMAC-384 AEAD algorithm works as specified in Sections 2.6
+6.2/2 head
+  The input and output lengths for AES-SIV-CMAC-384 as defined by [RFC5116]
+6.2/3 reader
+  K_LEN is 48 octets.
+6.2/5 reader
+  A_MAX is unlimited.
+6.2/6 reader
+  N_MIN is 1 octet.
+6.2/7 reader
+  N_MAX is unlimited.
+6.2/9 reader
+  The security implications of nonce reuse and/or misuse are described in
+6.3/1 reader
+  The AES-SIV-CMAC-512 AEAD algorithm works as specified in Sections 2.6
+6.3/2 head
+  The input and output lengths for AES-SIV-CMAC-512 as defined by [RFC5116]
+6.3/3 reader
+  K_LEN is 64 octets.
+6.3/5 reader
+  A_MAX is unlimited.
+6.3/6 reader
+  N_MIN is 1 octet.
+6.3/7 reader
+  N_MAX is unlimited.
+6.3/9 reader
+  The security implications of nonce reuse and/or misuse are described in
+7/1 reader
+  SIV provides confidentiality in the sense that the output of SIV- Encrypt
+7/2 reader
+  It provides authenticity in the sense that an attacker is unable to
+7/3 reader
+  A proof of the security of SIV with an "all- in-one" notion of security
+7/4 reader
+  SIV provides deterministic "key wrapping" when the plaintext contains
+7/5 reader
+  Even when this key is made available to an attacker the output of
+7/6 reader
+  Similarly, even when this key is made available to an attacker, she is
+7/7 reader
+  When the nonce used in the nonce-based authenticated encryption mode of
+7/8 reader
+  If, however, the nonce is reused SIV continues to provide the level of
+7/9 out it says what others may consider
+  If S2V is used as a key derivation function, the secret input MUST be
+7/10 reader
+  S2V is a pseudo-random function and is not suitable for use as a random
+7/11 reader
+  The security bound set by the proof of security of S2V in [DAE] depends
+7/12 reader
+  The security is only proven when the number of components in each query
+7/13 reader
+  The underlying pseudo-random function used here is based on AES whose
+7/15 reader
+  Since SIV includes the plaintext as a component to S2V, that limits the

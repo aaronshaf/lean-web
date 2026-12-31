@@ -1,0 +1,44 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+3.2/1 head
+  Given the input message m, the following process is applied:
+3.2/2 head
+  a. Process m through the hash function H, yielding:
+3.2/4 Crypto.Ecdsa.deterministicNonce
+  (h1 is a sequence of hlen bits).
+3.2/7 Crypto.Ecdsa.deterministicNonce
+  such that the length of V, in bits, is equal to 8*ceil(hlen/8).
+3.2/8 reader
+  For instance, on an octet-based system, if H is SHA-256, then V is set to
+3.2/9 reader
+  Note that in this step and all subsequent steps, we use the same H
+3.2/12 Crypto.Ecdsa.deterministicNonce
+  such that the length of K, in bits, is equal to 8*ceil(hlen/8).
+3.2/15 Crypto.Ecdsa.deterministicNonce
+  where '||' denotes concatenation.
+3.2/16 reader
+  In other words, we compute HMAC with key K, over the concatenation of the
+3.2/17 Crypto.Ecdsa.deterministicNonce
+  The HMAC result is the new value of K. Note that the private key x is in
+3.2/22 reader
+  Note that the "internal octet" is 0x01 this time.
+3.2/25 Crypto.Ecdsa.deterministicNonce
+  h. Apply the following algorithm until a proper value is found for k:
+3.2/27 Crypto.Ecdsa.deterministicNonce
+  Set T to the empty sequence.
+3.2/28 Crypto.Ecdsa.deterministicNonce
+  The length of T (in bits) is denoted tlen; thus, at that point, tlen = 0.
+3.2/30 Crypto.Ecdsa.deterministicNonce
+  While tlen < qlen, do the following:
+3.2/35 Crypto.Ecdsa.deterministicNonce
+  If that value of k is within the [1,q-1] range, and is suitable for DSA
+3.2/36 Crypto.Ecdsa.deterministicNonce
+  The obtained value of k is used in DSA or ECDSA.
+3.2/37 head
+  Otherwise, compute:
+3.2/40 Crypto.Ecdsa.deterministicNonce
+  and loop (try to generate a new T, and so on).
+3.2/41 Crypto.Ecdsa.deterministicNonce
+  Please note that when k is generated from T, the result of bits2int is
+3.2/42 Crypto.Ecdsa.deterministicNonce
+  Performing a simple modular reduction would induce biases that would be

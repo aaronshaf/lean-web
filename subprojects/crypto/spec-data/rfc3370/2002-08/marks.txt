@@ -1,0 +1,288 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  The Cryptographic Message Syntax (CMS) [CMS] is used to digitally sign,
+1/2 reader
+  This companion specification describes the use of common cryptographic
+1/3 reader
+  Implementations of the CMS may support these algorithms; implementations
+1/5 reader
+  The CMS values are generated using ASN.1 [X.208-88], using BER- encoding
+1/6 reader
+  Algorithm identifiers (which include ASN.1 object identifiers) identify
+1/7 reader
+  When needed, parameters are specified with an ASN.1 structure.
+1/8 reader
+  The algorithm identifier for each algorithm is specified, and when
+1/9 reader
+  The fields in the CMS employed by each algorithm are identified.
+1.1/1 reader
+  This document obsoletes section 12 of RFC 2630 [OLDCMS].
+1.1/2 reader
+  RFC 3369 [CMS] obsoletes the rest of RFC 2630.
+1.1/3 reader
+  Separation of the protocol and algorithm specifications allows each one
+1.1/4 reader
+  However, the conventions for using additional algorithms with the CMS are
+1.2/1 reader
+  In this document, the key words MUST, MUST NOT, REQUIRED, SHOULD, SHOULD
+2/1 reader
+  This section specifies the conventions employed by CMS implementations
+2/2 reader
+  Digest algorithm identifiers are located in the SignedData
+2/3 reader
+  Digest values are located in the DigestedData digest field and the
+2/4 reader
+  In addition, digest values are input to signature algorithms.
+2.1/1 reader
+  The SHA-1 message digest algorithm is defined in FIPS Pub 180-1 [SHA1].
+2.1/2 head
+  The algorithm identifier for SHA-1 is:
+2.1/4 reader
+  There are two possible encodings for the SHA-1 AlgorithmIdentifier
+2.1/7 reader
+  Because of this history some implementations encode parameters as a NULL
+2.2/1 reader
+  The MD5 digest algorithm is defined in RFC 1321 [MD5].
+2.2/2 head
+  The algorithm identifier for MD5 is:
+3/1 reader
+  This section specifies the conventions employed by CMS implementations
+3/2 reader
+  Signature algorithm identifiers are located in the SignerInfo
+3/3 reader
+  Also, signature algorithm identifiers are located in the SignerInfo
+3/4 reader
+  Signature values are located in the SignerInfo signature field of
+3/5 reader
+  Also, signature values are located in the SignerInfo signature field of
+3.1/1 reader
+  The DSA signature algorithm is defined in FIPS Pub 186 [DSS].
+3.1/3 head
+  The algorithm identifier for DSA subject public keys in certificates is:
+3.1/10 reader
+  The output of this encoding is carried in the certificate subject public
+3.1/12 head
+  The algorithm identifier for DSA with SHA-1 signature values is:
+3.2/1 reader
+  The RSA (PKCS #1 v1.5) signature algorithm is defined in RFC 2437
+3.2/2 reader
+  RFC 2437 specifies the use of the RSA signature algorithm with the SHA-1
+3.2/3 head
+  The algorithm identifier for RSA subject public keys in certificates is:
+3.2/7 reader
+  The output of this encoding is carried in the certificate subject public
+3.2/13 head
+  The algorithm identifier for RSA (PKCS #1 v1.5) with SHA-1 signature
+3.2/15 head
+  The algorithm identifier for RSA (PKCS #1 v1.5) with MD5 signature values
+4/1 reader
+  CMS accommodates the following general key management techniques: key
+4.1/1 reader
+  This section specifies the conventions employed by CMS implementations
+4.1/2 reader
+  When a key agreement algorithm is used, a key-encryption algorithm is
+4.1/4 reader
+  The key wrap algorithms for Triple-DES and RC2 are described in RFC 3217
+4.1/6 reader
+  Key agreement algorithm identifiers are located in the EnvelopedData
+4.1/7 reader
+  Key wrap algorithm identifiers are located in the KeyWrapAlgorithm
+4.1/8 reader
+  Wrapped content-encryption keys are located in the EnvelopedData
+4.1/9 reader
+  Wrapped message-authentication keys are located in the AuthenticatedData
+4.1.1/1 reader
+  Ephemeral-Static Diffie-Hellman key agreement is defined in RFC 2631
+4.1.1/2 head
+  When using Ephemeral-Static Diffie-Hellman, the EnvelopedData
+4.1.1/7 head
+  The dh-public-number object identifier is:
+4.1.1/11 reader
+  When present, the ukm is used to ensure that a different key-encryption
+4.1.1/14 reader
+  The KeyWrapAlgorithm denotes the symmetric encryption algorithm used to
+4.1.1/15 reader
+  Triple-DES and RC2 key wrap algorithms are described in RFC 3217 [WRAP].
+4.1.1/16 head
+  The id-alg-ESDH algorithm identifier and parameter syntax is:
+4.1.1/21 reader
+  In both cases, the recipient's certificate contains the recipient's
+4.1.2/1 reader
+  Static-Static Diffie-Hellman key agreement is defined in RFC 2631
+4.1.2/2 head
+  When using Static-Static Diffie-Hellman, the EnvelopedData RecipientInfos
+4.1.2/5 reader
+  In both cases, the originator's certificate contains the sender's static
+4.1.2/6 reader
+  RFC 3279 [CERTALGS] specifies the AlgorithmIdentifier parameters syntax
+4.1.2/10 reader
+  The ukm ensures that a different key- encryption key is generated for
+4.1.2/13 reader
+  The KeyWrapAlgorithm denotes the symmetric encryption algorithm used to
+4.1.2/14 reader
+  Triple-DES and RC2 key wrap algorithms are described in RFC 3217 [WRAP].
+4.1.2/15 head
+  The id-alg-SSDH algorithm identifier and parameter syntax is:
+4.1.2/20 reader
+  In both cases, the recipient's certificate contains the recipient's
+4.2/1 reader
+  This section specifies the conventions employed by CMS implementations
+4.2/2 reader
+  Key transport algorithm identifiers are located in the EnvelopedData
+4.2/3 reader
+  Key transport encrypted content-encryption keys are located in the
+4.2.1/2 head
+  The algorithm identifier for RSA (PKCS #1 v1.5) is:
+4.2.1/6 reader
+  The use of RSA (PKCS #1 v1.5) encryption, as defined in RFC 2313
+4.2.1/7 reader
+  The vulnerability is primarily relevant to usage in interactive
+4.2.1/8 reader
+  Further information and proposed countermeasures are discussed in the
+4.2.1/9 reader
+  Note that the same RSA encryption scheme is also defined in RFC 2437
+4.2.1/10 reader
+  Within RFC 2437, this RSA encryption scheme is called RSAES-PKCS1-v1_5.
+4.3/1 reader
+  This section specifies the conventions employed by CMS implementations
+4.3/5 reader
+  Key wrap algorithm identifiers are located in the EnvelopedData
+4.3/6 reader
+  Wrapped content-encryption keys are located in the EnvelopedData
+4.3/7 reader
+  Wrapped message-authentication keys are located in the AuthenticatedData
+4.3/8 reader
+  The output of a key agreement algorithm is a key-encryption key, and this
+4.3/9 reader
+  To support key agreement, key wrap algorithm identifiers are located in
+4.3/11 reader
+  Wrapped content-encryption keys are located in the EnvelopedData
+4.3.1/3 head
+  Triple-DES key encryption has the algorithm identifier:
+4.3.1/8 reader
+  Out-of-band distribution of the Triple-DES key-encryption key used to
+4.3.2/4 head
+  RC2 key encryption has the algorithm identifier:
+4.3.2/11 reader
+  These values are not simply the RC2 key length.
+4.3.2/16 reader
+  Out-of-band distribution of the RC2 key-encryption key used to encrypt
+4.4/1 reader
+  This section specifies the conventions employed by CMS implementations
+4.4/2 reader
+  Key derivation algorithms are used to convert a password into a key-
+4.4/3 reader
+  Key derivation algorithm identifiers are located in the EnvelopedData
+4.4/4 reader
+  The key-encryption key that is derived from the password is used to
+4.4/5 reader
+  The content-encryption keys encrypted with password-derived key-
+4.4/6 reader
+  The message-authentication keys encrypted with password-derived
+4.4.1/1 reader
+  The PBKDF2 key derivation algorithm is specified in RFC 2898 [PKCS#5].
+4.4.1/2 reader
+  The KeyDerivationAlgorithmIdentifer identifies the key- derivation
+4.4.1/3 head
+  The algorithm identifier for the PBKDF2 key derivation algorithm is:
+5/1 reader
+  This section specifies the conventions employed by CMS implementations
+5/2 reader
+  Content encryption algorithm identifiers are located in the EnvelopedData
+5/3 reader
+  Content encryption algorithms are used to encipher the content located in
+5.1/1 reader
+  The Triple-DES algorithm is described in ANSI X9.52 [3DES].
+5.1/6 head
+  The algorithm identifier for Triple-DES in Cipher Block Chaining (CBC)
+5.2/1 reader
+  The RC2 algorithm is described in RFC 2268 [RC2].
+5.2/2 head
+  The algorithm identifier for RC2 in CBC mode is:
+5.2/8 reader
+  These values are not simply the RC2 key length.
+6/1 reader
+  This section specifies the conventions employed by CMS implementations
+6/2 reader
+  MAC algorithm identifiers are located in the AuthenticatedData
+6/3 reader
+  MAC values are located in the AuthenticatedData mac field.
+6.1/1 reader
+  The HMAC with SHA-1 algorithm is described in RFC 2104 [HMAC].
+6.1/2 head
+  The algorithm identifier for HMAC with SHA-1 is:
+6.1/4 reader
+  There are two possible encodings for the HMAC with SHA-1
+6.1/7 reader
+  Because of this history some implementations may encode parameters as a
+9/1 reader
+  The CMS provides a method for digitally signing data, digesting data,
+9/2 reader
+  This document identifies the conventions for using several cryptographic
+9/4 reader
+  Compromise of the signer's private key permits masquerade.
+9/6 reader
+  Compromise of the key management private key or the key-encryption key
+9/7 reader
+  Similarly, compromise of the content-encryption key may result in
+9/9 reader
+  Compromise of the key management private key permits masquerade of
+9/10 reader
+  Similarly, compromise of the message-authentication key may result in
+9/12 reader
+  Neither RSA [PKCS#1, NEWPKCS#1] nor Ephemeral-Static Diffie-Hellman [DH-
+9/13 reader
+  Static- Static Diffie-Hellman [DH-X9.42] does provide the necessary data
+9/14 reader
+  When more than two parties share the same message-authentication key,
+9/15 reader
+  Any party that knows the message-authentication key can compute a valid
+9/17 reader
+  Also, the generation of public/private key pairs relies on a random
+9/18 reader
+  The use of inadequate pseudo-random number generators (PRNGs) to generate
+9/19 reader
+  An attacker may find it much easier to reproduce the PRNG environment
+9/20 reader
+  The generation of quality random numbers is difficult.
+9/21 reader
+  RFC 1750 [RANDOM] offers important guidance in this area, and Appendix 3
+9/22 reader
+  When using key agreement algorithms or previously distributed symmetric
+9/23 reader
+  If the key-encryption and content-encryption algorithms are different,
+9/24 reader
+  If, for example, content is encrypted with 168-bit Triple-DES and the
+9/25 reader
+  A trivial search to determine the value of the 40-bit RC2 key can recover
+9/27 reader
+  RFC 3217 [WRAP] specifies key wrap algorithms used to encrypt a
+9/28 reader
+  The key wrap algorithms makes use of CBC mode [MODES].
+9/29 reader
+  These key wrap algorithms have been reviewed for use with Triple-DES and
+9/30 reader
+  They have not been reviewed for use with other cryptographic modes or
+9/31 reader
+  Therefore, if a CMS implementation wishes to support ciphers in addition
+9/33 reader
+  As new cryptanalysis techniques are developed and computing performance
+9/37 reader
+  Exploitation of this identified vulnerability, revealing the result of a
+9/38 reader
+  As a result, the attack appears significantly less feasible to perpetrate
+9/39 reader
+  Where the CMS constructs are applied as an intermediate encryption layer
+9/40 reader
+  An updated version of PKCS #1 has been published, PKCS #1 Version 2.0
+9/41 reader
+  This updated document supersedes RFC 2313.
+9/42 reader
+  PKCS #1 Version 2.0 preserves support for the encryption padding format
+9/45 reader
+  Support for OAEP will likely be added to a future version of the CMS
+9/46 reader
+  See RFC 3218 [MMA] for more information about thwarting the adaptive
+11/1 reader
+  Russell Housley RSA Laboratories 918 Spring Knoll Drive Herndon, VA 20170

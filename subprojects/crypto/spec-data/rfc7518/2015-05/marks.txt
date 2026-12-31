@@ -1,0 +1,1230 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  This specification registers cryptographic algorithms and identifiers to
+1/2 reader
+  It defines several IANA registries for these identifiers.
+1/3 reader
+  All these specifications utilize JSON-based [RFC7159] data structures.
+1/4 reader
+  This specification also describes the semantics and operations that are
+1/5 reader
+  Registering the algorithms and identifiers here, rather than in the JWS,
+1/6 reader
+  This also allows changes to the JWS, JWE, and JWK specifications without
+1/7 reader
+  Names defined by this specification are short because a core goal is for
+1.1/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+1.1/2 reader
+  The interpretation should only be applied when the terms appear in all
+1.1/3 reader
+  BASE64URL(OCTETS) denotes the base64url encoding of OCTETS, per Section 2
+1.1/4 reader
+  UTF8(STRING) denotes the octets of the UTF-8 [RFC3629] representation of
+1.1/5 reader
+  ASCII(STRING) denotes the octets of the ASCII [RFC20] representation of
+1.1/6 reader
+  The concatenation of two values A and B is denoted as A || B.
+2/1 reader
+  The terms "JSON Web Signature (JWS)", "Base64url Encoding", "Header
+2/2 reader
+  The terms "JSON Web Encryption (JWE)", "Additional Authenticated Data
+2/3 reader
+  The terms "JSON Web Key (JWK)" and "JWK Set" are defined by the JWK
+2/4 reader
+  The terms "Ciphertext", "Digital Signature", "Initialization Vector",
+2/5 head
+  This term is defined by this specification:
+3/1 reader
+  JWS uses cryptographic algorithms to digitally sign or create a MAC of
+3.1/1 head
+  The table below is the set of "alg" (algorithm) Header Parameter values
+3.1/3 reader
+  The use of "+" in the Implementation Requirements column indicates that
+3.1/4 reader
+  See Appendix A.1 for a table cross-referencing the JWS digital signature
+3.2/2 reader
+  This can be used to demonstrate that whoever generated the MAC was in
+3.2/5 reader
+  (This requirement is based on Section 5.3.4 (Security Effect of the HMAC
+3.2/8 head
+  The following "alg" (algorithm) Header Parameter values are used to
+3.2/12 out how long something takes is not part of what a program does
+  The comparison of the computed HMAC value to the JWS Signature value MUST
+3.2/13 reader
+  Alternatively, the computed HMAC value can be base64url encoded and
+3.2/16 reader
+  An example using this algorithm is shown in Appendix A.1 of [JWS].
+3.3/1 reader
+  This section defines the use of the RSASSA-PKCS1-v1_5 digital signature
+3.3/5 head
+  The following "alg" (algorithm) Header Parameter values are used to
+3.3/9 reader
+  An example using this algorithm is shown in Appendix A.2 of [JWS].
+3.4/1 reader
+  The Elliptic Curve Digital Signature Algorithm (ECDSA) [DSS] provides for
+3.4/2 reader
+  This means that ECDSA digital signatures will be substantially smaller in
+3.4/3 reader
+  This specification defines the use of ECDSA with the P-256 curve and the
+3.4/4 reader
+  The P-256, P-384, and P-521 curves are defined in [DSS].
+3.4/5 head
+  The ECDSA P-256 SHA-256 digital signature is generated as follows:
+3.4/14 reader
+  (Note that many ECDSA implementations will directly produce this
+3.4/17 head
+  The following "alg" (algorithm) Header Parameter values are used to
+3.4/19 head
+  The ECDSA P-256 SHA-256 digital signature for a JWS is validated as
+3.4/32 reader
+  Examples using these algorithms are shown in Appendices A.3 and A.4 of
+3.5/1 reader
+  This section defines the use of the RSASSA-PSS digital signature
+3.5/6 reader
+  This is the JWS Signature value.
+3.5/7 head
+  The following "alg" (algorithm) Header Parameter values are used to
+3.6/1 out it says what others may consider
+  JWSs MAY also be created that do not provide integrity protection.
+3.6/2 reader
+  Such a JWS is called an Unsecured JWS.
+3.6/7 out it asks something of authors, and nothing of who reads what they make
+  In order to mitigate downgrade attacks, applications MUST NOT signal
+3.6/8 reader
+  See Section 8.5 for security considerations associated with using this
+6/1 reader
+  A JSON Web Key (JWK) [JWK] is a JSON data structure that represents a
+6/2 reader
+  These keys can be either asymmetric or symmetric.
+6/3 reader
+  They can hold both public and private information about the key.
+6/4 reader
+  This section defines the parameters for keys using the algorithms
+6.1/1 reader
+  The table below is the set of "kty" (key type) parameter values that are
+6.1/3 reader
+  The use of "+" in the Implementation Requirements column indicates that
+6.2.1.1/2 head
+  Curve values from [DSS] used by this specification are:
+6.2.1.1/6 reader
+  Additional "crv" values can be registered by other specifications.
+6.2.1.1/7 out it says how standards are to be written
+  Specifications registering additional curves must define what parameters
+6.3/1 reader
+  JWKs can represent RSA [RFC3447] keys.
+6.3.1.1/3 reader
+  Note that implementers have found that some cryptographic libraries
+6.3.2.7/4 reader
+  For more information on this case, see the description of the
+6.4/2 out it asks something of authors, and nothing of who reads what they make
+  An "alg" member SHOULD also be present to identify the algorithm intended
+7/1 reader
+  The following registration procedure is used for all the registries
+7/2 reader
+  The registration procedure for values is Specification Required [RFC5226]
+7/3 reader
+  However, to allow for the allocation of values prior to publication, the
+7/4 reader
+  Registration requests sent to the mailing list for review should use an
+7/5 reader
+  Within the review period, the Designated Experts will either approve or
+7/6 reader
+  Denials should include an explanation and, if applicable, suggestions as
+7/7 reader
+  Registration requests that are undetermined for a period longer than 21
+7/8 reader
+  Criteria that should be applied by the Designated Experts include
+7/9 reader
+  IANA must only accept registry updates from the Designated Experts and
+7/10 reader
+  It is suggested that multiple Designated Experts be appointed who are
+7/11 reader
+  In cases where a registration decision could be perceived as creating a
+7.1/1 reader
+  This specification establishes the IANA "JSON Web Signature and
+7.1/2 reader
+  The registry records the algorithm name, the algorithm description, the
+7.1/3 reader
+  The same algorithm name can be registered multiple times, provided that
+7.1/4 reader
+  It is suggested that the length of the key be included in the algorithm
+7.1/5 reader
+  This allows readers of the JSON text to more easily make security
+7.1/6 reader
+  The Designated Experts should perform reasonable due diligence that
+7.1/7 reader
+  The implementation requirements of an algorithm may be changed over time
+7.1/8 reader
+  Changes of implementation requirements are only permitted on a
+7.1.1/1 reader
+  Algorithm Name: The name requested (e.g., "HS256").
+7.1.1/2 reader
+  This name is a case-sensitive ASCII string.
+7.1.1/3 reader
+  Names may not match other registered names in a case-insensitive manner
+7.1.1/4 reader
+  Algorithm Description: Brief description of the algorithm (e.g., "HMAC
+7.1.1/5 reader
+  Algorithm Usage Location(s): The algorithm usage locations.
+7.1.1/6 reader
+  This must be one or more of the values "alg" or "enc" if the algorithm is
+7.1.1/7 reader
+  The value "JWK" is used if the algorithm identifier will be used as a JWK
+7.1.1/8 reader
+  Other values may be used with the approval of a Designated Expert.
+7.1.1/9 reader
+  JOSE Implementation Requirements: The algorithm implementation
+7.1.1/10 reader
+  Optionally, the word can be followed by a "+" or "-".
+7.1.1/11 reader
+  The use of "+" indicates that the requirement strength is likely to be
+7.1.1/12 reader
+  The use of "-" indicates that the requirement strength is likely to be
+7.1.1/13 reader
+  Any identifiers registered for non-authenticated encryption algorithms or
+7.1.1/14 reader
+  Change Controller: For Standards Track RFCs, list the "IESG".
+7.1.1/15 reader
+  For others, give the name of the responsible party.
+7.1.1/16 reader
+  Other details (e.g., postal address, email address, home page URI) may
+7.1.1/17 reader
+  Specification Document(s): Reference to the document or documents that
+7.1.1/18 reader
+  An indication of the relevant sections may also be included but is not
+7.1.1/19 reader
+  Algorithm Analysis Documents(s): References to a publication or
+7.1.1/20 reader
+  The Designated Experts may require convincing evidence of the
+7.1.1/21 reader
+  Having gone through working group and IETF review, the initial
+7.1.2/1 reader
+  o Algorithm Name: "HS256"
+7.1.2/2 reader
+  o Algorithm Description: HMAC using SHA-256
+7.1.2/3 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/4 reader
+  o JOSE Implementation Requirements: Required
+7.1.2/5 reader
+  o Change Controller: IESG
+7.1.2/6 reader
+  o Specification Document(s): Section 3.2 of RFC 7518
+7.1.2/7 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/8 reader
+  o Algorithm Name: "HS384"
+7.1.2/9 reader
+  o Algorithm Description: HMAC using SHA-384
+7.1.2/10 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/11 reader
+  o JOSE Implementation Requirements: Optional
+7.1.2/12 reader
+  o Change Controller: IESG
+7.1.2/13 reader
+  o Specification Document(s): Section 3.2 of RFC 7518
+7.1.2/14 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/15 reader
+  o Algorithm Name: "HS512"
+7.1.2/16 reader
+  o Algorithm Description: HMAC using SHA-512
+7.1.2/17 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/18 reader
+  o JOSE Implementation Requirements: Optional
+7.1.2/19 reader
+  o Change Controller: IESG
+7.1.2/20 reader
+  o Specification Document(s): Section 3.2 of RFC 7518
+7.1.2/21 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/22 reader
+  o Algorithm Name: "RS256"
+7.1.2/23 reader
+  o Algorithm Description: RSASSA-PKCS1-v1_5 using SHA-256
+7.1.2/24 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/25 reader
+  o JOSE Implementation Requirements: Recommended
+7.1.2/26 reader
+  o Change Controller: IESG
+7.1.2/27 reader
+  o Specification Document(s): Section 3.3 of RFC 7518
+7.1.2/28 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/29 reader
+  o Algorithm Name: "RS384"
+7.1.2/30 reader
+  o Algorithm Description: RSASSA-PKCS1-v1_5 using SHA-384
+7.1.2/31 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/32 reader
+  o JOSE Implementation Requirements: Optional
+7.1.2/33 reader
+  o Change Controller: IESG
+7.1.2/34 reader
+  o Specification Document(s): Section 3.3 of RFC 7518
+7.1.2/35 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/36 reader
+  o Algorithm Name: "RS512"
+7.1.2/37 reader
+  o Algorithm Description: RSASSA-PKCS1-v1_5 using SHA-512
+7.1.2/38 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/39 reader
+  o JOSE Implementation Requirements: Optional
+7.1.2/40 reader
+  o Change Controller: IESG
+7.1.2/41 reader
+  o Specification Document(s): Section 3.3 of RFC 7518
+7.1.2/42 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/43 reader
+  o Algorithm Name: "ES256"
+7.1.2/44 reader
+  o Algorithm Description: ECDSA using P-256 and SHA-256
+7.1.2/45 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/46 reader
+  o JOSE Implementation Requirements: Recommended+
+7.1.2/47 reader
+  o Change Controller: IESG
+7.1.2/48 reader
+  o Specification Document(s): Section 3.4 of RFC 7518
+7.1.2/49 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/50 reader
+  o Algorithm Name: "ES384"
+7.1.2/51 reader
+  o Algorithm Description: ECDSA using P-384 and SHA-384
+7.1.2/52 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/53 reader
+  o JOSE Implementation Requirements: Optional
+7.1.2/54 reader
+  o Change Controller: IESG
+7.1.2/55 reader
+  o Specification Document(s): Section 3.4 of RFC 7518
+7.1.2/56 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/57 reader
+  o Algorithm Name: "ES512"
+7.1.2/58 reader
+  o Algorithm Description: ECDSA using P-521 and SHA-512
+7.1.2/59 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/60 reader
+  o JOSE Implementation Requirements: Optional
+7.1.2/61 reader
+  o Change Controller: IESG
+7.1.2/62 reader
+  o Specification Document(s): Section 3.4 of RFC 7518
+7.1.2/63 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/64 reader
+  o Algorithm Name: "PS256"
+7.1.2/65 reader
+  o Algorithm Description: RSASSA-PSS using SHA-256 and MGF1 with SHA-256
+7.1.2/66 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/67 reader
+  o JOSE Implementation Requirements: Optional
+7.1.2/68 reader
+  o Change Controller: IESG
+7.1.2/69 reader
+  o Specification Document(s): Section 3.5 of RFC 7518
+7.1.2/70 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/71 reader
+  o Algorithm Name: "PS384"
+7.1.2/72 reader
+  o Algorithm Description: RSASSA-PSS using SHA-384 and MGF1 with SHA-384
+7.1.2/73 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/74 reader
+  o JOSE Implementation Requirements: Optional
+7.1.2/75 reader
+  o Change Controller: IESG
+7.1.2/76 reader
+  o Specification Document(s): Section 3.5 of RFC 7518
+7.1.2/77 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/78 reader
+  o Algorithm Name: "PS512"
+7.1.2/79 reader
+  o Algorithm Description: RSASSA-PSS using SHA-512 and MGF1 with SHA-512
+7.1.2/80 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/81 reader
+  o JOSE Implementation Requirements: Optional
+7.1.2/82 reader
+  o Change Controller: IESG
+7.1.2/83 reader
+  o Specification Document(s): Section 3.5 of RFC 7518
+7.1.2/84 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/85 reader
+  o Algorithm Name: "none"
+7.1.2/86 reader
+  o Algorithm Description: No digital signature or MAC performed
+7.1.2/87 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/88 reader
+  o JOSE Implementation Requirements: Optional
+7.1.2/89 reader
+  o Change Controller: IESG
+7.1.2/90 reader
+  o Specification Document(s): Section 3.6 of RFC 7518
+7.1.2/91 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/92 reader
+  o Algorithm Name: "RSA1_5"
+7.1.2/93 reader
+  o Algorithm Description: RSAES-PKCS1-v1_5
+7.1.2/94 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/95 reader
+  o JOSE Implementation Requirements: Recommended-
+7.1.2/96 reader
+  o Change Controller: IESG
+7.1.2/97 reader
+  o Specification Document(s): Section 4.2 of RFC 7518
+7.1.2/98 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/99 reader
+  o Algorithm Name: "RSA-OAEP"
+7.1.2/100 reader
+  o Algorithm Description: RSAES OAEP using default parameters
+7.1.2/101 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/102 reader
+  o JOSE Implementation Requirements: Recommended+
+7.1.2/103 reader
+  o Change Controller: IESG
+7.1.2/104 reader
+  o Specification Document(s): Section 4.3 of RFC 7518
+7.1.2/105 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/106 reader
+  o Algorithm Name: "RSA-OAEP-256"
+7.1.2/107 reader
+  o Algorithm Description: RSAES OAEP using SHA-256 and MGF1 with SHA-256
+7.1.2/108 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/109 reader
+  o JOSE Implementation Requirements: Optional
+7.1.2/110 reader
+  o Change Controller: IESG
+7.1.2/111 reader
+  o Specification Document(s): Section 4.3 of RFC 7518
+7.1.2/112 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/113 reader
+  o Algorithm Name: "A128KW"
+7.1.2/114 reader
+  o Algorithm Description: AES Key Wrap using 128-bit key
+7.1.2/115 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/116 reader
+  o JOSE Implementation Requirements: Recommended
+7.1.2/117 reader
+  o Change Controller: IESG
+7.1.2/118 reader
+  o Specification Document(s): Section 4.4 of RFC 7518
+7.1.2/119 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/120 reader
+  o Algorithm Name: "A192KW"
+7.1.2/121 reader
+  o Algorithm Description: AES Key Wrap using 192-bit key
+7.1.2/122 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/123 reader
+  o JOSE Implementation Requirements: Optional
+7.1.2/124 reader
+  o Change Controller: IESG
+7.1.2/125 reader
+  o Specification Document(s): Section 4.4 of RFC 7518
+7.1.2/126 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/127 reader
+  o Algorithm Name: "A256KW"
+7.1.2/128 reader
+  o Algorithm Description: AES Key Wrap using 256-bit key
+7.1.2/129 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/130 reader
+  o JOSE Implementation Requirements: Recommended
+7.1.2/131 reader
+  o Change Controller: IESG
+7.1.2/132 reader
+  o Specification Document(s): Section 4.4 of RFC 7518
+7.1.2/133 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/134 reader
+  o Algorithm Name: "dir"
+7.1.2/135 reader
+  o Algorithm Description: Direct use of a shared symmetric key
+7.1.2/136 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/137 reader
+  o JOSE Implementation Requirements: Recommended
+7.1.2/138 reader
+  o Change Controller: IESG
+7.1.2/139 reader
+  o Specification Document(s): Section 4.5 of RFC 7518
+7.1.2/140 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/141 reader
+  o Algorithm Name: "ECDH-ES"
+7.1.2/142 reader
+  o Algorithm Description: ECDH-ES using Concat KDF
+7.1.2/143 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/144 reader
+  o JOSE Implementation Requirements: Recommended+
+7.1.2/145 reader
+  o Change Controller: IESG
+7.1.2/146 reader
+  o Specification Document(s): Section 4.6 of RFC 7518
+7.1.2/147 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/148 reader
+  o Algorithm Name: "ECDH-ES+A128KW"
+7.1.2/149 reader
+  o Algorithm Description: ECDH-ES using Concat KDF and "A128KW" wrapping
+7.1.2/150 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/151 reader
+  o JOSE Implementation Requirements: Recommended
+7.1.2/152 reader
+  o Change Controller: IESG
+7.1.2/153 reader
+  o Specification Document(s): Section 4.6 of RFC 7518
+7.1.2/154 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/155 reader
+  o Algorithm Name: "ECDH-ES+A192KW"
+7.1.2/156 reader
+  o Algorithm Description: ECDH-ES using Concat KDF and "A192KW" wrapping
+7.1.2/157 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/158 reader
+  o JOSE Implementation Requirements: Optional
+7.1.2/159 reader
+  o Change Controller: IESG
+7.1.2/160 reader
+  o Specification Document(s): Section 4.6 of RFC 7518
+7.1.2/161 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/162 reader
+  o Algorithm Name: "ECDH-ES+A256KW"
+7.1.2/163 reader
+  o Algorithm Description: ECDH-ES using Concat KDF and "A256KW" wrapping
+7.1.2/164 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/165 reader
+  o JOSE Implementation Requirements: Recommended
+7.1.2/166 reader
+  o Change Controller: IESG
+7.1.2/167 reader
+  o Specification Document(s): Section 4.6 of RFC 7518
+7.1.2/168 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/169 reader
+  o Algorithm Name: "A128GCMKW"
+7.1.2/170 reader
+  o Algorithm Description: Key wrapping with AES GCM using 128-bit key
+7.1.2/171 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/172 reader
+  o JOSE Implementation Requirements: Optional
+7.1.2/173 reader
+  o Change Controller: IESG
+7.1.2/174 reader
+  o Specification Document(s): Section 4.7 of RFC 7518
+7.1.2/175 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/176 reader
+  o Algorithm Name: "A192GCMKW"
+7.1.2/177 reader
+  o Algorithm Description: Key wrapping with AES GCM using 192-bit key
+7.1.2/178 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/179 reader
+  o JOSE Implementation Requirements: Optional
+7.1.2/180 reader
+  o Change Controller: IESG
+7.1.2/181 reader
+  o Specification Document(s): Section 4.7 of RFC 7518
+7.1.2/182 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/183 reader
+  o Algorithm Name: "A256GCMKW"
+7.1.2/184 reader
+  o Algorithm Description: Key wrapping with AES GCM using 256-bit key
+7.1.2/185 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/186 reader
+  o JOSE Implementation Requirements: Optional
+7.1.2/187 reader
+  o Change Controller: IESG
+7.1.2/188 reader
+  o Specification Document(s): Section 4.7 of RFC 7518
+7.1.2/189 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/190 out nothing that a browser or Node does reaches it
+  o Algorithm Name: "PBES2-HS256+A128KW"
+7.1.2/191 reader
+  o Algorithm Description: PBES2 with HMAC SHA-256 and "A128KW" wrapping
+7.1.2/192 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/193 reader
+  o JOSE Implementation Requirements: Optional
+7.1.2/194 reader
+  o Change Controller: IESG
+7.1.2/195 reader
+  o Specification Document(s): Section 4.8 of RFC 7518
+7.1.2/196 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/197 out nothing that a browser or Node does reaches it
+  o Algorithm Name: "PBES2-HS384+A192KW"
+7.1.2/198 reader
+  o Algorithm Description: PBES2 with HMAC SHA-384 and "A192KW" wrapping
+7.1.2/199 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/200 reader
+  o JOSE Implementation Requirements: Optional
+7.1.2/201 reader
+  o Change Controller: IESG
+7.1.2/202 reader
+  o Specification Document(s): Section 4.8 of RFC 7518
+7.1.2/203 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/204 out nothing that a browser or Node does reaches it
+  o Algorithm Name: "PBES2-HS512+A256KW"
+7.1.2/205 reader
+  o Algorithm Description: PBES2 with HMAC SHA-512 and "A256KW" wrapping
+7.1.2/206 reader
+  o Algorithm Usage Location(s): "alg"
+7.1.2/207 reader
+  o JOSE Implementation Requirements: Optional
+7.1.2/208 reader
+  o Change Controller: IESG
+7.1.2/209 reader
+  o Specification Document(s): Section 4.8 of RFC 7518
+7.1.2/210 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/211 out nothing that a browser or Node does reaches it
+  o Algorithm Name: "A128CBC-HS256"
+7.1.2/212 reader
+  o Algorithm Description: AES_128_CBC_HMAC_SHA_256 authenticated
+7.1.2/213 reader
+  o Algorithm Usage Location(s): "enc"
+7.1.2/214 reader
+  o JOSE Implementation Requirements: Required
+7.1.2/215 reader
+  o Change Controller: IESG
+7.1.2/216 reader
+  o Specification Document(s): Section 5.2.3 of RFC 7518
+7.1.2/217 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/218 out nothing that a browser or Node does reaches it
+  o Algorithm Name: "A192CBC-HS384"
+7.1.2/219 reader
+  o Algorithm Description: AES_192_CBC_HMAC_SHA_384 authenticated
+7.1.2/220 reader
+  o Algorithm Usage Location(s): "enc"
+7.1.2/221 reader
+  o JOSE Implementation Requirements: Optional
+7.1.2/222 reader
+  o Change Controller: IESG
+7.1.2/223 reader
+  o Specification Document(s): Section 5.2.4 of RFC 7518
+7.1.2/224 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/225 out nothing that a browser or Node does reaches it
+  o Algorithm Name: "A256CBC-HS512"
+7.1.2/226 reader
+  o Algorithm Description: AES_256_CBC_HMAC_SHA_512 authenticated
+7.1.2/227 reader
+  o Algorithm Usage Location(s): "enc"
+7.1.2/228 reader
+  o JOSE Implementation Requirements: Required
+7.1.2/229 reader
+  o Change Controller: IESG
+7.1.2/230 reader
+  o Specification Document(s): Section 5.2.5 of RFC 7518
+7.1.2/231 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/232 reader
+  o Algorithm Name: "A128GCM"
+7.1.2/233 reader
+  o Algorithm Description: AES GCM using 128-bit key
+7.1.2/234 reader
+  o Algorithm Usage Location(s): "enc"
+7.1.2/235 reader
+  o JOSE Implementation Requirements: Recommended
+7.1.2/236 reader
+  o Change Controller: IESG
+7.1.2/237 reader
+  o Specification Document(s): Section 5.3 of RFC 7518
+7.1.2/238 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/239 reader
+  o Algorithm Name: "A192GCM"
+7.1.2/240 reader
+  o Algorithm Description: AES GCM using 192-bit key
+7.1.2/241 reader
+  o Algorithm Usage Location(s): "enc"
+7.1.2/242 reader
+  o JOSE Implementation Requirements: Optional
+7.1.2/243 reader
+  o Change Controller: IESG
+7.1.2/244 reader
+  o Specification Document(s): Section 5.3 of RFC 7518
+7.1.2/245 reader
+  o Algorithm Analysis Documents(s): n/a
+7.1.2/246 reader
+  o Algorithm Name: "A256GCM"
+7.1.2/247 reader
+  o Algorithm Description: AES GCM using 256-bit key
+7.1.2/248 reader
+  o Algorithm Usage Location(s): "enc"
+7.1.2/249 reader
+  o JOSE Implementation Requirements: Recommended
+7.1.2/250 reader
+  o Change Controller: IESG
+7.1.2/251 reader
+  o Specification Document(s): Section 5.3 of RFC 7518
+7.1.2/252 reader
+  o Algorithm Analysis Documents(s): n/a
+7.2/1 reader
+  This section registers the Header Parameter names defined in Sections
+7.2.1/1 reader
+  o Header Parameter Name: "epk"
+7.2.1/2 reader
+  o Header Parameter Description: Ephemeral Public Key
+7.2.1/3 reader
+  o Header Parameter Usage Location(s): JWE
+7.2.1/4 reader
+  o Change Controller: IESG
+7.2.1/5 reader
+  o Specification Document(s): Section 4.6.1.1 of RFC 7518
+7.2.1/6 reader
+  o Header Parameter Name: "apu"
+7.2.1/7 reader
+  o Header Parameter Description: Agreement PartyUInfo
+7.2.1/8 reader
+  o Header Parameter Usage Location(s): JWE
+7.2.1/9 reader
+  o Change Controller: IESG
+7.2.1/10 reader
+  o Specification Document(s): Section 4.6.1.2 of RFC 7518
+7.2.1/11 reader
+  o Header Parameter Name: "apv"
+7.2.1/12 reader
+  o Header Parameter Description: Agreement PartyVInfo
+7.2.1/13 reader
+  o Header Parameter Usage Location(s): JWE
+7.2.1/14 reader
+  o Change Controller: IESG
+7.2.1/15 reader
+  o Specification Document(s): Section 4.6.1.3 of RFC 7518
+7.2.1/16 reader
+  o Header Parameter Name: "iv"
+7.2.1/17 reader
+  o Header Parameter Description: Initialization Vector
+7.2.1/18 reader
+  o Header Parameter Usage Location(s): JWE
+7.2.1/19 reader
+  o Change Controller: IESG
+7.2.1/20 reader
+  o Specification Document(s): Section 4.7.1.1 of RFC 7518
+7.2.1/21 reader
+  o Header Parameter Name: "tag"
+7.2.1/22 reader
+  o Header Parameter Description: Authentication Tag
+7.2.1/23 reader
+  o Header Parameter Usage Location(s): JWE
+7.2.1/24 reader
+  o Change Controller: IESG
+7.2.1/25 reader
+  o Specification Document(s): Section 4.7.1.2 of RFC 7518
+7.2.1/26 reader
+  o Header Parameter Name: "p2s"
+7.2.1/27 reader
+  o Header Parameter Description: PBES2 Salt Input
+7.2.1/28 reader
+  o Header Parameter Usage Location(s): JWE
+7.2.1/29 reader
+  o Change Controller: IESG
+7.2.1/30 reader
+  o Specification Document(s): Section 4.8.1.1 of RFC 7518
+7.2.1/31 reader
+  o Header Parameter Name: "p2c"
+7.2.1/32 reader
+  o Header Parameter Description: PBES2 Count
+7.2.1/33 reader
+  o Header Parameter Usage Location(s): JWE
+7.2.1/34 reader
+  o Change Controller: IESG
+7.2.1/35 reader
+  o Specification Document(s): Section 4.8.1.2 of RFC 7518
+7.3/1 reader
+  This specification establishes the IANA "JSON Web Encryption Compression
+7.3/2 reader
+  The registry records the compression algorithm value and a reference to
+7.3.1/1 reader
+  Compression Algorithm Value: The name requested (e.g., "DEF").
+7.3.1/2 reader
+  Because a core goal of this specification is for the resulting
+7.3.1/3 reader
+  This name is case sensitive.
+7.3.1/4 reader
+  Names may not match other registered names in a case-insensitive manner
+7.3.1/5 reader
+  Compression Algorithm Description: Brief description of the compression
+7.3.1/6 reader
+  Change Controller: For Standards Track RFCs, list "IESG".
+7.3.1/7 reader
+  For others, give the name of the responsible party.
+7.3.1/8 reader
+  Other details (e.g., postal address, email address, home page URI) may
+7.3.1/9 reader
+  Specification Document(s): Reference to the document or documents that
+7.3.1/10 reader
+  An indication of the relevant sections may also be included but is not
+7.3.2/1 reader
+  o Compression Algorithm Value: "DEF"
+7.3.2/2 reader
+  o Compression Algorithm Description: DEFLATE
+7.3.2/3 reader
+  o Change Controller: IESG
+7.3.2/4 reader
+  o Specification Document(s): JSON Web Encryption (JWE) [JWE]
+7.4/1 reader
+  This specification establishes the IANA "JSON Web Key Types" registry for
+7.4/2 reader
+  The registry records the "kty" value, implementation requirements, and a
+7.4/3 reader
+  The implementation requirements of a key type may be changed over time as
+7.4/4 reader
+  Changes of implementation requirements are only permitted on a
+7.4.1/1 reader
+  "kty" Parameter Value: The name requested (e.g., "EC").
+7.4.1/2 reader
+  Because a core goal of this specification is for the resulting
+7.4.1/3 reader
+  This name is case sensitive.
+7.4.1/4 reader
+  Names may not match other registered names in a case-insensitive manner
+7.4.1/5 reader
+  Key Type Description: Brief description of the Key Type (e.g., "Elliptic
+7.4.1/6 reader
+  Change Controller: For Standards Track RFCs, list "IESG".
+7.4.1/7 reader
+  For others, give the name of the responsible party.
+7.4.1/8 reader
+  Other details (e.g., postal address, email address, home page URI) may
+7.4.1/9 reader
+  JOSE Implementation Requirements: The key type implementation
+7.4.1/10 reader
+  Optionally, the word can be followed by a "+" or "-".
+7.4.1/11 reader
+  The use of "+" indicates that the requirement strength is likely to be
+7.4.1/12 reader
+  The use of "-" indicates that the requirement strength is likely to be
+7.4.1/13 reader
+  Specification Document(s): Reference to the document or documents that
+7.4.1/14 reader
+  An indication of the relevant sections may also be included but is not
+7.4.2/1 reader
+  This section registers the values defined in Section 6.1.
+7.4.2/2 reader
+  o "kty" Parameter Value: "EC"
+7.4.2/3 reader
+  o Key Type Description: Elliptic Curve
+7.4.2/4 reader
+  o JOSE Implementation Requirements: Recommended+
+7.4.2/5 reader
+  o Change Controller: IESG
+7.4.2/6 reader
+  o Specification Document(s): Section 6.2 of RFC 7518
+7.4.2/7 reader
+  o "kty" Parameter Value: "RSA"
+7.4.2/8 reader
+  o Key Type Description: RSA
+7.4.2/9 reader
+  o JOSE Implementation Requirements: Required
+7.4.2/10 reader
+  o Change Controller: IESG
+7.4.2/11 reader
+  o Specification Document(s): Section 6.3 of RFC 7518
+7.4.2/12 reader
+  o "kty" Parameter Value: "oct"
+7.4.2/13 reader
+  o Key Type Description: Octet Sequence
+7.4.2/14 reader
+  o JOSE Implementation Requirements: Required
+7.4.2/15 reader
+  o Change Controller: IESG
+7.4.2/16 reader
+  o Specification Document(s): Section 6.4 of RFC 7518
+7.5/1 reader
+  This section registers the parameter names defined in Sections 6.2, 6.3,
+7.5.1/1 reader
+  o Parameter Name: "crv"
+7.5.1/2 reader
+  o Parameter Description: Curve
+7.5.1/3 reader
+  o Used with "kty" Value(s): "EC"
+7.5.1/4 reader
+  o Parameter Information Class: Public
+7.5.1/5 reader
+  o Change Controller: IESG
+7.5.1/6 reader
+  o Specification Document(s): Section 6.2.1.1 of RFC 7518
+7.5.1/7 reader
+  o Parameter Name: "x"
+7.5.1/8 reader
+  o Parameter Description: X Coordinate
+7.5.1/9 reader
+  o Used with "kty" Value(s): "EC"
+7.5.1/10 reader
+  o Parameter Information Class: Public
+7.5.1/11 reader
+  o Change Controller: IESG
+7.5.1/12 reader
+  o Specification Document(s): Section 6.2.1.2 of RFC 7518
+7.5.1/13 reader
+  o Parameter Name: "y"
+7.5.1/14 reader
+  o Parameter Description: Y Coordinate
+7.5.1/15 reader
+  o Used with "kty" Value(s): "EC"
+7.5.1/16 reader
+  o Parameter Information Class: Public
+7.5.1/17 reader
+  o Change Controller: IESG
+7.5.1/18 reader
+  o Specification Document(s): Section 6.2.1.3 of RFC 7518
+7.5.1/19 reader
+  o Parameter Name: "d"
+7.5.1/20 reader
+  o Parameter Description: ECC Private Key
+7.5.1/21 reader
+  o Used with "kty" Value(s): "EC"
+7.5.1/22 reader
+  o Parameter Information Class: Private
+7.5.1/23 reader
+  o Change Controller: IESG
+7.5.1/24 reader
+  o Specification Document(s): Section 6.2.2.1 of RFC 7518
+7.5.1/25 reader
+  o Parameter Name: "n"
+7.5.1/26 reader
+  o Parameter Description: Modulus
+7.5.1/27 reader
+  o Used with "kty" Value(s): "RSA"
+7.5.1/28 reader
+  o Parameter Information Class: Public
+7.5.1/29 reader
+  o Change Controller: IESG
+7.5.1/30 reader
+  o Specification Document(s): Section 6.3.1.1 of RFC 7518
+7.5.1/31 reader
+  o Parameter Name: "e"
+7.5.1/32 reader
+  o Parameter Description: Exponent
+7.5.1/33 reader
+  o Used with "kty" Value(s): "RSA"
+7.5.1/34 reader
+  o Parameter Information Class: Public
+7.5.1/35 reader
+  o Change Controller: IESG
+7.5.1/36 reader
+  o Specification Document(s): Section 6.3.1.2 of RFC 7518
+7.5.1/37 reader
+  o Parameter Name: "d"
+7.5.1/38 reader
+  o Parameter Description: Private Exponent
+7.5.1/39 reader
+  o Used with "kty" Value(s): "RSA"
+7.5.1/40 reader
+  o Parameter Information Class: Private
+7.5.1/41 reader
+  o Change Controller: IESG
+7.5.1/42 reader
+  o Specification Document(s): Section 6.3.2.1 of RFC 7518
+7.5.1/43 reader
+  o Parameter Name: "p"
+7.5.1/44 reader
+  o Parameter Description: First Prime Factor
+7.5.1/45 reader
+  o Used with "kty" Value(s): "RSA"
+7.5.1/46 reader
+  o Parameter Information Class: Private
+7.5.1/47 reader
+  o Change Controller: IESG
+7.5.1/48 reader
+  o Specification Document(s): Section 6.3.2.2 of RFC 7518
+7.5.1/49 reader
+  o Parameter Name: "q"
+7.5.1/50 reader
+  o Parameter Description: Second Prime Factor
+7.5.1/51 reader
+  o Used with "kty" Value(s): "RSA"
+7.5.1/52 reader
+  o Parameter Information Class: Private
+7.5.1/53 reader
+  o Change Controller: IESG
+7.5.1/54 reader
+  o Specification Document(s): Section 6.3.2.3 of RFC 7518
+7.5.1/55 reader
+  o Parameter Name: "dp"
+7.5.1/56 reader
+  o Parameter Description: First Factor CRT Exponent
+7.5.1/57 reader
+  o Used with "kty" Value(s): "RSA"
+7.5.1/58 reader
+  o Parameter Information Class: Private
+7.5.1/59 reader
+  o Change Controller: IESG
+7.5.1/60 reader
+  o Specification Document(s): Section 6.3.2.4 of RFC 7518
+7.5.1/61 reader
+  o Parameter Name: "dq"
+7.5.1/62 reader
+  o Parameter Description: Second Factor CRT Exponent
+7.5.1/63 reader
+  o Used with "kty" Value(s): "RSA"
+7.5.1/64 reader
+  o Parameter Information Class: Private
+7.5.1/65 reader
+  o Change Controller: IESG
+7.5.1/66 reader
+  o Specification Document(s): Section 6.3.2.5 of RFC 7518
+7.5.1/67 reader
+  o Parameter Name: "qi"
+7.5.1/68 reader
+  o Parameter Description: First CRT Coefficient
+7.5.1/69 reader
+  o Used with "kty" Value(s): "RSA"
+7.5.1/70 reader
+  o Parameter Information Class: Private
+7.5.1/71 reader
+  o Change Controller: IESG
+7.5.1/72 reader
+  o Specification Document(s): Section 6.3.2.6 of RFC 7518
+7.5.1/73 reader
+  o Parameter Name: "oth"
+7.5.1/74 reader
+  o Parameter Description: Other Primes Info
+7.5.1/75 reader
+  o Used with "kty" Value(s): "RSA"
+7.5.1/76 reader
+  o Parameter Information Class: Private
+7.5.1/77 reader
+  o Change Controller: IESG
+7.5.1/78 reader
+  o Specification Document(s): Section 6.3.2.7 of RFC 7518
+7.5.1/79 reader
+  o Parameter Name: "k"
+7.5.1/80 reader
+  o Parameter Description: Key Value
+7.5.1/81 reader
+  o Used with "kty" Value(s): "oct"
+7.5.1/82 reader
+  o Parameter Information Class: Private
+7.5.1/83 reader
+  o Change Controller: IESG
+7.5.1/84 reader
+  o Specification Document(s): Section 6.4.1 of RFC 7518
+7.6/1 reader
+  This section establishes the IANA "JSON Web Key Elliptic Curve" registry
+7.6/2 reader
+  The registry records the curve name, implementation requirements, and a
+7.6/3 reader
+  This specification registers the parameter names defined in Section
+7.6/4 reader
+  The implementation requirements of a curve may be changed over time as
+7.6/5 reader
+  Changes of implementation requirements are only permitted on a
+7.6.1/1 reader
+  Curve Name: The name requested (e.g., "P-256").
+7.6.1/2 reader
+  Because a core goal of this specification is for the resulting
+7.6.1/3 reader
+  This name is case sensitive.
+7.6.1/4 reader
+  Names may not match other registered names in a case-insensitive manner
+7.6.1/5 reader
+  Curve Description: Brief description of the curve (e.g., "P-256 Curve").
+7.6.1/6 reader
+  JOSE Implementation Requirements: The curve implementation requirements
+7.6.1/7 reader
+  Optionally, the word can be followed by a "+" or "-".
+7.6.1/8 reader
+  The use of "+" indicates that the requirement strength is likely to be
+7.6.1/9 reader
+  The use of "-" indicates that the requirement strength is likely to be
+7.6.1/10 reader
+  Change Controller: For Standards Track RFCs, list "IESG".
+7.6.1/11 reader
+  For others, give the name of the responsible party.
+7.6.1/12 reader
+  Other details (e.g., postal address, email address, home page URI) may
+7.6.1/13 reader
+  Specification Document(s): Reference to the document or documents that
+7.6.1/14 reader
+  An indication of the relevant sections may also be included but is not
+7.6.2/2 reader
+  o Curve Description: P-256 Curve
+7.6.2/3 reader
+  o JOSE Implementation Requirements: Recommended+
+7.6.2/4 reader
+  o Change Controller: IESG
+7.6.2/5 reader
+  o Specification Document(s): Section 6.2.1.1 of RFC 7518
+7.6.2/7 reader
+  o Curve Description: P-384 Curve
+7.6.2/8 reader
+  o JOSE Implementation Requirements: Optional
+7.6.2/9 reader
+  o Change Controller: IESG
+7.6.2/10 reader
+  o Specification Document(s): Section 6.2.1.1 of RFC 7518
+7.6.2/12 reader
+  o Curve Description: P-521 Curve
+7.6.2/13 reader
+  o JOSE Implementation Requirements: Optional
+7.6.2/14 reader
+  o Change Controller: IESG
+7.6.2/15 reader
+  o Specification Document(s): Section 6.2.1.1 of RFC 7518
+8/1 out it says what others may consider
+  All of the security issues that are pertinent to any cryptographic
+8/2 reader
+  Among these issues are protecting the user's asymmetric private and
+8/3 reader
+  The security considerations in [AES], [DSS], [JWE], [JWK], [JWS],
+8.1/1 reader
+  Implementers should be aware that cryptographic algorithms become weaker
+8.1/2 reader
+  As new cryptanalysis techniques are developed and computing performance
+8.1/3 out it asks something of authors, and nothing of who reads what they make
+  Therefore, implementers and deployments must be prepared for the set of
+8.1/4 out it asks something of authors, and nothing of who reads what they make
+  Thus, cryptographic algorithm implementations should be modular, allowing
+8.2/1 reader
+  Many algorithms have associated security considerations related to key
+8.2/2 reader
+  Those security considerations continue to apply when using those
+8.2/3 reader
+  See NIST SP 800-57 [NIST.800-57] for specific guidance on key lifetimes.
+8.3/1 reader
+  While Section 8 of RFC 3447 [RFC3447] explicitly calls for people not to
+8.3/2 out nothing that a browser or Node does reaches it
+  Keys used with RSAES-PKCS1-v1_5 must follow the constraints in Section
+8.3/3 out nothing that a browser or Node does reaches it
+  Also, keys with a low public key exponent value, as described in Section
+8.4/1 out nothing that a browser or Node does reaches it
+  Keys used with AES GCM must follow the constraints in Section 8.3 of
+8.4/2 out nothing that a browser or Node does reaches it
+  In accordance with this rule, AES GCM MUST NOT be used with the same key
+8.4/3 out nothing that a browser or Node does reaches it
+  An IV value MUST NOT ever be used multiple times with the same AES GCM
+8.4/4 reader
+  One way to prevent this is to store a counter with the key and increment
+8.4/5 reader
+  The counter can also be used to prevent exceeding the 2^32 limit above.
+8.4/6 reader
+  This security consideration does not apply to the composite AES-CBC HMAC
+8.5/1 reader
+  Unsecured JWSs (JWSs that use the "alg" value "none") provide no
+8.5/2 out it asks something of authors, and nothing of who reads what they make
+  Thus, they must only be used in contexts in which the payload is secured
+8.5/3 reader
+  An example means of preventing accepting Unsecured JWSs by default is for
+8.5/4 reader
+  As another example, the "verify" method might take a list of algorithms
+8.5/5 reader
+  The following example illustrates the reasons for not accepting Unsecured
+8.5/6 reader
+  Suppose an application accepts JWSs over two channels, (1) HTTP and (2)
+8.5/7 reader
+  It requires a JWS Signature on objects received over HTTP, but accepts
+8.5/8 reader
+  If the application were to globally indicate that "none" is acceptable,
+8.5/9 reader
+  Instead, the application needs to indicate acceptance of "none" for each
+8.6/1 reader
+  Receiving agents that validate signatures and sending agents that encrypt
+8.6/2 reader
+  An attacker could supply content using keys that would result in
+8.6/3 out it says what others may consider
+  Implementations should set and enforce upper limits on the key sizes they
+8.6/4 reader
+  Section 5.6.1 (Comparable Algorithm Strengths) of NIST SP 800-57
+8.7/1 out nothing that a browser or Node does reaches it
+  It is NOT RECOMMENDED to reuse the same entire set of key material (Key
+8.7/2 reader
+  One suggestion for preventing reuse is to always generate at least one
+8.8/1 reader
+  Passwords are vulnerable to a number of attacks.
+8.8/2 reader
+  To help mitigate some of these limitations, this document applies
+8.8/3 reader
+  However, the strength of the password still has a significant impact.
+8.8/4 reader
+  A high-entropy password has greater resistance to dictionary attacks.
+8.8/5 reader
+  [NIST.800-63-2] contains guidelines for estimating password entropy,
+8.8/6 reader
+  An ideal password is one that is as large as (or larger than) the derived
+8.8/7 reader
+  However, passwords larger than a certain algorithm-specific size are
+8.8/8 out nothing that a browser or Node does reaches it
+  It is RECOMMENDED that a password used for "PBES2-HS256+A128KW" be no
+8.8/9 reader
+  Still, care needs to be taken in where and how password-based encryption
+8.8/10 reader
+  These algorithms can still be susceptible to dictionary-based attacks if
+8.9/1 reader
+  See Section 10.1 of [JWS] for security considerations on key entropy and
+8.10/1 reader
+  See Section 10.5 of [JWS] for security considerations on differences
+8.11/1 reader
+  See Section 11.3 of [JWE] for security considerations on using matching
+8.12/1 reader
+  See Section 11.4 of [JWE] for security considerations on adaptive
+8.13/1 reader
+  See Section 10.9 of [JWS] and Section 11.5 of [JWE] for security
+8.14/1 reader
+  See Section 9.3 of [JWK] for security considerations on RSA private key
+9/1 out nothing that a browser or Node does reaches it
+  Passwords obtained from users are likely to require preparation and
+A/1 reader
+  This appendix contains tables cross-referencing the cryptographic
+A/2 reader
+  See XML DSIG [RFC3275], XML DSIG 2.0 [W3C.NOTE-xmldsig-core2-20130411],
+A.1/1 reader
+  This section contains a table cross-referencing the JWS digital signature
+A.1/2 reader
+  +-------------------------------------------------------------------+ |
+A.2/1 reader
+  This section contains a table cross-referencing the JWE "alg" (algorithm)
+A.2/2 reader
+  +-------------------------------------------------------------------+ |
+A.3/1 reader
+  This section contains a table cross-referencing the JWE "enc" (encryption
+A.3/2 out nothing that a browser or Node does reaches it
+  For the composite algorithms "A128CBC-HS256", "A192CBC-HS384", and
+A.3/3 out nothing that a browser or Node does reaches it
+  +-------------------------------------------------------------------+ |

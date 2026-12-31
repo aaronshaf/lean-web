@@ -1,0 +1,846 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+announcement_1/2 reader
+  Name of Standard: SHA-3 Standard: Permutation-Based Hash and
+announcement_2/2 reader
+  Category of Standard: Computer Security Standard, Cryptography.
+announcement_3/2 reader
+  Explanation: This Standard (FIPS 202) specifies the Secure Hash
+announcement_3/3 reader
+  Each of the SHA-3 functions is based on an instance of the KECCAK
+announcement_3/4 reader
+  This Standard also specifies the KECCAK-p family of mathematical
+announcement_3/5 reader
+  The SHA-3 family consists of four cryptographic hash functions and two
+announcement_3/6 reader
+  The cryptographic hash functions are called SHA3-224, SHA3-256, SHA3-384,
+announcement_3/7 reader
+  For hash functions, the input is called the message, and the output is
+announcement_3/8 reader
+  The length of the message can vary; the length of the digest is fixed.
+announcement_3/9 reader
+  A cryptographic hash function is a hash function that is designed to
+announcement_3/10 reader
+  For example, a cryptographic hash function increases the security and
+announcement_3/11 reader
+  In this context, the collision resistance of the hash function provides
+announcement_3/12 reader
+  Other applications of cryptographic hash functions include pseudorandom
+announcement_3/13 reader
+  The four SHA-3 hash functions specified in this Standard supplement the
+announcement_3/14 reader
+  Together, both Standards provide resilience against future advances in
+announcement_3/15 reader
+  In addition to design diversity, the hash functions in this Standard
+announcement_3/16 reader
+  For XOFs, the length of the output can be chosen to meet the requirements
+announcement_3/17 reader
+  The XOFs can be specialized to hash functions, subject to additional
+announcement_3/18 reader
+  The approved uses of XOFs will be specified in NIST Special Publications.
+announcement_3/19 reader
+  The KECCAK-p permutations were designed to be suitable as the main
+announcement_3/20 reader
+  The six SHA-3 functions can be considered as modes of operation (modes)
+announcement_3/21 reader
+  In the future, additional modes of this permutation or other KECCAK-p
+announcement_4/2 reader
+  Approving Authority: Secretary of Commerce.
+announcement_5/2 reader
+  Maintenance Agency: U.S.
+announcement_5/3 reader
+  Department of Commerce, National Institute of Standards and Technology
+announcement_6/2 reader
+  Applicability: This Standard is applicable to all Federal departments and
+announcement_6/3 reader
+  Either this Standard or Federal Information Processing Standard (FIPS)
+announcement_6/4 reader
+  This Standard may be adopted and used by non-Federal Government
+announcement_7/2 reader
+  Specifications: Federal Information Processing Standard (FIPS) 202, SHA-3
+announcement_8/2 reader
+  Implementations: Federal departments and agencies shall only use
+announcement_8/3 reader
+  The SHA-3 functions may be implemented in software, firmware, hardware or
+announcement_8/4 reader
+  Only implementations of these functions that are validated by the
+announcement_8/5 reader
+  Information about the validation program can be obtained at
+announcement_9/2 reader
+  Implementation Schedule: This Standard is effective immediately.
+announcement_9/3 reader
+  Applications or extensions of this Standard that depend upon the release
+announcement_10/2 reader
+  Patents: Implementations of the SHA-3 functions in this Standard may be
+announcement_11/2 reader
+  Export Control: Certain cryptographic devices and technical data
+announcement_11/3 reader
+  Exports of cryptographic modules implementing this Standard and technical
+announcement_11/4 reader
+  Department of Commerce.
+announcement_11/5 reader
+  Information about export regulations is available at:
+announcement_12/2 reader
+  Qualifications: Although this Standard specifies mathematical functions
+announcement_12/3 reader
+  The responsible authority in each agency or department shall assure that
+announcement_12/4 reader
+  This Standard will be reviewed every five years in order to assess its
+announcement_13/2 reader
+  Waiver Procedure: The Federal Information Security Management Act (FISMA)
+announcement_14/2 reader
+  Where to Obtain Copies of the Standard: This publication is available
+announcement_14/3 reader
+  Other computer security publications issued by NIST are available at the
+announcement_14/4 reader
+  Federal Information Processing Standards Publication 202
+announcement_14/6 reader
+  SHA-3 STANDARD: PERMUTATION-BASED HASH AND EXTENDABLE-OUTPUT FUNCTIONS
+1/1 reader
+  This Standard specifies a new family of functions that supplement SHA-1
+1/2 reader
+  This family, called SHA-3 (Secure Hash Algorithm-3), is based on KECCAK
+1/3 reader
+  The SHA-3 family consists of four cryptographic hash functions and two
+1/4 reader
+  These six functions share the structure that is described in [4], namely,
+1/5 reader
+  A hash function is a function on binary data (i.e., bit strings) for
+1/6 reader
+  The digest often serves as a condensed representation of the message.
+1/7 reader
+  The four SHA-3 hash functions are named SHA3-224, SHA3-256, SHA3-384, and
+1/8 reader
+  The SHA-2 functions, i.e., SHA-224, SHA-256, SHA-384 SHA-512,
+1/9 reader
+  Thus, the SHA-3 hash functions can be implemented as alternatives to the
+1/10 reader
+  An extendable-output function (XOF) is a function on bit strings (also
+1/11 reader
+  The two SHA-3 XOFs are named SHAKE128 and SHAKE256.^3 The suffixes
+1/12 reader
+  SHAKE128 and SHAKE256 are the first XOFs that NIST has standardized.
+1/13 reader
+  The six SHA-3 functions are designed to provide special properties, such
+1/14 reader
+  The level of resistance to these three types of attacks is summarized in
+1/15 reader
+  Cryptographic hash functions are fundamental components in a variety of
+1/16 reader
+  The digest lengths in FIPS-approved hash functions are 160, 224, 256,
+1/17 reader
+  When an application requires a cryptographic hash function with a
+1/18 reader
+  However, XOFs are subject to the additional security consideration that
+1/19 reader
+  Each of the six SHA-3 functions employs the same underlying permutation
+1/20 reader
+  In effect, the SHA-3 functions are modes of operation
+1/21 reader
+  ^1 More precisely, the competition called for four hash functions, and
+1/22 reader
+  ^2 For many hash functions, there is a (very large) bound on the length
+1/23 reader
+  ^3 The name “SHAKE” was proposed in [5] to combine the term “Secure
+1/24 reader
+  ^4 An exception is when the output length is sufficiently small; see the
+1/25 reader
+  (modes) of the permutation.
+1/26 reader
+  In this Standard, the permutation is specified as an instance of a family
+1/27 reader
+  The four SHA-3 hash functions differ slightly from the instances of
+1/28 reader
+  In particular, a two-bit suffix is appended to the messages, in order to
+1/29 reader
+  The two SHA-3 XOFs are also specified in a manner that allows for the
+1/30 reader
+  Moreover, the SHA-3 XOFs are compatible with the Sakura coding scheme [6]
+1/31 reader
+  Most of the notation and terminology in this Standard is consistent with
+2.1/1 reader
+  bit A binary digit: 0 or 1.
+2.1/2 reader
+  In this Standard, bits are indicated in the Courier New font.
+2.1/3 reader
+  byte A sequence of eight bits.
+2.1/4 reader
+  capacity In the sponge construction, the width of the underlying function
+2.1/5 reader
+  column For a state array, a sub-array of five bits with constant x and z
+2.1/6 reader
+  digest The output of a cryptographic hash function.
+2.1/7 reader
+  Also called the hash value.
+2.1/8 reader
+  domain separation For a function, a partitioning of the inputs to
+2.1/9 reader
+  extendable-output A function on bit strings in which the output can be
+2.1/10 reader
+  FIPS Federal Information Processing Standard.
+2.1/11 reader
+  FISMA Federal Information Security Management Act.
+2.1/12 reader
+  hash function A function on bit strings in which the length of the output
+2.1/13 reader
+  The output often serves as a condensed representation of the input.
+2.1/14 reader
+  hash value See digest.
+2.1/15 reader
+  HMAC Keyed-Hash Message Authentication Code.
+2.1/16 reader
+  KDF Key derivation function.
+2.1/17 reader
+  KECCAK The family of all sponge functions with a KECCAK-f permutation as
+2.1/18 reader
+  KECCAK was originally specified in [8].
+2.1/19 reader
+  lane For a state array of a KECCAK-p permutation with width b, a
+2.1/20 reader
+  message A bit string of any length that is the input to a SHA-3 function.
+2.1/21 reader
+  multi-rate padding The padding rule pad10*1, whose output is a 1,
+2.1/22 reader
+  NIST National Institute of Standards and Technology.
+2.1/23 reader
+  plane For a state array of a KECCAK-p permutation with width b, a
+2.1/24 reader
+  rate In the sponge construction, the number of input bits processed or
+2.1/25 reader
+  round The sequence of step mappings that is iterated in the calculation
+2.1/26 reader
+  round constant For each round of a KECCAK-p permutation, a lane value
+2.1/27 reader
+  The round constant is the second input to the ι step mapping.
+2.1/28 reader
+  round index The value of the integer index for the rounds of a KECCAK-p
+2.1/29 reader
+  row For a state array, a sub-array of five bits with constant y and z
+2.1/30 reader
+  SHA-3 Secure Hash Algorithm-3.
+2.1/31 reader
+  SHAKE Secure Hash Algorithm KECCAK.
+2.1/32 reader
+  sheet For a state array of a KECCAK-p permutation with width b, a
+2.1/33 reader
+  slice For a state array, a sub-array of 25 bits with a constant z
+2.1/34 reader
+  Both the input and the output of the resulting function are bit strings
+2.1/35 reader
+  sponge function A function that is defined according to the sponge
+2.1/36 reader
+  state An array of bits that is repeatedly updated within a computational
+2.1/37 reader
+  For a KECCAK-p permutation, the state is represented either as a
+2.1/38 reader
+  state array For a KECCAK-p permutation, a 5-by-5-by-w array of bits that
+2.1/39 reader
+  The indices for the x, y, and z coordinates range from 0 to 4, 0 to 4,
+2.1/40 reader
+  step mapping One of the five components of a round of a KECCAK-p
+2.1/41 reader
+  string For a nonnegative integer m, a sequence of m symbols.
+2.1/42 reader
+  width In the sponge construction, the fixed length of the inputs and the
+2.1/43 reader
+  XOF See extendable-output function.
+2.1/44 reader
+  XOR The Boolean Exclusive-OR operation, denoted by the symbol ⊕.
+2.2/1 reader
+  A A state array.
+2.2/2 reader
+  A[x, y, z] For a state array A, the bit that corresponds to the triple
+2.2/3 reader
+  b The width of a KECCAK-p permutation in bits.
+2.2/4 reader
+  c The capacity of a sponge function.
+2.2/5 reader
+  d The length of the digest of a hash function or the requested length of
+2.2/6 reader
+  f The generic underlying function for the sponge construction.
+2.2/7 reader
+  i_r The round index for a KECCAK-p permutation.
+2.2/8 reader
+  J The input string to RawSHAKE128 or RawSHAKE256. l For a KECCAK-p
+2.2/9 reader
+  Lane(i, j) For a state array A, a string of all the bits of the lane
+2.2/10 reader
+  M The input string to a SHA-3 hash or XOF function.
+2.2/11 reader
+  N The input string to SPONGE[f, pad, r] or KECCAK[c].
+2.2/12 reader
+  n_r The number of rounds for a KECCAK-p permutation.
+2.2/13 reader
+  pad The generic padding rule for the sponge construction.
+2.2/14 reader
+  Plane(j) For a state array A, a string of all the bits of the plane whose
+2.2/15 reader
+  r The rate of a sponge function.
+2.2/16 reader
+  RC For a round of a KECCAK-p permutation, the round constant.
+2.2/17 reader
+  w The lane size of a KECCAK-p permutation in bits, i.e., b/25.
+2.3/1 reader
+  0^s For a positive integer s, 0^s is the string that consists of s
+2.3/2 reader
+  If s = 0, then 0^s is the empty string.
+2.3/3 reader
+  len(X) For a bit string X, len(X) is the length of X in bits.
+2.3/4 reader
+  X[i] For a string X and an integer i such that 0 ≤ i < len(X), X[i] is
+2.3/5 reader
+  Truncs (X) For a positive integer s and a string X, Truncs (X) is the
+2.3/6 reader
+  For example, Trunc_2(10100)=10.
+2.3/7 reader
+  X ⊕ Y For strings X and Y of equal bit length, X ⊕ Y is the string
+2.3/8 reader
+  For example, 1100 ⊕ 1010=0110.
+2.3/9 reader
+  X || Y For strings X and Y, X || Y is the concatenation of X and Y. For
+2.3/10 reader
+  m/n For integers m and n, m/n is the quotient, i.e., m divided by n. m
+2.3/11 reader
+  ⌈x⌉ For a real number x, ⌈x⌉ is the least integer that is not
+2.3/12 reader
+  For example, ⌈3.2⌉=4, ⌈−3.2⌉=−3, and ⌈6⌉=6.
+2.3/13 reader
+  log_2(x) For a positive real number x, log_2(x) is the real number y such
+2.3/14 reader
+  min(x, y) For real numbers x and y, min(x, y) is the minimum of x and y.
+2.4/1 reader
+  The following higher-level functions are specified in this Standard:
+2.4/2 reader
+  θ, ρ, π, χ, ι The five step mappings that comprise a round.
+2.4/3 reader
+  KECCAK[c] The KECCAK instance with KECCAK-f[1600] as the underlying
+2.4/4 reader
+  KECCAK-f [b] The family of seven permutations originally specified in [8]
+2.4/5 reader
+  The set of values for the width b of the permutations is {25, 50, 100,
+2.4/6 reader
+  KECCAK-p[b, n_r] The generalization of the KECCAK-f[b] permutations that
+2.4/7 reader
+  pad10*1 The multi-rate padding rule for KECCAK, originally specified in
+2.4/8 reader
+  RawSHAKE128 An intermediate function in the alternate definition of
+2.4/9 reader
+  RawSHAKE256 An intermediate function in the alternate definition of
+2.4/10 reader
+  rc The function that generates the variable bits of the round constants.
+2.4/11 reader
+  Rnd The round function of a KECCAK-p permutation.
+2.4/12 reader
+  SHA3-224 The SHA-3 hash function that produces 224-bit digests.
+2.4/13 reader
+  SHA3-256 The SHA-3 hash function that produces 256-bit digests.
+2.4/14 reader
+  SHA3-384 The SHA-3 hash function that produces 384-bit digests.
+2.4/15 reader
+  SHA3-512 The SHA-3 hash function that produces 512-bit digests.
+2.4/16 reader
+  SHAKE128 The SHA-3 XOF that generally supports 128 bits of security
+2.4/17 reader
+  the output is sufficiently long; see Sec. A.1.
+2.4/18 reader
+  SHAKE256 The SHA-3 XOF that generally supports 256 bits of security
+2.4/19 reader
+  SPONGE[f, pad, r] The sponge function in which the underlying function is
+3/1 reader
+  In this section, the KECCAK-p permutations are specified, with two
+3/2 reader
+  The width is denoted by b, and the number of rounds is denoted by n_r.
+3/3 reader
+  The KECCAK-p permutation with n_r rounds and width b is denoted by
+3/4 reader
+  A round of a KECCAK-p permutation, denoted by Rnd, consists of a sequence
+3/5 reader
+  The permutation is specified in terms of an array of values for b bits
+3/6 reader
+  The notation and terminology for the state are described in Sec. 3.1.
+3/7 reader
+  The step mappings are specified in Sec. 3.2.
+3/8 reader
+  The KECCAK-p permutations, including the round function Rnd, are
+3/9 reader
+  The relationship of the KECCAK-p permutations to the KECCAK-f
+3.1/1 reader
+  The state for the KECCAK-p[b, n_r] permutation is comprised of b bits.
+3.1/2 reader
+  The specifications in this Standard contain two other quantities related
+3.1/3 reader
+  The seven possible values for these variables that are defined for the
+3.1/5 head
+  Table 1: KECCAK-p permutation widths and related quantities
+3.1/6 reader
+  It is convenient to represent the input and output states of the
+3.1/7 reader
+  If S denotes a string that represents the state, then its bits are
+3.1/9 reader
+  If A denotes a 5-by-5-by-w array of bits that represents the state, then
+3.1/10 Crypto.Sha3.State.bytes
+  A state array is a representation of the state by a three-dimensional
+3.1.1/1 reader
+  Figure 1: Parts of the state array, organized by dimension [8]
+3.1.1/2 reader
+  The state array for a KECCAK-p permutation, and its lower-dimensional
+3.1.1/3 reader
+  The two-dimensional sub-arrays are called sheets, planes, and slices, and
+3.1.1/4 reader
+  The algebraic definitions of these sub-arrays are given in the Glossary,
+3.1.2/1 Crypto.Sha3.State.bytes
+  Let S denote a string of b bits that represents the state for the
+3.1.2/2 Crypto.Sha3.State.bytes
+  The corresponding state array, denoted by A, is defined as follows:
+3.1.2/3 Crypto.Sha3.State.bytes
+  For all triples (x, y, z) such that 0≤x<5, 0≤y<5, and 0≤z<w,
+3.1.2/4 Crypto.Sha3.State.bytes
+  A[x, y, z]=S[w(5y+x)+z].
+3.1.2/5 Crypto.Sha3.State.bytes
+  For example, if b=1600, so that w=64, then
+3.1.2/6 Crypto.Sha3.State.bytes
+  A[0, 0, 0]=S[0] A[1, 0, 0]=S [64] A[4,0,0]=S[256] A[0, 0, 1]=S[1] A[1, 0,
+3.1.2/7 Crypto.Sha3.State.bytes
+  ⋮ ⋮ … ⋮ A[0, 0, 61]=S[61] A[1, 0, 61]=S [125] A[4,0,61]=S[317]
+3.1.2/8 Crypto.Sha3.State.bytes
+  and
+3.1.2/9 Crypto.Sha3.State.bytes
+  A[0,1,0]=S[320] A[1,1,0]=S[384] A[4,1,0]=S[576] A[0,1,1]=S[321]
+3.1.2/10 Crypto.Sha3.State.bytes
+  ⋮ ⋮ ⋮ A[0,1, 61]=S[381] A[1,1, 61]=S[445] A[4,1,61]=S[637] A[0, 1,
+3.1.2/11 Crypto.Sha3.State.bytes
+  and
+3.1.2/12 Crypto.Sha3.State.bytes
+  A[0,2,0]=S[640] A[1,2,0]=S[704] A[4,2,0]=S[896] A[0,2,1]=S[641]
+3.1.2/13 Crypto.Sha3.State.bytes
+  ⋮ ⋮ ⋮ A[0,2, 61]=S[701] A[1,2, 61]=S[765] A[4,2,61]=S[957] A[0, 2,
+3.1.2/14 Crypto.Sha3.State.bytes
+  etc.
+3.1.3/1 Crypto.Sha3.State.bytes
+  Let A denote a state array.
+3.1.3/2 Crypto.Sha3.State.bytes
+  The corresponding string representation, denoted by S, can be constructed
+3.1.3/3 Crypto.Sha3.State.bytes
+  For each pair of integers (i, j) such that 0≤i<5 and 0≤j<5, define
+3.1.3/4 Crypto.Sha3.State.bytes
+  Lane(i, j)= A[i, j, 0] || A[i, j, 1] || A[i, j, 2] || … || A[i, j, w-2]
+3.1.3/5 Crypto.Sha3.State.bytes
+  For example, if b=1600, so that w=64, then
+3.1.3/6 Crypto.Sha3.State.bytes
+  Lane (0, 0)=A[0, 0, 0] || A[0, 0, 1] || A[0, 0, 2] || … || A[0, 0, 62]
+3.1.3/7 Crypto.Sha3.State.bytes
+  etc.
+3.1.3/8 Crypto.Sha3.State.bytes
+  For each integer j such that 0≤ j<5, define the string Plane(j) by
+3.1.3/9 Crypto.Sha3.State.bytes
+  Plane(j)= Lane(0, j) || Lane(1, j) || Lane(2, j) || Lane(3, j) || Lane(4,
+3.1.3/10 Crypto.Sha3.State.bytes
+  Then
+3.1.3/11 Crypto.Sha3.State.bytes
+  S= Plane(0) || Plane(1) || Plane(2) || Plane(3) || Plane(4).
+3.1.3/12 Crypto.Sha3.State.bytes
+  For example, if b= 1600, so that w= 64, then
+3.1.3/13 Crypto.Sha3.State.bytes
+  S = A[0, 0, 0] || A[0, 0, 1] || A[0, 0, 2] || … || A[0, 0, 62] || A[0,
+3.1.3/14 Crypto.Sha3.State.bytes
+  || A[0, 1, 0] || A[0, 1, 1] || A[0, 1, 2] || … || A[0, 1, 62] || A[0,
+3.1.3/15 Crypto.Sha3.State.bytes
+  ⋮
+3.1.3/16 Crypto.Sha3.State.bytes
+  || A[0, 4, 0] || A[0, 4, 1] || A[0, 4, 2] || … || A[0, 4, 62] || A[0,
+3.1.4/1 reader
+  1 − w … 3 2 1
+3.1.4/2 reader
+  ▯
+3.1.4/3 reader
+  0
+3.1.4/4 reader
+  2 1 y 0
+3.1.4/5 reader
+  4 3
+3.1.4/6 reader
+  ▯
+3.1.4/7 reader
+  3 4 0 1 2
+3.1.4/8 reader
+  ▯
+3.1.4/9 reader
+  x
+3.1.4/10 reader
+  Figure 2: The x, y, and z coordinates for the diagrams of the step
+3.1.4/11 reader
+  In the diagrams of the state that accompany the specifications of the
+3.1.4/12 reader
+  The complete labeling of the x, y, and z coordinates for those diagrams
+3.2/1 reader
+  The five step mappings that comprise a round of KECCAK-p[b, n_r] are
+3.2/2 reader
+  3.2.1-3.2.5.
+3.2/3 reader
+  The algorithm for each step mapping takes a state array, denoted by A, as
+3.2/4 reader
+  The size of the state is a parameter that is omitted from the notation,
+3.2/5 reader
+  The ι mapping i_r has a second input: an integer called the round index,
+3.2/6 reader
+  The other step mappings do not depend on the round index.
+3.2.1/1 reader
+  The effect of θ is to XOR each bit in the state with the parities of two
+3.2.1/2 reader
+  In particular, for the bit A[x_0, y_0, z_0], the x-coordinate of one of
+3.2.1/3 reader
+  In the illustration of the θ step mapping in Figure 3 below, the
+Algorithm_1/1 Crypto.Sha3.State.theta
+  Algorithm 1: θ(A)
+Algorithm_1/2 Crypto.Sha3.State.theta
+  Input: state array A.
+Algorithm_1/3 Crypto.Sha3.State.theta
+  Output: state array A′.
+Algorithm_1/4 Crypto.Sha3.State.theta
+  z
+Algorithm_1/5 Crypto.Sha3.State.theta
+  Steps:
+Algorithm_1/6 Crypto.Sha3.State.theta
+  1. For all pairs (x, z) such that 0≤x<5 and 0≤z<w, let C[x, z]=A[x,
+Algorithm_1/8 Crypto.Sha3.State.theta
+  For all pairs (x, z) such that 0≤x<5 and 0≤z<w let D[x, z]=C[(x−1)
+Algorithm_1/9 Crypto.Sha3.State.theta
+  3. For all triples (x, y, z) such that 0≤x<5, 0≤y<5, and 0≤z<w, let
+Algorithm_1/10 Crypto.Sha3.State.theta
+  ▯
+Algorithm_1/11 Crypto.Sha3.State.theta
+  Figure 3: Illustration of θ applied to a single bit [8]
+3.2.2/1 reader
+  The effect of ρ is to rotate the bits of each lane by a length, called
+3.2.2/2 reader
+  Equivalently, for each bit in the lane, the z coordinate is modified by
+3.2.2/3 reader
+  The offsets for each lane that result from the computation in Step 3a in
+3.2.2/4 reader
+  An illustration of ρ for the case w = 8 is given in Figure 4 below.
+3.2.2/5 reader
+  The labeling convention for the x and y coordinates in Figure 4 is given
+3.2.2/6 reader
+  For example, the lane A[0, 0] is depicted in the middle of the middle
+3.2.2/7 reader
+  For each lane in Figure 4, the black dot indicates the bit whose z
+3.2.2/8 reader
+  For example, the offset for the lane A[1, 0] is 1, so the last bit, whose
+3.2.2/9 reader
+  Consequently, the offsets may be reduced modulo the lane size; e.g., the
+Algorithm_2/1 Crypto.Sha3.State.rhoPi
+  Algorithm 2: ρ(A)
+Algorithm_2/2 Crypto.Sha3.State.rhoPi
+  Input: state array A.
+Algorithm_2/3 Crypto.Sha3.State.rhoPi
+  Output: state array A′.
+Algorithm_2/4 Crypto.Sha3.State.rhoPi
+  Steps:
+Algorithm_2/6 Crypto.Sha3.State.rhoPi
+  For all z such that 0≤z<w, let A′ [0, 0, z] = A[0, 0, z].
+Algorithm_2/7 Crypto.Sha3.State.rhoPi
+  2. Let (x, y) = (1, 0).
+Algorithm_2/8 Crypto.Sha3.State.rhoPi
+  3. For t from 0 to 23:
+Algorithm_2/9 Crypto.Sha3.State.rhoPi
+  a. for all z such that 0≤z<w, let A′[x, y, z] = A[x, y,
+Algorithm_2/10 Crypto.Sha3.State.rhoPi
+  b. let (x, y) = (y, (2x+3y) mod 5).
+Algorithm_2/11 Crypto.Sha3.State.rhoPi
+  4. Return A′.
+Algorithm_2/12 Crypto.Sha3.State.rhoPi
+  x = 3 x = 4 x = 0 x = 1 x = 2
+Algorithm_2/13 Crypto.Sha3.State.rhoPi
+  y = 2 153 231 3 10 171 y = 1 55 276 36 300 6 y = 0 28 91 0 1 190 y = 4
+Algorithm_2/14 Crypto.Sha3.State.rhoPi
+  Table 2: Offsets of ρ [8]
+Algorithm_2/15 Crypto.Sha3.State.rhoPi
+  Figure 4: Illustration of ρ for b=200 [8]
+3.2.3/1 reader
+  The effect of π is to rearrange the positions of the lanes, as
+3.2.3/2 reader
+  The convention for the labeling of the coordinates is depicted in Figure
+Algorithm_3/1 Crypto.Sha3.State.rhoPi
+  Algorithm 3: π(A)
+Algorithm_3/2 Crypto.Sha3.State.rhoPi
+  Input: state array A.
+Algorithm_3/3 Crypto.Sha3.State.rhoPi
+  Output: state array A′.
+Algorithm_3/4 Crypto.Sha3.State.rhoPi
+  Steps:
+Algorithm_3/6 Crypto.Sha3.State.rhoPi
+  For all triples (x, y, z) such that 0≤x<5, 0≤y<5, and 0≤z<w, let
+Algorithm_3/7 Crypto.Sha3.State.rhoPi
+  2. Return A′.
+Algorithm_3/8 Crypto.Sha3.State.rhoPi
+  Figure 5: Illustration of π applied to a single slice [8]
+3.2.4/1 Crypto.Sha3.State.chi
+  The dot in the right side of the assignment for Step 1 indicates integer
+3.2.4/2 reader
+  The effect of χ is to XOR each bit with a non-linear function of two
+Algorithm_4/1 Crypto.Sha3.State.chi
+  Algorithm 4: χ(A)
+Algorithm_4/2 Crypto.Sha3.State.chi
+  Input: state array A.
+Algorithm_4/3 Crypto.Sha3.State.chi
+  Output: state array A′.
+Algorithm_4/4 Crypto.Sha3.State.chi
+  Steps:
+Algorithm_4/5 Crypto.Sha3.State.chi
+  1. For all triples (x, y, z) such that 0≤x<5, 0≤y<5, and 0≤z<w, let
+Algorithm_4/6 Crypto.Sha3.State.chi
+  2. Return A′.
+Algorithm_4/7 Crypto.Sha3.State.chi
+  Figure 6: Illustration of χ applied to a single row [8]
+3.2.5/1 Crypto.Sha3.State.iota
+  The ι mapping is parameterized by the round index, i_r, whose values are
+3.2.5/2 reader
+  Within the specification of ι in Algorithm 6 below, this parameter
+3.2.5/3 reader
+  Each of these l + 1 bits is generated by a function that is based on a
+3.2.5/4 reader
+  This function, denoted by rc, is specified in Algorithm 5.
+3.2.5/5 reader
+  The effect of ι is to modify some of the bits of Lane(0, 0) in a manner
+3.2.5/6 reader
+  The other 24 lanes are not affected by ι.
+Algorithm_5/1 Crypto.Sha3.roundConstants
+  Algorithm 5: rc(t)
+Algorithm_5/2 Crypto.Sha3.roundConstants
+  Input: integer t.
+Algorithm_5/3 Crypto.Sha3.roundConstants
+  Output: bit rc(t).
+Algorithm_5/4 Crypto.Sha3.roundConstants
+  Steps:
+Algorithm_5/5 Crypto.Sha3.roundConstants
+  1. If t mod 255 = 0, return 1.
+Algorithm_5/6 Crypto.Sha3.roundConstants
+  2. Let R = 10000000.
+Algorithm_5/8 Crypto.Sha3.roundConstants
+  For i from 1 to t mod 255, let:
+Algorithm_5/9 Crypto.Sha3.roundConstants
+  a. R = 0 || R;
+Algorithm_5/10 Crypto.Sha3.roundConstants
+  b. R[0] = R[0] ⊕ R[8];
+Algorithm_5/11 Crypto.Sha3.roundConstants
+  c. R[4] = R[4] ⊕ R[8];
+Algorithm_5/12 Crypto.Sha3.roundConstants
+  d. R[5] = R[5] ⊕ R[8];
+Algorithm_5/13 Crypto.Sha3.roundConstants
+  e. R[6] = R[6] ⊕ R[8];
+Algorithm_5/14 Crypto.Sha3.roundConstants
+  f. R =Trunc_8[R].
+Algorithm_5/15 Crypto.Sha3.roundConstants
+  4. Return R[0].
+Algorithm_6/1 Crypto.Sha3.State.iota
+  Algorithm 6: ι(A, i_r)
+Algorithm_6/2 Crypto.Sha3.State.iota
+  Input: state array A; round index i_r.
+Algorithm_6/3 Crypto.Sha3.State.iota
+  Output: state array A′.
+Algorithm_6/4 Crypto.Sha3.State.iota
+  Steps:
+Algorithm_6/5 Crypto.Sha3.State.iota
+  1. For all triples (x, y, z) such that 0≤x<5, 0≤y<5, and 0≤z<w, let
+Algorithm_6/6 Crypto.Sha3.State.iota
+  2. Let RC=0^w.
+Algorithm_6/7 Crypto.Sha3.State.iota
+  3. For j from 0 to l, let RC[2^j–1]=rc(j+7i_r).
+Algorithm_6/9 Crypto.Sha3.State.iota
+  For all z such that 0≤z<w, let A′[0, 0, z]=A′[0, 0, z] ⊕ RC[z].
+Algorithm_6/10 Crypto.Sha3.State.iota
+  5. Return A′.
+3.3/1 Crypto.Sha3.permute
+  Given a state array A and a round index i_r, the round function Rnd is
+3.3/2 Crypto.Sha3.permute
+  Rnd(A, i_r) = ι(χ(π(ρ(θ(A)))), i_r).
+3.3/3 Crypto.Sha3.permute
+  The KECCAK-p[b, n_r] permutation consists of n_r iterations of Rnd, as
+Algorithm_7/1 Crypto.Sha3.permute
+  Algorithm 7: KECCAK-p[b, n_r](S)
+Algorithm_7/2 Crypto.Sha3.permute
+  Input: string S of length b; number of rounds n_r.
+Algorithm_7/3 Crypto.Sha3.permute
+  Output: string S′ of length b.
+Algorithm_7/4 Crypto.Sha3.permute
+  Steps:
+Algorithm_7/6 Crypto.Sha3.permute
+  Convert S into a state array, A, as described in Sec. 3.1.2.
+Algorithm_7/7 Crypto.Sha3.permute
+  2. For i_r from 12+2l –n_r to 12+2l –1, let A=Rnd(A,i_r).
+Algorithm_7/9 Crypto.Sha3.permute
+  Convert A into a string S′ of length b, as described in Sec. 3.1.3.
+Algorithm_7/10 Crypto.Sha3.permute
+  4. Return S′.
+3.4/1 Crypto.Sha3.permute
+  The KECCAK-f family of permutations, originally defined in [8], is the
+3.4/2 Crypto.Sha3.permute
+  KECCAK-f[b] = KECCAK-p[b, 12+2l].
+3.4/3 Crypto.Sha3.permute
+  Consequently, the KECCAK-p[1600, 24] permutation, which underlies the six
+3.4/4 reader
+  The rounds of KECCAK-f [b] are indexed from 0 to 11+2l.
+3.4/5 reader
+  A result of the indexing within Step 2 of Algorithm 7 is that the rounds
+3.4/6 Crypto.Sha3.permute
+  For example, KECCAK-p[1600, 19] is equivalent to the last nineteen rounds
+3.4/7 reader
+  Similarly, KECCAK-f [1600] is equivalent to the last twenty-four rounds
+4/1 reader
+  The sponge construction [4] is a framework for specifying functions on
+4/2 Crypto.Sha3.keccak
+  The construction employs the following three components:
+4/3 Crypto.Sha3.keccak
+  • An underlying function on fixed-length strings, denoted by f,
+4/4 Crypto.Sha3.keccak
+  • A parameter called the rate, denoted by r, and
+4/5 Crypto.Sha3.keccak
+  • A padding rule, denoted by pad.
+4/6 reader
+  The function that the construction produces from these components is
+4/7 reader
+  A sponge function takes two inputs: a bit string, denoted by N, and the
+4/8 reader
+  The analogy to a sponge is that an arbitrary number of input bits are
+4/9 reader
+  The sponge construction is illustrated in Figure 7 below, adapted from
+4/11 head
+  Figure 7: The sponge construction: Z=SPONGE[f, pad, r](N, d) [4]
+4/12 Crypto.Sha3.keccak
+  The function f maps strings of a single, fixed length, denoted by b, to
+4/13 Crypto.Sha3.keccak
+  As in Sec. 3, b is called the width of f. The SHA-3 functions, specified
+4/14 Crypto.Sha3.keccak
+  The rate r is a positive integer that is strictly less than the width b.
+4/15 Crypto.Sha3.keccak
+  Thus, r + c = b.
+4/16 reader
+  The padding rule, pad, is a function that produces padding, i.e., a
+4/17 reader
+  In general, given a positive integer x and a non-negative integer m, the
+4/18 reader
+  Algorithm 9 in Sec. 5.1 specifies the padding rule for the KECCAK
+4/19 Crypto.Sha3.keccak
+  Given these three components, f, pad, and r, as described above, the
+4/20 reader
+  The width b is determined by the choice of f.
+4/21 reader
+  Note that the input d determines the number of bits that Algorithm 8
+4/22 reader
+  In principle, the output can be regarded as an infinite string, whose
+Algorithm_8/1 Crypto.Sha3.keccak
+  Algorithm 8: SPONGE[f, pad, r](N, d)
+Algorithm_8/2 Crypto.Sha3.keccak
+  Input: string N, nonnegative integer d.
+Algorithm_8/3 Crypto.Sha3.keccak
+  Output: string Z such that len(Z)=d.
+Algorithm_8/4 Crypto.Sha3.keccak
+  Steps:
+Algorithm_8/5 Crypto.Sha3.keccak
+  1. Let P=N || pad(r, len(N)).
+Algorithm_8/6 Crypto.Sha3.keccak
+  2. Let n=len(P)/r.
+Algorithm_8/7 Crypto.Sha3.keccak
+  3. Let c=b−r.
+Algorithm_8/9 Crypto.Sha3.keccak
+  Let P_0, … , P_{n-1} be the unique sequence of strings of length r such
+Algorithm_8/10 Crypto.Sha3.keccak
+  5. Let S=0^b.
+Algorithm_8/11 Crypto.Sha3.keccak
+  6. For i from 0 to n−1, let S=f (S ⊕ (P_i || 0^c)).
+Algorithm_8/13 Crypto.Sha3.keccak
+  Let Z be the empty string.
+Algorithm_8/14 Crypto.Sha3.keccak
+  8. Let Z=Z || Trunc_r(S).
+Algorithm_8/16 Crypto.Sha3.keccak
+  If d≤|Z|, then return Trunc_d(Z); else continue.
+Algorithm_8/18 Crypto.Sha3.keccak
+  Let S=f(S), and continue with Step 8.
+5/1 reader
+  KECCAK is a family of sponge functions, originally defined in [8].
+5/2 reader
+  The padding rule for KECCAK, called multi-rate padding, is specified in
+5/3 reader
+  The parameters and the underlying permutations for KECCAK are described
+5.1/1 reader
+  Thus, the asterisk in “pad10*1” indicates that the “0” bit is
+Algorithm_9/1 Crypto.Sha3.pad
+  Algorithm 9: pad10*1(x, m)
+Algorithm_9/2 Crypto.Sha3.pad
+  Input: positive integer x; non-negative integer m.
+Algorithm_9/3 Crypto.Sha3.pad
+  Output: string P such that m + len(P) is a positive multiple of x.
+Algorithm_9/4 Crypto.Sha3.pad
+  Steps:
+Algorithm_9/5 Crypto.Sha3.pad
+  1. Let j = (– m – 2) mod x.
+Algorithm_9/6 Crypto.Sha3.pad
+  2. Return P = 1 || 0^j || 1.
+5.2/1 Crypto.Sha3.keccak
+  KECCAK is the family of sponge functions with the KECCAK-p[b, 12+2l]
+5.2/2 Crypto.Sha3.keccak
+  The family is parameterized by any choices of the rate r and the capacity
+5.2/3 Crypto.Sha3.keccak
+  When restricted to the case b=1600, the KECCAK family is denoted by
+5.2/4 Crypto.Sha3.keccak
+  KECCAK[c] = SPONGE[KECCAK-p[1600, 24], pad10*1, 1600–c].
+5.2/5 Crypto.Sha3.keccak
+  Thus, given an input bit string N and an output length d,
+5.2/6 Crypto.Sha3.keccak
+  KECCAK[c] (N, d) = SPONGE[KECCAK-p[1600, 24], pad10*1, 1600–c] (N, d).
+6/1 reader
+  In Sec. 6.1, the four SHA-3 hash functions are defined, and in Sec. 6.2,
+6/2 reader
+  In Sec. 6.3, an alternate definition of each SHA-3 XOF is given in terms
+6.1/1 head
+  Given a message M, the four SHA-3 hash functions are defined from the
+6.1/3 Crypto.Sha3.digest
+  In each case, the capacity is double the digest length, i.e., c = 2d, and
+6.1/4 reader
+  The suffix supports domain separation; i.e., it distinguishes the inputs
+6.2/1 head
+  Given a message M, the two SHA-3 XOFs, SHAKE128 and SHAKE256, are defined
+6.2/3 reader
+  The purposes of the additional bits, 1111, are discussed in Sec. 6.3.
+6.3/1 head
+  Two additional sponge functions, called RawSHAKE128 and RawSHAKE256, are
+6.3/3 Crypto.Sha3.shake128, Crypto.Sha3.shake256
+  These functions enable alternate definitions of SHAKE128 and SHAKE256
+6.3/4 Crypto.Sha3.shake128, Crypto.Sha3.shake256
+  In particular,
+6.3/5 Crypto.Sha3.shake128, Crypto.Sha3.shake256
+  SHAKE128(M, d) = RawSHAKE128 (M || 11, d), SHAKE256(M, d) = RawSHAKE256
+6.3/6 Crypto.Sha3.shake128, Crypto.Sha3.shake256
+  The following input N to KECCAK[c] results from the padding of these
+6.3/7 Crypto.Sha3.shake128, Crypto.Sha3.shake256
+  N = J ||11 = M || 11 || 11.
+6.3/8 reader
+  The bolded suffix (i.e., 11) supports domain separation: it distinguishes
+6.3/9 reader
+  The italicized suffix (i.e., 11) provides compatibility for RawSHAKE128
+6.3/10 reader
+  This scheme will facilitate the future development of tree hashing [7]
+6.3/11 reader
+  Note that, within the execution of KECCAK[c], additional bits are
+7/1 reader
+  Implementations of the KECCAK-p[1600, 24] permutation and the six SHA-3
+7/2 reader
+  SHA3-224, SHA3-256, SHA3-384, and SHA3-512 are approved cryptographic
+7/4 head
+  The input block size in bytes, denoted by B in the HMAC specification
+7/6 head
+  Table 3: Input block sizes for HMAC
+7/17 reader
+  In other words, different procedures that produce the correct output for
+A.2/6 reader
+  Conceptually, the output can be an infinite string, and the
+A.2/8 reader
+  For example, given any positive integers d and e, and any message M,
+A.2/11 reader
+  For example, for a randomly chosen message M, SHA3-256(M) will almost
+A.2/15 reader
+  For example, a naïve (and non-approved) way for two parties to agree to
+A.2/16 head
+  However, if an attacker is able to induce one of the parties to use a
+A.2/20 reader
+  In practice, the use of an XOF as a key derivation function (KDF) could

@@ -1,0 +1,2288 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+announcement_1/1 reader
+  1.
+announcement_1/2 reader
+  Name of Standard.
+announcement_1/3 reader
+  Module-Lattice-Based Key-Encapsulation Mechanism Standard (FIPS 203).
+announcement_2/1 reader
+  2.
+announcement_2/2 reader
+  Category of Standard.
+announcement_2/3 reader
+  Computer Security.
+announcement_2/4 reader
+  Subcategory.
+announcement_2/5 reader
+  Cryptography.
+announcement_3/1 reader
+  3.
+announcement_3/2 reader
+  Explanation.
+announcement_3/3 reader
+  A cryptographic key (or simply “key”) is represented in a computer as
+announcement_3/4 reader
+  A shared secret key is a cryptographic key that is computed jointly by
+announcement_3/5 reader
+  Under certain conditions, these algorithms ensure that both parties will
+announcement_3/6 reader
+  Such a shared secret key can then be used with symmetric-key
+announcement_3/7 reader
+  This standard specifies a set of algorithms for establishing a shared
+announcement_3/8 reader
+  While there are many methods for establishing a shared secret key, the
+announcement_3/9 reader
+  In a KEM, the computation of the shared secret key begins with Alice
+announcement_3/10 reader
+  Alice keeps the decapsulation key private and makes the encapsulation key
+announcement_3/11 reader
+  Bob then uses Alice’s encapsulation key to generate one copy of a
+announcement_3/12 reader
+  Bob then sends the ciphertext to Alice.
+announcement_3/13 reader
+  Finally, Alice uses the ciphertext from Bob along with Alice’s private
+announcement_3/14 reader
+  The security of the particular KEM specified in this standard is related
+announcement_3/15 reader
+  At present, it is believed that this particular method of establishing a
+announcement_3/16 reader
+  In the future, additional KEMs may be specified and approved in FIPS
+announcement_4/1 reader
+  4.
+announcement_4/2 reader
+  Approving Authority.
+announcement_4/3 reader
+  Secretary of Commerce.
+announcement_5/1 reader
+  5.
+announcement_5/2 reader
+  Maintenance Agency.
+announcement_5/3 reader
+  Department of Commerce, National Institute of Standards and Technology,
+announcement_6/1 reader
+  6.
+announcement_6/2 reader
+  Applicability.
+announcement_6/3 reader
+  Federal Information Processing Standards apply to information systems
+announcement_6/4 reader
+  They do not apply to national security systems as defined in 44 U.S.C.
+announcement_6/5 reader
+  3552.
+announcement_6/6 out it says what others may consider
+  This standard, or other FIPS or NIST Special Publications that specify
+announcement_6/7 reader
+  The adoption and use of this standard are available to private and
+announcement_7/1 reader
+  7.
+announcement_7/2 reader
+  Implementations.
+announcement_7/3 reader
+  A key-encapsulation mechanism may be implemented in software, firmware,
+announcement_7/4 reader
+  For every computational procedure that is specified in this standard, a
+announcement_7/5 reader
+  In other words, different procedures that produce the correct output for
+announcement_7/6 reader
+  NIST will develop a validation program to test implementations for
+announcement_8/1 reader
+  8.
+announcement_8/2 reader
+  Other Approved Security Functions.
+announcement_8/3 Crypto.Sha3.digest, Crypto.Sha3.shake128, Crypto.Sha3.shake256
+  Implementations that comply with this standard shall employ cryptographic
+announcement_8/4 reader
+  Approved cryptographic algorithms and techniques include those that are
+announcement_8/5 reader
+  (a) Specified in a Federal Information Processing Standards (FIPS)
+announcement_8/6 reader
+  (b) Adopted in a FIPS or NIST recommendation, or
+announcement_8/7 reader
+  (c) Specified in the list of approved security functions in SP 800-140C.
+announcement_9/1 reader
+  9.
+announcement_9/2 reader
+  Export Control.
+announcement_9/3 reader
+  Certain cryptographic devices and technical data regarding them are
+announcement_9/4 out it says what others may consider
+  Exports of cryptographic modules that implement this standard and
+announcement_9/5 reader
+  Department of Commerce.
+announcement_9/6 reader
+  Information about export regulations is available at
+announcement_10/1 reader
+  10.
+announcement_10/2 reader
+  Patents.
+announcement_10/3 reader
+  NIST has entered into two patent license agreements to facilitate the
+announcement_10/4 reader
+  NIST and the licensing parties share a desire, in the public interest,
+announcement_10/5 reader
+  ML-KEM is the name given to the algorithm in this standard derived from
+announcement_10/6 reader
+  For a summary and extracts from the license, please see
+announcement_10/7 reader
+  Implementation of the algorithm specified in the standard may be covered
+announcement_11/1 reader
+  11.
+announcement_11/2 reader
+  Implementation Schedule.
+announcement_11/3 reader
+  This standard becomes effective immediately upon final publication.
+announcement_12/1 reader
+  12.
+announcement_12/2 reader
+  Specifications.
+announcement_12/3 reader
+  Federal Information Processing Standards (FIPS) 203, Module-Lattice-Based
+announcement_13/1 reader
+  13.
+announcement_13/2 reader
+  Qualifications.
+announcement_13/3 reader
+  In applications, the security guarantees of a KEM only hold under certain
+announcement_13/4 reader
+  One such condition is the secrecy of several values, including the
+announcement_13/5 out it says what others may consider
+  Users shall, therefore, guard against the disclosure of these values.
+announcement_13/6 reader
+  While it is the intent of this standard to specify general requirements
+announcement_13/7 out it says what others may consider
+  It is the responsibility of the implementer to ensure that any module
+announcement_13/8 reader
+  Similarly, the use of a product containing an implementation that
+announcement_13/9 out it says what others may consider
+  The responsible authority in each agency or department shall ensure that
+announcement_13/10 reader
+  NIST will continue to follow developments in the analysis of the ML-KEM
+announcement_13/11 reader
+  As with its other cryptographic algorithm standards, NIST will formally
+announcement_13/12 reader
+  Both this standard and possible threats that reduce the security provided
+announcement_13/13 reader
+  In addition, the awareness of any breakthrough in technology or any
+announcement_14/1 reader
+  14.
+announcement_14/2 reader
+  Waiver Procedure.
+announcement_14/3 reader
+  The Federal Information Security Management Act (FISMA) does not allow
+announcement_15/1 reader
+  15. Where to Obtain Copies of the Standard. This publication is available
+announcement_16/1 reader
+  16.
+announcement_16/2 reader
+  How to Cite This Publication.
+announcement_16/3 reader
+  NIST has assigned NIST FIPS 203 as the publication identifier for this
+announcement_16/4 reader
+  NIST recommends that it be cited as follows:
+announcement_16/5 reader
+  National Institute of Standards and Technology (2024)
+announcement_16/6 reader
+  (Department of Commerce, Washington, D.C.), Federal Information
+announcement_17/1 reader
+  17.
+announcement_17/2 reader
+  Inquiries and Comments.
+announcement_17/3 reader
+  Inquiries and comments about this FIPS may be submitted to
+announcement_17/4 reader
+  Federal Information Processing Standards Publication 203
+announcement_17/5 reader
+  Specification for the
+announcement_17/6 reader
+  Module-Lattice-Based Key-Encapsulation
+announcement_17/7 reader
+  Mechanism Standard
+announcement_17/8 reader
+  1 Introduction 1
+announcement_17/9 reader
+  1.1 Purpose and Scope 1
+announcement_17/10 reader
+  1.2 Context 1
+announcement_17/11 reader
+  2 Terms, Acronyms, and Notation 2
+announcement_17/12 reader
+  2.1 Terms and Definitions 2
+announcement_17/13 reader
+  2.2 Acronyms 4
+announcement_17/14 reader
+  2.3 Mathematical Symbols 5
+announcement_17/15 reader
+  2.4 Interpreting the Pseudocode 6
+announcement_17/16 reader
+  2.4.1 Data Types 7 2.4.2 Loop Syntax 7 2.4.3 Arithmetic With Arrays of
+announcement_17/17 reader
+  3 Overview of the ML-KEM Scheme 12
+announcement_17/18 reader
+  3.1 Key-Encapsulation Mechanisms 12
+announcement_17/19 reader
+  3.2 The ML-KEM Scheme 13
+announcement_17/20 reader
+  3.3 Requirements for ML-KEM Implementations 15
+announcement_17/21 reader
+  4 Auxiliary Algorithms 18
+announcement_17/22 reader
+  4.1 Cryptographic Functions 18
+announcement_17/23 reader
+  4.2 General Algorithms 20
+announcement_17/24 reader
+  4.2.1 Conversion and Compression Algorithms 20 4.2.2 Sampling Algorithms
+announcement_17/25 reader
+  4.3 The Number-Theoretic Transform 24
+announcement_17/26 reader
+  4.3.1 Multiplication in the NTT Domain 27
+announcement_17/27 reader
+  5 The K-PKE Component Scheme 28
+announcement_17/28 reader
+  5.1 K-PKE Key Generation 28
+announcement_17/29 reader
+  5.2 K-PKE Encryption 29
+announcement_17/30 reader
+  5.3 K-PKE Decryption 31
+announcement_17/31 reader
+  6 Main Internal Algorithms 32
+announcement_17/32 reader
+  6.1 Internal Key Generation 32
+announcement_17/33 reader
+  6.2 Internal Encapsulation 32
+announcement_17/34 reader
+  6.3 Internal Decapsulation 33
+announcement_17/35 reader
+  7 The ML-KEM Key-Encapsulation Mechanism 35
+announcement_17/36 reader
+  7.1 ML-KEM Key Generation 35
+announcement_17/37 reader
+  7.2 ML-KEM Encapsulation 36
+announcement_17/38 reader
+  7.3 ML-KEM Decapsulation 37
+announcement_17/39 reader
+  8 Parameter Sets 39
+announcement_17/40 reader
+  References 41
+announcement_17/41 reader
+  Appendix A — Precomputed Values for the NTT 44
+announcement_17/42 reader
+  Appendix B — SampleNTT Loop Bounds 46
+announcement_17/43 reader
+  Appendix C — Differences From the CRYSTALS-KYBER Submission 47
+announcement_17/44 reader
+  C.1 Differences Between CRYSTALS-KYBER and FIPS 203 Initial Public Draft
+announcement_17/45 reader
+  C.2 Changes From FIPS 203 Initial Public Draft 47
+announcement_17/46 reader
+  Table 1 Decapsulation failure rates for ML-KEM 15 Table 2 Approved
+announcement_17/47 reader
+  Figure 1 A simple view of key establishment using a KEM 12
+1.1/1 reader
+  This standard specifies the Module-Lattice-Based Key-Encapsulation
+1.1/2 reader
+  A key-encapsulation mechanism (KEM) is a set of algorithms that can be
+1.1/3 reader
+  A KEM is a particular type of key establishment scheme.
+1.1/4 reader
+  Other NIST-approved key establishment schemes are specified in NIST
+1.1/5 reader
+  The key establishment schemes specified in SP 800-56A and SP 800-56B are
+1.1/6 reader
+  ML-KEM is an approved alternative that is presently believed to be
+1.1/7 reader
+  ML-KEM is derived from the round-three version of the CRYSTALS-KYBER KEM
+1.1/8 reader
+  For the differences between ML-KEM and CRYSTALS-KYBER, see Appendix C.
+1.1/9 reader
+  This standard specifies the algorithms and parameter sets of the ML-KEM
+1.1/10 reader
+  It aims to provide sufficient information to implement ML-KEM in a manner
+1.1/11 reader
+  For general definitions and properties of KEMs, including requirements
+1.1/12 reader
+  This standard specifies three parameter sets for ML-KEM that offer
+1.1/13 reader
+  All three parameter sets of ML-KEM are approved to protect sensitive,
+1.1/14 reader
+  Federal Government.
+1.2/1 reader
+  Over the past several years, there has been steady progress toward
+1.2/2 reader
+  If large-scale quantum computers are realized, the security of many
+1.2/3 reader
+  This would include key-establishment schemes and digital signature
+1.2/4 reader
+  As a result, in 2016, NIST initiated a public Post-Quantum Cryptography
+1.2/5 reader
+  A total of 82 candidate algorithms were submitted to NIST for
+1.2/6 reader
+  After three rounds of evaluation and analysis, NIST selected the first
+1.2/7 reader
+  These algorithms are intended to protect sensitive U.S.
+1.2/8 reader
+  Government information well into the foreseeable future, including after
+1.2/9 reader
+  This standard specifies a variant of the selected algorithm
+1.2/10 reader
+  Throughout this standard, the KEM specified here will be referred to as
+2.1/1 reader
+  approved FIPS-approved and/or NIST-recommended.
+2.1/2 reader
+  An algorithm or technique that is either 1) specified in a FIPS or NIST
+2.1/3 Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  (KEM) ciphertext A bit string that is produced by encapsulation and used
+2.1/4 reader
+  cryptographic The set of hardware, software, and/or firmware that
+2.1/5 Crypto.MlKem.decaps
+  decapsulation The process of applying the Decaps algorithm of a KEM.
+2.1/6 Crypto.MlKem.decaps
+  This algorithm accepts a KEM ciphertext and the decapsulation key as
+2.1/7 Crypto.MlKem.keyGen, Crypto.MlKem.decaps
+  decapsulation key A cryptographic key produced by a KEM during key
+2.1/8 out it says what others may consider
+  The decapsulation key must be kept private and must be destroyed after it
+2.1/9 reader
+  (See Section 3.3.)
+2.1/10 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.pkeDecrypt
+  decryption key A cryptographic key that is used with a PKE in order to
+2.1/11 out it says what others may consider
+  The decryption key must be kept private and must be destroyed after it is
+2.1/12 reader
+  destroy An action applied to a key or other piece of secret data.
+2.1/13 reader
+  After a piece of secret data is destroyed, no information about its value
+2.1/14 Crypto.MlKem.encaps
+  encapsulation The process of applying the Encaps algorithm of a KEM.
+2.1/15 Crypto.MlKem.encaps
+  This algorithm accepts the encapsulation key as input, requires private
+2.1/16 Crypto.MlKem.keyGen, Crypto.MlKem.encaps
+  encapsulation key A cryptographic key produced by a KEM during key
+2.1/17 Crypto.MlKem.keyGen, Crypto.MlKem.encaps
+  The encapsulation key can be made public.
+2.1/18 reader
+  (See Section 3.3.)
+2.1/19 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.pkeEncrypt
+  encryption key A cryptographic key that is used with a PKE in order to
+2.1/20 reader
+  The encryption key can be made public.
+2.1/21 reader
+  equivalent process Two processes are equivalent if the same output is
+2.1/22 Crypto.MlKem.keyGen, Crypto.MlKem.encaps
+  fresh random value An output that was produced by a random bit generator
+2.1/23 reader
+  hash function A function on bit strings in which the length of the output
+2.1/24 reader
+  Approved hash functions (such as those specified in FIPS 180 [5] and FIPS
+2.1/25 reader
+  1.
+2.1/26 reader
+  (One-way) It is computationally infeasible to find any input that maps to
+2.1/27 reader
+  2.
+2.1/28 reader
+  (Collision-resistant) It is computationally infeasible to find any two
+2.1/29 Crypto.MlKem.isEncapsulationKey, Crypto.MlKem.isDecapsulationKey
+  input checking Examination of a potential input to an algorithm for the
+2.1/30 reader
+  key A bit string that is used in conjunction with a cryptographic
+2.1/31 reader
+  (See Section 3.3.)
+2.1/32 Crypto.MlKem.keyGen, Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  key-encapsulation A set of three cryptographic algorithms (KeyGen,
+2.1/33 reader
+  key establishment A procedure that results in secret keying material that
+2.1/34 Crypto.MlKem.keyGen, Crypto.MlKem.pkeKeyGen
+  key pair A set of two keys with the property that one key can be made
+2.1/35 Crypto.MlKem.keyGen, Crypto.MlKem.pkeKeyGen
+  In this standard, this could refer to either the (encapsulation key,
+2.1/39 reader
+  party An individual person, organization, device, or process.
+2.1/40 reader
+  In this specification, there are two parties (e.g., Party A and Party B,
+2.1/41 reader
+  pseudorandom A process (or data produced by a process) is said to be
+2.1/42 reader
+  For cryptographic purposes, “effectively random” means
+2.1/43 reader
+  public channel A communication channel between two parties.
+2.1/44 reader
+  Such a channel can be observed and possibly also corrupted by third
+2.1/45 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.pkeEncrypt, Crypto.MlKem.pkeDecrypt
+  public-key A set of three cryptographic algorithms (KeyGen, Encrypt, and
+2.1/46 Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  shared secret A secret value that has been computed during a
+2.1/47 Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  shared secret key A shared secret that can be used directly as a
+2.1/48 Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  It does not require additional key derivation.
+2.1/49 out it says what others may consider
+  The shared secret key must be kept private and must be destroyed when no
+2.1/50 reader
+  security category A number associated with the security strength of a
+2.1/51 reader
+  security strength A number associated with the amount of work (i.e., the
+2.1/52 reader
+  shall Used to indicate a requirement of this standard.
+2.1/53 reader
+  should Used to indicate a strong recommendation but not a requirement of
+2.1/54 reader
+  Ignoring the recommendation could lead to undesirable results.
+2.2/1 reader
+  AES Advanced Encryption Standard
+2.2/2 reader
+  CBD Centered Binomial Distribution
+2.2/3 reader
+  FIPS Federal Information Processing Standard
+2.2/4 reader
+  KEM Key-Encapsulation Mechanism
+2.2/5 reader
+  LWE Learning with Errors
+2.2/6 reader
+  MLWE Module Learning with Errors
+2.2/7 reader
+  NIST National Institute of Standards and Technology
+2.2/8 reader
+  NISTIR NIST Interagency or Internal Report
+2.2/9 reader
+  NTT Number-Theoretic Transform
+2.2/10 reader
+  PKE Public-Key Encryption
+2.2/11 reader
+  PQC Post-Quantum Cryptography
+2.2/12 reader
+  PRF Pseudorandom Function
+2.2/13 reader
+  RBG Random Bit Generator
+2.2/14 reader
+  SHA Secure Hash Algorithm SHAKE Secure Hash Algorithm KECCAK
+2.2/15 reader
+  SP Special Publication
+2.2/16 reader
+  XOF Extendable-Output Function
+2.3/1 Crypto.MlKem.Poly
+  n Denotes the integer 256 throughout this document.
+2.3/2 Crypto.MlKem.q
+  q Denotes the prime integer 3329 = 2^8 ⋅13+1 throughout this document.
+2.3/4 reader
+  B The set {0,1,…,255} of unsigned 8-bit integers (bytes).
+2.3/5 reader
+  ℚ The set of rational numbers.
+2.3/6 reader
+  ℤ The set of integers.
+2.3/7 Crypto.Field
+  ℤ_m The ring of integers modulo m (i.e., the set {0,1,…,m − 1}
+2.3/8 Crypto.MlKem.Poly
+  ℤ_m^n The set of n-tuples over ℤ_m equipped with ℤ_m-module
+2.3/9 Crypto.MlKem.Poly
+  As a data type, this is the set of length-n arrays whose entries are in
+2.3/10 Crypto.MlKem.Poly, Crypto.Lattice.Poly.add, Crypto.Lattice.Poly.mul
+  R_q The ring ℤ_q[X]/(X^n + 1) consisting of polynomials of the form f =
+2.3/11 Crypto.MlKem.Poly, Crypto.MlKem.ntt, Crypto.MlKem.ntt_nttInverse
+  T_q The image of R_q under the number-theoretic transform.
+2.3/12 Crypto.MlKem.Poly, Crypto.MlKem.ntt, Crypto.MlKem.ntt_nttInverse
+  Its elements are called “NTT representations” of polynomials in R_q.
+2.3/13 Crypto.MlKem.Poly, Crypto.MlKem.ntt, Crypto.MlKem.ntt_nttInverse
+  (See Section 4.3.)
+2.3/14 Crypto.MlKem.samplePolyCbd
+  D_η(R_q) A certain distribution of polynomials in R_q with small
+2.3/15 Crypto.MlKem.samplePolyCbd
+  The distribution is parameterized by η ∈ {2,3}.
+2.3/16 Crypto.MlKem.samplePolyCbd
+  (See Section 4.2.2.)
+2.3/17 reader
+  S^∗ If S is a set, this denotes the set of finite-length tuples (or
+2.3/18 reader
+  S^k If S is a set, this denotes the set of k-tuples (or length-k arrays)
+2.3/19 Crypto.Lattice.Poly.at
+  f_j The coefficient of X^j of a polynomial f = f_0 +f_1X
+2.3/20 Crypto.MlKem.ntt
+  f̂ The element of T_q that is equal to the NTT representation of a
+2.3/21 Crypto.MlKem.ntt
+  (See Sections 2.4.4 and 4.3.)
+2.3/22 Crypto.MlKem.hidden, Crypto.MlKem.dot
+  v^T , A^T The transpose of a row or column vector v. In general, the
+2.3/23 Crypto.MlKem.dot, Crypto.MlKem.publicVector, Crypto.MlKem.hidden
+  ∘ Denotes linear-algebraic composition with coefficients in R_q or T_q
+2.3/24 Crypto.MlKem.dot, Crypto.MlKem.publicVector, Crypto.MlKem.hidden
+  (See Section 2.4.7.)
+2.3/25 Crypto.MlKem.multiply
+  ×_{T_q} Denotes the operation on coefficient arrays that implements
+2.3/26 Crypto.MlKem.multiply
+  (See Sections 2.4.5 and 4.3.1.)
+2.3/27 Crypto.Lattice.concat, Crypto.MlKem.pkeKeyGen
+  A‖B The concatenation of two arrays or bit strings A and B.
+2.3/28 Crypto.Lattice.part
+  B[i] The entry at index i in the array B. All arrays have indices that
+2.3/29 Crypto.Lattice.part
+  B[k ∶ m] The subarray (B[k],B[k + 1],…,B[m − 1]) of the array B.
+2.3/30 reader
+  |B| If B is a number, this denotes the absolute value of B. If B is an
+2.3/31 Crypto.MlKem.compress, Crypto.MlKem.decompress
+  ⌈x⌉ The ceiling of x (i.e., the smallest integer greater than or
+2.3/32 Crypto.MlKem.compress, Crypto.MlKem.decompress
+  ⌊x⌋ The floor of x (i.e., the largest integer less than or equal to
+2.3/33 Crypto.MlKem.compress, Crypto.MlKem.decompress
+  ⌈x⌋ The rounding of x to the nearest integer.
+2.3/34 Crypto.MlKem.compress, Crypto.MlKem.decompress
+  If x = y+1/2 for some y ∈ ℤ, then ⌈x⌋ = y +1.
+2.3/35 reader
+  ∶= Denotes that the left-hand side is defined to be the expression on
+2.3/36 Crypto.Field
+  r mod m The unique integer r^′ in {0,1,…,m − 1} such that m divides
+2.3/37 Crypto.MlKem.bitRev7
+  BitRev_7(r) Bit reversal of a seven-bit integer r. Specifically, if r =
+2.3/38 reader
+  s ← x In pseudocode, this notation means that the variable s is
+2.3/39 Crypto.MlKem.keyGen, Crypto.MlKem.encaps
+  s ←^$− B^ℓ In pseudocode, this notation means that the variable s
+2.3/40 Crypto.MlKem.keyGen, Crypto.MlKem.encaps
+  The bytes must be freshly generated using randomness from an approved
+2.3/41 Crypto.MlKem.keyGen, Crypto.MlKem.encaps
+  (See Section 3.3.)
+2.3/42 Crypto.MlKem.keyGen, Crypto.MlKem.encaps
+  ⊥ A symbol indicating failure or the lack of output from an algorithm.
+2.4/1 reader
+  This section outlines the conventions of the pseudocode used to describe
+2.4/2 Crypto.MlKem.q, Crypto.MlKem.Poly
+  All algorithms are understood to have access to two global integer
+2.4/3 Crypto.MlKem.Params
+  There are also five global integer variables: k, η_1, η_2, d_u, and
+2.4/4 reader
+  All other variables are local.
+2.4/5 Crypto.MlKem.Params, Crypto.MlKem.mlKem512, Crypto.MlKem.mlKem768, Crypto.MlKem.mlKem1024
+  The five global variables are set to particular values when a parameter
+2.4/6 reader
+  When algorithms in this specification invoke other algorithms as
+2.4/7 reader
+  In other words, a copy of the inputs is created, and the subroutine is
+2.4/8 reader
+  There is no “passing by reference.”
+2.4/9 reader
+  Pseudocode assignments are performed using the symbol “←.”
+2.4/10 reader
+  For example, the statement z ← y means that the variable z is assigned
+2.4/11 reader
+  For example, the expression x == w is a boolean value that is TRUE if and
+2.4/12 reader
+  In regular text (i.e., outside of the pseudocode), a different convention
+2.4/13 reader
+  There, the “=” symbol is used both for assigning values and for
+2.4/14 reader
+  When emphasis is needed, assignments will be made with “∶=”
+2.4/15 Crypto.MlKem.keyGen, Crypto.MlKem.encaps
+  Variables will always have a valid value that is appropriate to their
+2.4/16 Crypto.MlKem.keyGen, Crypto.MlKem.encaps
+  1.
+2.4/17 Crypto.MlKem.keyGen, Crypto.MlKem.encaps
+  The outputs of a random bit generator (RBG) have the byte array data type
+2.4/18 Crypto.MlKem.keyGen, Crypto.MlKem.encaps
+  This value indicates that randomness generation failed.
+2.4/19 Crypto.MlKem.keyGen, Crypto.MlKem.encaps
+  This can only occur in ML-KEM.KeyGen and ML-KEM.Encaps.
+2.4/20 Crypto.MlKem.keyGen, Crypto.MlKem.encaps
+  2.
+2.4/21 Crypto.MlKem.keyGen, Crypto.MlKem.encaps
+  The outputs of ML-KEM.KeyGen and ML-KEM.Encaps have the byte array data
+2.4/22 Crypto.MlKem.keyGen, Crypto.MlKem.encaps
+  When ML-KEM.KeyGen or ML-KEM.Encaps return the value ⊥, this indicates
+2.4.1/1 reader
+  For variables that represent the input or output of an algorithm, the
+2.4.1/2 reader
+  For most local variables in the pseudocode, the data type is easily
+2.4.1/3 reader
+  For all other variables, the data type will be declared in a comment.
+2.4.1/4 reader
+  In a single algorithm, the data type of a variable is determined the
+2.4.1/5 reader
+  Variable names can and will be reused across different algorithms,
+2.4.1/6 reader
+  In addition to standard atomic data types (e.g., bits, bytes) and data
+2.4.1/7 Crypto.Field
+  It is implicit that reduction modulo m takes place whenever an assignment
+2.4.1/8 Crypto.Field
+  For example, for z ∈ ℤ_m and integers x and y, the statement
+2.4.1/9 Crypto.Field
+  z ← x +y (2.1)
+2.4.1/10 Crypto.Field
+  means that z is assigned the value x + y mod m. The pseudocode is
+2.4.2/1 reader
+  The pseudocode will make use of both “while” and “for” loops.
+2.4.2/2 reader
+  The “while” syntax is selfexplanatory.
+2.4.2/3 reader
+  In the case of “for” loops, the syntax will be in the style of the
+2.4.2/4 reader
+  The standard mathematical expression (e.g., ∑_{i←1}^n(i + 3)) will be
+2.4.3/1 Crypto.MlKem.Poly
+  This standard makes extensive use of arrays of integers modulo m (i.e.,
+2.4.3/2 Crypto.MlKem.Poly
+  In a typical case, the relevant values are m = q = 3329 and ℓ = n =
+2.4.3/3 Crypto.Lattice.Poly.scale, Crypto.Lattice.Poly.add, Crypto.MlKem.multiply
+  Arithmetic with arrays in
+2.4.3/4 Crypto.Lattice.Poly.scale, Crypto.Lattice.Poly.add, Crypto.MlKem.multiply
+  ℤ_m^ℓ will be done as follows.
+2.4.3/5 Crypto.Lattice.Poly.scale, Crypto.Lattice.Poly.add, Crypto.MlKem.multiply
+  Let a ∈ ℤ_m and X,Y ∈ ℤ_m^ℓ .
+2.4.3/6 Crypto.Lattice.Poly.scale, Crypto.Lattice.Poly.add, Crypto.MlKem.multiply
+  The statements
+2.4.3/7 Crypto.Lattice.Poly.scale, Crypto.Lattice.Poly.add, Crypto.MlKem.multiply
+  will result in two arrays Z,W ∈ ℤ_m^ℓ, with the property that Z[i]
+2.4.3/8 Crypto.Lattice.Poly.scale, Crypto.Lattice.Poly.add, Crypto.MlKem.multiply
+  This operation will be described in (2.8).
+Algorithm_1/1 reader
+  Algorithm 1 ForExample()
+Algorithm_1/2 reader
+  Performs two simple “for” loops.
+Algorithm_1/3 reader
+  1: for (i ← 0; i < 10; i++)
+Algorithm_1/4 reader
+  2: A[i] ← i ▷ A is an integer array of length 10
+Algorithm_1/5 reader
+  3: end for ▷ A now has the value (0,1,2,3,4, 5,6,7, 8,9)
+Algorithm_1/6 reader
+  4: j ← 0
+Algorithm_1/7 reader
+  5: for (k ← 256; k > 1; k ← k/2)
+Algorithm_1/8 reader
+  6: B[j] ← k ▷ B is an integer array of length 8
+Algorithm_1/9 reader
+  7: j ← j + 1
+Algorithm_1/10 reader
+  8: end for ▷ B now has the value (256,128,64,32,16,8,4,2)
+Algorithm_1/11 Crypto.Lattice.Poly.scale
+  Z ← a⋅X (2.2)
+Algorithm_1/12 Crypto.Lattice.Poly.add
+  W ← X +Y (2.3)
+2.4.4/1 Crypto.MlKem.ntt
+  An essential operation in ML-KEM is the number-theoretic transform (NTT),
+2.4.4/2 Crypto.MlKem.ntt
+  The rings R_q and T_q and the NTT are discussed in detail in Section 4.3.
+2.4.4/3 Crypto.MlKem.Poly, Crypto.Lattice.Poly.at
+  This standard will represent elements of R_q and T_q in pseudocode using
+2.4.4/4 Crypto.MlKem.Poly, Crypto.Lattice.Poly.at
+  An element f of R_q is a polynomial of the form
+2.4.4/5 Crypto.MlKem.Poly, Crypto.Lattice.Poly.at
+  f = f_0 + f_1X + ⋯ + f_{255}X^{255} ∈ R_q (2.4)
+2.4.4/6 Crypto.MlKem.Poly, Crypto.Lattice.Poly.at
+  and will be represented in pseudocode by the array
+2.4.4/7 Crypto.MlKem.Poly, Crypto.Lattice.Poly.at
+  (f_0,f_1,…,f_{255}) ∈ ℤ_q^{256}, (2.5)
+2.4.4/8 Crypto.MlKem.Poly, Crypto.Lattice.Poly.at
+  whose entries contain the coefficients of f. Overloading notation, the
+2.4.4/9 Crypto.MlKem.ntt, Crypto.MlKem.ntt_eq, Crypto.MlKem.multiply
+  An element (sometimes called “NTT representation”) ĝ of T_q is a
+2.4.4/10 Crypto.MlKem.ntt, Crypto.MlKem.ntt_eq, Crypto.MlKem.multiply
+  Specifically,
+2.4.4/11 Crypto.MlKem.ntt, Crypto.MlKem.ntt_eq, Crypto.MlKem.multiply
+  ĝ = (ĝ_{0,0} +ĝ_{0,1}X, ĝ_{1,0} +ĝ_{1,1}X, …, ĝ_{127,0} +
+2.4.4/12 Crypto.MlKem.ntt, Crypto.MlKem.ntt_eq, Crypto.MlKem.multiply
+  Such an algebraic object will be represented in pseudocode by the array
+2.4.4/13 Crypto.MlKem.ntt, Crypto.MlKem.ntt_eq, Crypto.MlKem.multiply
+  (ĝ_{0,0},ĝ_{0,1},ĝ_{1,0}, ĝ_{1,1},…, ĝ_{127,0}, ĝ_{127,1})
+2.4.4/14 Crypto.MlKem.ntt, Crypto.MlKem.ntt_eq, Crypto.MlKem.multiply
+  Overloading notation, the array in (2.7) will also be denoted by ĝ.
+2.4.4/15 Crypto.MlKem.ntt, Crypto.MlKem.ntt_eq, Crypto.MlKem.multiply
+  In this case, the mapping between array entries and coefficients is
+2.4.4/16 Crypto.MlKem.ntt, Crypto.MlKem.nttInverse, Crypto.MlKem.nttInverse_ntt, Crypto.MlKem.ntt_nttInverse
+  Converting between a polynomial f ∈ R_q and its NTT representation f̂
+2.4.4/17 Crypto.MlKem.ntt, Crypto.MlKem.nttInverse, Crypto.MlKem.nttInverse_ntt, Crypto.MlKem.ntt_nttInverse
+  These algorithms act on arrays of coefficients, as described above, and
+2.4.5/1 Crypto.Lattice.Poly.add, Crypto.Lattice.Poly.scale, Crypto.MlKem.ntt_add
+  The algebraic operations of addition and scalar multiplication in R_q and
+2.4.5/2 Crypto.Lattice.Poly.add, Crypto.Lattice.Poly.scale, Crypto.MlKem.ntt_add
+  For example, if a ∈ ℤ_q and f ∈ R_q, the i-th coefficient of the
+2.4.5/3 Crypto.Lattice.Poly.add, Crypto.Lattice.Poly.scale, Crypto.MlKem.ntt_add
+  The algebraic operations of addition and scalar multiplication are thus
+2.4.5/4 Crypto.Lattice.Poly.add, Crypto.Lattice.Poly.scale, Crypto.MlKem.ntt_add
+  For example, the addition of two NTT representations in pseudocode is
+2.4.5/5 Crypto.MlKem.multiply, Crypto.MlKem.ntt_mul
+  The algebraic operations of multiplication in R_q and T_q are treated as
+2.4.5/6 Crypto.MlKem.multiply, Crypto.MlKem.ntt_mul
+  For efficiency reasons, multiplication in R_q will not be used.
+2.4.5/7 Crypto.MlKem.multiply
+  The algebraic meaning of multiplication in T_q is discussed in Section
+2.4.5/8 Crypto.MlKem.multiply
+  In pseudocode, it will be performed by the algorithm MultiplyNTTs
+2.4.5/9 Crypto.MlKem.multiply
+  Specifically, if f̂,ĝ ∈ ℤ_q^{256} are a pair of arrays (each
+2.4.5/10 Crypto.MlKem.multiply
+  ℎ̂ ← f̂ ×_{T_q} ĝ means ℎ̂ ← MultiplyNTTs(f̂,ĝ) . (2.8)
+2.4.5/11 Crypto.MlKem.multiply
+  The result is an array ℎ̂ ∈ ℤ_q^{256} .
+2.4.6/1 Crypto.MlKem.publicVector, Crypto.MlKem.hidden
+  In addition to arrays of integers modulo q, the pseudocode will also make
+2.4.6/2 Crypto.MlKem.publicVector, Crypto.MlKem.hidden
+  For example, an element v ∈ (ℤ_q^{256})^3 will be a length-three
+2.4.6/3 Crypto.MlKem.publicVector, Crypto.MlKem.hidden
+  One can think of each of these entries as representing a polynomial in
+2.4.6/4 Crypto.MlKem.publicVector, Crypto.MlKem.hidden
+  When arrays are used to represent matrices and vectors whose entries are
+2.4.6/5 Crypto.MlKem.publicVector, Crypto.MlKem.hidden
+  When arrays are used to represent matrices and vectors whose entries are
+2.4.6/6 Crypto.MlKem.publicVector, Crypto.MlKem.hidden
+  “hat” (e.g., v̂ and Â).
+2.4.6/7 Crypto.MlKem.publicVector, Crypto.MlKem.hidden
+  Unless an explicit transpose operation is performed, it is understood
+2.4.6/8 Crypto.MlKem.publicVector, Crypto.MlKem.hidden
+  One can then view vectors as the special case of matrices with only one
+2.4.6/9 Crypto.MlKem.publicVector, Crypto.MlKem.hidden, Crypto.MlKem.ntt
+  Converting between matrices over R_q and matrices over T_q will be done
+2.4.6/10 Crypto.MlKem.publicVector, Crypto.MlKem.hidden, Crypto.MlKem.ntt
+  For example, if v ∈ (ℤ_q^{256})^k , then the statement
+2.4.6/11 Crypto.MlKem.publicVector, Crypto.MlKem.hidden, Crypto.MlKem.ntt
+  v̂ ← NTT(v) (2.9)
+2.4.6/12 Crypto.MlKem.publicVector, Crypto.MlKem.hidden, Crypto.MlKem.ntt
+  will result in v̂ ∈ (ℤ_q^{256})^k such that v̂[i] = NTT(v[i]) for
+2.4.7/1 Crypto.MlKem.publicVector, Crypto.MlKem.hidden, Crypto.Lattice.Poly.add, Crypto.MlKem.multiply
+  The following describes how to perform arithmetic with matrices over R_q
+2.4.7/2 Crypto.MlKem.publicVector, Crypto.MlKem.hidden, Crypto.Lattice.Poly.add, Crypto.MlKem.multiply
+  Addition and scalar multiplication are performed coordinate-wise, so the
+2.4.7/3 Crypto.MlKem.publicVector, Crypto.MlKem.hidden, Crypto.Lattice.Poly.add, Crypto.MlKem.multiply
+  In the case of T_q, scalar multiplication is done via (2.8).
+2.4.7/4 Crypto.MlKem.publicVector, Crypto.MlKem.hidden, Crypto.Lattice.Poly.add, Crypto.MlKem.multiply
+  For
+2.4.7/5 Crypto.MlKem.publicVector, Crypto.MlKem.hidden, Crypto.Lattice.Poly.add, Crypto.MlKem.multiply
+  example, if f̂ ∈ ℤ_q^{256} and û, v̂ ∈ (ℤ_q^{256})^k , then
+2.4.7/6 Crypto.MlKem.publicVector, Crypto.MlKem.hidden, Crypto.Lattice.Poly.add, Crypto.MlKem.multiply
+  ŵ ← f̂ ⋅û (2.10)
+2.4.7/7 Crypto.MlKem.publicVector, Crypto.MlKem.hidden, Crypto.Lattice.Poly.add, Crypto.MlKem.multiply
+  ẑ ← û + v̂ (2.11)
+2.4.7/8 Crypto.MlKem.publicVector, Crypto.MlKem.hidden, Crypto.Lattice.Poly.add, Crypto.MlKem.multiply
+  will result in ŵ,ẑ ∈ (ℤ_q^{256} )^k satisfying ŵ[i] = f̂
+2.4.7/9 Crypto.MlKem.dot, Crypto.MlKem.publicVector, Crypto.MlKem.hidden, Crypto.MlKem.masked, Crypto.MlKem.multiply
+  It will also be necessary to multiply matrices with entries in T_q, which
+2.4.7/10 Crypto.MlKem.dot, Crypto.MlKem.publicVector, Crypto.MlKem.hidden, Crypto.MlKem.masked, Crypto.MlKem.multiply
+  If Â and B̂ are two matrices with entries in T_q, their matrix product
+2.4.7/11 Crypto.MlKem.dot, Crypto.MlKem.publicVector, Crypto.MlKem.hidden, Crypto.MlKem.masked, Crypto.MlKem.multiply
+  will be denoted Â ∘B̂.
+2.4.7/12 Crypto.MlKem.dot, Crypto.MlKem.publicVector, Crypto.MlKem.hidden, Crypto.MlKem.masked, Crypto.MlKem.multiply
+  Some example pseudocode statements involving matrix multiplication are
+2.4.7/13 Crypto.MlKem.dot, Crypto.MlKem.publicVector, Crypto.MlKem.hidden, Crypto.MlKem.masked, Crypto.MlKem.multiply
+  In these examples, Â is a k × k matrix, while û and v̂ are vectors
+2.4.7/14 Crypto.MlKem.dot, Crypto.MlKem.publicVector, Crypto.MlKem.hidden, Crypto.MlKem.masked, Crypto.MlKem.multiply
+  The entries of Â, û, and v̂ are elements of ℤ_q^{256}.
+2.4.7/15 Crypto.MlKem.dot, Crypto.MlKem.publicVector, Crypto.MlKem.hidden, Crypto.MlKem.masked, Crypto.MlKem.multiply
+  In (2.12) and (2.13), the pseudocode statement on the left produces a new
+2.4.7/16 Crypto.MlKem.dot, Crypto.MlKem.publicVector, Crypto.MlKem.hidden, Crypto.MlKem.masked, Crypto.MlKem.multiply
+  In (2.14), the pseudocode statement on the left computes a dot product.
+2.4.7/17 Crypto.MlKem.dot, Crypto.MlKem.publicVector, Crypto.MlKem.hidden, Crypto.MlKem.masked, Crypto.MlKem.multiply
+  The result is in the base ring (i.e., T_q) and is represented by an
+2.4.7/18 Crypto.MlKem.dot, Crypto.MlKem.publicVector, Crypto.MlKem.hidden, Crypto.MlKem.masked, Crypto.MlKem.multiply
+  ŵ ← Â∘ û ŵ[i] = ∑_{j=0}^{k−1}Â[i,j]×_{T_q} û[j]
+2.4.7/19 Crypto.MlKem.dot, Crypto.MlKem.publicVector, Crypto.MlKem.hidden, Crypto.MlKem.masked, Crypto.MlKem.multiply
+  ŷ ← Â^⊺ ∘û ŷ[i] = ∑_{j=0}^{k−1}Â[j,i]×_{T_q} û[j]
+2.4.7/20 Crypto.MlKem.dot, Crypto.MlKem.publicVector, Crypto.MlKem.hidden, Crypto.MlKem.masked, Crypto.MlKem.multiply
+  ẑ ← û^⊺ ∘v̂ ẑ = ∑_{j=0}^{k−1}û[j]×_{T_q} v̂[j]
+2.4.7/21 Crypto.MlKem.dot, Crypto.MlKem.publicVector, Crypto.MlKem.hidden, Crypto.MlKem.masked, Crypto.MlKem.multiply
+  The multiplication ×_{T_q} of individual entries above is performed
+2.4.8/1 Crypto.MlKem.shorten, Crypto.MlKem.lengthen, Crypto.MlKem.publicVector
+  In the previous examples, arithmetic over ℤ_m was extended to
+2.4.8/2 Crypto.MlKem.shorten, Crypto.MlKem.lengthen, Crypto.MlKem.publicVector
+  Similarly, algorithms defined with a given data type as input will be
+2.4.8/3 Crypto.MlKem.shorten, Crypto.MlKem.lengthen, Crypto.MlKem.publicVector
+  When the pseudocode invokes such an algorithm on an array or matrix
+2.4.8/4 Crypto.MlKem.shorten, Crypto.MlKem.compress
+  For example, consider the function Compress_d ∶ ℤ_q → ℤ_{2^d}
+2.4.8/5 Crypto.MlKem.shorten, Crypto.MlKem.compress
+  It can be invoked on an array input F ∈ ℤ_q^{256} with the statement
+2.4.8/6 Crypto.MlKem.shorten, Crypto.MlKem.compress
+  K ← Compress_d(F ). (2.15)
+2.4.8/7 Crypto.MlKem.shorten, Crypto.MlKem.compress
+  The result will be an array K ∈ ℤ_{2^d}^{256} such that K[i] =
+2.4.8/8 Crypto.MlKem.shorten, Crypto.MlKem.compress
+  The computation (2.15) involves running the Compress algorithm 256 times.
+2.4.8/9 Crypto.MlKem.publicVector, Crypto.MlKem.ntt
+  For a second example, consider the algorithm NTT defined in Section 4.3.
+2.4.8/10 Crypto.MlKem.publicVector, Crypto.MlKem.ntt
+  It takes an array f ∈ ℤ_q^{256} (representing an element of R_q) as
+2.4.8/11 Crypto.MlKem.publicVector, Crypto.MlKem.ntt
+  If the NTT algorithm is invoked on a vector s ∈ (ℤ_q^{256})^k
+2.4.8/12 Crypto.MlKem.publicVector, Crypto.MlKem.ntt
+  ŝ ← NTT(s), (2.16)
+2.4.8/13 Crypto.MlKem.publicVector, Crypto.MlKem.ntt
+  the result is a vector ŝ ∈ (ℤ_q^{256} )^k such that ŝ[i] =
+2.4.8/14 Crypto.MlKem.publicVector, Crypto.MlKem.ntt
+  The vector ŝ represents an element of T_q^k .
+2.4.8/15 Crypto.MlKem.publicVector, Crypto.MlKem.ntt
+  The computation (2.16) involves running the NTT algorithm k times.
+2.4.8/16 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.decode12, Crypto.Lattice.part
+  For a third example, consider line 2 of K-PKE.Encrypt in Section 5.2:
+2.4.8/17 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.decode12, Crypto.Lattice.part
+  t̂ ← ByteDecode_{12}(ek_{PKE}[0 ∶ 384k]). (2.17)
+2.4.8/18 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.decode12, Crypto.Lattice.part
+  ByteDecode_{12} is defined to receive a byte array of length 32⋅12 =
+2.4.8/19 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.decode12, Crypto.Lattice.part
+  The computation (2.17) is run on the first 384k bytes of byte array
+2.4.8/20 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.decode12, Crypto.Lattice.part
+  ByteDecode_{12} will thus be applied k times, once for each subarray
+3/1 reader
+  This section gives a high-level overview of the ML-KEM scheme.
+3.1/1 reader
+  The following is a high-level overview of key-encapsulation mechanisms
+3.1/2 reader
+  For details, see SP 800-227 [1].
+3.1/3 reader
+  A KEM is a cryptographic scheme that, under certain conditions, can be
+3.1/4 reader
+  This shared secret key can then be used for symmetric-key cryptography.
+3.1/5 reader
+  A KEM consists of three algorithms and a collection of parameter sets.
+3.1/6 reader
+  The three algorithms are:
+3.1/7 reader
+  1.
+3.1/8 reader
+  A probabilistic key generation algorithm denoted by KeyGen
+3.1/9 reader
+  2.
+3.1/10 reader
+  A probabilistic ”encapsulation” algorithm denoted by Encaps
+3.1/11 reader
+  3.
+3.1/12 reader
+  A deterministic ”decapsulation” algorithm denoted by Decaps
+3.1/13 reader
+  The collection of parameter sets is used to select a trade-off between
+3.1/14 reader
+  Each parameter set in the collection is a list of specific (typically
+3.1/15 reader
+  Alice Bob
+3.1/16 reader
+  KeyGen
+3.1/17 reader
+  decapsulation key encapsulation key
+3.1/18 reader
+  ciphertext
+3.1/19 reader
+  Decaps Encaps
+3.1/20 reader
+  Alice’s copy of the Bob’s copy of the shared secret key shared secret
+3.1/21 reader
+  K^′ K
+3.1/22 reader
+  Figure 1.
+3.1/23 reader
+  A simple view of key establishment using a KEM
+3.1/24 Crypto.MlKem.keyGen, Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  In the typical application, a KEM is used to establish a shared secret
+3.1/25 Crypto.MlKem.keyGen, Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  Alice begins by running KeyGen in order to generate a (public)
+3.1/26 Crypto.MlKem.keyGen, Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  Upon obtaining Alice’s encapsulation key, Bob runs the Encaps
+3.1/27 Crypto.MlKem.keyGen, Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  Bob sends the ciphertext to Alice, and Alice completes the process by
+3.1/28 Crypto.MlKem.keyGen, Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  This final step produces Alice’s copy K^′ of the shared secret key.
+3.1/29 reader
+  After completing this process, Alice and Bob would like to conclude that
+3.1/30 reader
+  However, these properties only hold if certain important conditions are
+3.2/1 reader
+  ML-KEM is a key-encapsulation mechanism based on CRYSTALS-KYBER [4], a
+3.2/2 reader
+  The following is a brief and informal description of the computational
+3.2/3 reader
+  The computational assumption.
+3.2/4 reader
+  The security of ML-KEM is based on the presumed hardness of the so-called
+3.2/5 reader
+  The hardness of the MLWE problem is itself based on the presumed hardness
+3.2/6 reader
+  This motivates the name of the scheme ML-KEM.
+3.2/7 reader
+  In the LWE problem, the input is a set of random “noisy” linear
+3.2/8 reader
+  The LWE problem naturally lends itself to cryptographic applications.
+3.2/9 reader
+  For example, if x is interpreted as a secret key, then one can encrypt a
+3.2/10 reader
+  Plausibly, only a party in possession of x can distinguish these two
+3.2/11 reader
+  Encryption can then be delegated to another party by publishing a large
+3.2/12 reader
+  The result is an asymmetric encryption scheme.
+3.2/13 reader
+  The MLWE problem is similar to the LWE problem.
+3.2/14 reader
+  An important difference is that, in MLWE, ℤ_q^n is replaced by a
+3.2/15 reader
+  In particular, the secret in the MLWE problem is an element x of the
+3.2/16 reader
+  The ring R_q is discussed in detail in Section 4.3.
+3.2/17 reader
+  The ML-KEM construction.
+3.2/18 reader
+  At a high level, the construction of the scheme ML-KEM proceeds in two
+3.2/19 reader
+  First, the ideas discussed previously are used to construct a public-key
+3.2/20 reader
+  Second, this PKE scheme is converted into a key-encapsulation mechanism
+3.2/21 reader
+  Due to certain properties of the FO transform, the resulting KEM provides
+3.2/22 reader
+  As a result, ML-KEM is believed to satisfy so-called IND-CCA2 security
+3.2/23 reader
+  The specification of the ML-KEM algorithms in this standard will follow
+3.2/24 reader
+  Specifically, this standard will first describe a public-key encryption
+3.2/25 reader
+  The cryptographic transformation from K-PKE to ML-KEM is crucial for
+3.2/26 Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  The scheme K-PKE is not IND-CCA2-secure and shall not be used as a
+3.2/27 Crypto.MlKem.ntt, Crypto.MlKem.nttInverse, Crypto.MlKem.ntt_mul
+  A notable feature of ML-KEM is the use of the number-theoretic transform
+3.2/28 Crypto.MlKem.ntt, Crypto.MlKem.nttInverse, Crypto.MlKem.ntt_mul
+  The NTT converts a polynomial f ∈ R_q to an alternative representation
+3.2/29 Crypto.MlKem.ntt, Crypto.MlKem.nttInverse, Crypto.MlKem.ntt_mul
+  Working with NTT representations enables significantly faster
+3.2/30 Crypto.MlKem.ntt, Crypto.MlKem.nttInverse, Crypto.MlKem.ntt_mul
+  Other operations (e.g., addition, rounding, and sampling) can be done in
+3.2/31 Crypto.MlKem.decaps_encaps
+  ML-KEM satisfies the essential KEM property of correctness.
+3.2/32 Crypto.MlKem.decaps_encaps
+  This means that in the absence of corruption or interference, the process
+3.2/33 reader
+  ML-KEM also comes with a proof of asymptotic theoretical security in a
+3.2/34 reader
+  Each of the parameter sets of ML-KEM comes with an associated security
+3.2/35 reader
+  Parameter sets and algorithms.
+3.2/36 reader
+  Recall that a KEM consists of algorithms KeyGen, Encaps, and Decaps,
+3.2/37 Crypto.MlKem.keyGen, Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  In the case of ML-KEM, the three aforementioned algorithms are:
+3.2/38 Crypto.MlKem.keyGen, Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  1. ML-KEM.KeyGen (Algorithm 19)
+3.2/39 Crypto.MlKem.keyGen, Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  2. ML-KEM.Encaps (Algorithm 20)
+3.2/40 Crypto.MlKem.keyGen, Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  3. ML-KEM.Decaps (Algorithm 21)
+3.2/41 Crypto.MlKem.keyGen, Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  These algorithms are described and discussed in detail in Section 7.
+3.2/42 Crypto.MlKem.mlKem512, Crypto.MlKem.mlKem768, Crypto.MlKem.mlKem1024
+  ML-KEM comes equipped with three parameter sets:
+3.2/43 Crypto.MlKem.mlKem512, Crypto.MlKem.mlKem768, Crypto.MlKem.mlKem1024
+  • ML-KEM-512 (security category 1)
+3.2/44 Crypto.MlKem.mlKem512, Crypto.MlKem.mlKem768, Crypto.MlKem.mlKem1024
+  • ML-KEM-768 (security category 3)
+3.2/45 Crypto.MlKem.mlKem512, Crypto.MlKem.mlKem768, Crypto.MlKem.mlKem1024
+  • ML-KEM-1024 (security category 5)
+3.2/46 Crypto.MlKem.mlKem512, Crypto.MlKem.mlKem768, Crypto.MlKem.mlKem1024
+  These parameter sets are described and discussed in detail in Section 8.
+3.2/47 reader
+  The security categories 1-5 are defined in SP 800-57, Part 1 [7].
+3.2/48 Crypto.MlKem.Params, Crypto.MlKem.mlKem512, Crypto.MlKem.mlKem768, Crypto.MlKem.mlKem1024
+  Each parameter set assigns a particular numerical value to five integer
+3.2/49 Crypto.MlKem.Params, Crypto.MlKem.mlKem512, Crypto.MlKem.mlKem768, Crypto.MlKem.mlKem1024
+  The values of these variables in each parameter set are given in Table 2
+3.2/50 Crypto.MlKem.q, Crypto.MlKem.Poly
+  In addition to these five variable parameters, there are also two
+3.2/51 head
+  Decapsulation failures.
+3.2/52 Crypto.MlKem.encaps_isSome, Crypto.MlKem.decaps_isSome_iff
+  Provided that all inputs are well-formed and randomness generation is
+3.2/53 Crypto.MlKem.decaps_encaps
+  Moreover, if no corruption or interference is present, the two 256-bit
+3.2/54 Crypto.MlKem.decaps_encaps
+  The event that K^′ ≠ K under these conditions is called a
+3.2/55 Crypto.MlKem.keyGen, Crypto.MlKem.encaps, Crypto.MlKem.decaps, Crypto.MlKem.decaps_encaps_of_small
+  Formally, the decapsulation failure probability is defined to be the
+3.2/56 Crypto.MlKem.keyGen, Crypto.MlKem.encaps, Crypto.MlKem.decaps, Crypto.MlKem.decaps_encaps_of_small
+  1. (ek,dk) ← ML-KEM.KeyGen() (3.1)
+3.2/57 Crypto.MlKem.keyGen, Crypto.MlKem.encaps, Crypto.MlKem.decaps, Crypto.MlKem.decaps_encaps_of_small
+  2. (c,K) ← ML-KEM.Encaps(ek) (3.2)
+3.2/58 Crypto.MlKem.keyGen, Crypto.MlKem.encaps, Crypto.MlKem.decaps, Crypto.MlKem.decaps_encaps_of_small
+  3. K^′ ← ML-KEM.Decaps(dk,c) (3.3)
+3.2/59 Crypto.MlKem.keyGen, Crypto.MlKem.encaps, Crypto.MlKem.decaps, Crypto.MlKem.decaps_encaps_of_small
+  results in K^′ ≠ K. The probability is taken over uniformly random
+3.2/60 reader
+  The decapsulation failure rates for ML-KEM are listed in Table 1.
+3.2/61 reader
+  For details, see Theorem 1 in [8] and the scripts in [15].
+3.2/62 reader
+  Table 1.
+3.2/63 reader
+  Decapsulation failure rates for ML-KEM
+3.2/64 reader
+  Parameter set Decapsulation failure rate
+3.2/65 reader
+  ML-KEM-512 2^{−138.8}
+3.2/66 reader
+  ML-KEM-768 2^{−164.8}
+3.2/67 reader
+  ML-KEM-1024 2^{−174.8}
+3.2/68 reader
+  Terminology for keys.
+3.2/69 reader
+  A KEM involves three different types of keys: encapsulation keys,
+3.2/70 reader
+  ML-KEM is built on top of the component public-key encryption scheme
+3.2/71 reader
+  In the literature, encapsulation keys and encryption keys are sometimes
+3.2/72 reader
+  In order to reduce confusion, this standard will not use the terms
+3.2/73 reader
+  Instead, keys will be referred to only using the more specific terms,
+3.3/1 reader
+  This section describes several requirements for cryptographic modules
+3.3/2 reader
+  Implementation requirements specific to particular algorithms will be
+3.3/3 reader
+  Additional requirements, including requirements for using ML-KEM in
+3.3/4 reader
+  While conforming implementations must adhere to all of these
+3.3/5 head
+  K-PKE is only a component.
+3.3/6 Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  The public-key encryption scheme K-PKE described in Section 5 shall not
+3.3/7 Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  Instead, the algorithms that comprise K-PKE may only be used as
+3.3/8 Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  In particular, the algorithms K-PKE.KeyGen (Algorithm 13), K-PKE.Encrypt
+3.3/9 head
+  Controlled access to internal functions.
+3.3/10 Crypto.MlKem.keyGen, Crypto.MlKem.encaps
+  The key-encapsulation mechanism ML-KEM makes use of internal,
+3.3/11 Crypto.MlKem.keyGen, Crypto.MlKem.encaps
+  The interfaces for these functions should not be made available to
+3.3/12 Crypto.MlKem.keyGen, Crypto.MlKem.encaps
+  In particular, the sampling of random values required for key generation
+3.3/13 reader
+  Equivalent implementations.
+3.3/14 reader
+  For every algorithm that is specified in this standard, a conforming
+3.3/15 reader
+  In other words, the specified algorithm may be replaced with a different
+3.3/16 head
+  Approved usage of the shared secret key.
+3.3/17 Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  If randomness generation is successful, the values K and K^′ returned
+3.3/18 Crypto.MlKem.decaps_encaps
+  Under appropriate conditions (see Sections 3.1 and 3.2, and SP 800-227
+3.3/19 out it says what others may consider
+  If further key derivation is needed, the final symmetric keys shall be
+3.3/20 reader
+  As discussed in Section 3.2, ML-KEM is an IND-CCA2-secure KEM.
+3.3/21 reader
+  However, a combined KEM that includes ML-KEM as a component might not
+3.3/22 out it says what others may consider
+  Implementers should assess the security of any procedure in which the key
+3.3/23 reader
+  More guidance regarding combined KEMs is given in SP 800-227 [1].
+3.3/24 head
+  Randomness generation.
+3.3/25 Crypto.MlKem.keyGen, Crypto.MlKem.encaps
+  Two algorithms in this standard require the generation of randomness as
+3.3/26 Crypto.MlKem.keyGen, Crypto.MlKem.encaps
+  In pseudocode, this randomness generation is denoted by a statement of
+3.3/27 Crypto.MlKem.keyGen, Crypto.MlKem.encaps
+  A fresh string of random bytes must be generated for every such
+3.3/28 Crypto.MlKem.keyGen, Crypto.MlKem.encaps
+  These random bytes shall be generated using an approved RBG, as
+3.3/29 Crypto.MlKem.keyGen, Crypto.MlKem.encaps
+  Moreover, this RBG shall have a security strength of at least 128 bits
+3.3/30 head
+  Input checking.
+3.3/31 Crypto.MlKem.encaps, Crypto.MlKem.decaps, Crypto.MlKem.isEncapsulationKey, Crypto.MlKem.isDecapsulationKey
+  The algorithms ML-KEM.Encaps and ML-KEM.Decaps require input checking.
+3.3/32 Crypto.MlKem.encaps, Crypto.MlKem.decaps, Crypto.MlKem.isEncapsulationKey, Crypto.MlKem.isDecapsulationKey
+  Implementers shall ensure that ML-KEM.Encaps and ML-KEM.Decaps are only
+3.3/33 head
+  Destruction of intermediate values.
+3.3/34 reader
+  Data used in intermediate computation steps of KEM algorithms could be
+3.3/35 Crypto.MlKem.keyGen, Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  Therefore, implementers shall ensure that intermediate data is destroyed
+3.3/36 Crypto.MlKem.keyGen, Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  In particular, for ML-KEM.KeyGen, ML-KEM.Encaps, and ML-KEM.Decaps, only
+3.3/37 Crypto.MlKem.keyGen, Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  All other data shall be destroyed prior to the algorithm terminating.
+3.3/38 Crypto.MlKem.keyGen
+  There are two exceptions to this rule:
+3.3/39 Crypto.MlKem.keyGen
+  1.
+3.3/40 Crypto.MlKem.keyGen
+  The seed (d,z) generated in steps 1 and 2 of ML-KEM.KeyGen can be stored
+3.3/41 out it says what others may consider
+  As this seed can be used to compute the decapsulation key, it is
+3.3/42 reader
+  2.
+3.3/43 reader
+  The matrix Â generated in steps 3-7 of K-PKE.KeyGen (as a subroutine of
+3.3/44 reader
+  The same matrix Â is also generated in steps 4-8 of K-PKE.Encrypt (as a
+3.3/45 reader
+  In either case, the matrix Â is data that is easily computed from the
+3.3/46 head
+  No floating-point arithmetic.
+3.3/47 Crypto.MlKem.compress, Crypto.MlKem.decompress
+  Implementations of ML-KEM shall not use floating-point arithmetic, as
+3.3/48 Crypto.MlKem.compress, Crypto.MlKem.decompress
+  In all pseudocode in this standard in which division is performed (e.g.,
+3.3/49 Crypto.MlKem.compress, Crypto.MlKem.decompress
+  All of these can be computed without floating-point arithmetic, as
+4.1/1 Crypto.Sha3.digest, Crypto.Sha3.shake128, Crypto.Sha3.shake256
+  The algorithms specified in this publication require the use of several
+4.1/2 Crypto.Sha3.digest, Crypto.Sha3.shake128, Crypto.Sha3.shake256
+  Each function shall be instantiated by means of an approved hash function
+4.1/3 Crypto.Sha3.digest, Crypto.Sha3.shake128, Crypto.Sha3.shake256
+  The relevant hash functions and XOFs are described in detail in FIPS 202
+4.1/4 Crypto.Sha3.digest, Crypto.Sha3.shake128, Crypto.Sha3.shake256
+  They will be used as follows.
+4.1/5 Crypto.Sha3.digest
+  SHA3-256 and SHA3-512 are hash functions with one variable-length input
+4.1/6 Crypto.Sha3.digest
+  In this standard, invocations of these functions on an input M will be
+4.1/7 Crypto.Sha3.digest
+  The inputs and outputs for both SHA3-256 and SHA3-512 are always byte
+4.1/8 Crypto.Sha3.shake128, Crypto.Sha3.shake256
+  SHAKE128 and SHAKE256 are XOFs with one variable-length input and one
+4.1/9 Crypto.Sha3.shake128, Crypto.Sha3.shake256
+  This standard will adhere to the following conventions [6]:
+4.1/10 Crypto.Sha3.shake128, Crypto.Sha3.shake256
+  • The inputs and outputs for both SHAKE128 and SHAKE256 are always byte
+4.1/11 Crypto.Sha3.shake128, Crypto.Sha3.shake256
+  • When invoking SHAKE128 or SHAKE256, desired output length is always
+4.1/12 Crypto.Sha3.shake128, Crypto.Sha3.shake256
+  For example, the expression
+4.1/13 Crypto.Sha3.shake128, Crypto.Sha3.shake256
+  r ∶= SHAKE128(M,8 ⋅ 64) (4.1)
+4.1/14 Crypto.Sha3.shake128, Crypto.Sha3.shake256
+  implies that M is an array of bytes and that r is an array of 64 bytes.
+4.1/15 Crypto.MlKem.prf, Crypto.MlKem.H, Crypto.MlKem.J, Crypto.MlKem.G, Crypto.MlKem.sampleNtt
+  The aforementioned functions play several different roles in the
+4.1/16 Crypto.MlKem.prf, Crypto.MlKem.H, Crypto.MlKem.J, Crypto.MlKem.G, Crypto.MlKem.sampleNtt
+  Importantly, these wrappers will avoid any potential “byte array”
+4.1/17 head
+  Pseudorandom function (PRF).
+4.1/18 Crypto.MlKem.prf
+  The function PRF takes a parameter η ∈ {2,3}, one 32-byte input, and
+4.1/19 Crypto.MlKem.prf
+  It produces one (64 ⋅ η)-byte output.
+4.1/20 Crypto.MlKem.prf
+  It will be denoted by
+4.1/21 Crypto.MlKem.prf
+  PRF ∶ {2,3}×B^{32} ×B → B^{64η} , (4.2)
+4.1/22 Crypto.MlKem.prf
+  and it shall be instantiated as
+4.1/23 Crypto.MlKem.prf
+  PRF_η(s,b) ∶= SHAKE256(s‖b,8 ⋅ 64 ⋅ η), (4.3)
+4.1/24 Crypto.MlKem.prf
+  where η ∈ {2,3}, s ∈ B^{32} , and b ∈ B. Note that η is only used
+4.1/25 head
+  Hash functions.
+4.1/26 Crypto.MlKem.H, Crypto.MlKem.J, Crypto.MlKem.G
+  The specification will also make use of three hash functions H, J and G,
+4.1/27 Crypto.MlKem.H, Crypto.MlKem.J
+  The functions H and J each take one variable-length input and produce one
+4.1/28 Crypto.MlKem.H, Crypto.MlKem.J
+  They will be denoted by H ∶ B^∗ → B^{32} and J ∶ B^∗ → B^{32}
+4.1/29 Crypto.MlKem.H, Crypto.MlKem.J
+  H(s) ∶= SHA3-256(s) and J(s) ∶= SHAKE256(s,8 ⋅ 32) (4.4)
+4.1/30 Crypto.MlKem.H, Crypto.MlKem.J
+  where s ∈ B^∗ .
+4.1/31 Crypto.MlKem.G
+  The function G takes one variable-length input and produces two 32-byte
+4.1/32 Crypto.MlKem.G
+  It will be denoted by G ∶ B^∗ → B^{32} × B^{32} .
+4.1/33 Crypto.MlKem.G
+  The two outputs of G will be denoted by (a,b) ← G(c), where a,b ∈
+4.1/34 Crypto.MlKem.G
+  The function G shall be instantiated as
+4.1/35 Crypto.MlKem.G
+  G(c) ∶= SHA3-512(c). (4.5)
+4.1/36 head
+  eXtendable-Output Function (XOF).
+4.2/1 head
+  This section specifies a number of algorithms that will be used as
+4.2.1/1 head
+  This section specifies several algorithms for converting between bit
+4.2.1/2 head
+  Converting between bits and bytes.
+4.2.1/6 head
+  Compression and decompression.
+4.2.1/7 Crypto.MlKem.q
+  Recall that q = 3329, and that the bit length of q is 12.
+4.2.1/8 Crypto.MlKem.compress, Crypto.MlKem.decompress
+  For d < 12, define
+4.2.1/9 Crypto.MlKem.compress, Crypto.MlKem.decompress
+  The input and output types of these functions are integers modulo m (see
+4.2.1/10 Crypto.MlKem.compress, Crypto.MlKem.decompress
+  Division and rounding in the computation of these functions are performed
+4.2.1/11 Crypto.MlKem.compress, Crypto.MlKem.decompress
+  Floating-point computations shall not be used.
+4.2.1/12 Crypto.MlKem.compress_decompress
+  The Compress and Decompress algorithms satisfy two important properties.
+4.2.1/13 Crypto.MlKem.compress_decompress
+  First, decompression followed by compression preserves the input.
+4.2.1/14 Crypto.MlKem.compress_decompress
+  That is, Compress_d(Decompress_d(y)) = y for all y ∈ ℤ_{2^d} and all
+4.2.1/15 reader
+  Second, if d is large (i.e., close to 12), compression followed by
+4.2.1/16 head
+  Encoding and decoding.
+4.2.1/17 Crypto.Lattice.pack, Crypto.Lattice.unpack, Crypto.MlKem.encode12, Crypto.MlKem.decode12
+  The algorithms ByteEncode (Algorithm 5) and ByteDecode (Algorithm 6) will
+4.2.1/18 Crypto.Lattice.pack, Crypto.Lattice.unpack, Crypto.MlKem.encode12, Crypto.MlKem.decode12
+  The algorithm ByteEncode converts an array of n = 256 integers modulo m
+4.2.1/19 Crypto.Lattice.pack, Crypto.Lattice.unpack, Crypto.MlKem.encode12, Crypto.MlKem.decode12
+  ByteDecode performs the inverse operation, converting an array of bytes
+4.2.1/24 Crypto.Lattice.pack, Crypto.Lattice.unpack, Crypto.MlKem.encode12, Crypto.MlKem.decode12
+  The operations are performed in two different ways, depending on the
+Algorithm_4/13 Crypto.MlKem.compress
+  Compress_d ∶ ℤ_q ⟶ ℤ_{2^d} (4.7)
+Algorithm_4/14 Crypto.MlKem.compress
+  x ⟼ ⌈(2^d/q) ⋅ x⌋ mod 2^d .
+Algorithm_4/15 Crypto.MlKem.decompress
+  Decompress_d ∶ ℤ_{2^d} ⟶ ℤ_q (4.8)
+Algorithm_4/16 Crypto.MlKem.decompress
+  y ⟼ ⌈(q/2^d) ⋅ y⌋.
+Algorithm_4/17 Crypto.Lattice.unpack_pack, Crypto.Lattice.pack_unpack
+  • For d satisfying 1 ≤ d ≤ 11, the conversion is one-to-one.
+Algorithm_4/18 Crypto.Lattice.unpack_pack, Crypto.Lattice.pack_unpack
+  ByteDecode_d converts each d-bit segment of its input into one integer
+Algorithm_4/19 Crypto.MlKem.encode12, Crypto.MlKem.decode12
+  • For d = 12, ByteDecode_{12} produces integers modulo q as output,
+Algorithm_4/20 Crypto.MlKem.encode12, Crypto.MlKem.decode12
+  Specifically, ByteDecode_{12} converts each 12-bit segment of its input
+Algorithm_4/21 Crypto.MlKem.encode12, Crypto.MlKem.decode12
+  Indeed, some 12-bit segments could correspond to an integer greater than
+Algorithm_4/22 Crypto.MlKem.decode12_encode12
+  However, this cannot occur for arrays produced by ByteEncode_{12}.
+Algorithm_4/23 Crypto.MlKem.isEncapsulationKey, Crypto.MlKem.isEncapsulationKey_iff
+  These aspects of ByteDecode_{12} and ByteEncode_{12} will be important
+4.2.2/1 head
+  The algorithms of ML-KEM require two sampling subroutines that are
+4.2.2/2 reader
+  Both of these algorithms can be used to convert a stream of uniformly
+4.2.2/3 reader
+  In this standard, these algorithms will be invoked with a stream of
+4.2.2/4 reader
+  It follows that the output will then be a sample from a distribution that
+4.2.2/5 head
+  Uniform sampling of NTT representations.
+4.2.2/6 Crypto.MlKem.sampleNtt
+  The algorithm SampleNTT (Algorithm 7) converts a seed together with two
+4.2.2/7 reader
+  If the seed is uniformly random, the resulting polynomial will be drawn
+4.2.2/8 Crypto.MlKem.sampleNtt
+  The output of SampleNTT is an array in ℤ_q^{256} that contains the
+4.2.2/9 Crypto.MlKem.sampleNtt
+  See Appendix B for a note on (optionally) safely bounding the
+4.2.2/10 head
+  Sampling from the centered binomial distribution.
+4.2.2/11 Crypto.MlKem.samplePolyCbd
+  ML-KEM makes use of a special distribution D_η(R_q) of polynomials in
+4.2.2/12 Crypto.MlKem.samplePolyCbd
+  Such polynomials are sometimes referred to as “errors” or
+4.2.2/13 Crypto.MlKem.samplePolyCbd
+  The distribution is parameterized by an integer η ∈ {2,3}.
+4.2.2/14 Crypto.MlKem.samplePolyCbd
+  To sample a polynomial from D_η(R_q), each of its coefficients is
+4.2.2/15 Crypto.MlKem.samplePolyCbd
+  The algorithm SamplePolyCBD (Algorithm 8) samples the coefficient array
+4.2.2/16 Crypto.MlKem.samplePolyCbd
+  its input is a stream of uniformly random bytes.
+Algorithm_7/1 Crypto.MlKem.sampleNtt, Crypto.MlKem.takeBlock, Crypto.MlKem.take3
+  Algorithm 7 SampleNTT(B)
+Algorithm_7/2 Crypto.MlKem.sampleNtt, Crypto.MlKem.takeBlock, Crypto.MlKem.take3
+  Takes a 32-byte seed and two indices as input and outputs a pseudorandom
+Algorithm_7/3 Crypto.MlKem.sampleNtt, Crypto.MlKem.takeBlock, Crypto.MlKem.take3
+  Input: byte array B ∈ B^{34} .
+Algorithm_7/4 Crypto.MlKem.sampleNtt, Crypto.MlKem.takeBlock, Crypto.MlKem.take3
+  ▷ a 32-byte seed along with two indices Output: array â ∈
+Algorithm_7/5 Crypto.MlKem.sampleNtt, Crypto.MlKem.takeBlock, Crypto.MlKem.take3
+  ▷ the coefficients of the NTT of a polynomial 1: ctx ← XOF.Init()
+Algorithm_7/6 Crypto.MlKem.sampleNtt, Crypto.MlKem.takeBlock, Crypto.MlKem.take3
+  2: ctx ← XOF.Absorb(ctx,B) ▷ input the given byte array into XOF
+Algorithm_7/7 Crypto.MlKem.sampleNtt, Crypto.MlKem.takeBlock, Crypto.MlKem.take3
+  3: j ← 0
+Algorithm_7/8 Crypto.MlKem.sampleNtt, Crypto.MlKem.takeBlock, Crypto.MlKem.take3
+  4: while j < 256 do
+Algorithm_7/9 Crypto.MlKem.sampleNtt, Crypto.MlKem.takeBlock, Crypto.MlKem.take3
+  5: (ctx,C) ← XOF.Squeeze(ctx,3) ▷ get a fresh 3-byte array C from XOF
+Algorithm_7/10 Crypto.MlKem.sampleNtt, Crypto.MlKem.takeBlock, Crypto.MlKem.take3
+  6: d_1 ← C[0]+256⋅(C[1] mod 16) ▷ 0 ≤ d_1 < 2^{12}
+Algorithm_7/11 Crypto.MlKem.sampleNtt, Crypto.MlKem.takeBlock, Crypto.MlKem.take3
+  7: d_2 ← ⌊C[1]/16⌋+16⋅C[2] ▷ 0 ≤ d_2 < 2^{12}
+Algorithm_7/12 Crypto.MlKem.sampleNtt, Crypto.MlKem.takeBlock, Crypto.MlKem.take3
+  8: if d_1 < q then
+Algorithm_7/13 Crypto.MlKem.sampleNtt, Crypto.MlKem.takeBlock, Crypto.MlKem.take3
+  9: â[j] ← d_1 ▷ â ∈ ℤ_q^{256}
+Algorithm_7/14 Crypto.MlKem.sampleNtt, Crypto.MlKem.takeBlock, Crypto.MlKem.take3
+  10: j ← j+1
+Algorithm_7/15 Crypto.MlKem.sampleNtt, Crypto.MlKem.takeBlock, Crypto.MlKem.take3
+  11: end if
+Algorithm_7/16 Crypto.MlKem.sampleNtt, Crypto.MlKem.takeBlock, Crypto.MlKem.take3
+  12: if d_2 < q and j < 256 then
+Algorithm_7/17 Crypto.MlKem.sampleNtt, Crypto.MlKem.takeBlock, Crypto.MlKem.take3
+  13: â[j] ← d_2
+Algorithm_7/18 Crypto.MlKem.sampleNtt, Crypto.MlKem.takeBlock, Crypto.MlKem.take3
+  14: j ← j+1
+Algorithm_7/19 Crypto.MlKem.sampleNtt, Crypto.MlKem.takeBlock, Crypto.MlKem.take3
+  15: end if
+Algorithm_7/20 Crypto.MlKem.sampleNtt, Crypto.MlKem.takeBlock, Crypto.MlKem.take3
+  16: end while
+Algorithm_7/21 Crypto.MlKem.sampleNtt, Crypto.MlKem.takeBlock, Crypto.MlKem.take3
+  17: return â
+Algorithm_8/1 Crypto.MlKem.samplePolyCbd, Crypto.MlKem.bit
+  Algorithm 8 SamplePolyCBD_η(B)
+Algorithm_8/2 Crypto.MlKem.samplePolyCbd, Crypto.MlKem.bit
+  Takes a seed as input and outputs a pseudorandom sample from the
+Algorithm_8/3 Crypto.MlKem.samplePolyCbd, Crypto.MlKem.bit
+  Input: byte array B ∈ B^{64η} .
+Algorithm_8/4 Crypto.MlKem.samplePolyCbd, Crypto.MlKem.bit
+  Output: array f ∈ ℤ_q^{256}.
+Algorithm_8/5 Crypto.MlKem.samplePolyCbd, Crypto.MlKem.bit
+  ▷ the coefficients of the sampled polynomial 1: b ← BytesToBits(B)
+Algorithm_8/6 Crypto.MlKem.samplePolyCbd, Crypto.MlKem.bit
+  2: for (i ← 0; i < 256; i++)
+Algorithm_8/7 Crypto.MlKem.samplePolyCbd, Crypto.MlKem.bit
+  3: x ← ∑_{j←0}^{η−1} b[2iη + j] ▷ 0 ≤ x ≤ η
+Algorithm_8/8 Crypto.MlKem.samplePolyCbd, Crypto.MlKem.bit
+  4: y ← ∑_{j←0}^{η−1} b[2iη + η + j] ▷ 0 ≤ y ≤ η
+Algorithm_8/9 Crypto.MlKem.samplePolyCbd, Crypto.MlKem.bit
+  5: f[i] ← x−y mod q ▷ 0 ≤ f[i] ≤ η or q −η ≤ f[i] ≤ q
+Algorithm_8/10 Crypto.MlKem.samplePolyCbd, Crypto.MlKem.bit
+  6: end for
+Algorithm_8/11 Crypto.MlKem.samplePolyCbd, Crypto.MlKem.bit
+  7: return f
+4.3/1 reader
+  The Number-Theoretic Transform (NTT) can be viewed as a specialized,
+4.3/2 reader
+  In the case of ML-KEM, the NTT is used to improve the efficiency of
+4.3/3 Crypto.Lattice.Poly.mul, Crypto.Lattice.Poly.add
+  Recall that R_q is the ring ℤ_q[X]/(X^n +1) of polynomials of the form
+4.3/4 Crypto.MlKem.ntt_nttInverse, Crypto.MlKem.nttInverse_ntt, Crypto.MlKem.ntt_mul, Crypto.MlKem.ntt_add
+  The ring R_q is isomorphic to another ring T_q, which is a direct sum of
+4.3/5 Crypto.MlKem.ntt_nttInverse, Crypto.MlKem.nttInverse_ntt, Crypto.MlKem.ntt_mul, Crypto.MlKem.ntt_add
+  The NTT is a computationally efficient isomorphism between these two
+4.3/6 Crypto.MlKem.ntt, Crypto.MlKem.ntt_mul, Crypto.MlKem.nttInverse_ntt
+  When a
+4.3/7 Crypto.MlKem.ntt, Crypto.MlKem.ntt_mul, Crypto.MlKem.nttInverse_ntt
+  polynomial f ∈ R_q is input, the NTT outputs an element f̂ ∶= NTT(f)
+4.3/8 Crypto.MlKem.ntt, Crypto.MlKem.ntt_mul, Crypto.MlKem.nttInverse_ntt
+  f ×_{R_q} g = NTT^{−1}(f̂ ×_{T_q} ĝ), (4.9)
+4.3/9 Crypto.MlKem.ntt, Crypto.MlKem.ntt_mul, Crypto.MlKem.nttInverse_ntt
+  where ×_{R_q} and ×_{T_q} denote multiplication in R_q and T_q,
+4.3/10 reader
+  Moreover, since T_q is a product of 128 rings that each consist of
+4.3/11 reader
+  For these reasons, the NTT is considered to be an integral part of ML-KEM
+4.3/12 Crypto.MlKem.Poly
+  As the rings R_q and T_q have a vector space structure over ℤ_q, the
+4.3/13 Crypto.MlKem.Poly
+  For this reason, the choice of data structure for the inputs and outputs
+4.3/14 Crypto.MlKem.ntt, Crypto.MlKem.nttInverse
+  Algorithms 9 and 10 describe an efficient means of computing NTT and
+4.3/15 Crypto.MlKem.ntt, Crypto.MlKem.nttInverse
+  However, to clarify the distinction between the algebraic objects before
+4.3/16 Crypto.MlKem.ntt, Crypto.MlKem.nttInverse
+  This is consistent with this standard’s convention that all inputs are
+4.3/17 head
+  The mathematical structure of the NTT.
+4.3/18 Crypto.MlKem.q
+  In ML-KEM, q is the prime 3329 = 2^8 ⋅ 13 + 1, and n = 256.
+4.3/21 Crypto.MlKem.bitRev7
+  Define BitRev_7(i) to be the integer represented by bit-reversing the
+4.3/24 Crypto.MlKem.ntt_nttInverse, Crypto.MlKem.nttInverse_ntt, Crypto.MlKem.ntt_mul, Crypto.MlKem.ntt_add
+  Therefore, R_q ∶= ℤ_q[X]/(X^{256} +1) is isomorphic to a direct sum
+4.3/25 Crypto.MlKem.ntt_nttInverse, Crypto.MlKem.nttInverse_ntt, Crypto.MlKem.ntt_mul, Crypto.MlKem.ntt_add
+  Specifically, this ring has the structure
+4.3/26 Crypto.MlKem.ntt_nttInverse, Crypto.MlKem.nttInverse_ntt, Crypto.MlKem.ntt_mul, Crypto.MlKem.ntt_add
+  T_q ∶= ⨁_{i=0}^{127}ℤ_q[X]/(X^2 −ζ^{2BitRev_7(i)+1}). (4.11)
+4.3/27 Crypto.MlKem.ntt_eq
+  Thus, the NTT representation f̂ ∈ T_q of a polynomial f ∈ R_q is the
+4.3/28 Crypto.MlKem.ntt_eq
+  f̂ ∶= (f mod (X^2 −ζ^{2BitRev_7(0)+1}),…,f mod (X^2
+4.3/29 Crypto.MlKem.ntt_eq
+  As discussed in Section 2.4.4, the algorithms in this standard represent
+4.3/30 Crypto.MlKem.ntt_eq
+  f mod (X^2 −ζ^{2BitRev_7(i)+1}) = f̂[2i] + f̂[2i + 1]X, (4.13)
+4.3/31 Crypto.MlKem.ntt_eq
+  for i from 0 to 127.
+4.3/32 head
+  The ML-KEM NTT algorithms.
+4.3/33 Crypto.MlKem.ntt, Crypto.MlKem.nttInverse, Crypto.MlKem.publicVector, Crypto.MlKem.hidden
+  An algorithm for the ML-KEM NTT is described in Algorithm 9.
+4.3/34 Crypto.MlKem.ntt, Crypto.MlKem.nttInverse, Crypto.MlKem.publicVector, Crypto.MlKem.hidden
+  An algorithm for the inverse operation (NTT^{−1}) is described in
+4.3/35 Crypto.MlKem.ntt, Crypto.MlKem.nttInverse, Crypto.MlKem.publicVector, Crypto.MlKem.hidden
+  These two algorithms will be used to transform elements of R_q to
+4.3/36 Crypto.MlKem.ntt, Crypto.MlKem.nttInverse, Crypto.MlKem.publicVector, Crypto.MlKem.hidden
+  In addition, as discussed in Section 2.4.8, these algorithms represent
+4.3/37 Crypto.MlKem.ntt, Crypto.MlKem.nttInverse, Crypto.MlKem.publicVector, Crypto.MlKem.hidden
+  Specifically, they map matrices/vectors with entries in R_q to
+4.3/38 Crypto.MlKem.zetas
+  The values ζ^{BitRev_7(i)} mod q for i = 1,…,127 used in line 5 of
+4.3/39 Crypto.MlKem.zetas
+  This array is given in Appendix A.
+Algorithm_9/1 Crypto.MlKem.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  Algorithm 9 NTT(f)
+Algorithm_9/2 Crypto.MlKem.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  Computes the NTT representation f̂ of the given polynomial f ∈ R_q.
+Algorithm_9/3 Crypto.MlKem.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  Input: array f ∈ ℤ_q^{256}.
+Algorithm_9/4 Crypto.MlKem.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  ▷ the coefficients of the input polynomial
+Algorithm_9/5 Crypto.MlKem.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  Output: array f̂ ∈ ℤ_q^{256}.
+Algorithm_9/6 Crypto.MlKem.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  ▷ the coefficients of the NTT of the input polynomial
+Algorithm_9/7 Crypto.MlKem.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  1: f̂ ← f ▷ will compute in place on a copy of input array
+Algorithm_9/8 Crypto.MlKem.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  2: i ← 1
+Algorithm_9/9 Crypto.MlKem.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  3: for (len ← 128; len ≥ 2; len ← len/2)
+Algorithm_9/10 Crypto.MlKem.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  4: for (start ← 0; start < 256; start ← start +2⋅ len)
+Algorithm_9/11 Crypto.MlKem.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  5: zeta ← ζ^{BitRev_7(i)} mod q
+Algorithm_9/12 Crypto.MlKem.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  6: i ← i+1
+Algorithm_9/13 Crypto.MlKem.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  7: for (j ← start; j < start + len; j++)
+Algorithm_9/14 Crypto.MlKem.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  8: t ← zeta ⋅ f̂[j + len] ▷ steps 8-10 done modulo q
+Algorithm_9/15 Crypto.MlKem.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  9: f̂[j + len] ← f̂[j]−t
+Algorithm_9/16 Crypto.MlKem.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  10: f̂[j] ← f̂[j]+t
+Algorithm_9/17 Crypto.MlKem.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  11: end for
+Algorithm_9/18 Crypto.MlKem.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  12: end for
+Algorithm_9/19 Crypto.MlKem.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  13: end for
+Algorithm_9/20 Crypto.MlKem.ntt, Crypto.Lattice.transform, Crypto.Lattice.pass
+  14: return f̂
+Algorithm_10/1 Crypto.MlKem.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  Algorithm 10 NTT^{−1}(f̂)
+Algorithm_10/2 Crypto.MlKem.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  Computes the polynomial f ∈ R_q that corresponds to the given NTT
+Algorithm_10/3 Crypto.MlKem.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  Input: array f̂ ∈ ℤ_q^{256}. ▷ the coefficients of input NTT
+Algorithm_10/4 Crypto.MlKem.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  1: f ← f̂ ▷ will compute in place on a copy of input array
+Algorithm_10/5 Crypto.MlKem.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  2: i ← 127
+Algorithm_10/6 Crypto.MlKem.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  3: for (len ← 2; len ≤ 128; len ← 2⋅ len)
+Algorithm_10/7 Crypto.MlKem.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  4: for (start ← 0; start < 256; start ← start +2⋅ len)
+Algorithm_10/8 Crypto.MlKem.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  5: zeta ← ζ^{BitRev_7(i)} mod q
+Algorithm_10/9 Crypto.MlKem.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  6: i ← i−1
+Algorithm_10/10 Crypto.MlKem.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  7: for (j ← start; j < start + len; j++)
+Algorithm_10/11 Crypto.MlKem.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  8: t ← f[j]
+Algorithm_10/12 Crypto.MlKem.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  9: f[j] ← t+f[j+ len] ▷ steps 9-10 done modulo q
+Algorithm_10/13 Crypto.MlKem.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  10: f[j + len] ← zeta ⋅ (f[j + len] − t)
+Algorithm_10/14 Crypto.MlKem.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  11: end for
+Algorithm_10/15 Crypto.MlKem.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  12: end for
+Algorithm_10/16 Crypto.MlKem.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  13: end for
+Algorithm_10/17 Crypto.MlKem.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  14: f ← f ⋅3303 mod q ▷ multiply every entry by 3303 ≡ 128^{−1}
+Algorithm_10/18 Crypto.MlKem.nttInverse, Crypto.Lattice.inverse, Crypto.Lattice.inversePass
+  15: return f
+4.3.1/1 Crypto.Lattice.Poly.add, Crypto.Lattice.Poly.scale
+  The addition and scalar multiplication of elements of T_q can be done
+4.3.1/2 head
+  This section describes how to do the remaining ring operation (i.e.,
+4.3.1/3 Crypto.MlKem.multiply, Crypto.MlKem.ntt_mul
+  Recall from (4.12) that f̂ ∈ T_q is a vector of 128 degree-one
+4.3.1/4 Crypto.MlKem.multiply, Crypto.MlKem.ntt_mul
+  Algebraically, multiplication in the ring T_q consists of independent
+4.3.1/5 Crypto.MlKem.multiply, Crypto.MlKem.ntt_mul
+  Specifically, the i-th coordinate in T_q of the product ℎ̂ = f̂
+4.3.1/6 Crypto.MlKem.multiply, Crypto.MlKem.ntt_mul
+  ℎ̂[2i]+ ℎ̂[2i+1]X = (f̂[2i]+ f̂[2i+1]X)(ĝ[2i]+ ĝ[2i+1]X) mod
+4.3.1/7 Crypto.MlKem.multiply, Crypto.MlKem.ntt_mul
+  (4.14)
+4.3.1/8 Crypto.MlKem.multiply
+  Thus, one can compute the product of two elements of T_q using the
+4.3.1/9 Crypto.MlKem.gamma_eq
+  The values ζ^{2BitRev_7(i)+1} used in Algorithm 11 may be precomputed
+4.3.1/10 Crypto.MlKem.dot
+  MultiplyNTTs also enables linear-algebraic arithmetic with matrices and
+Algorithm_11/1 Crypto.MlKem.multiply, Crypto.MlKem.gamma_eq
+  Algorithm 11 MultiplyNTTs(f̂,ĝ)
+Algorithm_11/2 Crypto.MlKem.multiply, Crypto.MlKem.gamma_eq
+  Computes the product (in the ring T_q) of two NTT representations.
+Algorithm_11/3 Crypto.MlKem.multiply, Crypto.MlKem.gamma_eq
+  Input: Two arrays f̂ ∈ ℤ_q^{256} and ĝ ∈ ℤ_q^{256} .
+Algorithm_11/4 Crypto.MlKem.multiply, Crypto.MlKem.gamma_eq
+  ▷ the coefficients of two NTT representations
+Algorithm_11/5 Crypto.MlKem.multiply, Crypto.MlKem.gamma_eq
+  Output: An array ℎ̂ ∈ ℤ_q^{256}. ▷ the coefficients of the
+Algorithm_11/6 Crypto.MlKem.multiply, Crypto.MlKem.gamma_eq
+  2: (ℎ̂[2i],ℎ̂[2i+1]) ← BaseCaseMultiply(f̂[2i],f̂[2i +
+Algorithm_11/7 Crypto.MlKem.multiply, Crypto.MlKem.gamma_eq
+  3: end for
+Algorithm_11/8 Crypto.MlKem.multiply, Crypto.MlKem.gamma_eq
+  4: return ℎ̂
+Algorithm_12/1 Crypto.MlKem.multiply
+  Algorithm 12 BaseCaseMultiply(a_0,a_1,b_0,b_1,γ)
+Algorithm_12/2 Crypto.MlKem.multiply
+  Computes the product of two degree-one polynomials with respect to a
+Algorithm_12/3 Crypto.MlKem.multiply
+  Input: a_0,a_1,b_0,b_1 ∈ ℤ_q. ▷ the coefficients of a_0 + a_1X and
+Algorithm_12/4 Crypto.MlKem.multiply
+  3: return (c_0, c_1)
+5/1 Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  This section describes the component scheme K-PKE.
+5/2 Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  As discussed in Section 3.3, K-PKE is not approved for use in a
+5/3 Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  It serves only as a collection of subroutines for use in the algorithms
+5/4 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.pkeEncrypt, Crypto.MlKem.pkeDecrypt
+  K-PKE consists of three algorithms:
+5/5 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.pkeEncrypt, Crypto.MlKem.pkeDecrypt
+  1. Key generation (K-PKE.KeyGen)
+5/6 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.pkeEncrypt, Crypto.MlKem.pkeDecrypt
+  2. Encryption (K-PKE.Encrypt)
+5/7 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.pkeEncrypt, Crypto.MlKem.pkeDecrypt
+  3. Decryption (K-PKE.Decrypt)
+5/8 Crypto.MlKem.Params
+  When K-PKE is instantiated as part of ML-KEM, K-PKE inherits the
+5/9 Crypto.MlKem.Params
+  Each parameter set specifies numerical values for each parameter.
+5/10 Crypto.MlKem.Params
+  While n is always 256 and q is always 3329, the values of the remaining
+5/11 Crypto.MlKem.Params
+  Parameters and parameter sets are described in Section 8.
+5/12 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.pkeEncrypt, Crypto.MlKem.pkeDecrypt, Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  The algorithms in this section do not perform any input checking because
+5/13 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.pkeEncrypt, Crypto.MlKem.pkeDecrypt, Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  The algorithms of ML-KEM themselves do perform input checking as needed.
+5/14 reader
+  Each of the algorithms of K-PKE is accompanied by a brief, informal
+5/15 reader
+  For simplicity, this description is written in terms of vectors and
+5/16 reader
+  In the actual algorithm, most of the computations occur in the NTT domain
+5/17 reader
+  The relevant vectors and matrices will then have entries in T_q.
+5/18 Crypto.MlKem.publicVector, Crypto.MlKem.hidden, Crypto.MlKem.pkeKeyGen
+  Linear-algebraic arithmetic with such vectors and matrices (e.g., line 18
+5/19 Crypto.MlKem.publicVector, Crypto.MlKem.hidden, Crypto.MlKem.pkeKeyGen
+  The encryption and decryption keys of K-PKE are also stored in the NTT
+5.1/1 Crypto.MlKem.pkeKeyGen
+  The key generation algorithm K-PKE.KeyGen of K-PKE (Algorithm 13)
+5.1/2 out it says what others may consider
+  As is typically the case for public-key encryption, the encryption key
+5.1/3 Crypto.MlKem.keyGen
+  Indeed, the encryption key of K-PKE will serve as the encapsulation key
+5.1/4 out it says what others may consider
+  Meanwhile, the decryption key and seed of K-PKE.KeyGen must remain
+5.1/5 reader
+  The matrix Â generated in steps 3-7 of K-PKE.KeyGen can be stored, as
+5.1/6 reader
+  This allows later operations to use Â directly rather than re-expanding
+5.1/7 reader
+  Informal description.
+5.1/8 reader
+  The decryption key of K-PKE.KeyGen is a length-k vector s of elements of
+5.1/9 reader
+  Roughly speaking, s is a set of secret variables, while the encryption
+5.1/10 reader
+  This matrix is generated pseudorandomly using XOF with only a seed stored
+5.1/11 reader
+  The secret s and the “noise” e are sampled from
+5.1/12 reader
+  centered binomial distributions using randomness expanded from another
+5.1/13 reader
+  Once A, s, and e are generated, the computation of the final part t =
+5.1/14 reader
+  The results are appropriately encoded into byte arrays and output.
+5.1/15 reader
+  In K-PKE.KeyGen, the choice of parameter set affects the length of the
+Algorithm_13/1 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.publicVector
+  Algorithm 13 K-PKE.KeyGen(d)
+Algorithm_13/2 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.publicVector
+  Uses randomness to generate an encryption key and a corresponding
+Algorithm_13/3 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.publicVector
+  Input: randomness d ∈ B^{32} .
+Algorithm_13/4 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.publicVector
+  Output: encryption key ek_{PKE} ∈ B^{384k+32}.
+Algorithm_13/5 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.publicVector
+  Output: decryption key dk_{PKE} ∈ B^{384k} .
+Algorithm_13/6 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.publicVector
+  1: (ρ,σ) ← G(d‖k) ▷ expand 32+1 bytes to two pseudorandom 32-byte
+Algorithm_13/7 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.publicVector
+  2: N ← 0
+Algorithm_13/8 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.publicVector
+  3: for (i ← 0; i < k; i++) ▷ generate matrix Â∈
+Algorithm_13/9 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.publicVector
+  4: for (j ← 0; j < k; j++)
+Algorithm_13/10 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.publicVector
+  5: Â[i,j] ← SampleNTT(ρ‖j‖i) ▷ j and i are bytes 33 and 34 of
+Algorithm_13/11 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.publicVector
+  6: end for
+Algorithm_13/12 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.publicVector
+  7: end for
+Algorithm_13/13 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.publicVector
+  8: for (i ← 0; i < k; i++) ▷ generate s ∈ (ℤ_q^{256})^k
+Algorithm_13/14 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.publicVector
+  9: s[i] ← SamplePolyCBD_{η_1}(PRF_{η_1}(σ,N)) ▷ s[i] ∈
+Algorithm_13/15 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.publicVector
+  10: N ← N +1
+Algorithm_13/16 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.publicVector
+  11: end for
+Algorithm_13/17 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.publicVector
+  12: for (i ← 0; i < k; i++) ▷ generate e ∈ (ℤ_q^{256})^k
+Algorithm_13/18 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.publicVector
+  13: e[i] ← SamplePolyCBD_{η_1}(PRF_{η_1}(σ,N)) ▷ e[i] ∈
+Algorithm_13/19 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.publicVector
+  14: N ← N +1
+Algorithm_13/20 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.publicVector
+  15: end for
+Algorithm_13/21 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.publicVector
+  16: ŝ ← NTT(s) ▷ run NTT k times (once for each coordinate of s)
+Algorithm_13/22 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.publicVector
+  17: ê ← NTT(e) ▷ run NTT k times
+Algorithm_13/23 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.publicVector
+  18: t̂ ← Â∘ ŝ +ê ▷ noisy linear system in NTT domain
+Algorithm_13/24 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.publicVector
+  19: ek_{PKE} ← ByteEncode_{12}(t̂)‖ρ ▷ run ByteEncode_{12} k
+Algorithm_13/25 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.publicVector
+  20: dk_{PKE} ← ByteEncode_{12}(ŝ) ▷ run ByteEncode_{12} k times
+Algorithm_13/26 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.publicVector
+  21: return (ek_{PKE},dk_{PKE})
+5.2/1 Crypto.MlKem.pkeEncrypt
+  The encryption algorithm K-PKE.Encrypt of K-PKE (Algorithm 14) takes an
+5.2/2 Crypto.MlKem.pkeKeyGen
+  ^1Byte 33 of the input to G is the module dimension k ∈ {2,3,4} ⊂ B.
+5.2/3 Crypto.MlKem.pkeKeyGen
+  For implementations that use the seed in place of the private key, this
+5.2/4 reader
+  The matrix Â generated in steps 4-8 of K-PKE.Encrypt can be stored, as
+5.2/5 reader
+  This allows later operations to use Â directly rather than re-expanding
+5.2/6 reader
+  Informal description.
+5.2/7 reader
+  The algorithm K-PKE.Encrypt begins by extracting the vector t and the
+5.2/8 reader
+  The seed is then expanded to re-generate the matrix A in the same manner
+5.2/9 reader
+  If t and A are derived correctly from an encryption key produced by
+5.2/10 reader
+  Recall from the description of key generation that the pair (A,t = As+e)
+5.2/11 reader
+  One can then encode information in the “constant term” (i.e., the
+5.2/12 reader
+  This information can then be deciphered by a party in possession of s.
+5.2/13 reader
+  In the case of K-PKE, the constant term is a polynomial with 256
+5.2/14 reader
+  To this end, K-PKE.Encrypt proceeds by generating a vector y ∈ R_q^k
+5.2/15 reader
+  An appropriate encoding μ of the input message m is then added to the
+5.2/16 reader
+  Finally, the resulting pair (u,v) is compressed, serialized into a byte
+Algorithm_14/1 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.hidden, Crypto.MlKem.masked
+  Algorithm 14 K-PKE.Encrypt(ek_{PKE},m,r)
+Algorithm_14/2 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.hidden, Crypto.MlKem.masked
+  Uses the encryption key to encrypt a plaintext message using the
+Algorithm_14/3 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.hidden, Crypto.MlKem.masked
+  Input: encryption key ek_{PKE} ∈ B^{384k+32}. Input: message m ∈
+Algorithm_14/4 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.hidden, Crypto.MlKem.masked
+  1: N ← 0
+Algorithm_14/5 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.hidden, Crypto.MlKem.masked
+  2: t̂ ← ByteDecode_{12}(ek_{PKE}[0 ∶ 384k]) ▷ run ByteDecode_{12}
+Algorithm_14/6 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.hidden, Crypto.MlKem.masked
+  3: ρ ← ek_{PKE}[384k ∶ 384k + 32] ▷ extract 32-byte seed from
+Algorithm_14/7 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.hidden, Crypto.MlKem.masked
+  4: for (i ← 0; i < k; i++) ▷ re-generate matrix Â ∈
+Algorithm_14/8 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.hidden, Crypto.MlKem.masked
+  5: for (j ← 0; j < k; j++)
+Algorithm_14/9 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.hidden, Crypto.MlKem.masked
+  6: Â[i,j] ← SampleNTT(ρ‖j‖i) ▷ j and i are bytes 33 and 34 of
+Algorithm_14/10 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.hidden, Crypto.MlKem.masked
+  7: end for
+Algorithm_14/11 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.hidden, Crypto.MlKem.masked
+  8: end for
+Algorithm_14/12 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.hidden, Crypto.MlKem.masked
+  9: for (i ← 0; i < k; i++) ▷ generate y ∈ (ℤ_q^{256})^k
+Algorithm_14/13 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.hidden, Crypto.MlKem.masked
+  10: y[i] ← SamplePolyCBD_{η_1}(PRF_{η_1}(r,N)) ▷ y[i] ∈
+Algorithm_14/14 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.hidden, Crypto.MlKem.masked
+  11: N ← N +1
+Algorithm_14/15 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.hidden, Crypto.MlKem.masked
+  12: end for
+Algorithm_14/16 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.hidden, Crypto.MlKem.masked
+  13: for (i ← 0; i < k; i++) ▷ generate e_1 ∈ (ℤ_q^{256})^k
+Algorithm_14/17 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.hidden, Crypto.MlKem.masked
+  14: e_1[i] ← SamplePolyCBD_{η_2}(PRF_{η_2}(r,N)) ▷ e_1[i] ∈
+Algorithm_14/18 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.hidden, Crypto.MlKem.masked
+  15: N ← N +1
+Algorithm_14/19 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.hidden, Crypto.MlKem.masked
+  16: end for
+Algorithm_14/20 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.hidden, Crypto.MlKem.masked
+  17: e_2 ← SamplePolyCBD_{η_2}(PRF_{η_2}(r,N)) ▷ sample e_2 ∈
+Algorithm_14/21 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.hidden, Crypto.MlKem.masked
+  18: ŷ ← NTT(y) ▷ run NTT k times
+Algorithm_14/22 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.hidden, Crypto.MlKem.masked
+  19: u ← NTT^{−1}(Â^⊺ ∘ ŷ) + e_1 ▷ run NTT^{−1} k times
+Algorithm_14/23 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.hidden, Crypto.MlKem.masked
+  20: μ ← Decompress_1(ByteDecode_1(m))
+Algorithm_14/24 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.hidden, Crypto.MlKem.masked
+  21: v ← NTT^{−1}(t̂^⊺ ∘ŷ)+e_2 +μ ▷ encode plaintext m into
+Algorithm_14/25 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.hidden, Crypto.MlKem.masked
+  22: c_1 ← ByteEncode_{d_u}(Compress_{d_u}(u)) ▷ run ByteEncode_{d_u}
+Algorithm_14/26 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.hidden, Crypto.MlKem.masked
+  23: c_2 ← ByteEncode_{d_v}(Compress_{d_v}(v))
+Algorithm_14/27 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.hidden, Crypto.MlKem.masked
+  24: return c ← (c_1‖c_2)
+5.3/1 Crypto.MlKem.pkeDecrypt
+  The decryption algorithm K-PKE.Decrypt of K-PKE (Algorithm 15) takes a
+5.3/2 reader
+  Informal description.
+5.3/3 reader
+  The algorithm K-PKE.Decrypt begins by recovering a pair (u^′,v^′)
+5.3/4 reader
+  Here, one can think of u^′ as the coefficients of the equation and
+5.3/5 reader
+  The decryption key dk_{PKE} contains the vector of secret variables s.
+5.3/6 reader
+  The decryption algorithm ends by decoding the plaintext message m from
+Algorithm_15/1 Crypto.MlKem.pkeDecrypt, Crypto.MlKem.opened
+  Algorithm 15 K-PKE.Decrypt(dk_{PKE},c)
+Algorithm_15/2 Crypto.MlKem.pkeDecrypt, Crypto.MlKem.opened
+  Uses the decryption key to decrypt a ciphertext.
+Algorithm_15/3 Crypto.MlKem.pkeDecrypt, Crypto.MlKem.opened
+  Input: decryption key dk_{PKE} ∈ B^{384k} . Input: ciphertext c ∈
+Algorithm_15/4 Crypto.MlKem.pkeDecrypt, Crypto.MlKem.opened
+  1: c_1 ← c[0 ∶ 32d_uk]
+Algorithm_15/5 Crypto.MlKem.pkeDecrypt, Crypto.MlKem.opened
+  2: c_2 ← c[32d_uk ∶ 32(d_uk+d_v)]
+Algorithm_15/6 Crypto.MlKem.pkeDecrypt, Crypto.MlKem.opened
+  3: u^′ ← Decompress_{d_u}(ByteDecode_{d_u}(c_1)) ▷ run
+Algorithm_15/7 Crypto.MlKem.pkeDecrypt, Crypto.MlKem.opened
+  4: v^′ ← Decompress_{d_v}(ByteDecode_{d_v}(c_2))
+Algorithm_15/8 Crypto.MlKem.pkeDecrypt, Crypto.MlKem.opened
+  5: ŝ ← ByteDecode_{12}(dk_{PKE} ) ▷ run ByteDecode_{12} k times
+Algorithm_15/9 Crypto.MlKem.pkeDecrypt, Crypto.MlKem.opened
+  6: w ← v^′ − NTT^{−1}(ŝ^⊺ ∘ NTT(u^′)) ▷ run NTT k
+Algorithm_15/10 Crypto.MlKem.pkeDecrypt, Crypto.MlKem.opened
+  7: m ← ByteEncode_1(Compress_1(w)) ▷ decode plaintext m from
+Algorithm_15/11 Crypto.MlKem.pkeDecrypt, Crypto.MlKem.opened
+  8: return m
+6/1 Crypto.MlKem.keyGen, Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  This section specifies three algorithms: ML-KEM.KeyGen_internal,
+6/2 Crypto.MlKem.keyGen, Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  These three algorithms are all deterministic, meaning that their output
+6/3 Crypto.MlKem.keyGen, Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  No randomness is sampled inside of these algorithms.
+6/4 Crypto.MlKem.keyGen, Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  These three algorithms will be used to construct ML-KEM in Section 7.
+6/5 Crypto.MlKem.Params
+  The algorithms in this section make use of the parameters n, q, k, d_u,
+6/6 Crypto.MlKem.Params
+  The subroutines they invoke additionally make use of the parameters η_1
+6/7 Crypto.MlKem.Params
+  While n is always 256 and q is always 3329, the remaining parameters vary
+6/8 reader
+  The interfaces specified in this section will be used to test ML-KEM
+6/9 Crypto.MlKem.keyGen, Crypto.MlKem.encaps
+  The key generation function in this section may also be used to re-expand
+6/10 Crypto.MlKem.keyGen, Crypto.MlKem.encaps
+  As prescribed in Section 3.3, the interfaces specified in this section
+6.1/1 Crypto.MlKem.keyGen
+  The algorithm ML-KEM.KeyGen_internal (Algorithm 16) accepts two random
+6.1/2 head
+  Informal description.
+6.1/3 Crypto.MlKem.keyGen, Crypto.MlKem.decaps
+  The core subroutine of ML-KEM.KeyGen_internal is the key generation
+6.1/4 Crypto.MlKem.keyGen, Crypto.MlKem.decaps
+  The encapsulation key is simply the encryption key of K-PKE.
+6.1/5 Crypto.MlKem.keyGen, Crypto.MlKem.decaps
+  The decapsulation key consists of the decryption key of K-PKE, the
+6.1/6 Crypto.MlKem.keyGen, Crypto.MlKem.decaps
+  This random value will be used in the ”implicit rejection” mechanism
+Algorithm_16/1 Crypto.MlKem.keyGen
+  Algorithm 16 ML-KEM.KeyGen_internal(d,z)
+Algorithm_16/2 Crypto.MlKem.keyGen
+  Uses randomness to generate an encapsulation key and a corresponding
+Algorithm_16/3 Crypto.MlKem.keyGen
+  Input: randomness d ∈ B^{32} .
+Algorithm_16/4 Crypto.MlKem.keyGen
+  Input: randomness z ∈ B^{32} .
+Algorithm_16/5 Crypto.MlKem.keyGen
+  Output: encapsulation key ek ∈ B^{384k+32} .
+Algorithm_16/6 Crypto.MlKem.keyGen
+  Output: decapsulation key dk ∈ B^{768k+96} .
+Algorithm_16/7 Crypto.MlKem.keyGen
+  1: (ek_{PKE},dk_{PKE}) ← K-PKE.KeyGen(d) ▷ run key generation for
+Algorithm_16/8 Crypto.MlKem.keyGen
+  2: ek ← ek_{PKE} ▷ KEM encaps key is just the PKE encryption key
+Algorithm_16/9 Crypto.MlKem.keyGen
+  3: dk ← (dk_{PKE}‖ek‖H(ek)‖z) ▷ KEM decaps key includes PKE
+Algorithm_16/10 Crypto.MlKem.keyGen
+  4: return (ek,dk)
+6.2/1 Crypto.MlKem.encaps
+  The algorithm ML-KEM.Encaps_internal (Algorithm 17) accepts an
+6.2/2 head
+  Informal description.
+6.2/3 Crypto.MlKem.encaps
+  The core subroutine of ML-KEM.Encaps_internal is the encryption algorithm
+6.2/4 Crypto.MlKem.encaps
+  Specifically, H is applied to ek, and the result is concatenated with m
+Algorithm_17/1 Crypto.MlKem.encaps
+  Algorithm 17 ML-KEM.Encaps_internal(ek,m)
+Algorithm_17/2 Crypto.MlKem.encaps
+  Uses the encapsulation key and randomness to generate a key and an
+Algorithm_17/3 Crypto.MlKem.encaps
+  Input: encapsulation key ek ∈ B^{384k+32} .
+Algorithm_17/4 Crypto.MlKem.encaps
+  Input: randomness m ∈ B^{32} .
+Algorithm_17/5 Crypto.MlKem.encaps
+  Output: shared secret key K ∈ B^{32} .
+Algorithm_17/6 Crypto.MlKem.encaps
+  Output: ciphertext c ∈ B^{32(d_uk+d_v)}.
+Algorithm_17/7 Crypto.MlKem.encaps
+  1: (K,r) ← G(m‖H(ek)) ▷ derive shared secret key K and randomness r
+Algorithm_17/8 Crypto.MlKem.encaps
+  2: c ← K-PKE.Encrypt(ek,m,r) ▷ encrypt m using K-PKE with randomness
+Algorithm_17/9 Crypto.MlKem.encaps
+  3: return (K,c)
+6.3/1 Crypto.MlKem.decaps
+  The algorithm ML-KEM.Decaps_internal (Algorithm 18) accepts a
+6.3/2 head
+  Informal description.
+6.3/3 Crypto.MlKem.decaps
+  The algorithm ML-KEM.Decaps_internal begins by parsing out the components
+6.3/4 Crypto.MlKem.decaps
+  These components are an (encryption key, decryption key) pair for K-PKE,
+6.3/5 Crypto.MlKem.decaps
+  The decapsulation algorithm then re-encrypts m^′ and computes a
+6.3/6 Crypto.MlKem.decaps
+  Specifically, K^′ and the encryption randomness r^′ are computed by
+6.3/7 Crypto.MlKem.decaps
+  Finally, decapsulation checks whether the resulting ciphertext c^′
+6.3/8 Crypto.MlKem.decaps
+  In either case, decapsulation outputs the resulting shared secret key
+6.3/9 Crypto.MlKem.decaps
+  The “implicit reject” flag computed in step 9 (by comparing c and
+6.3/10 Crypto.MlKem.decaps
+  As specified in the requirements in Section 3.3, this flag shall be
+6.3/11 Crypto.MlKem.decaps
+  In particular, returning the value of the flag as an output in any form
+Algorithm_18/1 Crypto.MlKem.decaps
+  Algorithm 18 ML-KEM.Decaps_internal(dk,c)
+Algorithm_18/2 Crypto.MlKem.decaps
+  Uses the decapsulation key to produce a shared secret key from a
+Algorithm_18/3 Crypto.MlKem.decaps
+  Input: decapsulation key dk ∈ B^{768k+96} .
+Algorithm_18/4 Crypto.MlKem.decaps
+  Input: ciphertext c ∈ B^{32(d_uk+d_v)}.
+Algorithm_18/5 Crypto.MlKem.decaps
+  Output: shared secret key K ∈ B^{32} .
+Algorithm_18/6 Crypto.MlKem.decaps
+  1: dk_{PKE} ← dk[0 ∶ 384k] ▷ extract (from KEM decaps key) the PKE
+Algorithm_18/7 Crypto.MlKem.decaps
+  2: ek_{PKE} ← dk[384k ∶ 768k + 32] ▷ extract PKE encryption key
+Algorithm_18/8 Crypto.MlKem.decaps
+  3: ℎ ← dk[768k + 32 ∶ 768k + 64] ▷ extract hash of PKE encryption
+Algorithm_18/9 Crypto.MlKem.decaps
+  4: z ← dk[768k + 64 ∶ 768k + 96] ▷ extract implicit rejection value
+Algorithm_18/10 Crypto.MlKem.decaps
+  5: m^′ ← K-PKE.Decrypt(dk_{PKE},c) ▷ decrypt ciphertext
+Algorithm_18/11 Crypto.MlKem.decaps
+  6: (K^′,r^′) ← G(m^′‖ℎ)
+Algorithm_18/12 Crypto.MlKem.decaps
+  7: K̄ ← J(z‖c)
+Algorithm_18/13 Crypto.MlKem.decaps
+  8: c^′ ← K-PKE.Encrypt(ek_{PKE},m^′,r^′) ▷ re-encrypt using the
+Algorithm_18/14 Crypto.MlKem.decaps
+  9: if c ≠ c^′ then
+Algorithm_18/15 Crypto.MlKem.decaps
+  10: K^′ ← K̄ ▷ if ciphertexts do not match, “implicitly
+Algorithm_18/16 Crypto.MlKem.decaps
+  11: end if
+Algorithm_18/17 Crypto.MlKem.decaps
+  12: return K^′
+7/1 Crypto.MlKem.keyGen, Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  This section describes the three main algorithms of the ML-KEM scheme:
+7/2 Crypto.MlKem.keyGen, Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  1. Key generation (ML-KEM.KeyGen)
+7/3 Crypto.MlKem.keyGen, Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  2. Encapsulation (ML-KEM.Encaps)
+7/4 Crypto.MlKem.keyGen, Crypto.MlKem.encaps, Crypto.MlKem.decaps
+  3. Decapsulation (ML-KEM.Decaps)
+7/5 Crypto.MlKem.Params, Crypto.MlKem.mlKem512, Crypto.MlKem.mlKem768, Crypto.MlKem.mlKem1024
+  To instantiate ML-KEM, one must select a parameter set.
+7/6 Crypto.MlKem.Params, Crypto.MlKem.mlKem512, Crypto.MlKem.mlKem768, Crypto.MlKem.mlKem1024
+  Each parameter set is associated with a particular trade-off between
+7/7 Crypto.MlKem.Params, Crypto.MlKem.mlKem512, Crypto.MlKem.mlKem768, Crypto.MlKem.mlKem1024
+  The three possible parameter sets are called ML-KEM-512, ML-KEM-768, and
+7/8 Crypto.MlKem.Params, Crypto.MlKem.mlKem512, Crypto.MlKem.mlKem768, Crypto.MlKem.mlKem1024
+  Each parameter set assigns specific numerical values to the individual
+7/9 Crypto.MlKem.Params, Crypto.MlKem.mlKem512, Crypto.MlKem.mlKem768, Crypto.MlKem.mlKem1024
+  While n is always 256 and q is always 3329, the remaining parameters vary
+7/10 Crypto.MlKem.Params, Crypto.MlKem.mlKem512, Crypto.MlKem.mlKem768, Crypto.MlKem.mlKem1024
+  Implementers shall ensure that the three algorithms of ML-KEM listed
+7/11 Crypto.MlKem.isEncapsulationKey, Crypto.MlKem.isDecapsulationKey
+  Moreover, implementers shall ensure that the parameter set used in any
+7.1/1 Crypto.MlKem.keyGen
+  The key generation algorithm ML-KEM.KeyGen for ML-KEM (Algorithm 19)
+7.1/2 out it says what others may consider
+  While the encapsulation key can be made public, the decapsulation key
+7.1/3 Crypto.MlKem.keyGen
+  The seed (d,z) generated in steps 1 and 2 of ML-KEM.KeyGen can be stored
+7.1/4 out it says what others may consider
+  As the seed can be used to compute the decapsulation key, it is sensitive
+7.1/5 reader
+  Secure key establishment depends on the use of key pairs that have been
+7.1/6 reader
+  If the owner of a KEM key pair did not generate the key pair but instead
+7.1/7 reader
+  While these checks can detect certain corruptions, they do not guarantee
+7.1/8 head
+  Key pair check.
+7.1/10 reader
+  It is important to note that this checking process does not guarantee
+Algorithm_19/1 Crypto.MlKem.keyGen
+  Algorithm 19 ML-KEM.KeyGen()
+Algorithm_19/2 Crypto.MlKem.keyGen
+  Generates an encapsulation key and a corresponding decapsulation key.
+Algorithm_19/3 Crypto.MlKem.keyGen
+  Output: encapsulation key ek ∈ B^{384k+32} .
+Algorithm_19/4 Crypto.MlKem.keyGen
+  Output: decapsulation key dk ∈ B^{768k+96} .
+Algorithm_19/5 Crypto.MlKem.keyGen
+  1: d ←^$− B^{32} ▷ d is 32 random bytes (see Section 3.3)
+Algorithm_19/6 Crypto.MlKem.keyGen
+  2: z ←^$− B^{32} ▷ z is 32 random bytes (see Section 3.3)
+Algorithm_19/7 Crypto.MlKem.keyGen
+  3: if d == NULL or z == NULL then
+Algorithm_19/8 Crypto.MlKem.keyGen
+  4: return ⊥ ▷ return an error indication if random bit generation
+Algorithm_19/9 Crypto.MlKem.keyGen
+  5: end if
+Algorithm_19/10 Crypto.MlKem.keyGen
+  6: (ek, dk) ← ML-KEM.KeyGen_internal(d,z) ▷ run internal key
+Algorithm_19/11 Crypto.MlKem.keyGen
+  7: return (ek,dk)
+7.2/1 Crypto.MlKem.encaps
+  The encapsulation algorithm ML-KEM.Encaps of ML-KEM (Algorithm 20)
+7.2/2 Crypto.MlKem.encaps, Crypto.MlKem.isEncapsulationKey
+  This algorithm requires input checking, as specified below.
+7.2/3 head
+  Encapsulation key check.
+7.2/4 Crypto.MlKem.isEncapsulationKey, Crypto.MlKem.isEncapsulationKey_iff
+  To check a candidate encapsulation key e̅k̅, perform the following:
+7.2/5 Crypto.MlKem.isEncapsulationKey, Crypto.MlKem.isEncapsulationKey_iff
+  1.
+7.2/6 Crypto.MlKem.isEncapsulationKey, Crypto.MlKem.isEncapsulationKey_iff
+  (Type check) If e̅k̅ is not an array of bytes of length 384k + 32 for
+7.2/7 Crypto.MlKem.isEncapsulationKey, Crypto.MlKem.isEncapsulationKey_iff
+  2.
+7.2/8 Crypto.MlKem.isEncapsulationKey, Crypto.MlKem.isEncapsulationKey_iff
+  (Modulus check) Perform the computation
+7.2/9 Crypto.MlKem.isEncapsulationKey, Crypto.MlKem.isEncapsulationKey_iff
+  test ← ByteEncode_{12}(ByteDecode_{12}(e̅k̅[0 ∶ 384k])) (7.1)
+7.2/10 Crypto.MlKem.isEncapsulationKey, Crypto.MlKem.isEncapsulationKey_iff
+  (see Section 4.2.1).
+7.2/11 Crypto.MlKem.isEncapsulationKey, Crypto.MlKem.isEncapsulationKey_iff
+  If test ≠ e̅k̅[0 ∶ 384k], then input checking failed.
+7.2/12 Crypto.MlKem.isEncapsulationKey, Crypto.MlKem.isEncapsulationKey_iff
+  This check ensures that the integers encoded in the public key are in the
+7.2/13 Crypto.MlKem.encaps, Crypto.MlKem.encaps_isSome_iff
+  If both checks pass, then ML-KEM.Encaps can be run with input ek ∶=
+7.2/14 reader
+  It is important to note that this checking process does not guarantee
+7.2/15 Crypto.MlKem.encaps, Crypto.MlKem.encaps_isSome_iff
+  ML-KEM.Encaps shall not be run with an encapsulation key that has not
+7.2/16 reader
+  However, checking of the encapsulation key need not be performed by the
+7.2/17 reader
+  ^1In discussions of input checking, the “low overline” in the
+7.2/18 reader
+  nor with every execution of ML-KEM.Encaps.
+7.2/19 reader
+  Instead, assurance that these checks have been performed can be acquired
+Algorithm_20/1 Crypto.MlKem.encaps
+  Algorithm 20 ML-KEM.Encaps(ek)
+Algorithm_20/2 Crypto.MlKem.encaps
+  Uses the encapsulation key to generate a shared secret key and an
+Algorithm_20/3 Crypto.MlKem.encaps
+  Checked input: encapsulation key ek ∈ B^{384k+32} .
+Algorithm_20/4 Crypto.MlKem.encaps
+  Output: shared secret key K ∈ B^{32} .
+Algorithm_20/5 Crypto.MlKem.encaps
+  Output: ciphertext c ∈ B^{32(d_uk+d_v)}.
+Algorithm_20/6 Crypto.MlKem.encaps
+  1: m ←^$− B^{32} ▷ m is 32 random bytes (see Section 3.3)
+Algorithm_20/7 Crypto.MlKem.encaps
+  2: if m == NULL then
+Algorithm_20/8 Crypto.MlKem.encaps
+  3: return ⊥ ▷ return an error indication if random bit generation
+Algorithm_20/9 Crypto.MlKem.encaps
+  4: end if
+Algorithm_20/10 Crypto.MlKem.encaps
+  5: (K,c) ← ML-KEM.Encaps_internal(ek,m) ▷ run internal encapsulation
+Algorithm_20/11 Crypto.MlKem.encaps
+  6: return (K,c)
+7.3/1 Crypto.MlKem.decaps
+  The decapsulation algorithm ML-KEM.Decaps of ML-KEM (Algorithm 21)
+7.3/2 Crypto.MlKem.decaps, Crypto.MlKem.isDecapsulationKey
+  This algorithm requires input checking, as specified below.
+7.3/3 head
+  Decapsulation input check.
+7.3/4 Crypto.MlKem.isDecapsulationKey, Crypto.MlKem.decaps
+  To check a candidate decapsulation key d̅k̅ and ciphertext c̄, perform
+7.3/5 Crypto.MlKem.isDecapsulationKey, Crypto.MlKem.decaps
+  1.
+7.3/6 Crypto.MlKem.isDecapsulationKey, Crypto.MlKem.decaps
+  (Ciphertext type check) If c̄ is not a byte array of length 32(d_uk +
+7.3/7 Crypto.MlKem.isDecapsulationKey, Crypto.MlKem.decaps
+  2.
+7.3/8 Crypto.MlKem.isDecapsulationKey, Crypto.MlKem.decaps
+  (Decapsulation key type check) If d̅k̅ is not a byte array of length
+7.3/9 Crypto.MlKem.isDecapsulationKey, Crypto.MlKem.decaps
+  3.
+7.3/10 Crypto.MlKem.isDecapsulationKey, Crypto.MlKem.decaps
+  (Hash check) Perform the computation
+7.3/11 Crypto.MlKem.isDecapsulationKey, Crypto.MlKem.decaps
+  test ← H(d̅k̅[384k ∶ 768k+32])). (7.2)
+7.3/12 Crypto.MlKem.isDecapsulationKey, Crypto.MlKem.decaps
+  If test ≠ d̅k̅[768k + 32 ∶ 768k + 64], then input checking has
+7.3/13 Crypto.MlKem.decaps, Crypto.MlKem.decaps_isSome_iff
+  If all of the above checks pass, then ML-KEM.Decaps can be run with
+7.3/14 reader
+  It is important to note that this checking process does not guarantee
+7.3/15 Crypto.MlKem.decaps, Crypto.MlKem.decaps_isSome_iff
+  ML-KEM.Decaps shall not be run with a decapsulation key or a ciphertext
+7.3/16 reader
+  However, checking of the decapsulation key need not be performed by the
+7.3/17 reader
+  Instead, assurance that this check has been performed can be acquired
+7.3/18 Crypto.MlKem.decaps, Crypto.MlKem.decaps_isSome_iff
+  Ciphertext checking shall be performed with every execution of
+Algorithm_21/1 Crypto.MlKem.decaps
+  Algorithm 21 ML-KEM.Decaps(dk,c)
+Algorithm_21/2 Crypto.MlKem.decaps
+  Uses the decapsulation key to produce a shared secret key from a
+Algorithm_21/3 Crypto.MlKem.decaps
+  Checked input: decapsulation key dk ∈ B^{768k+96} .
+Algorithm_21/4 Crypto.MlKem.decaps
+  Checked input: ciphertext c ∈ B^{32(d_uk+d_v)}.
+Algorithm_21/5 Crypto.MlKem.decaps
+  Output: shared secret key K ∈ B^{32} .
+Algorithm_21/6 Crypto.MlKem.decaps
+  1: K^′ ← ML-KEM.Decaps_internal(dk,c) ▷ run internal decapsulation
+Algorithm_21/7 Crypto.MlKem.decaps
+  2: return K^′
+8/1 Crypto.MlKem.Params
+  ML-KEM is equipped with three parameter sets, each of the which comprises
+8/2 Crypto.MlKem.q, Crypto.MlKem.Poly
+  There are also two constants: n = 256 and q = 3329.
+8/3 reader
+  The following is a brief and informal description of the roles played by
+8/4 reader
+  See Section 5 for details.
+8/5 Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.pkeKeyGen, Crypto.MlKem.pkeEncrypt
+  • The parameter k determines the dimensions of the matrix Â that
+8/6 Crypto.MlKem.sampleMatrix, Crypto.MlKem.sampleVector, Crypto.MlKem.pkeKeyGen, Crypto.MlKem.pkeEncrypt
+  It also determines the dimensions of vectors s and e in K-PKE.KeyGen and
+8/7 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.pkeEncrypt
+  • The parameter η_1 is required to specify the distribution for
+8/8 Crypto.MlKem.pkeKeyGen, Crypto.MlKem.pkeEncrypt
+  • The parameter η_2 is required to specify the distribution for
+8/9 Crypto.MlKem.pkeEncrypt, Crypto.MlKem.pkeDecrypt
+  • The parameters d_u and d_v serve as parameters and inputs for the
+8/10 Crypto.MlKem.mlKem512, Crypto.MlKem.mlKem768, Crypto.MlKem.mlKem1024
+  This standard approves the parameter sets given in Table 2.
+8/11 reader
+  Each parameter set is associated with a required security strength for
+8/13 Crypto.MlKem.mlKem512, Crypto.MlKem.mlKem768, Crypto.MlKem.mlKem1024
+  Table 2.
+8/14 Crypto.MlKem.mlKem512, Crypto.MlKem.mlKem768, Crypto.MlKem.mlKem1024
+  Approved parameter sets for ML-KEM
+8/15 Crypto.MlKem.mlKem512, Crypto.MlKem.mlKem768, Crypto.MlKem.mlKem1024
+  n q k η_1 η_2 d_u d_v required RBG strength (bits)
+8/16 Crypto.MlKem.mlKem512, Crypto.MlKem.mlKem768, Crypto.MlKem.mlKem1024
+  ML-KEM-512 256 3329 2 3 2 10 4 128
+8/17 Crypto.MlKem.mlKem512, Crypto.MlKem.mlKem768, Crypto.MlKem.mlKem1024
+  ML-KEM-768 256 3329 3 2 2 10 4 192
+8/18 Crypto.MlKem.mlKem512, Crypto.MlKem.mlKem768, Crypto.MlKem.mlKem1024
+  ML-KEM-1024 256 3329 4 2 2 11 5 256
+8/25 reader
+  A parameter set name can also be said to denote a (parameter-free) KEM.
+8/26 reader
+  Specifically, ML-KEM-x can be used to denote the parameter-free KEM that
+8/27 reader
+  The three parameter sets included in Table 2 were designed to meet
+8/28 reader
+  These security strength categories are explained further in SP 800-57,
+8/29 reader
+  Using this approach, security strength is not described by a single
+8/30 reader
+  Instead, each ML-KEM parameter set is claimed to be at least as secure as
+8/31 reader
+  More precisely, it is claimed that the computational resources needed to
+8/32 reader
+  Different models of computation can be more or less realistic and,
+8/33 reader
+  Some commonly studied models are discussed in [23].
+8/34 reader
+  Concretely, ML-KEM-512 is claimed to be in security category 1,
+8/35 reader
+  For additional discussion of the security strength of MLWE-based
+8/36 reader
+  Selecting an appropriate parameter set.
+8/37 out it says what others may consider
+  When initially establishing cryptographic protections for data, the
+8/38 reader
+  This has a number of advantages, including reducing the likelihood of
+8/39 reader
+  At the same time, it should be noted that some parameter sets might have
+8/40 out it says what others may consider
+  NIST recommends using ML-KEM-768 as the default parameter set, as it
+8/41 reader
+  In cases where this is impractical or even higher security is required,
+A/1 Crypto.MlKem.zetas
+  The following 128 numbers are the values of ζ^{BitRev_7(i)} mod q for i
+A/2 Crypto.MlKem.zetas
+  These numbers are used in Algorithms 9 and 10.
+A/3 Crypto.MlKem.zetas
+  { 1 1729 2580 3289 2642 630 1897 848
+A/4 Crypto.MlKem.zetas
+  1062 1919 193 797 2786 3260 569 1746
+A/5 Crypto.MlKem.zetas
+  296 2447 1339 1476 3046 56 2240 1333
+A/6 Crypto.MlKem.zetas
+  1426 2094 535 2882 2393 2879 1974 821
+A/7 Crypto.MlKem.zetas
+  289 331 3253 1756 1197 2304 2277 2055
+A/8 Crypto.MlKem.zetas
+  650 1977 2513 632 2865 33 1320 1915
+A/9 Crypto.MlKem.zetas
+  2319 1435 807 452 1438 2868 1534 2402
+A/10 Crypto.MlKem.zetas
+  2647 2617 1481 648 2474 3110 1227 910
+A/11 Crypto.MlKem.zetas
+  17 2761 583 2649 1637 723 2288 1100
+A/12 Crypto.MlKem.zetas
+  1409 2662 3281 233 756 2156 3015 3050
+A/13 Crypto.MlKem.zetas
+  1703 1651 2789 1789 1847 952 1461 2687
+A/14 Crypto.MlKem.zetas
+  939 2308 2437 2388 733 2337 268 641
+A/15 Crypto.MlKem.zetas
+  1584 2298 2037 3220 375 2549 2090 1645
+A/16 Crypto.MlKem.zetas
+  1063 319 2773 757 2099 561 2466 2594
+A/17 Crypto.MlKem.zetas
+  2804 1092 403 1026 1143 2150 2775 886
+A/18 Crypto.MlKem.zetas
+  1722 1212 1874 1029 2110 2935 885 2154 }
+A/19 Crypto.MlKem.gamma_eq
+  When implementing Algorithm 11, the values ζ^{2BitRev_7(i)+1} mod q need
+A/20 Crypto.MlKem.gamma_eq
+  The following array contains these values for i ∈ {0,…,127}:
+A/21 Crypto.MlKem.gamma_eq
+  { 17 -17 2761 -2761 583 -583 2649 -2649
+A/22 Crypto.MlKem.gamma_eq
+  1637 -1637 723 -723 2288 -2288 1100 -1100
+A/23 Crypto.MlKem.gamma_eq
+  1409 -1409 2662 -2662 3281 -3281 233 -233
+A/24 Crypto.MlKem.gamma_eq
+  756 -756 2156 -2156 3015 -3015 3050 -3050
+A/25 Crypto.MlKem.gamma_eq
+  1703 -1703 1651 -1651 2789 -2789 1789 -1789
+A/26 Crypto.MlKem.gamma_eq
+  1847 -1847 952 -952 1461 -1461 2687 -2687
+A/27 Crypto.MlKem.gamma_eq
+  939 -939 2308 -2308 2437 -2437 2388 -2388
+A/28 Crypto.MlKem.gamma_eq
+  733 -733 2337 -2337 268 -268 641 -641
+A/29 Crypto.MlKem.gamma_eq
+  1584 -1584 2298 -2298 2037 -2037 3220 -3220
+A/30 Crypto.MlKem.gamma_eq
+  375 -375 2549 -2549 2090 -2090 1645 -1645
+A/31 Crypto.MlKem.gamma_eq
+  1063 -1063 319 -319 2773 -2773 757 -757
+A/32 Crypto.MlKem.gamma_eq
+  2099 -2099 561 -561 2466 -2466 2594 -2594
+A/33 Crypto.MlKem.gamma_eq
+  2804 -2804 1092 -1092 403 -403 1026 -1026
+A/34 Crypto.MlKem.gamma_eq
+  1143 -1143 2150 -2150 2775 -2775 886 -886
+A/35 Crypto.MlKem.gamma_eq
+  1722 -1722 1212 -1212 1874 -1874 1029 -1029
+A/36 Crypto.MlKem.gamma_eq
+  2110 -2110 2935 -2935 885 -885 2154 -2154 }
+B/1 Crypto.MlKem.sampleNtt
+  In SampleNTT (Algorithm 7), the algorithm repeatedly generates byte
+B/2 Crypto.MlKem.sampleNtt
+  If a generated byte array value is out of bounds for a coefficient of
+B/3 reader
+  On average, this while loop will resolve within a reasonable number of
+B/4 reader
+  However, there may be cases in which the generated byte arrays are
+B/5 Crypto.Lattice.sample, Crypto.MlKem.sampleNtt
+  Implementations should not bound this loop, if at all possible.
+B/6 reader
+  An incorrect limit will cause interoperability errors, and the chances
+B/7 Crypto.Lattice.sample, Crypto.MlKem.sampleNtt
+  If an implementation does bound the number of iterations of SampleNTT, it
+B/8 reader
+  The calculated probability of SampleNTT exceeding the limit is included
+B/9 reader
+  Table 4.
+B/10 reader
+  While-loop limits and probabilities of occurrence for SampleNTT
+B/11 reader
+  Number of iterations Probability of reaching limit
+B/12 reader
+  280 2^{−261}
+B/13 Crypto.MlKem.sampleNtt, Crypto.MlKem.sampleMatrix
+  If a limit is used and the number of iterations exceeds the limit, then
+B/14 Crypto.MlKem.sampleNtt, Crypto.MlKem.sampleMatrix
+  If a return value or exception is produced, it shall be the same value
+C/1 reader
+  This appendix lists the differences between CRYSTALS-KYBER (as described
+C/2 reader
+  Since a conforming implementation need only match the input-output
+C.1/1 reader
+  • In the third-round specification [4], the shared secret key was
+C.1/2 reader
+  In this specification, the length of the shared secret key is fixed to
+C.1/3 reader
+  It can be used directly in applications as a symmetric key, or symmetric
+C.1/4 reader
+  • The ML-KEM.Encaps and ML-KEM.Decaps algorithms in this specification
+C.1/5 reader
+  Specifically, ML-KEM.Encaps no longer includes a hash of the ciphertext
+C.1/6 reader
+  • In the third-round specification [4], the initial randomness m in the
+C.1/7 reader
+  Specifically, between lines 1 and 2 in Algorithm 20, there was an
+C.1/8 reader
+  The purpose of this step was to safeguard against the use of flawed
+C.1/9 reader
+  As this standard requires the use of NIST-approved randomness generation,
+C.1/10 reader
+  • This specification includes explicit input checking steps that were
+C.1/11 reader
+  For example, ML-KEM.Encaps requires that the byte array containing the
+C.2/1 reader
+  The differences between CRYSTALS-KYBER and ML-KEM as described in
+C.2/2 reader
+  Based on comments submitted on the draft ML-KEM, domain separation was
+C.2/3 reader
+  Additionally, FIPS 203 ipd had inadvertently swapped the indices of
+C.2/4 reader
+  This was changed back in the final version of ML-KEM to match

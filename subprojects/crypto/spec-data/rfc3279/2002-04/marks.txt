@@ -1,0 +1,306 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+1/2 reader
+  This document specifies algorithm identifiers and ASN.1 [X.660] encoding
+1/3 reader
+  This specification supplements [RFC 3280], "Internet X.509 Public Key
+1/5 reader
+  This specification defines the contents of the signatureAlgorithm,
+1/6 reader
+  This document identifies one-way hash functions for use in the generation
+1/7 reader
+  These algorithms are used in conjunction with digital signature
+1/8 reader
+  This specification describes the encoding of digital signatures generated
+1/9 reader
+  * Rivest-Shamir-Adelman (RSA);
+1/10 reader
+  * Digital Signature Algorithm (DSA); and
+1/11 reader
+  * Elliptic Curve Digital Signature Algorithm (ECDSA).
+1/12 reader
+  This document specifies the contents of the subjectPublicKeyInfo field in
+1/13 reader
+  For each algorithm, the appropriate alternatives for the the keyUsage
+1/14 reader
+  This specification describes encoding formats for public keys used with
+1/16 reader
+  * Digital Signature Algorithm (DSA);
+1/17 reader
+  * Diffie-Hellman (DH);
+1/18 reader
+  * Key Encryption Algorithm (KEA);
+1/19 reader
+  * Elliptic Curve Digital Signature Algorithm (ECDSA); and
+1/20 reader
+  * Elliptic Curve Diffie-Hellman (ECDH).
+2/1 reader
+  This section describes cryptographic algorithms which may be used with
+2/2 reader
+  This section describes one-way hash functions and digital signature
+2.1/1 reader
+  This section identifies one-way hash functions for use in the Internet
+2.1/2 reader
+  One-way hash functions are also called message digest algorithms.
+2.1/3 reader
+  SHA-1 is the preferred one-way hash function for the Internet X.509 PKI.
+2.1/4 reader
+  However, PEM uses MD2 for certificates [RFC 1422] [RFC 1423] and MD5 is
+2.1/5 reader
+  For these reasons, MD2 and MD5 are included in this profile.
+2.1/6 reader
+  The data that is hashed for certificate and CRL signing is fully
+2.1.1/1 reader
+  MD2 was developed by Ron Rivest for RSA Security.
+2.1.1/2 reader
+  RSA Security has recently placed the MD2 algorithm in the public domain.
+2.1.1/3 reader
+  Previously, RSA Data Security had granted license for use of MD2 for non-
+2.1.1/4 reader
+  MD2 may continue to be used with PEM certificates, but SHA-1 is
+2.1.1/5 reader
+  MD2 produces a 128-bit "hash" of the input.
+2.1.1/6 reader
+  MD2 is fully described in [RFC 1319].
+2.1.1/7 reader
+  At the Selected Areas in Cryptography '95 conference in May 1995, Rogier
+2.1.1/8 reader
+  Collisions occur when one can find two different messages that generate
+2.1.1/9 reader
+  A checksum operation in MD2 is the only remaining obstacle to the success
+2.1.1/10 reader
+  For this reason, the use of MD2 for new applications is discouraged.
+2.1.1/11 reader
+  It is still reasonable to use MD2 to verify existing signatures, as the
+2.1.2/1 reader
+  MD5 was developed by Ron Rivest for RSA Security.
+2.1.2/2 reader
+  RSA Security has placed the MD5 algorithm in the public domain.
+2.1.2/3 reader
+  MD5 produces a 128- bit "hash" of the input.
+2.1.2/4 reader
+  MD5 is fully described in [RFC 1321].
+2.1.2/5 reader
+  Den Boer and Bosselaers [DB94] have found pseudo-collisions for MD5, but
+2.1.2/6 reader
+  The use of MD5 for new applications is discouraged.
+2.1.2/7 reader
+  It is still reasonable to use MD5 to verify existing signatures.
+2.1.3/1 reader
+  SHA-1 was developed by the U.S.
+2.1.3/2 reader
+  Government.
+2.1.3/3 reader
+  SHA-1 produces a 160-bit "hash" of the input.
+2.1.3/4 reader
+  SHA-1 is fully described in [FIPS 180-1].
+2.1.3/5 reader
+  RFC 3174 [RFC 3174] also describes SHA-1, and it provides an
+2.2/1 reader
+  Certificates and CRLs conforming to [RFC 3280] may be signed with any
+2.2/2 reader
+  The certificate or CRL indicates the algorithm through an algorithm
+2.2/3 reader
+  This algorithm identifier is an OID and has optionally associated
+2.2/5 reader
+  Signature algorithms are always used in conjunction with a one-way hash
+2.2/6 reader
+  This section identifies OIDS for RSA, DSA, and ECDSA.
+2.2/7 reader
+  The contents of the parameters component for each algorithm vary; details
+2.2/8 reader
+  The data to be signed (e.g., the one-way hash function output value) is
+2.2/9 reader
+  Then, a private key operation (e.g., RSA encryption) is performed to
+2.2.1/1 reader
+  The RSA algorithm is named for its inventors: Rivest, Shamir, and
+2.2.1/2 reader
+  This profile includes three signature algorithms based on the RSA
+2.2.1/3 reader
+  The signature algorithms combine RSA with either the MD2, MD5, or the
+2.2.1/4 reader
+  The signature algorithm with SHA-1 and the RSA encryption algorithm is
+2.2.1/5 Crypto.Rsa.digestInfo
+  The message digest is computed using the SHA-1 hash algorithm.
+2.2.1/6 Crypto.Rsa.digestInfo
+  The RSA signature algorithm, as specified in PKCS #1 [RFC 2313] includes
+2.2.1/7 Crypto.Rsa.digestInfo
+  In this step, the message digest and the OID for the one-way hash
+2.2.1/8 Crypto.Rsa.digestInfo
+  When performing the data encoding step, the md2, md5, and id-sha1 OIDs
+2.2.1/12 reader
+  The signature algorithm with MD2 and the RSA encryption algorithm is
+2.2.1/13 head
+  As defined in PKCS #1 [RFC 2313], the ASN.1 OID used to identify this
+2.2.1/15 reader
+  The signature algorithm with MD5 and the RSA encryption algorithm is
+2.2.1/16 head
+  As defined in PKCS #1 [RFC 2313], the ASN.1 OID used to identify this
+2.2.1/18 head
+  The ASN.1 object identifier used to identify this signature algorithm is:
+2.2.1/21 reader
+  The RSA signature generation process and the encoding of the result is
+2.2.2/1 reader
+  The Digital Signature Algorithm (DSA) is defined in the Digital Signature
+2.2.2/2 reader
+  DSA was developed by the U.S.
+2.2.2/3 reader
+  Government, and DSA is used in conjunction with the SHA-1 one-way hash
+2.2.2/4 reader
+  DSA is fully described in [FIPS 186].
+2.2.2/5 head
+  The ASN.1 OID used to identify this signature algorithm is:
+2.2.3/1 reader
+  The Elliptic Curve Digital Signature Algorithm (ECDSA) is defined in
+2.2.3/2 head
+  The ASN.1 object identifiers used to identify ECDSA are defined in the
+2.2.3/5 reader
+  ECDSA is used in conjunction with the SHA-1 one-way hash function.
+2.2.3/6 head
+  The ASN.1 object identifier used to identify ECDSA with SHA-1 is:
+2.3/1 reader
+  Certificates conforming to [RFC 3280] may convey a public key for any
+2.3/2 reader
+  The certificate indicates the algorithm through an algorithm identifier.
+2.3/3 reader
+  This algorithm identifier is an OID and optionally associated parameters.
+2.3/4 reader
+  This section identifies preferred OIDs and parameters for the RSA, DSA,
+2.3/5 reader
+  Conforming CAs MUST use the identified OIDs when issuing certificates
+2.3.1/4 reader
+  The rsaEncryption OID is intended to be used in the algorithm field of a
+2.3.1/9 reader
+  This OID is used in public key certificates for both RSA signature keys
+2.3.1/10 reader
+  The intended application for the key MAY be indicated in the key usage
+2.3.1/11 out it says what others may consider
+  The use of a single key for both signature and encryption purposes is not
+2.3.2/1 reader
+  The Digital Signature Algorithm (DSA) is defined in the Digital Signature
+2.3.2/2 head
+  The DSA OID supported by this profile is:
+2.3.2/7 head
+  If the DSA domain parameters are present in the subjectPublicKeyInfo
+2.3.2/9 reader
+  The AlgorithmIdentifier within subjectPublicKeyInfo is the only place
+2.3.3/1 head
+  The Diffie-Hellman OID supported by this profile is defined in [X9.42].
+2.3.3/3 reader
+  The dhpublicnumber OID is intended to be used in the algorithm field of a
+2.3.3/7 head
+  The fields of type DomainParameters have the following meanings:
+2.3.3/17 head
+  If the keyUsage extension is present in a certificate which conveys a DH
+2.3.4/1 out nothing that a browser or Node does reaches it
+  This section identifies the preferred OID and parameters for the
+2.3.4/2 out nothing that a browser or Node does reaches it
+  The Key Exchange Algorithm (KEA) is a key agreement algorithm.
+2.3.4/3 out nothing that a browser or Node does reaches it
+  Two parties may generate a "pairwise key" if and only if they share the
+2.3.4/4 out nothing that a browser or Node does reaches it
+  The KEA parameters are not included in a certificate; instead a domain
+2.3.4/5 out nothing that a browser or Node does reaches it
+  When the SubjectPublicKeyInfo field contains a KEA key, the algorithm
+2.3.4/8 out nothing that a browser or Node does reaches it
+  CAs MUST populate the parameters field of the AlgorithmIdentifier within
+2.3.4/9 head
+  The domain identifier is computed in three steps:
+2.3.4/13 out nothing that a browser or Node does reaches it
+  The resulting value is encoded such that the most significant byte of the
+2.3.4/14 out nothing that a browser or Node does reaches it
+  The Dss- Parms is provided above in Section 2.3.2.
+2.3.4/15 out nothing that a browser or Node does reaches it
+  A KEA public key, y, is conveyed in the subjectPublicKey BIT STRING such
+2.3.4/16 head
+  This results in the following encoding:
+2.3.4/17 out nothing that a browser or Node does reaches it
+  BIT STRING tag; BIT STRING length; 0 (indicating that there are zero
+2.3.4/18 out nothing that a browser or Node does reaches it
+  The key usage extension may optionally appear in a KEA certificate.
+2.3.4/19 head
+  If a KEA certificate includes the keyUsage extension, only the following
+2.3.5/1 reader
+  This section identifies the preferred OID and parameter encoding for the
+2.3.5/2 reader
+  The Elliptic Curve Digital Signature Algorithm (ECDSA) is defined in
+2.3.5/3 reader
+  ECDSA is the elliptic curve mathematical analog of the Digital Signature
+2.3.5/4 reader
+  The Elliptic Curve Diffie Hellman (ECDH) algorithm is a key agreement
+2.3.5/5 reader
+  ECDH is the elliptic curve mathematical analog of the Diffie-Hellman key
+2.3.5/6 reader
+  The ECDSA and ECDH specifications use the same OIDs and parameter
+2.3.5/7 head
+  The ASN.1 object identifiers used to identify these public keys are
+2.3.5/10 head
+  The id-ecPublicKey algorithm identifier is defined as follows:
+2.3.5/13 reader
+  This OID is used in public key certificates for both ECDSA signature keys
+2.3.5/14 reader
+  The intended application for the key may be indicated in the key usage
+2.3.5/16 reader
+  ECDSA and ECDH require use of certain parameters with the public key.
+2.3.5/29 reader
+  Note that this octet string may represent an elliptic curve point in
+2.3.5/31 head
+  The components of type ECParameters have the following meanings:
+2.3.5/44 out it says what others may consider
+  The cofactor is not required to support ECDSA, except in parameter
+2.3.5/45 out it says what others may consider
+  The cofactor MAY be included to support parameter validation for ECDSA
+2.3.5/46 out it says what others may consider
+  Parameter validation is not required by this specification.
+2.3.5/47 reader
+  The AlgorithmIdentifier within SubjectPublicKeyInfo is the only place
+2.3.5/54 head
+  It has the following value:
+2.3.5/56 reader
+  The object identifiers prime-field and characteristic-two-field name the
+2.3.5/57 head
+  They have the following values:
+2.3.5/63 head
+  It has the following value:
+2.3.5/66 head
+  They have the following values:
+2.3.5/76 reader
+  Note that this octet string may represent an elliptic curve point in
+5/1 reader
+  This specification does not constrain the size of public keys or their
+5/2 reader
+  However, the key size selected impacts the strength achieved when
+5/3 reader
+  Selection of appropriate key sizes is critical to implementing
+5/4 reader
+  This specification does not identify particular elliptic curves for use
+5/5 reader
+  However, the particular curve selected impact the strength of the digital
+5/6 reader
+  Some curves are cryptographically stronger than others!
+5/7 reader
+  In general, use of "well-known" curves, such as the "named curves" from
+5/8 reader
+  For additional information, refer to X9.62 Appendix H.1.3, "Key Length
+5/9 reader
+  This specification supplements RFC 3280.
+5/10 reader
+  The security considerations section of that document applies to this
+6/1 reader
+  The IETF has been notified of intellectual property rights claimed in
+6/2 reader
+  For more information consult the online list of claimed rights.
+6/3 reader
+  The IETF takes no position regarding the validity or scope of any
+6/4 reader
+  Information on the IETF's procedures with respect to rights in
+6/5 reader
+  Copies of claims of rights made available for publication and any
+7/1 reader
+  Tim Polk NIST 100 Bureau Drive, Stop 8930 Gaithersburg, MD 20899-8930 USA
+7/2 reader
+  Russell Housley RSA Laboratories 918 Spring Knoll Drive Herndon, VA 20170
+7/3 reader
+  Larry Bassham NIST 100 Bureau Drive, Stop 8930 Gaithersburg, MD

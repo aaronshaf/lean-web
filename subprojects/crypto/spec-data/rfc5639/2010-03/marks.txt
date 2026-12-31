@@ -1,0 +1,222 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 head
+  Although several standards for elliptic curves and domain parameters
+1/2 reader
+  o Not all parameters have been generated in a verifiably pseudo- random
+1/3 reader
+  In particular, the seeds from which the curve parameters were derived
+1/4 reader
+  o The primes selected for the base fields have a very special form
+1/5 reader
+  This does not only contradict the approach of pseudo-random parameters,
+1/6 reader
+  o No proofs are provided that the proposed parameters do not belong to
+1/7 reader
+  o Recent research results seem to indicate a potential for new attacks on
+1/8 reader
+  At least for applications with the highest security demands or under
+1/9 reader
+  o Some of the proposed subgroups have a non-trivial cofactor, which
+1/10 reader
+  o The domain parameters specified do not cover all bit lengths that
+1/11 reader
+  In particular, there is no 512-bit curve defined, but only one with a
+1/12 reader
+  Furthermore, many of the parameters specified by the existing standards
+1/13 reader
+  Thus, there is still a need for additional elliptic curve domain
+1.1/1 reader
+  This RFC specifies elliptic curve domain parameters over prime fields
+1.1/2 reader
+  These parameters were generated in a pseudo-random, yet completely
+1.1/3 reader
+  The parameters are compliant with ANSI X9.62 [ANSI1] and ANSI X9.63
+1.1/4 reader
+  Furthermore, this document identifies the security and implementation
+1.1/5 reader
+  Finally, this RFC defines ASN.1 object identifiers for all elliptic curve
+1.1/6 reader
+  This document does neither address the cryptographic algorithms to be
+1.1/7 head
+  However, it is consistent with the following RFCs that specify the usage
+1.1/8 reader
+  o [RFC5753] for the cryptographic message syntax (CMS)
+1.1/9 reader
+  o [RFC3279] and [RFC5480] for X.509 certificates and CRLs
+1.1/10 reader
+  o [RFC4050] for XML signatures
+1.1/11 reader
+  o [RFC4492] for TLS
+1.1/12 reader
+  o [RFC4754] for IKE
+1.2/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2/1 reader
+  Throughout this memo, let p > 3 be a prime and GF(p) a finite field
+2/2 reader
+  For given A and B with non-zero 4*A^3 + 27*B^2 mod p, the set of
+2/3 reader
+  A comprehensive introduction to elliptic curve cryptography can be found
+2/4 reader
+  Note 1: We choose {0,...,p-1} as a set of representatives for the
+2/5 reader
+  This choice induces a natural ordering on GF(p).
+2.1/1 reader
+  The following security requirements are either motivated by known
+2.1/2 reader
+  As this specification aims at a particularly high level of security, a
+2.1/3 reader
+  Nevertheless, it may be sensible to slightly deviate from these
+2.1/4 reader
+  More details on requirements for cryptographically strong elliptic curves
+2.1/5 reader
+  1. Immunity to attacks using the Weil or Tate Pairing. These attacks
+2.1/7 reader
+  The trace is not equal to one.
+2.1/8 reader
+  Trace one curves (or anomalous curves) are curves with #E(GF(p)) = p.
+2.1/9 reader
+  Note that these curves are also excluded by requirement 5 of Section 2.2.
+2.1/11 reader
+  Large class number.
+2.1/12 reader
+  The class number of the maximal order of the quotient field of the
+2.1/13 reader
+  Generally, E cannot be "lifted" to a curve E' over an algebraic number
+2.1/14 reader
+  Although there are no efficient attacks exploiting a small class number,
+2.1/16 reader
+  Prime group order.
+2.1/17 reader
+  The group order #E(GF(p)) shall be a prime number in order to counter
+2.1/18 reader
+  Therefore, all groups proposed in this RFC have cofactor 1.
+2.1/19 reader
+  Note that curves with prime order have no point of order 2 and therefore
+2.1/21 reader
+  Verifiably pseudo-random.
+2.1/22 reader
+  The elliptic curve domain parameters shall be generated in a
+2.1/23 reader
+  The methods by which the parameters have been obtained are explained in
+2.1/25 reader
+  Proof of security.
+2.1/26 reader
+  For all curves, a proof should be given that all security requirements
+2.1/27 reader
+  These proofs are provided in [EBP].
+2.1/28 reader
+  In [BG], attacks are described that apply to elliptic curve domain
+2.1/29 reader
+  However, the circumstances under which these attacks are applicable can
+2.1/30 reader
+  Therefore, no corresponding security requirement is stated here.
+2.1/31 out it says what others may consider
+  However, it is highly recommended that developers verify the security of
+2.2/1 reader
+  Commercial demands and experience with existing implementations lead to
+2.2/3 reader
+  For each of the bit lengths 160, 192, 224, 256, 320, 384, and 512, one
+2.2/4 reader
+  This requirement follows from the need for curves providing different
+2.2/5 reader
+  The existing standards specify a 521-bit curve instead of a 512-bit
+2.2/7 reader
+  The prime number p shall be congruent 3 mod 4.
+2.2/8 reader
+  This requirement allows efficient point compression: one method for the
+2.2/9 reader
+  This requirement is not always met by the parameters defined in existing
+2.2/11 reader
+  The curves shall be GF(p)-isomorphic to a curve E': y^2 = x^3 + A'*x + B'
+2.2/12 reader
+  For p = 3 mod 4, approximately half of the isomorphism classes of
+2.2/13 reader
+  Due to this isomorphism, E(GF(p)) and E'(GF(p)) have the same number of
+2.2/14 reader
+  This constraint has also been used by [SEC2] and [FIPS].
+2.2/16 reader
+  The prime p must not be of any special form; this requirement is met by a
+2.2/17 reader
+  Although parameters specified by existing standards do not meet this
+2.2/19 reader
+  #E(GF(p)) < p. As a consequence of the Hasse-Weil Theorem, the number of
+2.2/20 reader
+  In some cases, even the bit-length of #E(GF(p)) can exceed the bit-length
+2.2/22 reader
+  B shall be a non-square mod p. Otherwise, the compressed representations
+2.2/23 reader
+  As there are implementations of elliptic curves that encode the point at
+2.2/24 reader
+  Note that this condition is stable under quadratic twists as described in
+2.2/25 reader
+  Condition 6 makes the attack described in [G] impossible.
+2.2/26 reader
+  It can therefore also be seen as a security requirement.
+2.2/27 reader
+  This constraint has not been specified by existing standards.
+3/1 reader
+  In this section, the elliptic curve domain parameters proposed are
+3/2 reader
+  For all curves, an ID is given by which it can be referenced.
+3/9 reader
+  The methods for the generation of the parameters are given in Appendix A.
+4.1/1 head
+  The root of the tree for the object identifiers defined in this
+4.1/3 reader
+  The object identifier ellipticCurve represents the tree for domain
+4.1/4 head
+  It has the following value:
+4.1/6 head
+  The tree containing the object identifiers for each set of domain
+4.1/8 head
+  The following object identifiers represent the domain parameter sets
+4.2/2 reader
+  In particular,
+4.2/11 reader
+  If the domain parameters are explicitly specified using the type
+4.2/12 reader
+  Although the parameters specified in Section 3 have all been generated by
+4.2/13 reader
+  Consequently, applications following ANSI X9.62 or [RFC5480] will not be
+4.2/21 reader
+  o cofactor is set to 1.
+4.2/22 reader
+  o hash is absent.
+5/1 out it says what others may consider
+  The level of security provided by symmetric ciphers and hash functions
+5/2 reader
+  The following table indicates the minimum key sizes for symmetric ciphers
+5/3 reader
+  +--------------------+--------------------+-------------------------+ |
+5/4 reader
+  Table 1
+5/5 reader
+  Security properties of the elliptic curve domain parameters specified in
+5/6 reader
+  Further security discussions specific to elliptic curve cryptography can
+6/1 reader
+  The authors have no knowledge about any intellectual property rights that
+6/2 reader
+  However, readers should be aware that implementations based on these
+A/1 reader
+  In this appendix, the methods used for pseudo-random generation of the
+A/2 reader
+  A comprehensive description is given in [EBP].
+A/3 head
+  Throughout this section the following conventions are used:
+A/6 head
+  For updating the seed s of 160-bit length we use the following function
+A.1/1 reader
+  This section describes the systematic selection of the base fields GF(p)
+A.1/4 head
+  For computing an integer x in the range 0 <= x <= 2^L - 1 from a seed s
+A.1/27 head
+  For the generation of the primes p used as base fields GF(p) for the
+A.1/37 head
+  Using these seeds and the above algorithm the following primes are
+A.2/43 reader
+  Note: Of course P could also be used as a base point.
+A.2/45 head
+  For the generation of curve parameters A and B, and the base points G

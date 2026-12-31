@@ -1,0 +1,502 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  Authenticated encryption [BN00] is a form of encryption that, in addition
+1/2 reader
+  Authenticated Encryption with Associated Data, or AEAD [R02], adds the
+1.1/1 reader
+  Many cryptographic applications require both confidentiality and message
+1.1/2 reader
+  Confidentiality is a security service that ensures that data is available
+1.1/3 reader
+  Message authentication is the service that ensures that data has not been
+1.1/4 reader
+  This service is also called data integrity.
+1.1/5 reader
+  Many applications use an encryption method and a MAC together to provide
+1.1/6 reader
+  More recently, the idea of providing both security services using a
+1.1/7 reader
+  In this concept, the cipher and MAC are replaced by an Authenticated
+1.1/8 reader
+  Several crypto algorithms that implement AEAD algorithms have been
+1.1/9 reader
+  Some of these algorithms have been adopted and proven useful in practice.
+1.1/10 reader
+  Additionally, AEAD is close to an 'idealized' view of encryption, such as
+1.1/11 reader
+  The benefits of AEAD algorithms, and this interface, are outlined in
+1.2/1 reader
+  In this document, we define an AEAD algorithm as an abstraction, by
+1.2/2 reader
+  We populate this registry with four AEAD algorithms based on the Advanced
+1.2/3 reader
+  In the following, we define the AEAD interface (Section 2), and then
+1.2/4 reader
+  Then we define several AEAD algorithms (Section 5), and establish an IANA
+1.2/5 reader
+  Lastly, we discuss some other considerations (Section 7).
+1.2/6 reader
+  The AEAD interface specification does not address security protocol
+1.2/7 reader
+  Instead, the specification aims to abstract the cryptography away from
+1.2/8 reader
+  The interface, and the guidance about how to use it, are consistent with
+1.3/1 reader
+  The AEAD approach enables applications that need cryptographic security
+1.3/2 reader
+  It benefits the application designer by allowing them to focus on
+1.3/3 reader
+  Importantly, the security of an AEAD algorithm can be analyzed
+1.3/4 reader
+  This property frees the user of the AEAD of the need to consider security
+1.3/5 reader
+  The application designer that uses the AEAD interface need not select a
+1.3/6 reader
+  Additionally, the interface to the AEAD is relatively simple, since it
+1.3/7 reader
+  The AEAD approach benefits the implementer of the crypto algorithms by
+1.3/8 reader
+  The simpler interface makes testing easier; this is a considerable
+1.3/9 reader
+  By providing a uniform interface to access cryptographic services, the
+1.3/10 reader
+  For example, a hardware module that supports the AEAD interface can
+1.4/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2/1 Crypto.Aead
+  An AEAD algorithm has two operations, authenticated encryption and
+2/2 Crypto.Aead
+  The inputs and outputs of these algorithms are defined below in terms of
+2/3 out it says what others may consider
+  An implementation MAY accept additional inputs.
+2/4 reader
+  For example, an input could be provided to allow the user to select
+2/5 out it says what others may consider
+  However, such extensions MUST NOT affect interoperability with other
+2.1/1 head
+  The authenticated encryption operation has four inputs, each of which is
+2.1/2 out it says what others may consider
+  A secret key K, which MUST be generated in a way that is uniformly random
+2.1/3 out it says what others may consider
+  A nonce N. Each nonce provided to distinct invocations of the
+2.1/4 out it says what others may consider
+  Applications that can generate distinct nonces SHOULD use the nonce
+2.1/5 out it says what others may consider
+  Other applications SHOULD use zero-length nonces.
+2.1/6 Crypto.Aead
+  A plaintext P, which contains the data to be encrypted and authenticated.
+2.1/7 Crypto.Aead
+  The associated data A, which contains the data to be authenticated, but
+2.1/8 head
+  There is a single output:
+2.1/9 Crypto.Aead
+  A ciphertext C, which is at least as long as the plaintext, or
+2.1/10 Crypto.Aead
+  an indication that the requested encryption operation could not be
+2.1/11 head
+  All of the inputs and outputs are variable-length octet strings, whose
+2.1/12 Crypto.Aead
+  The number of octets in the key K is between 1 and 255.
+2.1/13 Crypto.Aead
+  For each AEAD algorithm, the length of K MUST be fixed.
+2.1/14 out it says what others may consider
+  For any particular value of the key, either 1) each nonce provided to
+2.1/15 out it says what others may consider
+  If zero-length nonces are used with a particular key, then each and every
+2.1/16 out it says what others may consider
+  Otherwise, the number of octets in the nonce SHOULD be twelve (12).
+2.1/17 out it says what others may consider
+  Nonces with different lengths MAY be used with a particular key.
+2.1/18 out it says what others may consider
+  Some algorithms cannot be used with zero-length nonces, but others can;
+2.1/19 out it says what others may consider
+  Applications that conform to the recommended nonce length will avoid
+2.1/20 reader
+  This guidance helps to keep algorithm-specific logic out of applications.
+2.1/21 Crypto.Aead
+  The number of octets in the plaintext P MAY be zero.
+2.1/22 Crypto.Aead
+  The number of octets in the associated data A MAY be zero.
+2.1/23 Crypto.Aead
+  The number of octets in the ciphertext C MAY be zero.
+2.1/24 reader
+  This specification does not put a maximum length on the nonce, the
+2.1/25 Crypto.Aead
+  However, a particular AEAD algorithm MAY further restrict the lengths of
+2.1/26 out it says what others may consider
+  A particular AEAD implementation MAY further restrict the lengths of its
+2.1/27 Crypto.Aead
+  If a particular implementation of an AEAD algorithm is requested to
+2.1/28 Crypto.Aead
+  In particular, partially encrypted or partially decrypted data MUST NOT
+2.1/29 reader
+  Both confidentiality and message authentication are provided on the
+2.1/30 reader
+  The associated data A is used to protect information that needs to be
+2.1/31 out it says what others may consider
+  When using an AEAD to secure a network protocol, for example, this input
+2.1/32 out it says what others may consider
+  In many situations, it is desirable to authenticate these fields, though
+2.1/33 reader
+  When this data is included in the input A, authentication is provided
+2.1/34 out it says what others may consider
+  The secret key K MUST NOT be included in any of the other inputs (N, P,
+2.1/35 out it says what others may consider
+  (This restriction does not mean that the values of those inputs must be
+2.1/36 out it says what others may consider
+  The nonce is authenticated internally to the algorithm, and it is not
+2.1/37 out it says what others may consider
+  The nonce MAY be included in P or A if it is convenient to the
+2.1/38 out it says what others may consider
+  The nonce MAY be stored or transported with the ciphertext, or it MAY be
+2.1/39 reader
+  It is sufficient to provide the decryption module with enough information
+2.1/40 reader
+  (For example, a system could use a nonce consisting of a sequence number
+2.1/41 reader
+  Because the authenticated decryption process detects incorrect nonce
+2.1/42 reader
+  Any nonce reconstruction method will need to take into account the
+2.1/43 out it says what others may consider
+  Applications MUST NOT assume any particular structure or formatting of
+2.2/1 Crypto.Aead
+  The authenticated decryption operation has four inputs: K, N, A, and C,
+2.2/2 Crypto.Aead
+  It has only a single output, either a plaintext value P or a special
+2.2/3 Crypto.Aead
+  A ciphertext C, a nonce N, and associated data A are authentic for key K
+2.3/1 reader
+  This document does not specify any particular encoding for the AEAD
+2.3/2 out it says what others may consider
+  When choosing the format of application data, an application SHOULD
+2.3/3 out it says what others may consider
+  For instance, if the nonce and ciphertext both appear in a packet, the
+2.3/4 reader
+  This rule facilitates efficient and simple hardware implementations of
+3/1 out it says what others may consider
+  This section provides advice that must be followed in order to use an
+3/2 out it says what others may consider
+  If an application is unable to meet the uniqueness requirement on nonce
+3/3 out it says what others may consider
+  Randomized or stateful algorithms, which are defined below, are suitable
+3/4 out it says what others may consider
+  Otherwise, an application SHOULD use nonces with a length of twelve
+3/5 out it says what others may consider
+  Since algorithms are encouraged to support that length, applications
+3.1/1 reader
+  It is essential for security that the nonces be constructed in a manner
+3.1/2 reader
+  In this section, we call attention to some consequences of this
+3.1/3 out it says what others may consider
+  When there are multiple devices performing encryption using a single key,
+3.1/4 reader
+  A simple way to do this is to use a nonce format that contains a field
+3.1/5 reader
+  Note that there is no need to coordinate the details of the nonce format
+3.1/6 reader
+  If the complete nonce is not available to the decrypter, then the
+3.1/7 out it says what others may consider
+  Applications SHOULD provide encryption engines with some freedom in
+3.1/8 reader
+  This freedom allows a set of encryption devices to more readily
+3.1/9 reader
+  If a secret key will be used for a long period of time, e.g., across
+3.1/10 out it says what others may consider
+  In such cases, it is essential to use checkpointing of the nonce; that
+3.1/11 reader
+  One simple way to provide a high assurance that a nonce value will not be
+3.1/12 reader
+  Because this method may add significant latency, it may be desirable to
+3.1/13 reader
+  As an example, the nonce 100 could be stored, after which the nonces 1
+3.1/14 reader
+  The nonce value 200 could be stored at the same time that nonces 1
+3.1/15 reader
+  Many problems with nonce reuse can be avoided by changing a key in a
+3.1/16 out it says what others may consider
+  Each AEAD algorithm SHOULD describe what security degradation would
+3.2/1 out it says what others may consider
+  The following method to construct nonces is RECOMMENDED.
+3.2/2 reader
+  The nonce is formatted as illustrated in Figure 1, with the initial
+3.2/3 reader
+  For each fixed key, the length of each of these fields, and thus the
+3.2/4 out it says what others may consider
+  Implementations SHOULD support 12-octet nonces in which the Counter field
+3.2/6 reader
+  Figure 1: Recommended nonce format
+3.2/7 reader
+  The Counter fields of successive nonces form a monotonically increasing
+3.2/8 out it says what others may consider
+  The length of the Counter field MUST remain constant for all nonces that
+3.2/9 out it says what others may consider
+  The Counter part SHOULD be equal to zero for the first nonce, and
+3.2/10 out it says what others may consider
+  However, any particular Counter value MAY be skipped over, and left out
+3.2/11 reader
+  For example, an application could choose to skip the initial Counter=0
+3.2/12 reader
+  Thus, at most 2^(8*C) nonces can be generated when the Counter field is C
+3.2/13 out it says what others may consider
+  The Fixed field MUST remain constant for all nonces that are generated
+3.2/14 out it says what others may consider
+  If different devices are performing encryption with a single key, then
+3.2/15 reader
+  Thus, at most 2^(8*F) distinct encrypters can share a key when the Fixed
+3.2.1/1 reader
+  In some cases, it is desirable to not transmit or store an entire nonce,
+3.2.1/2 reader
+  As an example, ciphertexts could be stored in sequence on a disk, and the
+3.2.1/3 reader
+  We call the portion of the nonce that is stored or sent with the
+3.2.1/4 reader
+  We call the portion of the nonce that is inferred the implicit part.
+3.2.1/5 out it says what others may consider
+  When part of the nonce is implicit, the following specialization of the
+3.2.1/6 reader
+  The Fixed field is divided into two sub-fields: a Fixed-Common field and
+3.2.1/7 reader
+  This format is shown in Figure 2.
+3.2.1/8 out it says what others may consider
+  If different devices are performing encryption with a single key, then
+3.2.1/9 reader
+  The Fixed-Common field is common to all nonces.
+3.2.1/10 out it says what others may consider
+  The Fixed-Distinct field and the Counter field MUST be in the explicit
+3.2.1/11 out it says what others may consider
+  The Fixed-Common field MAY be in the implicit part of the nonce.
+3.2.1/12 reader
+  These conventions ensure that the nonce is easy to reconstruct from the
+3.2.1/14 reader
+  Figure 2: Partially implicit nonce format
+3.2.1/15 reader
+  The rationale for the partially implicit nonce format is as follows.
+3.2.1/16 reader
+  This method of nonce construction incorporates the best known practice;
+3.2.1/17 reader
+  In GCM ESP, the Fixed field must be at least four octets long, so that it
+3.2.1/18 reader
+  In CCM ESP, the Fixed field must be at least three octets long for the
+3.2.1/19 reader
+  This nonce generation method is also used by several counter mode
+3.3/1 reader
+  If the AD input is constructed out of multiple data elements, then it is
+3.3/2 reader
+  (In mathematical terms, the AD input must be an injective function of the
+3.3/3 reader
+  If an application constructs its AD input in such a way that there are
+3.3/4 reader
+  The requirement that the AD be uniquely parseable ensures that this
+3.3/5 reader
+  This requirement is trivially met if the AD is composed of fixed-width
+3.3/6 reader
+  If the AD contains a variable- length string, for example, this
+3.3/7 reader
+  Similarly, if the plaintext is constructed out of multiple data elements,
+3.3/8 reader
+  Note that data included in the AD may be used when parsing the plaintext,
+4/1 out it says how standards are to be written
+  Each AEAD algorithm MUST only accept keys with a fixed key length K_LEN,
+4/2 out it says how standards are to be written
+  An algorithm that requires such structure (e.g., one with subkeys in a
+4/3 out it says how standards are to be written
+  Each AEAD algorithm MUST accept any plaintext with a length between zero
+4/4 out it says how standards are to be written
+  The value of P_MAX MUST be larger than zero, and SHOULD be at least
+4/5 out it says how standards are to be written
+  This size is a typical upper limit for network data packets.
+4/6 out it says how standards are to be written
+  Other applications may use even larger values of P_MAX, so it is
+4/7 out it says how standards are to be written
+  Each AEAD algorithm MUST accept any associated data with a length between
+4/8 out it says how standards are to be written
+  The value of A_MAX MUST be larger than zero, and SHOULD be at least
+4/9 out it says how standards are to be written
+  Other applications may use even larger values of A_MAX, so it is
+4/10 out it says how standards are to be written
+  Each AEAD algorithm MUST accept any nonce with a length between N_MIN and
+4/11 out it says how standards are to be written
+  The values of N_MAX and N_MIN MAY be equal.
+4/12 out it says how standards are to be written
+  Each algorithm SHOULD accept a nonce with a length of twelve (12) octets.
+4/13 out it says how standards are to be written
+  Randomized or stateful algorithms, which are described below, MAY have an
+4/14 out it says how standards are to be written
+  An AEAD algorithm MAY structure its ciphertext output in any way; for
+4/15 out it says how standards are to be written
+  Each algorithm SHOULD choose a structure that is amenable to efficient
+4/16 out it says how standards are to be written
+  An Authenticated Encryption algorithm MAY incorporate or make use of a
+4/17 out it says how standards are to be written
+  An AEAD algorithm of this sort is called randomized; though note that
+4/18 out it says how standards are to be written
+  A randomized algorithm MAY have a value of N_MAX that is equal to zero.
+4/19 out it says how standards are to be written
+  An Authenticated Encryption algorithm MAY incorporate internal state
+4/20 out it says how standards are to be written
+  An AEAD algorithm of this sort is called stateful.
+4/21 out it says how standards are to be written
+  This method could be used by an algorithm to provide good security even
+4/22 out it says how standards are to be written
+  A stateful algorithm MAY have a value of N_MAX that is equal to zero.
+4/23 out it says how standards are to be written
+  The specification of an AEAD algorithm MUST include the values of K_LEN,
+4/24 out it says how standards are to be written
+  Additionally, it MUST specify the number of octets in the largest
+4/25 out it says how standards are to be written
+  Each AEAD algorithm MUST provide a description relating the length of the
+4/26 out it says how standards are to be written
+  This relation MUST NOT depend on external parameters, such as an
+4/27 out it says how standards are to be written
+  That sort of dependence would complicate the use of the algorithm by
+4/28 out it says how standards are to be written
+  EACH AEAD algorithm specification SHOULD describe what security
+4/29 out it says how standards are to be written
+  Each AEAD algorithm specification SHOULD provide a reference to a
+4/30 out it says how standards are to be written
+  This document does not specify a particular security model, because
+4/31 out it says how standards are to be written
+  The security analysis SHOULD define or reference a security model.
+4/32 out it says how standards are to be written
+  An algorithm that is randomized or stateful, as defined above, SHOULD
+5/1 reader
+  This section defines four AEAD algorithms; two are based on AES GCM, two
+5/2 reader
+  Each pair includes an algorithm with a key size of 128 bits and one with
+5.1/1 Crypto.Gcm.aead
+  The AEAD_AES_128_GCM authenticated encryption algorithm works as
+5.1/2 Crypto.Gcm.aead
+  An authentication tag with a length of 16 octets (128 bits) is used.
+5.1/3 Crypto.Gcm.aead
+  The AEAD_AES_128_GCM ciphertext is formed by appending the authentication
+5.1/4 reader
+  Test cases are provided in the appendix of [GCM].
+5.1/5 Crypto.Gcm.aead
+  The input and output lengths are as follows:
+5.1/6 Crypto.Gcm.aead
+  K_LEN is 16 octets,
+5.1/7 Crypto.Gcm.aead
+  P_MAX is 2^36 - 31 octets,
+5.1/8 Crypto.Gcm.aead
+  A_MAX is 2^61 - 1 octets,
+5.1/9 Crypto.Gcm.aead
+  N_MIN and N_MAX are both 12 octets, and
+5.1/10 Crypto.Gcm.aead
+  C_MAX is 2^36 - 15 octets.
+5.1/11 Crypto.Gcm.aead
+  An AEAD_AES_128_GCM ciphertext is exactly 16 octets longer than its
+5.1/12 reader
+  A security analysis of GCM is available in [MV04].
+5.1.1/1 reader
+  The inadvertent reuse of the same nonce by two invocations of the GCM
+5.1.1/2 reader
+  For this reason, GCM should only be used whenever nonce uniqueness can be
+5.1.1/3 reader
+  The design feature that GCM uses to achieve minimal latency causes the
+5.1.1/4 reader
+  Note that it is acceptable to input the same nonce value multiple times
+5.1.1/5 reader
+  The security consequences are quite serious if an attacker observes two
+5.1.1/6 reader
+  First, a loss of confidentiality ensues because he will be able to
+5.1.1/7 reader
+  Second, a loss of integrity ensues because the attacker will be able to
+5.1.1/8 reader
+  Knowledge of this key makes subsequent forgeries trivial.
+5.2/1 Crypto.Gcm.aead
+  This algorithm is identical to AEAD_AES_128_GCM, but with the following
+5.2/2 Crypto.Gcm.aead
+  K_LEN is 32 octets, instead of 16 octets, and
+5.2/3 Crypto.Gcm.aead
+  AES-256 GCM is used instead of AES-128 GCM.
+5.3/2 head
+  The formatting and counter generation function are as specified in
+5.3/8 reader
+  Test cases are provided in [CCM].
+5.3/9 head
+  The input and output lengths are as follows:
+5.3/16 reader
+  A security analysis of AES CCM is available in [J02].
+5.3.1/1 reader
+  Inadvertent reuse of the same nonce by two invocations of the CCM
+5.3.1/2 reader
+  A loss of confidentiality ensues because an adversary will be able to
+5.4/1 head
+  This algorithm is identical to AEAD_AES_128_CCM, but with the following
+6/1 reader
+  The Internet Assigned Numbers Authority (IANA) has defined the "AEAD
+6/2 reader
+  An algorithm designer MAY register an algorithm in order to facilitate
+6/3 reader
+  Additions to the AEAD Registry require that a specification be documented
+6/4 head
+  Each entry in the registry contains the following elements:
+6/5 reader
+  a short name, such as "AEAD_AES_128_GCM", that starts with the string
+6/6 reader
+  a positive number, and
+6/7 reader
+  a reference to a specification that completely defines an AEAD algorithm
+6/8 reader
+  Requests to add an entry to the registry MUST include the name and the
+6/9 reader
+  The number is assigned by IANA.
+6/10 reader
+  These number assignments SHOULD use the smallest available positive
+6/11 reader
+  Submitters SHOULD have their requests reviewed by the IRTF Crypto Forum
+6/12 reader
+  Interested applicants that are unfamiliar with IANA processes should
+6/13 reader
+  The numbers between 32,768 (binary 1000000000000000) and 65,535 (binary
+6/14 reader
+  IANA has added the following entries to the AEAD Registry:
+6/16 reader
+  An IANA registration of an AEAD does not constitute an endorsement of
+7/1 reader
+  Directly testing a randomized AEAD encryption algorithm using test cases
+7/2 reader
+  However, it is possible to test a randomized AEAD algorithm using the
+7/3 reader
+  The authenticated decryption algorithm is deterministic, and it can be
+7/4 reader
+  The authenticated encryption algorithm can be tested by encrypting a
+7/5 reader
+  Combining both of these tests covers both the encryption and decryption
+7/6 reader
+  The AEAD algorithms selected reflect those that have been already adopted
+7/7 reader
+  It is an open question as to what other AEAD algorithms should be added.
+7/8 reader
+  Many variations on basic algorithms are possible, each with its own
+7/9 reader
+  While it is desirable to admit any algorithms that are found to be useful
+7/10 reader
+  The current specification requires that a registered algorithm provide a
+7/11 reader
+  It may be desirable to define an AEAD algorithm that uses the generic
+7/12 reader
+  An AEAD algorithm of this sort would reflect the best current practice,
+8/1 reader
+  This document describes authenticated encryption algorithms, and provides
+8/2 reader
+  While these algorithms make it easier, in some ways, to design a
+8/3 reader
+  While AEAD algorithms are quite useful, they do nothing to address the
+8/4 reader
+  AEAD algorithms that rely on distinct nonces may be inappropriate for
+8/5 reader
+  Application designers should understand the requirements outlined in
+8/6 reader
+  A software implementation of the AEAD encryption operation in a Virtual
+8/7 reader
+  Applications are encouraged to document potential issues to help the user
+8/8 reader
+  The possibility exists that an attacker can cause a VM rollback; threats
+8/9 reader
+  For perspective, we note that an attacker who can trigger such a rollback
+8/10 reader
+  An IANA registration of an AEAD algorithm MUST NOT be regarded as an
+8/11 reader
+  Furthermore, the perceived security level of an algorithm can degrade

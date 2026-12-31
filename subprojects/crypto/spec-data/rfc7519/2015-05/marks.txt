@@ -1,0 +1,546 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  JSON Web Token (JWT) is a compact claims representation format intended
+1/2 reader
+  JWTs encode claims to be transmitted as a JSON [RFC7159] object that is
+1/3 reader
+  JWTs are always represented using the JWS Compact Serialization or the
+1/4 reader
+  The suggested pronunciation of JWT is the same as the English word "jot".
+1.1/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+1.1/2 reader
+  The interpretation should only be applied when the terms appear in all
+2/1 reader
+  The terms "JSON Web Signature (JWS)", "Base64url Encoding", "Header
+2/2 reader
+  The terms "JSON Web Encryption (JWE)", "Content Encryption Key (CEK)",
+2/3 reader
+  The terms "Ciphertext", "Digital Signature", "Message Authentication Code
+2/4 head
+  These terms are defined by this specification:
+2/5 reader
+  JSON Web Token (JWT) A string representing a set of claims as a JSON
+2/6 reader
+  JWT Claims Set A JSON object that contains the claims conveyed by the
+2/7 reader
+  Claim A piece of information asserted about a subject.
+2/8 reader
+  A claim is represented as a name/value pair consisting of a Claim Name
+2/9 reader
+  Claim Name The name portion of a claim representation.
+2/10 reader
+  A Claim Name is always a string.
+2/11 reader
+  Claim Value The value portion of a claim representation.
+2/12 reader
+  A Claim Value can be any JSON value.
+2/13 reader
+  Nested JWT A JWT in which nested signing and/or encryption are employed.
+2/14 reader
+  In Nested JWTs, a JWT is used as the payload or plaintext value of an
+2/15 reader
+  Unsecured JWT A JWT whose claims are not integrity protected or
+2/16 reader
+  Collision-Resistant Name A name in a namespace that enables names to be
+2/17 reader
+  Examples of collision-resistant namespaces include: Domain Names, Object
+2/18 reader
+  When using an administratively delegated namespace, the definer of a name
+2/23 reader
+  See RFC 3339 [RFC3339] for details regarding date/times in general and
+3/1 reader
+  JWTs represent a set of claims as a JSON object that is encoded in a JWS
+3/2 reader
+  This JSON object is the JWT Claims Set.
+3/3 reader
+  As per Section 4 of RFC 7159 [RFC7159], the JSON object consists of zero
+3/4 reader
+  These members are the claims represented by the JWT.
+3/6 reader
+  The member names within the JWT Claims Set are referred to as Claim
+3/7 reader
+  The corresponding values are referred to as Claim Values.
+3/8 reader
+  The contents of the JOSE Header describe the cryptographic operations
+3/9 reader
+  If the JOSE Header is for a JWS, the JWT is represented as a JWS and the
+3/10 reader
+  If the JOSE Header is for a JWE, the JWT is represented as a JWE and the
+3/11 reader
+  A JWT may be enclosed in another JWE or JWS structure to create a Nested
+4/1 reader
+  The JWT Claims Set represents a JSON object whose members are the claims
+4/3 reader
+  The set of claims that a JWT must contain to be considered valid is
+4/4 reader
+  Specific applications of JWTs will require implementations to understand
+4/6 reader
+  There are three classes of JWT Claim Names: Registered Claim Names,
+4.1/1 reader
+  The following Claim Names are registered in the IANA "JSON Web Token
+4.1/2 reader
+  None of the claims defined below are intended to be mandatory to use or
+4.1/3 out it asks something of authors, and nothing of who reads what they make
+  Applications using JWTs should define which specific claims they use and
+4.1/4 reader
+  All the names are short because a core goal of JWTs is for the
+4.1.1/1 reader
+  The "iss" (issuer) claim identifies the principal that issued the JWT.
+4.1.1/2 reader
+  The processing of this claim is generally application specific.
+4.1.1/4 out it asks something of authors, and nothing of who reads what they make
+  Use of this claim is OPTIONAL.
+4.1.2/1 reader
+  The "sub" (subject) claim identifies the principal that is the subject of
+4.1.2/2 reader
+  The claims in a JWT are normally statements about the subject.
+4.1.2/3 out it asks something of authors, and nothing of who reads what they make
+  The subject value MUST either be scoped to be locally unique in the
+4.1.2/4 reader
+  The processing of this claim is generally application specific.
+4.1.2/6 out it asks something of authors, and nothing of who reads what they make
+  Use of this claim is OPTIONAL.
+4.1.3/6 reader
+  The interpretation of audience values is generally application specific.
+4.1.3/7 out it asks something of authors, and nothing of who reads what they make
+  Use of this claim is OPTIONAL.
+4.1.4/5 out it asks something of authors, and nothing of who reads what they make
+  Use of this claim is OPTIONAL.
+4.1.5/5 out it asks something of authors, and nothing of who reads what they make
+  Use of this claim is OPTIONAL.
+4.1.6/2 reader
+  This claim can be used to determine the age of the JWT.
+4.1.6/4 out it asks something of authors, and nothing of who reads what they make
+  Use of this claim is OPTIONAL.
+4.1.7/2 out it asks something of authors, and nothing of who reads what they make
+  The identifier value MUST be assigned in a manner that ensures that there
+4.1.7/3 reader
+  The "jti" claim can be used to prevent the JWT from being replayed.
+4.1.7/5 out it asks something of authors, and nothing of who reads what they make
+  Use of this claim is OPTIONAL.
+4.2/1 reader
+  Claim Names can be defined at will by those using JWTs.
+4.2/2 out it says how standards are to be written
+  However, in order to prevent collisions, any new Claim Name should either
+4.2/3 reader
+  In each case, the definer of the name or value needs to take reasonable
+4.3/1 out it asks something of authors, and nothing of who reads what they make
+  A producer and consumer of a JWT MAY agree to use Claim Names that are
+4.3/2 reader
+  Unlike Public Claim Names, Private Claim Names are subject to collision
+5/1 reader
+  For a JWT object, the members of the JSON object represented by the JOSE
+5/2 reader
+  Depending upon whether the JWT is a JWS or JWE, the corresponding rules
+5/3 reader
+  This specification further specifies the use of the following Header
+5.1/1 reader
+  The "typ" (type) Header Parameter defined by [JWS] and [JWE] is used by
+5.1/2 reader
+  This is intended for use by the JWT application when values that are not
+5.1/3 reader
+  It will typically not be used by applications when it is already known
+5.1/4 reader
+  This parameter is ignored by JWT implementations; any processing of this
+5.1/5 out it asks something of authors, and nothing of who reads what they make
+  If present, it is RECOMMENDED that its value be "JWT" to indicate that
+5.1/6 out it asks something of authors, and nothing of who reads what they make
+  While media type names are not case sensitive, it is RECOMMENDED that
+5.1/7 out it asks something of authors, and nothing of who reads what they make
+  Use of this Header Parameter is OPTIONAL.
+5.2/2 out it asks something of authors, and nothing of who reads what they make
+  In the normal case in which nested signing or encryption operations are
+5.2/3 out it asks something of authors, and nothing of who reads what they make
+  In the case that nested signing or encryption is employed, this Header
+5.2/4 out it asks something of authors, and nothing of who reads what they make
+  While media type names are not case sensitive, it is RECOMMENDED that
+5.2/5 reader
+  See Appendix A.2 for an example of a Nested JWT.
+5.3/1 reader
+  In some applications using encrypted JWTs, it is useful to have an
+5.3/2 reader
+  This might be used, for instance, in application processing rules to
+5.3/3 reader
+  This specification allows claims present in the JWT Claims Set to be
+5.3/4 out nothing that a browser or Node does reaches it
+  If such replicated claims are present, the application receiving them
+5.3/5 out it asks something of authors, and nothing of who reads what they make
+  It is the responsibility of the application to ensure that only claims
+5.3/6 reader
+  Section 10.4.1 of this specification registers the "iss" (issuer), "sub"
+5.3/7 out it says how standards are to be written
+  Other specifications MAY similarly register other names that are
+6/1 reader
+  To support use cases in which the JWT content is secured by a means other
+7.1/1 head
+  To create a JWT, the following steps are performed.
+7.1/2 head
+  The order of the steps is not significant in cases where there are no
+7.1/5 reader
+  Note that whitespace is explicitly allowed in the representation and no
+7.1/11 reader
+  Note that whitespace is explicitly allowed in the representation and no
+7.1/15 out nothing that a browser or Node does reaches it
+  * Else, if the JWT is a JWE, create a JWE using the Message as the
+7.2/1 head
+  When validating a JWT, the following steps are performed.
+7.2/2 head
+  The order of the steps is not significant in cases where there are no
+7.2/20 out nothing that a browser or Node does reaches it
+  * Else, if the JWT is a JWE, follow the steps specified in [JWE] for
+7.2/21 out nothing that a browser or Node does reaches it
+  Let the Message be the resulting plaintext.
+7.2/29 reader
+  Finally, note that it is an application decision which algorithms may be
+7.3/1 reader
+  Processing a JWT inevitably requires comparing known strings to members
+7.3/2 reader
+  For example, in checking what the algorithm is, the Unicode [UNICODE]
+7.3/3 reader
+  The JSON rules for doing member name comparison are described in Section
+7.3/4 reader
+  Since the only string comparison operations that are performed are
+7.3/7 reader
+  Some applications may include case-insensitive information in a case-
+7.3/8 reader
+  In those cases, the application may need to define a convention for the
+7.3/9 reader
+  (However, if all other parties consume whatever value the producing party
+8/1 reader
+  This section defines which algorithms and features of this specification
+8/2 reader
+  Applications using this specification can impose additional requirements
+8/3 reader
+  For instance, one application might require support for encrypted JWTs
+8/5 out it says what others may consider
+  It is RECOMMENDED that implementations also support RSASSA-PKCS1-v1_5
+8/6 out it says what others may consider
+  Support for other algorithms and key sizes is OPTIONAL.
+8/7 out it says what others may consider
+  Support for encrypted JWTs is OPTIONAL.
+8/8 out it says what others may consider
+  If an implementation provides encryption capabilities, of the encryption
+8/9 out it says what others may consider
+  It is RECOMMENDED that implementations also support using Elliptic Curve
+8/10 out it says what others may consider
+  Support for other algorithms and key sizes is OPTIONAL.
+8/11 out it says what others may consider
+  Support for Nested JWTs is OPTIONAL.
+9/1 reader
+  This specification registers the URN
+10.1/1 reader
+  This section establishes the IANA "JSON Web Token Claims" registry for
+10.1/2 reader
+  The registry records the Claim Name and a reference to the specification
+10.1/3 reader
+  This section registers the Claim Names defined in Section 4.1.
+10.1/4 reader
+  Values are registered on a Specification Required [RFC5226] basis after a
+10.1/5 reader
+  However, to allow for the allocation of values prior to publication, the
+10.1/6 reader
+  Registration requests sent to the mailing list for review should use an
+10.1/7 reader
+  Within the review period, the Designated Experts will either approve or
+10.1/8 reader
+  Denials should include an explanation and, if applicable, suggestions as
+10.1/9 reader
+  Registration requests that are undetermined for a period longer than 21
+10.1/10 reader
+  Criteria that should be applied by the Designated Experts includes
+10.1/11 reader
+  IANA must only accept registry updates from the Designated Experts and
+10.1/12 reader
+  It is suggested that multiple Designated Experts be appointed who are
+10.1/13 reader
+  In cases where a registration decision could be perceived as creating a
+10.1.1/1 reader
+  Claim Name: The name requested (e.g., "iss").
+10.1.1/2 reader
+  Because a core goal of this specification is for the resulting
+10.1.1/3 reader
+  This name is case sensitive.
+10.1.1/4 reader
+  Names may not match other registered names in a case-insensitive manner
+10.1.1/5 reader
+  Claim Description: Brief description of the claim (e.g., "Issuer").
+10.1.1/6 reader
+  Change Controller: For Standards Track RFCs, list the "IESG".
+10.1.1/7 reader
+  For others, give the name of the responsible party.
+10.1.1/8 reader
+  Other details (e.g., postal address, email address, home page URI) may
+10.1.1/9 reader
+  Specification Document(s): Reference to the document or documents that
+10.1.1/10 reader
+  An indication of the relevant sections may also be included but is not
+10.1.2/1 reader
+  o Claim Name: "iss"
+10.1.2/2 reader
+  o Claim Description: Issuer
+10.1.2/3 reader
+  o Change Controller: IESG
+10.1.2/4 reader
+  o Specification Document(s): Section 4.1.1 of RFC 7519
+10.1.2/5 reader
+  o Claim Name: "sub"
+10.1.2/6 reader
+  o Claim Description: Subject
+10.1.2/7 reader
+  o Change Controller: IESG
+10.1.2/8 reader
+  o Specification Document(s): Section 4.1.2 of RFC 7519
+10.1.2/9 reader
+  o Claim Name: "aud"
+10.1.2/10 reader
+  o Claim Description: Audience
+10.1.2/11 reader
+  o Change Controller: IESG
+10.1.2/12 reader
+  o Specification Document(s): Section 4.1.3 of RFC 7519
+10.1.2/13 reader
+  o Claim Name: "exp"
+10.1.2/14 reader
+  o Claim Description: Expiration Time
+10.1.2/15 reader
+  o Change Controller: IESG
+10.1.2/16 reader
+  o Specification Document(s): Section 4.1.4 of RFC 7519
+10.1.2/17 reader
+  o Claim Name: "nbf"
+10.1.2/18 reader
+  o Claim Description: Not Before
+10.1.2/19 reader
+  o Change Controller: IESG
+10.1.2/20 reader
+  o Specification Document(s): Section 4.1.5 of RFC 7519
+10.1.2/21 reader
+  o Claim Name: "iat"
+10.1.2/22 reader
+  o Claim Description: Issued At
+10.1.2/23 reader
+  o Change Controller: IESG
+10.1.2/24 reader
+  o Specification Document(s): Section 4.1.6 of RFC 7519
+10.1.2/25 reader
+  o Claim Name: "jti"
+10.1.2/26 reader
+  o Claim Description: JWT ID
+10.1.2/27 reader
+  o Change Controller: IESG
+10.1.2/28 reader
+  o Specification Document(s): Section 4.1.7 of RFC 7519
+10.2/1 out nothing that a browser or Node does reaches it
+  urn:ietf:params:oauth:token-type:jwt
+10.2.1/1 reader
+  This section registers the value "token-type:jwt" in the IANA "OAuth URI"
+10.2.1/2 out nothing that a browser or Node does reaches it
+  o URN: urn:ietf:params:oauth:token-type:jwt
+10.2.1/3 reader
+  o Common Name: JSON Web Token (JWT) Token Type
+10.2.1/4 reader
+  o Change Controller: IESG
+10.2.1/5 reader
+  o Specification Document(s): RFC 7519
+10.3.1/1 reader
+  This section registers the "application/jwt" media type [RFC2046] in the
+10.3.1/2 reader
+  o Type name: application
+10.3.1/3 reader
+  o Subtype name: jwt
+10.3.1/4 reader
+  o Required parameters: n/a
+10.3.1/5 reader
+  o Optional parameters: n/a
+10.3.1/6 reader
+  o Encoding considerations: 8bit; JWT values are encoded as a series of
+10.3.1/7 reader
+  o Security considerations: See the Security Considerations section of RFC
+10.3.1/8 reader
+  o Interoperability considerations: n/a
+10.3.1/9 reader
+  o Published specification: RFC 7519
+10.3.1/10 reader
+  o Applications that use this media type: OpenID Connect, Mozilla Persona,
+10.3.1/11 reader
+  o Fragment identifier considerations: n/a
+10.3.1/12 head
+  o Additional information:
+10.3.1/13 reader
+  Magic number(s): n/a File extension(s): n/a Macintosh file type code(s):
+10.3.1/14 reader
+  o Person & email address to contact for further information: Michael B.
+10.3.1/15 reader
+  o Intended usage: COMMON
+10.3.1/16 reader
+  o Restrictions on usage: none
+10.3.1/17 reader
+  o Author: Michael B. Jones, mbj@microsoft.com
+10.3.1/18 reader
+  o Change controller: IESG
+10.3.1/19 reader
+  o Provisional registration?
+10.3.1/20 reader
+  No
+10.4/1 reader
+  This section registers specific Claim Names defined in Section 4.1 in the
+10.4.1/1 reader
+  o Header Parameter Name: "iss"
+10.4.1/2 reader
+  o Header Parameter Description: Issuer
+10.4.1/3 reader
+  o Header Parameter Usage Location(s): JWE
+10.4.1/4 reader
+  o Change Controller: IESG
+10.4.1/5 reader
+  o Specification Document(s): Section 4.1.1 of RFC 7519
+10.4.1/6 reader
+  o Header Parameter Name: "sub"
+10.4.1/7 reader
+  o Header Parameter Description: Subject
+10.4.1/8 reader
+  o Header Parameter Usage Location(s): JWE
+10.4.1/9 reader
+  o Change Controller: IESG
+10.4.1/10 reader
+  o Specification Document(s): Section 4.1.2 of RFC 7519
+10.4.1/11 reader
+  o Header Parameter Name: "aud"
+10.4.1/12 reader
+  o Header Parameter Description: Audience
+10.4.1/13 reader
+  o Header Parameter Usage Location(s): JWE
+10.4.1/14 reader
+  o Change Controller: IESG
+10.4.1/15 reader
+  o Specification Document(s): Section 4.1.3 of RFC 7519
+11/1 out it says what others may consider
+  All of the security issues that are pertinent to any cryptographic
+11/2 reader
+  Among these issues are protecting the user's asymmetric private and
+11/3 reader
+  All the security considerations in the JWS specification also apply to
+11/4 reader
+  In particular, Sections 10.12 ("JSON Security Considerations") and 10.13
+11.1/1 reader
+  The contents of a JWT cannot be relied upon in a trust decision unless
+11.1/2 reader
+  In particular, the key(s) used to sign and/or encrypt the JWT will
+11.2/1 out it says what others may consider
+  While syntactically the signing and encryption operations for Nested JWTs
+11.2/2 reader
+  This prevents attacks in which the signature is stripped, leaving just an
+11.2/3 reader
+  Furthermore, signatures over encrypted text are not considered valid in
+11.2/4 reader
+  Note that potential concerns about security issues related to the order
+12/1 reader
+  A JWT may contain privacy-sensitive information.
+12/2 out it says what others may consider
+  When this is the case, measures MUST be taken to prevent disclosure of
+12/3 reader
+  One way to achieve this is to use an encrypted JWT and authenticate the
+12/4 reader
+  Another way is to ensure that JWTs containing unencrypted
+12/5 reader
+  Omitting privacy-sensitive information from a JWT is the simplest way of
+A.1/1 out nothing that a browser or Node does reaches it
+  This example encrypts the same claims as used in Section 3.1 to the
+A.1/2 out nothing that a browser or Node does reaches it
+  The following example JOSE Header declares that:
+A.1/3 out nothing that a browser or Node does reaches it
+  o The Content Encryption Key is encrypted to the recipient using the
+A.1/4 out nothing that a browser or Node does reaches it
+  o Authenticated encryption is performed on the plaintext using the
+A.1/5 out nothing that a browser or Node does reaches it
+  {"alg":"RSA1_5","enc":"A128CBC-HS256"}
+A.1/6 out nothing that a browser or Node does reaches it
+  Other than using the octets of the UTF-8 representation of the JWT Claims
+A.1/7 out nothing that a browser or Node does reaches it
+  The final result in this example (with line breaks for display purposes
+A.1/8 out nothing that a browser or Node does reaches it
+  eyJhbGciOiJSU0ExXzUiLCJlbmMiOiJBMTI4Q0JDLUhTMjU2In0.
+A.1/9 out nothing that a browser or Node does reaches it
+  QR1Owv2ug2WyPBnbQrRARTeEk9kDO2w8qDcjiHnSJflSdv1iNqhWXaKH4MqAkQtM
+A.1/10 out nothing that a browser or Node does reaches it
+  AxY8DCtDaGlsbGljb3RoZQ.
+A.1/11 out nothing that a browser or Node does reaches it
+  MKOle7UQrG6nSxTLX6Mqwt0orbHvAKeWnDYvpIAeZ72deHxz3roJDXQyhxx0wKaM
+A.2/1 out nothing that a browser or Node does reaches it
+  This example shows how a JWT can be used as the payload of a JWE or JWS
+A.2/2 out nothing that a browser or Node does reaches it
+  In this case, the JWT Claims Set is first signed, and then encrypted.
+A.2/3 out nothing that a browser or Node does reaches it
+  The inner signed JWT is identical to the example in Appendix A.2 of
+A.2/4 out nothing that a browser or Node does reaches it
+  Therefore, its computation is not repeated here.
+A.2/5 out nothing that a browser or Node does reaches it
+  This example then encrypts this inner JWT to the recipient using
+A.2/6 out nothing that a browser or Node does reaches it
+  The following example JOSE Header declares that:
+A.2/7 out nothing that a browser or Node does reaches it
+  o The Content Encryption Key is encrypted to the recipient using the
+A.2/8 out nothing that a browser or Node does reaches it
+  o Authenticated encryption is performed on the plaintext using the
+A.2/9 out nothing that a browser or Node does reaches it
+  o The plaintext is itself a JWT.
+A.2/10 out nothing that a browser or Node does reaches it
+  {"alg":"RSA1_5","enc":"A128CBC-HS256","cty":"JWT"}
+A.2/11 out nothing that a browser or Node does reaches it
+  Base64url encoding the octets of the UTF-8 representation of the JOSE
+A.2/12 out nothing that a browser or Node does reaches it
+  eyJhbGciOiJSU0ExXzUiLCJlbmMiOiJBMTI4Q0JDLUhTMjU2IiwiY3R5IjoiSldUIn0
+A.2/13 out nothing that a browser or Node does reaches it
+  The computation of this JWT is identical to the computation of the JWE in
+A.2/14 out nothing that a browser or Node does reaches it
+  (The RSA key used is the same.)
+A.2/15 out nothing that a browser or Node does reaches it
+  The plaintext used is the octets of the ASCII [RFC20] representation of
+A.2/16 out nothing that a browser or Node does reaches it
+  The JWE Initialization Vector value used (using JSON array notation) is:
+A.2/17 out nothing that a browser or Node does reaches it
+  [82, 101, 100, 109, 111, 110, 100, 32, 87, 65, 32, 57, 56, 48, 53, 50]
+A.2/18 out nothing that a browser or Node does reaches it
+  This example uses the Content Encryption Key represented by the
+A.2/19 out nothing that a browser or Node does reaches it
+  GawgguFyGrWKav7AX4VKUg
+A.2/20 out nothing that a browser or Node does reaches it
+  The final result for this Nested JWT (with line breaks for display
+A.2/21 out nothing that a browser or Node does reaches it
+  eyJhbGciOiJSU0ExXzUiLCJlbmMiOiJBMTI4Q0JDLUhTMjU2IiwiY3R5IjoiSldU In0.
+A.2/22 out nothing that a browser or Node does reaches it
+  UmVkbW9uZCBXQSA5ODA1Mg.
+A.2/23 out nothing that a browser or Node does reaches it
+  VwHERHPvCNcHHpTjkoigx3_ExK0Qc71RMEParpatm0X_qpg-w8kozSjfNIPPXiTB
+A.2/24 out nothing that a browser or Node does reaches it
+  AVO9iT5AV4CzvDJCdhSFlQ
+B/1 reader
+  Security Assertion Markup Language (SAML) 2.0 [OASIS.saml-core-2.0-os]
+B/2 reader
+  However, the cost of this flexibility and expressiveness is both size and
+B/3 reader
+  SAML's use of XML [W3C.CR-xml11-20060816] and XML Digital Signature
+B/4 reader
+  JWTs are intended to provide a simple security token format that is small
+B/5 reader
+  It does this by supporting a much simpler token model than SAML and using
+B/6 reader
+  It also supports securing tokens using Message Authentication Codes
+B/7 reader
+  Therefore, while JWTs can do some of the things SAML Assertions do, JWTs
+B/8 reader
+  SAML Assertions are always statements made by an entity about a subject.
+B/9 reader
+  JWTs are often used in the same manner, with the entity making the
+B/10 reader
+  However, with these claims being optional, other uses of the JWT format
+C/1 reader
+  Both JWTs and SWTs [SWT], at their core, enable sets of claims to be
+C/2 reader
+  For SWTs, both the claim names and claim values are strings.
+C/3 reader
+  For JWTs, while claim names are strings, claim values can be any JSON
+C/4 reader
+  Both token types offer cryptographic protection of their content: SWTs

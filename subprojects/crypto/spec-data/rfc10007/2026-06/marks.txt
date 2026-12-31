@@ -1,0 +1,68 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  [RFC5280] defines the profile of X.509 certificates and certificate
+1/2 reader
+  Section 4.2.1.3 of [RFC5280] requires CRL issuer certificates to contain
+1/3 reader
+  However, the CRL validation algorithm specified in Section 6.3 of
+1/4 reader
+  This document updates [RFC5280] to require that check.
+1/5 reader
+  Section 3 describes the security concern that motivates this update.
+1/6 reader
+  Section 4 updates the CRL validation algorithm (Section 6.3 of [RFC5280])
+2/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 reader
+  In some Public Key Infrastructures, entities are delegated by
+3/2 reader
+  CRLs whose scope encompasses certificates that have not been signed by
+3/3 reader
+  Applications that consume CRLs follow the validation algorithm as
+3/4 reader
+  In particular, Section 6.3.3 of [RFC5280] contains the following step for
+3/5 reader
+  | (f) Obtain and validate the certification path for the issuer of | the
+3/6 reader
+  The trust anchor for the certification path | MUST be the same as the
+3/7 reader
+  If a key usage extension is present in the CRL | issuer's certificate,
+3/8 reader
+  This step does not explicitly specify a check for the presence of the
+3/9 reader
+  Similarly, the certificate profile in Section 4 of [RFC5280] does not
+3/10 reader
+  CAs can delegate the issuance of CRLs to other entities by issuing to the
+3/11 reader
+  The CA will then sign certificates that fall within the scope of the
+3/12 reader
+  The CRL issuer signs CRLs that assert the indirectCRL boolean within the
+3/13 reader
+  The allowance for the issuance of certificates without the keyUsage
+3/14 reader
+  A concrete example is described below:
+3/16 reader
+  The CA signs an end-entity CRL issuer certificate to subject X that
+3/18 reader
+  The CA signs one or more certificates that include the
+3/19 reader
+  This indicates that the CRL- based revocation information for these
+3/21 reader
+  The CA signs an end-entity certificate to subject X that certifies key B.
+3/23 reader
+  Subject X signs a CRL using key B and publishes the CRL at the
+3/25 reader
+  Relying parties download the CRL published in step 4.
+3/26 reader
+  The CRL validates successfully according to Section 6.3.3 of [RFC5280],
+4/3 reader
+  | (f) Obtain and validate the certification path for the issuer of | the
+4/5 reader
+  If a key usage extension is present in the CRL | issuer's certificate,
+4/10 reader
+  This change ensures that the CRL issuer's key is certified for CRL
+5/1 reader
+  If a CA has signed certificates to be used for CRL verification but do
+6/1 reader
+  This document has no IANA actions.

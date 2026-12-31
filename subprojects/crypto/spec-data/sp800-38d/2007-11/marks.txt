@@ -1,0 +1,1082 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  This publication is the fourth Part in a series of Recommendations
+2/1 reader
+  This document has been developed by the National Institute of Standards
+2/2 reader
+  NIST is responsible for developing standards and guidelines, including
+2/3 reader
+  This guideline is consistent with the requirements of the Office of
+2/4 reader
+  Supplemental information is provided in A-130, Appendix III.
+2/5 reader
+  This Recommendation has been prepared for use by federal agencies.
+2/6 reader
+  It may be used by nongovernmental organizations on a voluntary basis and
+2/7 reader
+  (Attribution would be appreciated by NIST.)
+2/8 reader
+  Nothing in this document should be taken to contradict standards and
+2/9 reader
+  Nor should these guidelines be interpreted as altering or superseding the
+2/10 reader
+  Conformance testing for implementations of the mode of operation that is
+2/11 reader
+  An implementation of a mode of operation must adhere to the requirements
+2/12 reader
+  The requirements of this Recommendation are indicated by the word
+3/1 reader
+  This Recommendation specifies an algorithm called Galois/Counter Mode
+3/2 reader
+  GCM is constructed from an approved symmetric key block cipher with a
+3/3 reader
+  197 [2].
+3/4 reader
+  Thus, GCM is a mode of operation of the AES algorithm.
+3/5 reader
+  GCM provides assurance of the confidentiality of data using a variation
+3/6 reader
+  GCM provides assurance of the authenticity of the confidential data (up
+3/7 reader
+  GCM can also provide authentication assurance for additional data (of
+3/8 reader
+  If the GCM input is restricted to data that is not to be encrypted, the
+3/9 reader
+  In the rest of this document, statements about GCM also apply to GMAC.
+3/10 reader
+  GCM provides stronger authentication assurance than a (non-cryptographic)
+3/11 reader
+  The two functions of GCM are called authenticated encryption and
+3/12 reader
+  Each of these functions is relatively efficient and parallelizable;
+3/13 reader
+  GCM has several other useful characteristics, including the following:
+3/14 reader
+  • The GCM functions are “online” in the sense that the lengths of
+3/15 reader
+  • The GCM functions require only the forward direction of the
+3/16 reader
+  • The authenticity of the protected data can be verified independently
+3/17 reader
+  • If the unique initialization string is predictable, and the length of
+3/18 reader
+  • If some or all of the additional, non-confidential data is fixed,
+3/19 reader
+  An important caution to the use of GCM is that a breach of the
+3/20 out it says what others may consider
+  [5] and summarized in Appendix A. Therefore, this mode of operation
+3/21 reader
+  Some of the practical considerations are discussed further in Secs.
+3/22 reader
+  9.1 and 9.2.
+3/23 reader
+  The designers of GCM are McGrew and Viega.
+3/24 reader
+  They submitted GCM to NIST in Ref.
+3/25 reader
+  [6], and they discuss in detail its security and performance in Ref.
+4.1/1 reader
+  AAD Additional Authenticated Data
+4.1/2 reader
+  Additional The input data to the authenticated encryption function that
+4.1/3 reader
+  AES Advanced Encryption Standard.
+4.1/4 reader
+  Approved FIPS approved or NIST recommended: an algorithm or technique
+4.1/5 reader
+  Authenticated The function of GCM in which the ciphertext is decrypted
+4.1/6 reader
+  Authenticated The function of GCM in which the plaintext is encrypted
+4.1/7 reader
+  Authentication Tag A cryptographic checksum on data that is designed to
+4.1/8 reader
+  Authenticity The property that data originated from its purported source.
+4.1/9 reader
+  Bit A binary digit: 0 or 1.
+4.1/10 reader
+  Bit String A finite, ordered sequence of bits.
+4.1/11 reader
+  Block For a given block cipher, a bit string whose length is the block
+4.1/12 reader
+  Block Cipher A parameterized family of permutations on bit strings of a
+4.1/13 reader
+  Block Size For a given block cipher and key, the fixed length of the
+4.1/14 reader
+  Byte A sequence of 8 bits.
+4.1/15 reader
+  Byte String A finite, ordered sequence of bytes.
+4.1/16 reader
+  Ciphertext The encrypted form of the plaintext.
+4.1/17 reader
+  Direct Random String In the RBG-based construction of IVs, an output
+4.1/18 reader
+  Exclusive-OR The bitwise addition, modulo 2, of two bit strings of equal
+4.1/19 reader
+  FIPS Federal Information Processing Standard.
+4.1/20 reader
+  Fixed Field In the deterministic construction of IVs, the field that
+4.1/21 reader
+  Forward Cipher A permutation on blocks that is determined by the choice
+4.1/22 reader
+  Free Field In the RBG-based construction of IVs, the field whose contents
+4.1/23 reader
+  Fresh For a newly generated key, the property of being unequal to any
+4.1/24 reader
+  GCM Galois/Counter Mode
+4.1/25 reader
+  ICB Initial Counter Block
+4.1/26 reader
+  Initialization Vector A nonce that is associated with an invocation of
+4.1/27 reader
+  Inverse Cipher Function The function that is the inverse of the forward
+4.1/28 reader
+  Invocation Field In the deterministic construction of IVs, the field that
+4.1/29 reader
+  IT Information Technology
+4.1/30 reader
+  IV Initialization Vector
+4.1/31 reader
+  Key The parameter of the block cipher that determines the selection of
+4.1/32 reader
+  Least Significant Bit(s) The right-most bit(s) of a bit string.
+4.1/33 reader
+  Mode of Operation An algorithm for the cryptographic transformation of
+4.1/34 reader
+  Most Significant Bit(s) The left-most bit(s) of a bit string.
+4.1/35 reader
+  NIST National Institute of Standards and Technology.
+4.1/36 reader
+  Nonce A value that is used only once within a specified context.
+4.1/37 reader
+  Permutation An invertible function.
+4.1/38 reader
+  Plaintext The input data to the authenticated encryption function that is
+4.1/39 reader
+  Random Field In the RBG-based construction of IVs, either a direct random
+4.1/40 reader
+  RBG Random Bit Generator
+4.1/41 reader
+  Successor In the RBG-based construction of IVs, the result of one or more
+4.1/42 reader
+  XOR Exclusive-OR.
+4.2.1/1 reader
+  A The additional authenticated data
+4.2.1/2 reader
+  C The ciphertext.
+4.2.1/3 reader
+  H The hash subkey.
+4.2.1/4 reader
+  ICB The initial counter block
+4.2.1/5 reader
+  IV The initialization vector.
+4.2.1/6 reader
+  K The block cipher key.
+4.2.1/7 reader
+  P The plaintext.
+4.2.1/8 reader
+  R The constant within the algorithm for the block multiplication
+4.2.1/9 reader
+  T The authentication tag.
+4.2.1/10 reader
+  t The bit length of the authentication tag.
+4.2.2/1 reader
+  0^s The bit string that consists of s ‘0’ bits.
+4.2.2/2 reader
+  CIPH_K (X) The output of the forward cipher function of the block cipher
+4.2.2/3 reader
+  GCTR_K (ICB, X) The output of the GCTR function for a given block cipher
+4.2.2/4 reader
+  GHASH_H (X) The output of the GHASH function under the hash subkey H
+4.2.2/5 reader
+  inc_s(X) The output of incrementing the right-most s bits of the bit
+4.2.2/6 reader
+  int(X) The integer for which the bit string X is a binary representation.
+4.2.2/7 reader
+  len(X) The bit length of the bit string X.
+4.2.2/8 reader
+  LSB_s (X) The bit string consisting of the s right-most bits of the bit
+4.2.2/9 reader
+  MSB_s (X) The bit string consisting of the s left-most bits of the bit
+4.2.2/10 reader
+  ⌈x⌉ The least integer that is not less than the real number x.
+4.2.2/11 reader
+  [x]_s The binary representation of the non-negative integer x as a string
+4.2.2/12 reader
+  X >> 1 The bit string that results from discarding the rightmost bit of
+4.2.2/13 reader
+  X || Y The concatenation of two bit strings X and Y.
+4.2.2/14 reader
+  X ⊕ Y The bitwise exclusive-OR of two bit strings X and Y of the same
+4.2.2/15 reader
+  X • Y The product of two blocks, X and Y, regarded as elements of a
+4.2.2/16 reader
+  X^i For a positive integer i, the ith power of X under the product
+4.2.2/17 reader
+  x·y The product of two integers, x and y.
+5/1 reader
+  The elements of GCM and the associated notation and requirements are
+5/2 reader
+  The underlying block cipher and key are discussed in Sec. 5.1.
+5/3 reader
+  The data elements of the authenticated encryption and authenticated
+5/4 reader
+  The cryptographic primitives for confidentiality and authentication
+5.1/1 reader
+  The operations of GCM depend on the choice of an underlying symmetric key
+5.1/2 reader
+  The GCM key is the block cipher key (the key, for short).
+5.1/3 reader
+  For any given key, the underlying block cipher of the mode consists of
+5.1/4 reader
+  The choice of the block cipher includes the designation of one of the two
+5.1/6 reader
+  GCM does not employ the inverse cipher function.
+5.1/7 reader
+  The forward cipher function is a permutation on bit strings of a fixed
+5.1/8 reader
+  The length of a block is called the block size.
+5.1/9 reader
+  The key is denoted K, and the resulting forward cipher function of the
+5.1/10 Crypto.BlockCipher, Crypto.Gcm.encrypt
+  The underlying block cipher shall be approved, the block size shall be
+5.1/11 out it says what others may consider
+  The key shall be generated uniformly at random, or close to uniformly at
+5.1/12 reader
+  Consequently, the key will be fresh, i.e., unequal to any previous key,
+5.1/13 out it says what others may consider
+  The key shall be secret and shall be used exclusively for GCM with the
+5.1/14 reader
+  Additional requirements on the establishment and management of keys are
+5.2/1 reader
+  The two functions that comprise GCM are called authenticated encryption
+5.2/2 reader
+  The authenticated encryption function encrypts the confidential data and
+5.2/3 reader
+  The authenticated decryption function decrypts the confidential data,
+5.2/4 reader
+  An implementation may restrict the input to the non-confidential data,
+5.2/5 reader
+  The resulting variant of GCM is called GMAC.
+5.2/6 reader
+  For GMAC, the authenticated encryption and decryption functions become
+5.2/7 reader
+  The requirements and notation for the input and output data of these
+5.2/8 reader
+  5.2.1 and 5.2.2.
+5.2/9 reader
+  Algorithms for computing these functions are given in Sec. 7.
+5.2.1.1/1 head
+  Given the selection of an approved block cipher and key, there are three
+5.2.1.1/2 reader
+  • a plaintext, denoted P;
+5.2.1.1/3 reader
+  • additional authenticated data (AAD), denoted A; and
+5.2.1.1/4 reader
+  • an initialization vector (IV), denoted IV.
+5.2.1.1/5 reader
+  The plaintext and the AAD are the two categories of data that GCM
+5.2.1.1/6 reader
+  GCM protects the authenticity of the plaintext and the AAD; GCM also
+5.2.1.1/7 reader
+  For example, within a network protocol, the AAD might include addresses,
+5.2.1.1/8 reader
+  The IV is essentially a nonce, i.e, a value that is unique within the
+5.2.1.1/9 reader
+  The uniqueness requirement on the IVs (and keys) is stated precisely in
+5.2.1.1/10 reader
+  Practical considerations in assuring the requirement are discussed in
+5.2.1.1/11 reader
+  9.1 and 9.2.
+5.2.1.1/12 reader
+  The critical importance of the uniqueness of the IVs is detailed in Ref.
+5.2.1.1/13 reader
+  [5] and summarized in Appendix A.
+5.2.1.1/14 Crypto.Gcm.supported
+  The bit lengths of the input strings to the authenticated encryption
+5.2.1.1/15 Crypto.Gcm.supported
+  • len(P) ≤ 2^{39}-256;
+5.2.1.1/16 Crypto.Gcm.supported
+  • len(A) ≤ 2^{64}-1;
+5.2.1.1/17 Crypto.Gcm.supported
+  • 1 ≤ len(IV) ≤ 2^{64}-1.
+5.2.1.1/18 Crypto.Gcm.encrypt
+  Although GCM is defined on bit strings, the bit lengths of the plaintext,
+5.2.1.1/19 reader
+  An implementation may further restrict the bit lengths of these inputs,
+5.2.1.1/20 reader
+  The bit lengths that an implementation allows are called the supported
+5.2.1.1/21 out it says what others may consider
+  A single set of supported bit lengths for each of the three inputs should
+5.2.1.1/22 out it says what others may consider
+  For IVs, it is recommended that implementations restrict support to the
+5.2.1.2/1 head
+  The following two bit strings comprise the output data of the
+5.2.1.2/2 reader
+  • A ciphertext, denoted C, whose bit length is the same as that of the
+5.2.1.2/3 reader
+  • An authentication tag, or tag, for short, denoted T.
+5.2.1.2/4 Crypto.Gcm.tagSizes
+  The bit length of the tag, denoted t, is a security parameter, as
+5.2.1.2/5 Crypto.Gcm.tagSizes
+  For certain applications, t may be 64 or 32; guidance for the use of
+5.2.1.2/6 Crypto.Gcm.tagSizes
+  An implementation shall not support values for t that are different from
+5.2.1.2/7 reader
+  An implementation may restrict its support to as few as one of these
+5.2.1.2/8 out it says what others may consider
+  A single, fixed value for t from among the supported choices shall be
+5.2.2/1 reader
+  Given the selection of an approved block cipher, key, and an associated
+5.2.2/2 reader
+  The output is one of the following:
+5.2.2/3 reader
+  • the plaintext P that corresponds to the ciphertext C, or
+5.2.2/4 reader
+  • a special error code, denoted FAIL in this document.
+5.2.2/5 reader
+  The output P indicates that T is the correct authentication tag for IV,
+5.2.2/6 reader
+  The authentication assurance that can be inferred in each case is
+5.2.2/7 Crypto.Gcm.supported
+  The values for len(C), len (A), and len(IV) that an implementation
+5.3/1 reader
+  The mechanism for the confidentiality of the plaintext within GCM is a
+5.3/2 reader
+  The first counter block for the plaintext encryption is generated by
+5.3/3 reader
+  The authentication mechanism within GCM is based on a hash function,
+5.3/4 reader
+  ^1 The designers of GCM define GHASH somewhat differently, appending
+5.3/5 reader
+  In this Recommendation, these encodings are incorporated instead into the
+5.3/6 reader
+  The specifications of the authenticated encryption/decryption functions
+5.3/8 reader
+  The hash subkey, denoted H, is generated by applying the block cipher to
+5.3/9 reader
+  The resulting instance of this hash function, denoted GHASH_H, is used to
+5.3/10 reader
+  GHASH is a keyed hash function but not, on its own, a cryptographic hash
+5.3/11 reader
+  This Recommendation only approves GHASH for use within the context of
+5.3/12 out it says what others may consider
+  The intermediate values in the execution of the GCM functions shall be
+5.3/13 reader
+  In particular, this requirement precludes a system in which GCM is
+6/1 reader
+  This section presents the mathematical components that appear in the
+6/2 reader
+  Examples of the basic operations and functions on bit strings are given
+6/3 reader
+  The incrementing function is defined in Sec. 6.2.
+6/4 reader
+  Algorithm 1 for “multiplying” blocks is defined in Sec. 6.3.
+6/5 reader
+  Algorithm 2 for the GHASH function that is constructed from this
+6/6 reader
+  Algorithm 3 for the GCTR function is defined in Sec. 6.5.
+6/7 reader
+  The specifications of Algorithms 1-3 include the inputs, the outputs, the
+6/8 reader
+  Equivalent sets of steps that produce the correct output are permitted.
+6/9 reader
+  The inputs that are typically fixed across many invocations of the
+6.2/1 head
+  For a positive integer s and a bit string X such that len(X)≥s, let the
+6.2/3 reader
+  In other words, the function increments the right-most s bits of the
+6.3/1 Crypto.Gcm.multiply
+  Let R be the bit string 11100001 || 0^{120}.
+6.3/2 Crypto.Gcm.multiply
+  Given two blocks X and Y, Algorithm 1 below computes a “product”
+6.3/3 Crypto.Gcm.multiply
+  The • operation on (pairs of) the 2^{128} possible blocks corresponds
+6.3/4 Crypto.Gcm.multiply
+  The fixed block, R, determines a representation of this field as the
+6.3/5 Crypto.Gcm.multiply
+  The convention for interpreting strings as polynomials is “little
+6.3/6 Crypto.Gcm.multiply
+  + x_{127} u^{127}.
+6.3/7 Crypto.Gcm.multiply
+  The XOR operation is used to add coefficients of “like” terms during
+6.3/8 Crypto.Gcm.multiply
+  The reduction modulus is the polynomial of degree 128 that corresponds to
+6.3/9 reader
+  Ref.
+6.3/10 reader
+  [6] discusses this field in detail.
+6.3/11 Crypto.Gcm.multiply
+  For a positive integer i, the ith power of a block X with this
+6.3/12 reader
+  For example, H^2=H•H, H^3=H•H•H, etc.
+Algorithm_1/1 Crypto.Gcm.multiply
+  Algorithm 1: X •Y
+Algorithm_1/2 Crypto.Gcm.multiply
+  Input: blocks X, Y.
+Algorithm_1/3 Crypto.Gcm.multiply
+  Output: block X •Y.
+Algorithm_1/4 Crypto.Gcm.multiply
+  Steps:
+Algorithm_1/6 Crypto.Gcm.multiply
+  Let x_0x_1...x_{127} denote the sequence of bits in X.
+Algorithm_1/7 Crypto.Gcm.multiply
+  2. Let Z_0 = 0^{128} and V_0 = Y.
+Algorithm_1/9 Crypto.Gcm.multiply
+  For i = 0 to 127, calculate blocks Z_{i+1} and V_{i+1} as follows:
+Algorithm_1/10 Crypto.Gcm.multiply
+  ⎧ Z_i if x_i = 0; Z_{i+1} = ⎨ ⎩Z_i ⊕V_i if x_i =1.
+Algorithm_1/11 Crypto.Gcm.multiply
+  ⎧ V_i >>1 if LSB_1(V_i) = 0; V_{i+1} = ⎨
+Algorithm_1/12 Crypto.Gcm.multiply
+  ⎩(V_i >>1 ) ⊕ R if LSB_1(V_i) =1.
+Algorithm_1/13 Crypto.Gcm.multiply
+  4. Return Z_{128}.
+6.4/1 head
+  Algorithm 2 below specifies the GHASH function:
+6.4/2 Crypto.Gcm.ghash
+  In effect, the GHASH function calculates X_1•H^m ⊕ X_2•H^{m-1} ⊕
+6.4/3 Crypto.Gcm.ghash
+  ⊕ X_{m-1}•H^2 ⊕ X_m•H.
+6.4/4 reader
+  Ref.
+6.4/5 reader
+  [6] describes methods for optimizing implementations of GHASH in both
+6.4/6 reader
+  The GHASH function is illustrated in Figure 1 below, without the zero
+Algorithm_2/1 Crypto.Gcm.ghash
+  Algorithm 2: GHASH_H (X)
+Algorithm_2/2 Crypto.Gcm.ghash
+  Prerequisites: block H, the hash subkey.
+Algorithm_2/3 Crypto.Gcm.ghash
+  Input: bit string X such that len(X) = 128m for some positive integer m.
+Algorithm_2/4 Crypto.Gcm.ghash
+  Output: block GHASH_H (X).
+Algorithm_2/5 Crypto.Gcm.ghash
+  Steps:
+Algorithm_2/7 Crypto.Gcm.ghash
+  Let X_1, X_2, ...
+Algorithm_2/8 Crypto.Gcm.ghash
+  , X_{m-1}, X_m denote the unique sequence of blocks such that X = X_1 ||
+Algorithm_2/9 Crypto.Gcm.ghash
+  || X_{m-1} || X_m.
+Algorithm_2/11 Crypto.Gcm.ghash
+  Let Y_0 be the “zero block,” 0^{128}.
+Algorithm_2/12 Crypto.Gcm.ghash
+  3. For i = 1, ..., m, let Y_i = (Y_{i-1} ⊕ X_i) • H.
+Algorithm_2/13 Crypto.Gcm.ghash
+  4. Return Y_m.
+Algorithm_2/14 Crypto.Gcm.ghash
+  X_1 X_2 ... X_m
+Algorithm_2/15 Crypto.Gcm.ghash
+  ⊕ ⊕
+Algorithm_2/16 Crypto.Gcm.ghash
+  •H •H •H
+Algorithm_2/17 Crypto.Gcm.ghash
+  Y_1 Y_2 Y_m
+Algorithm_2/18 Crypto.Gcm.ghash
+  Figure 1: GHASH_H (X_1 || X_2 || ... || X_m) = Y_m.
+6.5/1 reader
+  Algorithm 3 below specifies the GCTR function.
+6.5/2 reader
+  The suggested notation does not indicate the choice of the underlying
+6.5/3 reader
+  ^2 Consequently, X_n^* is either a complete block or a nonempty partial
+6.5/4 reader
+  In Steps 1 and 2, the input string of arbitrary length is partitioned
+6.5/5 reader
+  In Steps 3 and 4, the 32-bit incrementing function is iterated on the
+6.5/6 reader
+  In Steps 5 and 6, the block cipher is applied to the counter blocks and
+6.5/7 reader
+  In Step 7, the sequence of results is concatenated to form the output.
+6.5/8 head
+  Figure 2 below illustrates the GCTR function.
+Algorithm_3/1 Crypto.Ctr.apply
+  Algorithm 3: GCTR_K (ICB, X)
+Algorithm_3/2 Crypto.Ctr.apply
+  Prerequisites: approved block cipher CIPH with a 128-bit block size; key
+Algorithm_3/3 Crypto.Ctr.apply
+  Input: initial counter block ICB; bit string X, of arbitrary length.
+Algorithm_3/4 Crypto.Ctr.apply
+  Output: bit string Y of bit length len(X).
+Algorithm_3/5 Crypto.Ctr.apply
+  Steps:
+Algorithm_3/7 Crypto.Ctr.apply
+  If X is the empty string, then return the empty string as Y.
+Algorithm_3/8 Crypto.Ctr.apply
+  2. Let n = ⌈len(X )/128⌉.
+Algorithm_3/10 Crypto.Ctr.apply
+  Let X_1, X_2, ...
+Algorithm_3/11 Crypto.Ctr.apply
+  , X_{n-1}, X_n^* denote the unique sequence of bit strings such that X =
+Algorithm_3/12 Crypto.Ctr.apply
+  X_1, X_2,..., X_{n-1} are complete blocks.^2
+Algorithm_3/13 Crypto.Ctr.apply
+  4. Let CB_1 = ICB .
+Algorithm_3/14 Crypto.Ctr.apply
+  5. For i = 2 to n, let CB_i = inc_{32}(CB_{i-1}).
+Algorithm_3/15 Crypto.Ctr.apply
+  6. For i =1 to n −1, let Y_i = X_i ⊕ CIPH_K (CB_i).
+Algorithm_3/16 Crypto.Ctr.apply
+  7. Let Y_n^∗ = X_n^∗ ⊕ MSB_{len}(_{X_n^∗})(CIPH_K (CB_n)).
+Algorithm_3/17 Crypto.Ctr.apply
+  8. Let Y = Y_1 ||Y_2 ||...||Y_n^∗ .
+Algorithm_3/18 Crypto.Ctr.apply
+  9. Return Y.
+Algorithm_3/19 Crypto.Ctr.apply
+  ICB inc CB_2 … CB_{n-1} inc CB_n
+Algorithm_3/20 Crypto.Ctr.apply
+  CIPH_K CIPH_K CIPH_K CIPH_K
+Algorithm_3/21 Crypto.Ctr.apply
+  Y_1 Y_2 … Y_{n-1} Y_n^*
+Algorithm_3/22 Crypto.Ctr.apply
+  Figure 2: GCTR_K (ICB, X_1 || X_2 || ... || X_n^*) = Y_1 || Y_2 || ... ||
+7/1 reader
+  Algorithms 4 and 5 for the authenticated encryption and authenticated
+7/2 reader
+  7.1 and 7.2 below.
+7/3 reader
+  The specifications include the inputs, the outputs, the steps of the
+7/4 reader
+  The suggested notation does not indicate the choice of the underlying
+7/5 reader
+  The inputs that are typically fixed across many invocations of the
+7/6 reader
+  The prerequisites and the other inputs shall meet the requirements in
+7/7 reader
+  For both algorithms, equivalent sets of steps that produce the correct
+7/8 reader
+  For example, in Algorithm 5, the verification of the tag may precede the
+7.1/1 head
+  Algorithm 4 below specifies the authenticated encryption function:
+7.1/2 reader
+  In Step 1, the hash subkey for the GHASH function is generated by
+7.1/3 reader
+  In Step 2, the pre-counter block (J_0) is generated from the IV.
+7.1/4 reader
+  In particular, when the length of the IV is 96 bits, then the padding
+7.1/5 reader
+  Otherwise, the IV is padded with the minimum number of ‘0’ bits,
+7.1/6 reader
+  In Step 3, the 32-bit incrementing function is applied to the pre-counter
+7.1/7 reader
+  The output of this invocation of the GCTR function is the ciphertext.
+7.1/8 reader
+  In Steps 4 and 5, the AAD and the ciphertext are each appended with the
+7.1/9 reader
+  The concatenation of these strings is appended with the 64-bit
+7.1/10 reader
+  In Step 6, this output block is encrypted using the GCTR function with
+7.1/11 reader
+  The ciphertext and the tag are returned as the output in Step 7.
+7.1/12 reader
+  The authenticated encryption function is illustrated in Figure 3 above.
+7.1/13 reader
+  The determination of J_0 from IV (Step 2) is not depicted.
+Algorithm_4/1 Crypto.Gcm.encrypt
+  Algorithm 4: GCM-AE_K (IV, P, A)
+Algorithm_4/2 Crypto.Gcm.encrypt
+  Prerequisites: approved block cipher CIPH with a 128-bit block size; key
+Algorithm_4/3 Crypto.Gcm.encrypt
+  Input: initialization vector IV (whose length is supported); plaintext P
+Algorithm_4/4 Crypto.Gcm.encrypt
+  Output: ciphertext C; authentication tag T.
+Algorithm_4/5 Crypto.Gcm.encrypt
+  Steps:
+Algorithm_4/6 Crypto.Gcm.encrypt
+  1. Let H = CIPH_K(0^{128}).
+Algorithm_4/8 Crypto.Gcm.encrypt
+  Define a block, J_0, as follows: If len(IV)=96, then let J_0 = IV ||
+Algorithm_4/9 Crypto.Gcm.encrypt
+  If len(IV) ≠ 96, then let s = 128 ⌈len(IV)/128⌉-len(IV), and let
+Algorithm_4/10 Crypto.Gcm.encrypt
+  3. Let C=GCTR_K(inc_{32}(J_0), P).
+Algorithm_4/11 Crypto.Gcm.encrypt
+  4. Let u =128⋅ ⌈len(C)/128⌉− len(C) and let v =128⋅
+Algorithm_4/12 Crypto.Gcm.encrypt
+  5. Define a block, S, as follows: S = GHASH_H (A || 0^v || C || 0^u ||
+Algorithm_4/13 Crypto.Gcm.encrypt
+  6. Let T = MSB_t(GCTR_K (J_0,S)).
+Algorithm_4/14 Crypto.Gcm.encrypt
+  7. Return (C, T).
+Algorithm_4/15 Crypto.Gcm.encrypt
+  IV P
+Algorithm_4/16 Crypto.Gcm.encrypt
+  J_0 inc_{32} GCTR_K
+Algorithm_4/17 Crypto.Gcm.encrypt
+  A 0^v C 0^u [len(A)]_{64} [len(C)]_{64}
+Algorithm_4/18 Crypto.Gcm.encrypt
+  GHASH_H 0^{128}
+Algorithm_4/19 Crypto.Gcm.encrypt
+  GCTR_K CIPH
+Algorithm_4/20 Crypto.Gcm.encrypt
+  K
+Algorithm_4/21 Crypto.Gcm.encrypt
+  MSB_t H
+Algorithm_4/22 Crypto.Gcm.encrypt
+  T
+Algorithm_4/23 Crypto.Gcm.encrypt
+  Figure 3: GCM-AE_K (IV, P, A) = (C, T).
+7.2/1 head
+  Algorithm 5 below specifies the authenticated decryption function:
+7.2/2 reader
+  In Step 1, the implementation’s support for the lengths of the IV, the
+7.2/3 reader
+  In Step 2, the hash subkey for the GHASH function is generated by
+7.2/4 reader
+  In Step 3, the pre-counter block (J_0) is formed as for the authenticated
+7.2/5 reader
+  In Step 4, the 32-bit incrementing function is applied to the pre-counter
+7.2/6 reader
+  The output of this invocation of the GCTR function is the plaintext that
+7.2/7 reader
+  In Steps 5 and 6, the AAD and the ciphertext are each appended with the
+7.2/8 reader
+  The concatenation of these strings is appended with 64-bit
+7.2/9 reader
+  In Step 7, this output block is encrypted using the GCTR function with
+7.2/10 reader
+  In Step 8, the result of Step 7 is compared with the authentication tag
+7.2/11 reader
+  Equivalent sets of steps that produce the correct output are permitted.
+7.2/12 reader
+  In particular, the verification of the tag may precede the computation of
+7.2/13 reader
+  The authenticated decryption function is illustrated in Figure 4 below.
+7.2/14 reader
+  The determination of J_0 from IV (Step 3) is not depicted.
+Algorithm_5/1 Crypto.Gcm.decrypt
+  Algorithm 5: GCM-AD_K (IV, C, A, T)
+Algorithm_5/2 Crypto.Gcm.decrypt
+  Prerequisites: approved block cipher CIPH with a 128-bit block size; key
+Algorithm_5/3 Crypto.Gcm.decrypt
+  Input: initialization vector IV; ciphertext C; additional authenticated
+Algorithm_5/4 Crypto.Gcm.decrypt
+  Output: plaintext P or indication of inauthenticity FAIL.
+Algorithm_5/5 Crypto.Gcm.decrypt
+  Steps:
+Algorithm_5/7 Crypto.Gcm.decrypt
+  If the bit lengths of IV, A or C are not supported, or if len(T) ≠ t,
+Algorithm_5/8 Crypto.Gcm.decrypt
+  2. Let H = CIPH_K(0^{128}).
+Algorithm_5/10 Crypto.Gcm.decrypt
+  Define a block, J_0, as follows: If len(IV)=96, then J_0 = IV || 0^{31}
+Algorithm_5/11 Crypto.Gcm.decrypt
+  If len(IV) ≠ 96, then let s = 128 ⌈len(IV)/128⌉-len(IV), and
+Algorithm_5/12 Crypto.Gcm.decrypt
+  4. Let P=GCTR_K(inc_{32}(J_0),C).
+Algorithm_5/13 Crypto.Gcm.decrypt
+  5. Let u =128⋅ ⌈len(C)/128⌉− len(C) and let v =128⋅
+Algorithm_5/14 Crypto.Gcm.decrypt
+  6. Define a block, S, as follows: S = GHASH_H(A || 0^v || C || 0^u ||
+Algorithm_5/15 Crypto.Gcm.decrypt
+  7. Let T′ = MSB_t(GCTR_K (J_0,S)).
+Algorithm_5/17 Crypto.Gcm.decrypt
+  If T = T′, then return P; else return FAIL.
+Algorithm_5/18 Crypto.Gcm.decrypt
+  IV P
+Algorithm_5/19 Crypto.Gcm.decrypt
+  J_0 inc_{32} GCTR_K
+Algorithm_5/20 Crypto.Gcm.decrypt
+  A 0^v C 0^u [len(A)]_{64} [len(C)]_{64}
+Algorithm_5/21 Crypto.Gcm.decrypt
+  GHASH_H 0^{128}
+Algorithm_5/22 Crypto.Gcm.decrypt
+  GCTR_K CIPH
+Algorithm_5/23 Crypto.Gcm.decrypt
+  K
+Algorithm_5/24 Crypto.Gcm.decrypt
+  MSB_t H
+Algorithm_5/25 Crypto.Gcm.decrypt
+  T if ≠ T′
+Algorithm_5/26 Crypto.Gcm.decrypt
+  FAIL
+Algorithm_5/27 Crypto.Gcm.decrypt
+  Figure 4: GCM-AD_K (IV, C, A, T) = P or FAIL.
+8/1 out it says what others may consider
+  The IVs in GCM must fulfill the following “uniqueness” requirement:
+8/2 out it says what others may consider
+  The probability that the authenticated encryption function ever will be
+8/3 reader
+  Compliance with this requirement is crucial to the security of GCM.
+8/4 reader
+  Across all instances of the authenticated encryption function with a
+8/5 reader
+  The role of key establishment in supporting this requirement is discussed
+8/6 reader
+  The two allowed IV constructions for satisfying this requirement are
+8/7 reader
+  Constraints on the number of invocations of the authenticated encryption
+8.1/1 reader
+  The following requirement, which is the norm for secret key cryptographic
+8.1/2 out it says what others may consider
+  Any GCM key that is established among its intended users shall, with high
+8.1/3 out it says what others may consider
+  In practice, the requirements in Sec. 5.1 should ensure that a key is
+8.1/4 out it says what others may consider
+  Achieving such resistance usually imposes requirements on the management
+8.1/5 out it says what others may consider
+  In particular, if the key generation mechanism is deterministic, then the
+8.1/6 out it says what others may consider
+  For example, GCM keys may be established using the key derivation
+8.1/7 out it says what others may consider
+  Similarly, if a new key must be transported to its intended recipient(s),
+8.1/8 out it says what others may consider
+  GCM keys should be established within the framework of an approved key
+8.2/1 reader
+  This Recommendation provides two frameworks for constructing IVs.
+8.2/2 reader
+  The first construction, described in Sec. 8.2.1, relies on deterministic
+8.2/3 out it says what others may consider
+  For any supported IV length that is strictly less than 96 bits, the
+8.2/4 out it says what others may consider
+  For any supported IV length that is 96 bits or greater, exactly one of
+8.2/5 reader
+  For example, suppose that an implementation supports IV lengths of 64
+8.2/6 reader
+  For 64-bit IVs the only choice is the construction in Sec. 8.2.1.
+8.2/7 reader
+  For the other three IV lengths, one possible combination of choices is
+8.2.1/1 reader
+  In the deterministic construction, the IV is the concatenation of two
+8.2.1/2 out it says what others may consider
+  The fixed field shall identify the device, or, more generally, the
+8.2.1/3 out it says what others may consider
+  The invocation field shall identify the sets of inputs to the
+8.2.1/4 out it says what others may consider
+  For any given key, no two distinct devices shall share the same fixed
+8.2.1/5 reader
+  Compliance with these two requirements implies compliance with the
+8.2.1/6 reader
+  If desired, the fixed field itself may be constructed from two or more
+8.2.1/7 reader
+  Moreover, one of those smaller fields could consist of bits that are
+8.2.1/8 reader
+  Similarly, the entire fixed field may consist of arbitrary bits when
+8.2.1/9 out it says what others may consider
+  In this case, if different participants in the session share a common
+8.2.1/10 reader
+  The invocation field typically is either 1) an integer counter or 2) a
+8.2.1/11 reader
+  In either case, the invocation field increments upon each invocation of
+8.2.1/12 out it says what others may consider
+  The lengths and positions of the fixed field and the invocation field
+8.2.1/13 reader
+  In order to promote interoperability for the default IV length of 96
+8.2.2/1 reader
+  In the RBG-based construction, the IV is the concatenation of two fields,
+8.2.2/2 out it says what others may consider
+  For each IV length that is supported by the implementation and used with
+8.2.2/3 out it says what others may consider
+  Moreover, the length of the random field shall be at least 96 bits; the
+8.2.2/4 out it says what others may consider
+  If i is a supported IV length that is associated to the RBG-based
+8.2.2/5 out it says what others may consider
+  The random field shall either consist of 1) an output string of r(i) bits
+8.2.2/6 reader
+  The r(i)–bit output string from the RBG is called a direct random
+8.2.2/7 reader
+  There are no requirements on the bits in the free field.
+8.2.2/8 reader
+  For example, they may identify the device, similar to the fixed field of
+8.2.2/9 out it says what others may consider
+  For any IV length that is associated to the RBG-construction, the free
+8.2.2/10 out it says what others may consider
+  The instantiations of the RBGs in any two distinct devices shall be
+8.2.2/11 out it says what others may consider
+  For example, if the initialization of the RBG instantiations depends only
+8.3/1 reader
+  The following requirement applies to all implementations that use either
+8.3/2 reader
+  In other words, unless an implementation only uses 96-bit IVs that are
+8.3/3 out it says what others may consider
+  The total number of invocations of the authenticated encryption function
+8.3/4 reader
+  This is a “global” requirement that can be achieved by appropriate
+8.3/5 reader
+  For example, suppose an implementation consists of 2^{10} devices that
+8.3/6 reader
+  One way to satisfy the above requirement would be to limit each device to
+8.3/7 reader
+  For the RBG-based construction of IVs, the above requirement, in
+8.3/9 reader
+  For the deterministic construction, the lengths of the two fields imply
+8.3/10 reader
+  These constraints apply to any supported IV length, including 96 bits:
+8.3/11 reader
+  • The bit length of the invocation field limits the number of
+8.3/12 reader
+  In particular, if s denotes the number of bits in the invocation field,
+8.3/13 reader
+  • Similarly, an s-bit fixed field implies a limit of 2^s on the number
+9/1 reader
+  Both the designer of a GCM implementation and the information technology
+9/2 reader
+  9.1 and 9.2 below.
+9/3 reader
+  The additional requirements in these two sections are provided for the
+9/4 reader
+  Specifically, analogous to the requirements in Ref.
+9/5 reader
+  [9], the requirements in these two sections apply to implementations that
+9/6 reader
+  140-2 (Ref.
+9/7 reader
+  [3]), or any superseding version of FIPS 140.
+9/8 reader
+  Implementations that are not validated against the requirements of FIPS
+9/9 reader
+  140-2 may interpret the requirements in Secs.
+9/10 reader
+  9.1 and 9.2 as recommendations.
+9.1/1 out it says what others may consider
+  In order to inhibit an unauthorized party from controlling or influencing
+9.1/2 reader
+  140-2.
+9.1/3 out it says what others may consider
+  In particular, the cryptographic boundary of the module shall contain a
+9.1/4 out it says what others may consider
+  The documentation of the module for its validation against the
+9.1/5 out it says what others may consider
+  At a minimum, the documentation shall address the considerations in this
+9.1/6 reader
+  The following are three important design considerations for GCM modules:
+9.1/8 out it says what others may consider
+  The freshness of keys shall be assured, as discussed in Sec. 8.1.
+9.1/10 out it says what others may consider
+  The IV shall be a critical security parameter as defined in FIPS Pub.
+9.1/11 reader
+  140-2 until the authenticated encryption function is invoked with the IV.
+9.1/12 out it says what others may consider
+  Prior to this invocation, the IV shall be provided the same protection as
+9.1/13 reader
+  140-2.
+9.1/15 out it says what others may consider
+  A loss of power to the module shall not cause the repetition of IVs.
+9.1/16 out it says what others may consider
+  If the generation unit cannot recover from a loss of power, then the
+9.1/17 reader
+  The IV construction that is implemented from Sec. 8.2 above affects the
+9.1/18 reader
+  For the deterministic construction, all of the deterministic elements
+9.1/19 reader
+  For example, these elements could be stored in non-volatile memory.
+9.1/20 out it says what others may consider
+  When power is restored, neither the preceding IV nor any other previous
+9.1/21 reader
+  One way to avoid such a repetition would be to ensure that the invocation
+9.1/22 reader
+  One potential advantage of the RBG-based construction is that the RBG may
+9.1/23 reader
+  For example, the RBG may incorporate a non-deterministic source of bits
+9.1/24 reader
+  Alternatively, the entire state of the RBG may be stored periodically in
+9.1/25 out it says what others may consider
+  In this case, similar to the deterministic construction, when power is
+9.1/26 out it says what others may consider
+  In other words, the direct random string for the first new IV shall be,
+9.1/27 reader
+  Even if the process is not automatic, the IT professional who maintains
+9.1/28 out it says what others may consider
+  In this case, either the design of the module or the IT professional that
+9.2/1 reader
+  Compliance with the uniqueness requirement on IVs, and hence the security
+9.2/2 out it says what others may consider
+  The documentation for a GCM module shall give the IT professional
+9.2/3 reader
+  The following are some typical operational considerations for the
+9.2/4 reader
+  • Is the configuration of any GCM module, or any operational value,
+9.2/5 reader
+  • For any given key, how are configuration choices enforced across all
+9.2/6 reader
+  • How is the freshness of keys assured, as discussed in Sec. 8.1?
+9.2/7 reader
+  • If an implementation does not exclusively use 96-bit IVs that are
+9.2/8 reader
+  • As discussed in Sec. 9.1, how does IV generation within the modules
+9.2/9 reader
+  The following considerations are specific to the deterministic
+9.2/10 reader
+  • How are the device identifiers installed into the fixed field so that
+9.2/11 reader
+  • Is the length of the invocation field sufficient to support all of
+9.2/12 reader
+  • For any given key and IV length, is the length of the fixed field
+9.2/13 reader
+  • If the default setting for the lengths of the fixed field and the
+9.2/14 reader
+  The following consideration is specific to the RBG-based construction:
+9.2/15 reader
+  • How are the RBGs for IV generation initialized so that compliance is
+10/1 reader
+  The two categories of implementations that may claim conformance with
+10/2 reader
+  Implementations may restrict the bit lengths of the plaintext, AAD, IVs,
+10/3 reader
+  5.2.1.1 and 5.2.1.2 above.
+10/4 reader
+  Although such restrictions may affect interoperability, only the
+10/5 reader
+  For every algorithm that is specified in this Recommendation, a
+10/6 reader
+  In other words, different procedures that produce the correct output for
+A/1 reader
+  Sec. 8 contains a uniqueness requirement for the IVs of GCM, across all
+A/2 reader
+  This appendix summarizes why this requirement is crucial to the security
+A/4 reader
+  The secure operation of a cryptographic algorithm depends not only on the
+A/5 reader
+  An obvious example for any symmetric key algorithm is that the key needs
+A/6 reader
+  For GCM, the requirement in Sec. 5.2.1 for the uniqueness of the IVs is
+A/7 reader
+  Consider first the example of the Counter mode requirement in Ref.
+A/8 reader
+  [10] for the counter blocks to be unique.
+A/9 reader
+  If this requirement is breached, then the Counter mode encryption
+A/10 reader
+  The Counter mode decryption function has a vulnerability that is arguably
+A/11 reader
+  Counter-mode ciphertext is “malleable” in the sense that flipping any
+A/12 reader
+  Therefore, if an adversary knows a plaintext-ciphertext pair and can
+A/13 reader
+  This vulnerability motivates combining the Counter mode encryption
+A/14 reader
+  The idea is to prevent the adversary’s altered ciphertext from being
+A/15 reader
+  However, as detailed in Ref.
+A/16 reader
+  [5], the authentication assurance in GCM crucially depends on the
+A/17 reader
+  In particular, if IVs are ever repeated for the GCM authenticated
+A/18 reader
+  The adversary then could easily construct a ciphertext forgery.
+A/19 reader
+  In particular, given the ciphertext and tag outputs for an invocation of
+A/20 reader
+  Although this forgery would use the same IV, in most cases it will not be
+A/21 reader
+  Thus, the authentication assurance essentially is lost.
+A/22 reader
+  Worse, the loss of authentication means that GCM inherits the problematic
+A/23 reader
+  In the above scenario, knowing the original plaintext that corresponds to
+A/24 reader
+  In other words, the adversary essentially could control the plaintext
+B/1 reader
+  The creation of an authentication tag by the authenticated encryption
+B/2 reader
+  The nature of this assurance depends on the output of the authenticated
+B/3 reader
+  • If the output is the plaintext, then the design of the mode provides
+B/4 reader
+  Consequently, the mode also provides strong assurance that this
+B/5 reader
+  • If the output is FAIL, then it is certain that at least one of the
+B/6 reader
+  In the first case, the assurance is not absolute because forgeries are
+B/7 reader
+  In other words, an adversary, i.e., a party without access to the key or
+B/8 reader
+  As with any tag-based authentication mechanism, if the adversary chooses
+B/9 reader
+  With GCM, however, an adversary can choose tags that increase this
+B/10 reader
+  Consequently, GCM is not well-suited for use with short tag lengths or
+B/11 reader
+  In particular, if n denotes the total number of blocks in the encoding
+B/12 reader
+  7.1 and 7.2 above) of the ciphertext and AAD, then there is a method of
+B/13 reader
+  Moreover, each successful forgery in this attack 1) increases the
+B/14 reader
+  Ref.
+B/15 reader
+  [1] describes the attack, and Ref.
+B/16 reader
+  [7] gives a detailed treatment of the security properties of GCM.
+B/17 reader
+  Appendix C gives guidance and requirements for the use of the two
+B/18 reader
+  Independent of this attack, an adversary may attempt to systematically
+B/19 out it says what others may consider
+  For this reason, the system or protocol that implements GCM should
+B/20 reader
+  Moreover, as with most block cipher modes of operation, the security
+B/21 out it says what others may consider
+  Therefore, the total number of blocks of plaintext and AAD that are
+B/22 reader
+  A reasonable limit for most applications would be 2^{64}, consistent with
+C/1 reader
+  For some voice or video applications, short authentication tags can be
+C/2 reader
+  The forgery of some fraction of the individual authenticated
+C/3 reader
+  However, even for voice and video applications, short tags can be
+C/5 reader
+  Absent the requirements and guidelines in this appendix, it may be
+C/6 reader
+  Nevertheless, this Recommendation does not preclude short tags entirely,
+C/7 reader
+  The following guidelines implicitly describe the special circumstances
+C/8 reader
+  A packet in this context is a set of inputs to the authenticated
+C/10 out it says what others may consider
+  Packets that fail the integrity check within the authenticated decryption
+C/11 out it says what others may consider
+  In other words, the controlling protocol/system over which packets are
+C/12 out it says what others may consider
+  However, the receiver should log authentication errors internally—in a
+C/13 reader
+  This is standard security practice with any protocol/system and any
+C/15 out it says what others may consider
+  The AAD within packets should be limited to the necessary header
+C/17 out it says what others may consider
+  The substance or meaning of the overall message that is comprised of a
+C/18 out it says what others may consider
+  For example, packets could carry a sequence of snippets of voice or
+C/19 out it says what others may consider
+  Ideally, the plaintext data underlying the encryption should not be so
+C/21 out it says what others may consider
+  The controlling protocol/system should establish a new GCM key—and thus
+C/22 out it says what others may consider
+  Moreover, for 32-bit tags, this combined length should be very small—on
+C/23 reader
+  An example of a protocol that meets these guidelines is Secure Real-time
+C/24 reader
+  Tables 1 and 2 below quantify the recommendations in Item 4 above, for
+C/25 reader
+  Each row has two entries: 1) a maximum combined length for the ciphertext
+C/26 Crypto.Gcm.supported
+  For any implementation that supports 32-bit or 64-bit tags, one of the
+C/27 out it says what others may consider
+  In particular, the supported lengths for the plaintext/ciphertext and the
+C/28 reader
+  A smaller maximum may also be enforced.
+C/29 reader
+  Table 1: Constraints with 32-bit Tags
+C/30 reader
+  Maximum Combined Length Maximum Invocations of the of the Ciphertext and
+C/31 reader
+  Table 2: Constraints with 64-bit Tags
+C/32 reader
+  Maximum Combined Length Maximum Invocations of the of the Ciphertext and
+D/1 reader
+  As described in Appendix B, the successful verification of the tag within
+D/2 reader
+  In other words, GCM, like many other authentication mechanisms, does not
+D/3 reader
+  In some protocols an adversary may even be able to use data that the
+D/4 reader
+  The controlling system or protocol may protect against such an event by
+D/5 reader
+  Alternatively, certain identifying information can be incorporated into
+D/6 reader
+  Examples of such information include a sequential message number or a
+D/7 reader
+  Upon successful verification of authenticity, this information may

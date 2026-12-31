@@ -1,0 +1,424 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  There has been an increased focus on small, constrained devices that make
+1/2 reader
+  One of the standards that has come out of this process is "Concise Binary
+1/3 reader
+  CBOR extended the data model of JavaScript Object Notation (JSON) [STD90]
+1/4 reader
+  CBOR has been adopted by several of the IETF working groups dealing with
+1/5 reader
+  CBOR was designed specifically to be small in terms of both messages
+1/6 reader
+  A need exists to provide message security services for IoT, and using
+1/7 reader
+  The core COSE specification consists of two documents.
+1/8 reader
+  [RFC9052] contains the serialization structures and the procedures for
+1/9 reader
+  This document provides an initial set of algorithms for use with those
+1.1/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+1.2/1 reader
+  * Extracted the sections dealing with specific algorithms and placed them
+1.2/2 reader
+  The sections dealing with structure and general processing rules are
+1.2/3 reader
+  * Made text clarifications and changes in terminology.
+1.2/4 reader
+  * Removed all of the details relating to countersignatures and placed
+1.3/1 reader
+  In this document, we use the following terminology:
+1.3/2 reader
+  Byte: A synonym for octet.
+1.3/3 reader
+  Constrained Application Protocol (CoAP): A specialized web transfer
+1.3/4 reader
+  It is defined in [RFC7252].
+1.3/5 reader
+  Authenticated Encryption (AE) algorithms [RFC5116]: Encryption algorithms
+1.3/6 reader
+  An example of an AE algorithm used in COSE is AES Key Wrap [RFC3394].
+1.3/7 reader
+  These algorithms are used for key encryption, but Authenticated
+1.3/8 reader
+  AEAD algorithms [RFC5116]: Encryption algorithms that provide the same
+1.3/9 reader
+  An example of an AEAD algorithm used in COSE is AES-GCM [RFC5116].
+1.3/10 reader
+  These algorithms are used for content encryption and can be used for key
+1.3/11 reader
+  The term "byte string" is used for sequences of bytes, while the term
+1.3/12 head
+  The tables for algorithms contain the following columns:
+1.3/13 reader
+  * A name for the algorithm for use in documents.
+1.3/14 reader
+  * The value used on the wire for the algorithm.
+1.3/15 reader
+  One place this is used is the algorithm header parameter of a message.
+1.3/16 reader
+  * A short description so that the algorithm can be easily identified when
+1.3/17 reader
+  Additional columns may be present in a table depending on the algorithms.
+1.4/1 reader
+  When COSE was originally written, the Concise Data Definition Language
+1.4/2 reader
+  For that reason, the CBOR data objects defined here are described in
+1.4/3 reader
+  Additional (non-normative) descriptions of the COSE data objects are
+1.5/1 reader
+  A GitHub project has been created at [GitHub-Examples] that contains a
+1.5/2 reader
+  Each example is found in a JSON file that contains the inputs used to
+1.5/3 reader
+  The results are encoded using both hexadecimal and CBOR diagnostic
+1.5/4 reader
+  Some of the examples are designed to be failure-testing cases; these are
+2/1 reader
+  Section 8.1 of [RFC9052] contains a generic description of signature
+2/2 reader
+  This document defines signature algorithm identifiers for two signature
+2.1/1 reader
+  The Elliptic Curve Digital Signature Algorithm (ECDSA) [DSS] defines a
+2.1/2 out it says what others may consider
+  Implementations SHOULD use a deterministic version of ECDSA such as the
+2.1/3 reader
+  The use of a deterministic signature algorithm allows systems to avoid
+2.1/4 reader
+  Biased generation of the value "k" can be attacked, and collisions of
+2.1/5 reader
+  It additionally allows performing deterministic tests for the signature
+2.1/6 reader
+  The use of deterministic ECDSA does not lessen the need to have good
+2.1/7 reader
+  The ECDSA signature algorithm is parameterized with a hash function (h).
+2.1/8 Crypto.Ecdsa.leftmost
+  In the event that the length of the hash function output is greater than
+2.1/9 reader
+  The algorithms defined in this document can be found in Table 1.
+2.1/11 head
+  Table 1: ECDSA Algorithm Values
+2.1/13 reader
+  This document requires that the curves be encoded using the "EC2" (two
+2.1/15 reader
+  Future documents may define it to work with other curves and key types in
+2.1/16 reader
+  In order to promote interoperability, it is suggested that SHA-256 be
+2.1/17 reader
+  This is aligned with the recommendation in Section 4 of [RFC5480].
+2.1/23 head
+  Using the function defined in [RFC8017], the signature is:
+2.1/26 head
+  When using a COSE key for this algorithm, the following checks are made:
+2.1.1/1 reader
+  The security strength of the signature is no greater than the minimum of
+2.1.1/2 reader
+  Note: Use of a deterministic signature technique is a good idea even when
+2.1.1/3 reader
+  Doing so both reduces the possibility of having the same value of "k" in
+2.1.1/4 reader
+  There have been recent attacks involving faulting the device in order to
+2.1.1/5 reader
+  This can be addressed by combining both randomness and determinism
+2.1.1/6 reader
+  There are two substitution attacks that can theoretically be mounted
+2.1.1/7 reader
+  * Changing the curve used to validate the signature: If one changes the
+2.1.1/8 reader
+  The only requirements on the new curve are that its order be the same as
+2.1.1/9 reader
+  An example would be to change from using the curve secp256r1 (aka P-256)
+2.1.1/10 reader
+  (Both are 256-bit curves.)
+2.1.1/11 reader
+  We currently do not have any way to deal with this version of the attack
+2.1.1/12 reader
+  * Changing the hash function used to validate the signature: If one
+2.1.1/13 reader
+  For example, truncating SHA-512 to 256 bits might collide with a SHA-256
+2.1.1/14 reader
+  As the hash algorithm is part of the signature algorithm identifier, this
+2.2/1 reader
+  [RFC8032] describes the elliptic curve signature scheme Edwards-curve
+2.2/2 reader
+  In that document, the signature algorithm is instantiated using
+2.2/3 reader
+  The document additionally describes two variants of the EdDSA algorithm:
+2.2/4 reader
+  For EdDSA, the content to be signed (either the message or the prehash
+2.2/5 reader
+  For use with COSE, only the pure EdDSA version is used.
+2.2/6 reader
+  This is because it is not expected that extremely large contents are
+2.2/7 reader
+  Therefore, there does not appear to be a need to be able to do block
+2.2/8 reader
+  Applications can provide the same features by defining the content of the
+2.2/9 reader
+  The algorithm defined in this document can be found in Table 2.
+2.2/10 reader
+  A single signature algorithm is defined, which can be used for multiple
+2.2/12 head
+  Table 2: EdDSA Algorithm Value
+2.2/13 Crypto.Ed25519.sign
+  [RFC8032] describes the method of encoding the signature value.
+2.2/14 head
+  When using a COSE key for this algorithm, the following checks are made:
+2.2.1/1 out it says what others may consider
+  Public values are computed differently in EdDSA and Elliptic Curve
+2.2.1/2 out it says what others may consider
+  If batch signature verification is performed, a well-seeded cryptographic
+2.2.1/3 reader
+  Signing and nonbatch signature verification are deterministic operations
+7/1 reader
+  The COSE_Key object defines a way to hold a single key object.
+7/2 reader
+  It is still required that the members of individual key types be defined.
+7/3 reader
+  This section of the document is where we define an initial set of members
+7/4 reader
+  For each of the key types, we define both public and private members.
+7/5 reader
+  The public members are what is transmitted to others for their usage.
+7/6 reader
+  Private members allow individuals to archive keys.
+7/7 reader
+  However, there are some circumstances in which private keys may be
+7/8 reader
+  Examples include: entities that have poor random number generation,
+7/10 reader
+  In this document, we define four values for the member:
+7/12 head
+  Table 17: Key Type Values
+7.1/1 reader
+  Two different key structures are defined for elliptic curve keys.
+7.1/2 reader
+  One version uses both an x-coordinate and a y-coordinate, potentially
+7.1/3 reader
+  This is the conventional elliptic curve (EC) point representation that is
+7.1/4 reader
+  The other version uses only the x-coordinate, as the y-coordinate is
+7.1.1/1 reader
+  Generally, protocols transmit elliptic-curve points as either the
+7.1.1/2 reader
+  The latter encoding has not been recommended by the IETF due to potential
+7.1.1/3 reader
+  However, for operations in constrained environments, the ability to
+7.1.1/5 reader
+  The key parameters defined in this section are summarized in Table 19.
+7.1.1/6 head
+  The members that are defined for this key type are:
+7.1.1/8 reader
+  The curves defined in this document for this key type can be found in
+7.1.1/9 reader
+  Other curves may be registered in the future, and private curves can be
+7.1.1/25 head
+  Table 19: EC Key Parameters
+7.2/1 reader
+  A new key type is defined for Octet Key Pairs (OKPs).
+7.2/2 reader
+  Do not assume that keys using this type are elliptic curves.
+7.2/3 reader
+  This key type could be used for other curve types (for example,
+7.2/4 reader
+  The key parameters defined in this section are summarized in Table 20.
+7.2/5 head
+  The members that are defined for this key type are:
+7.2/7 reader
+  The curves defined in this document for this key type can be found in
+7.2/8 reader
+  Other curves may be registered in the future, and private curves can be
+7.2/11 reader
+  (For X25519, internally it is a little-endian integer.)
+7.2/17 head
+  Table 20: Octet Key Pair Parameters
+7.3/1 reader
+  Occasionally, it is required that a symmetric key be transported between
+7.3/2 reader
+  This key structure allows for that to happen.
+7.3/4 head
+  The member that is defined for this key type is:
+7.3/6 reader
+  This key structure does not have a form that contains only public
+7.3/7 out it says what others may consider
+  As it is expected that this key structure is going to be transmitted,
+7.3/10 head
+  Table 21: Symmetric Key Parameters
+8/2 reader
+  This has a counterpart in the S/MIME specifications, where
+8/3 reader
+  This document defines the same concept for COSE.
+8/10 reader
+  An example of this is the HSS-LMS key type capabilities defined below,
+8.1/2 reader
+  It is expected that future registered algorithms could have zero, one, or
+8.2/1 head
+  There are a number of pre-existing key types; the following deals with
+8.2/2 head
+  * OKP, EC2: The list of capabilities is:
+8.2/6 head
+  * RSA: The list of capabilities is:
+8.2/8 head
+  * Symmetric: The list of capabilities is:
+8.2/10 head
+  * HSS-LMS: The list of capabilities is:
+8.2/13 head
+  * WalnutDSA: The list of capabilities is:
+9/1 reader
+  This document limits the restrictions it imposes on how the CBOR Encoder
+9/2 reader
+  The new encoding restrictions are aligned with the Core Deterministic
+9/3 reader
+  It has been narrowed down to the following restrictions:
+9/4 reader
+  * The restriction applies to the encoding of the COSE_KDF_Context.
+9/6 reader
+  This means that the integer 1 is encoded as "0x01" and not "0x1801".
+9/9 reader
+  Applications can enforce the parse-and-process requirement by using
+10/1 reader
+  IANA has updated all COSE registries except for "COSE Header Parameters"
+10.1/1 reader
+  IANA has added a new column in the "COSE Key Types" registry.
+10.1/2 reader
+  The new column is labeled "Capabilities" and has been populated according
+10.1/4 head
+  Table 22: Key Type Capabilities
+10.2/1 reader
+  IANA has added a new column in the "COSE Algorithms" registry.
+10.2/2 reader
+  The new column is labeled "Capabilities" and has been populated with
+10.2/3 reader
+  IANA has updated the Reference column in the "COSE Algorithms" registry
+10.2/4 reader
+  IANA has added a new row to the "COSE Algorithms" registry.
+10.2/5 out nothing that a browser or Node does reaches it
+  +===============+=======+===============+===========+=============+ |
+10.2/6 head
+  Table 23: New entry in the COSE Algorithms registry
+10.2/7 reader
+  The Capabilities column for this registration is to be empty.
+10.3/1 reader
+  IANA has modified the description to "Public Key" for the line with "Key
+10.3/2 reader
+  See Table 20, which has been modified with this change.
+10.4/1 reader
+  All of the IANA registries established by [RFC8152] are, at least in
+10.4/2 reader
+  This section gives some general guidelines for what the experts should be
+10.4/3 head
+  Expert reviewers should take the following into consideration:
+10.4/4 reader
+  * Point squatting should be discouraged.
+10.4/5 reader
+  Reviewers are encouraged to get sufficient information for registration
+10.4/6 reader
+  The ranges tagged as private use are intended for testing purposes and
+10.4/7 reader
+  * Standards Track or BCP RFCs are required to register a code point in
+10.4/8 reader
+  Specifications should exist for Specification Required ranges, but early
+10.4/9 reader
+  Specifications are needed for the first-come, first-served range if the
+10.4/10 reader
+  When specifications are not provided, the description provided needs to
+10.4/11 reader
+  * Experts should take into account the expected usage of fields when
+10.4/12 reader
+  The fact that the Standards Action range is only available to Standards
+10.4/13 reader
+  The length of the encoded value should be weighed against how many code
+10.4/14 reader
+  * When algorithms are registered, vanity registrations should be
+10.4/15 reader
+  One way to do this is to require registrations to provide additional
+10.4/16 reader
+  Another thing that should be considered is requesting an opinion on the
+10.4/17 reader
+  Algorithms are expected to meet the security requirements of the
+11/1 reader
+  There are a number of security considerations that need to be taken into
+11/2 reader
+  The security considerations that are specific to an individual algorithm
+11/3 reader
+  While some considerations have been highlighted here, additional
+11/4 out it says what others may consider
+  Implementations need to protect the private key material for all
+11/5 reader
+  Some cases in this document need to be highlighted with regard to this
+11/6 reader
+  * Use of the same key for two different algorithms can leak information
+11/7 out it says what others may consider
+  It is therefore recommended that keys be restricted to a single
+11/8 reader
+  * Use of "direct" as a recipient algorithm combined with a second
+11/9 reader
+  * Several of the algorithms in this document have limits on the number of
+11/10 reader
+  The use of ECDH and direct plus KDF (with no key wrap) will not directly
+11/11 reader
+  There is, however, a different issue that needs to be addressed.
+11/12 reader
+  Having two recipients requires that the CEK be shared between two
+11/13 reader
+  The second recipient therefore has a CEK that was derived from material
+11/14 reader
+  The second recipient could create a message using the same CEK and send
+11/15 reader
+  If the key wrap step is added, then no proof of origin is implied and
+11/16 reader
+  Although it has been mentioned before, it bears repeating that the use of
+11/17 reader
+  Binding a key to a single algorithm prevents these problems.
+11/18 reader
+  Key creators and key consumers are strongly encouraged to not only create
+11/20 reader
+  Do not use an "EC2" key where an "OKP" key is expected.
+11/21 out it says what others may consider
+  Before using a key for transmission, or before acting on information
+11/22 reader
+  Is the data or action something that the entity associated with the key
+11/23 reader
+  A number of factors are associated with this trust decision.
+11/24 head
+  Some highlighted here are:
+11/25 reader
+  * What are the permissions associated with the key owner?
+11/26 reader
+  * Is the cryptographic algorithm acceptable in the current context?
+11/27 reader
+  * Have the restrictions associated with the key, such as algorithm or
+11/28 reader
+  * Is the request something that is reasonable, given the current state of
+11/29 reader
+  * Have any security considerations that are part of the message been
+11/30 reader
+  There are a large number of algorithms presented in this document that
+11/31 reader
+  For all of the nonces defined in this document, there is some type of
+11/32 reader
+  In all of these cases, there is no known requirement on the nonce being
+11/33 reader
+  In cases where one wants the pattern of the nonce to be unpredictable as
+11/34 reader
+  One area that has been getting exposure is traffic analysis of encrypted
+11/35 reader
+  This specification does not provide a uniform method for providing
+11/36 reader
+  An observer can distinguish between two different messages (for example,
+11/37 reader
+  This means that it is up to the applications to document how content
+11/38 reader
+  (For example, the text strings could be defined as "YES" and "NO ".)
+11/39 reader
+  The analysis done in [RFC9147] is based on the number of records that are
+11/40 reader
+  This should map well to the number of messages sent when using COSE, so
+11/41 reader
+  It needs to be noted that the limits are based on the number of messages,
+11/42 reader
+  In contrast, [OSCORE-GROUPCOMM] uses COSE in a group communication
+11/43 reader
+  Under these circumstances, it may be that no one single entity will see

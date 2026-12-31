@@ -1,0 +1,54 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+Abstract/1 reader
+  This document describes the ARIA encryption algorithm.
+Abstract/2 reader
+  ARIA is a 128-bit block cipher with 128-, 192-, and 256-bit keys.
+Abstract/3 reader
+  The algorithm consists of a key scheduling part and data randomizing
+1.1/1 reader
+  ARIA is a general-purpose block cipher algorithm developed by Korean
+1.1/2 reader
+  It is an iterated block cipher with 128-, 192-, and 256-bit keys and
+1.1/3 reader
+  It is secure and suitable for most software and hardware implementations
+1.1/4 reader
+  It was established as a Korean standard block cipher algorithm in 2004
+1.1/5 reader
+  It was included in PKCS #11 in 2007 [ARIAPKCS].
+2/1 head
+  The algorithm consists of a key scheduling part and data randomizing
+2.1/1 reader
+  The following notations are used in this document to describe the
+2.2/7 reader
+  Here, FO and FE, respectively called odd and even round functions, are
+2.2/10 reader
+  These values are obtained from the first 128*3 bits of the fractional
+2.2/13 reader
+  For example, if the key size is 192 bits, CK1 = C2, CK2 = C3, and CK3 =
+2.2/18 reader
+  Due to an extra key addition layer in the last round, 12-, 14-, and
+2.2/22 reader
+  The diffusion layer A is defined in Section 2.4.3.
+2.3/1 reader
+  The data randomizing part of the ARIA algorithm consists of the
+2.3/2 reader
+  The encryption and decryption processes use functions FO, FE, A, SL1, and
+2.3/3 reader
+  These functions are defined in Section 2.4.
+2.3.2/2 reader
+  For example, encryption round keys ek1, ..., ek13 of the 12-round ARIA
+2.4.1/8 reader
+  Functions SL1 and SL2, called substitution layers, are described in
+2.4.1/9 reader
+  Function A, called a diffusion layer, is described in Section 2.4.3.
+2.4.3/4 reader
+  Note that A is an involution.
+2.4.3/5 reader
+  That is, for any 16-byte input string x, x = A(A(x)) holds.
+3/1 reader
+  ARIA is designed to be resistant to all known attacks on block ciphers
+3/2 reader
+  Its security was analyzed by the COSIC group of K.U.Leuven in Belgium
+B/1 reader
+  Here is an ASN.1 module conforming to the 2002 version of ASN.1

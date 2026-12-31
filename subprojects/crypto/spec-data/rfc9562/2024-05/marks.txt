@@ -1,0 +1,632 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  This specification defines a Uniform Resource Name namespace for
+1/2 reader
+  A UUID is 128 bits long and requires no central registration process.
+1/3 reader
+  The use of UUIDs is extremely pervasive in computing.
+1/4 reader
+  They comprise the core identifier infrastructure for many operating
+1/5 reader
+  This specification attempts to standardize that practice as openly as
+1/6 reader
+  The information here is meant to be a concise guide for those wishing to
+1/7 reader
+  There is an ITU-T Recommendation and an ISO/IEC Standard [X667] that are
+1/8 reader
+  Both sets of specifications have been aligned and are fully technically
+1/9 reader
+  Nothing in this document should be construed to override the DCE
+2/1 reader
+  One of the main reasons for using UUIDs is that no centralized authority
+2/2 reader
+  As a result, generation on demand can be completely automated and used
+2/3 reader
+  The UUID generation algorithm described here supports very high
+2/4 reader
+  UUIDs are of a fixed size (128 bits), which is reasonably small compared
+2/5 reader
+  This lends itself well to sorting, ordering, and hashing of all sorts;
+2/6 reader
+  Since UUIDs are unique and persistent, they make excellent URNs.
+2/7 reader
+  The unique ability to generate a new UUID without a registration process
+2.1/1 reader
+  Many things have changed in the time since UUIDs were originally created.
+2.1/2 reader
+  Modern applications have a need to create and utilize UUIDs as the
+2.1/3 reader
+  One area in which UUIDs have gained popularity is database keys.
+2.1/4 reader
+  This stems from the increasingly distributed nature of modern
+2.1/5 reader
+  In such cases, "auto-increment" schemes that are often used by databases
+2.1/6 reader
+  The fact that UUIDs can be used to create unique, reasonably short values
+2.1/8 reader
+  UUID versions that are not time ordered, such as UUIDv4 (described in
+2.1/9 reader
+  This means that new values created in succession are not close to each
+2.1/10 reader
+  The resulting negative performance effects on the common structures used
+2.1/12 reader
+  The 100-nanosecond Gregorian Epoch used in UUIDv1 timestamps (described
+2.1/14 reader
+  Introspection/parsing is required to order by time sequence, as opposed
+2.1/16 reader
+  Privacy and network security issues arise from using a Media Access
+2.1/17 reader
+  Exposed MAC addresses can be used as an attack surface to locate network
+2.1/18 reader
+  Additionally, with the advent of virtual machines and containers,
+2.1/20 reader
+  Many of the implementation details specified in [RFC4122] involved
+2.1/22 reader
+  [RFC4122] did not distinguish between the requirements for generating a
+2.1/23 reader
+  Due to the aforementioned issues, many widely distributed database
+2.1/24 reader
+  This has led to numerous implementations over the past 10+ years solving
+2.1/25 reader
+  While preparing this specification, the following 16 different
+2.1/26 reader
+  1. [ULID]
+2.1/27 reader
+  2. [LexicalUUID]
+2.1/28 reader
+  3. [Snowflake]
+2.1/29 reader
+  4. [Flake]
+2.1/30 reader
+  5. [ShardingID]
+2.1/31 reader
+  6. [KSUID]
+2.1/32 reader
+  7. [Elasticflake]
+2.1/33 reader
+  8. [FlakeID]
+2.1/34 reader
+  9. [Sonyflake]
+2.1/35 reader
+  10. [orderedUuid]
+2.1/36 reader
+  11. [COMBGUID]
+2.1/37 reader
+  12. [SID]
+2.1/38 reader
+  13. [pushID]
+2.1/39 reader
+  14. [XID]
+2.1/40 reader
+  15. [ObjectID]
+2.1/41 reader
+  16. [CUID]
+2.1/42 reader
+  An inspection of these implementations and the issues described above has
+2.1/43 reader
+  Further, [RFC4122] itself was in need of an overhaul to address a number
+2.1/45 reader
+  Implementation of miscellaneous errata reports.
+2.1/46 reader
+  Mostly around bit-layout clarifications, which lead to inconsistent
+2.1/48 reader
+  Decoupling other UUID versions from the UUIDv1 bit layout so that fields
+2.1/50 reader
+  Providing implementation best practices around many real-world scenarios
+2.1/52 reader
+  Addressing security best practices and considerations for the modern age
+2.1/54 reader
+  Providing implementations a standard-based option for
+2.1/56 reader
+  Providing more test vectors that illustrate real UUIDs created as per the
+3.1/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3.2/1 reader
+  The following abbreviations are used in this document:
+3.2/2 reader
+  ABNF Augmented Backus-Naur Form
+3.2/3 reader
+  CSPRNG Cryptographically Secure Pseudorandom Number Generator
+3.2/4 reader
+  DBMS Database Management System
+3.2/5 reader
+  IEEE Institute of Electrical and Electronics Engineers
+3.2/6 reader
+  ITU International Telecommunication Union
+3.2/7 reader
+  MAC Media Access Control
+3.2/8 reader
+  MD5 Message Digest 5
+3.2/9 reader
+  MSB Most Significant Bit
+3.2/10 reader
+  OID Object Identifier
+3.2/11 reader
+  SHA Secure Hash Algorithm
+3.2/12 reader
+  SHA-1 Secure Hash Algorithm 1 (with message digest of 160 bits)
+3.2/13 reader
+  SHA-3 Secure Hash Algorithm 3 (arbitrary size)
+3.2/14 reader
+  SHA-224 Secure Hash Algorithm 2 with message digest size of 224 bits
+3.2/15 reader
+  SHA-256 Secure Hash Algorithm 2 with message digest size of 256 bits
+3.2/16 reader
+  SHA-512 Secure Hash Algorithm 2 with message digest size of 512 bits
+3.2/17 reader
+  SHAKE Secure Hash Algorithm 3 based on the KECCAK algorithm
+3.2/18 reader
+  URN Uniform Resource Names
+3.2/19 reader
+  UTC Coordinated Universal Time
+3.2/20 reader
+  UUID Universally Unique Identifier
+3.2/21 reader
+  UUIDv1 Universally Unique Identifier version 1
+3.2/22 reader
+  UUIDv2 Universally Unique Identifier version 2
+3.2/23 reader
+  UUIDv3 Universally Unique Identifier version 3
+3.2/24 reader
+  UUIDv4 Universally Unique Identifier version 4
+3.2/25 reader
+  UUIDv5 Universally Unique Identifier version 5
+3.2/26 reader
+  UUIDv6 Universally Unique Identifier version 6
+3.2/27 reader
+  UUIDv7 Universally Unique Identifier version 7
+3.2/28 reader
+  UUIDv8 Universally Unique Identifier version 8
+4/2 reader
+  In terms of these UUID formats and layout, bit definitions start at 0 and
+4/3 reader
+  In the absence of explicit application or presentation protocol
+4/4 reader
+  Saving UUIDs to binary format is done by sequencing all fields in
+4/5 reader
+  However, there is a known caveat that Microsoft's Component Object Model
+4/6 reader
+  The discussion of this (see [MS_COM_GUID]) is outside the scope of this
+4/7 reader
+  UUIDs MAY be represented as binary data or integers.
+4/8 reader
+  When in use with URNs or as text in applications, any given UUID should
+4/9 reader
+  When used with databases, please refer to Section 6.13.
+4/10 head
+  The formal definition of the UUID string representation is provided by
+4/12 reader
+  Note that the alphabetic characters may be all uppercase, all lowercase,
+4/13 reader
+  An example UUID using this textual representation from the above ABNF is
+4/15 reader
+  Figure 1: Example String UUID Format
+4/16 reader
+  The same UUID from Figure 1 is represented in binary (Figure 2), as an
+4/18 reader
+  Figure 2: Example Binary UUID
+4/20 reader
+  Figure 3: Example Unsigned Integer UUID (Shown as a Decimal Number)
+4/22 reader
+  Figure 4: Example URN Namespace for UUID
+4/23 reader
+  There are many other ways to define a UUID format; some examples are
+4/24 reader
+  Please note that this is not an exhaustive list and is only provided for
+4/25 reader
+  * Some UUID implementations, such as those found in [Python] and
+4/26 reader
+  * [X667] provides UUID format definitions for use of UUID with an OID.
+4/27 reader
+  * [IBM_NCS] is a legacy implementation that produces a unique UUID format
+4.1/1 reader
+  The variant field determines the layout of the UUID.
+4.1/2 reader
+  That is, the interpretation of all other bits in the UUID depends on the
+4.1/3 reader
+  As such, it could more accurately be called a "type" field; we retain the
+4.1/8 reader
+  Interoperability, in any form, with variants other than the one defined
+4.2/4 head
+  Table 2: UUID Variant 10xx Versions Defined by This Specification
+4.2/5 reader
+  An example version/variant layout for UUIDv4 follows the table where "M"
+4.2/7 reader
+  Figure 5: UUIDv4 Variant Examples
+4.2/8 reader
+  It should be noted that the other remaining UUID variants found in Table
+4.2/9 reader
+  The recording and definition of the remaining UUID variant and sub-typing
+5/1 reader
+  To minimize confusion about bit assignments within octets and among
+5/2 reader
+  The fields are presented with the most significant one first.
+5.4/1 reader
+  UUIDv4 is meant for generating UUIDs from truly random or pseudorandom
+5.4/2 reader
+  An implementation may generate 128 bits of random data that is used to
+5.4/4 reader
+  Alternatively, an implementation MAY choose to randomly generate the
+5.4/5 reader
+  For guidelines on random data generation, see Section 6.9.
+5.4/7 reader
+  Figure 8: UUIDv4 Field and Bit Layout
+5.7/1 reader
+  UUIDv7 features a time-ordered value field derived from the widely
+5.7/2 reader
+  Generally, UUIDv7 has improved entropy characteristics over UUIDv1
+5.7/3 reader
+  UUIDv7 values are created by allocating a Unix timestamp in milliseconds
+5.7/4 reader
+  Alternatively, implementations MAY fill the 74 bits, jointly, with a
+5.7/6 reader
+  An OPTIONAL sub-millisecond timestamp fraction (12 bits at maximum) as
+5.7/8 reader
+  An OPTIONAL carefully seeded counter as per Section 6.2 (Method 1 or 2).
+5.7/10 reader
+  Random data for each new UUIDv7 generated for any remaining space.
+5.7/11 out it says what others may consider
+  Implementations SHOULD utilize UUIDv7 instead of UUIDv1 and UUIDv6 if
+5.7/13 reader
+  Figure 11: UUIDv7 Field and Bit Layout
+6/1 reader
+  The minimum requirements for generating UUIDs of each version are
+6/2 reader
+  Everything else is an implementation detail, and it is up to the
+6/3 reader
+  Various relevant factors are covered below to help guide an implementer
+6.1/1 reader
+  UUID timestamp source, precision, and length were topics of great debate
+6.1/2 reader
+  Choosing the right timestamp for your application is very important.
+6.1/3 reader
+  This section will detail some of the most common points on this issue.
+6.1/4 reader
+  Reliability: Implementations acquire the current timestamp from a
+6.1/5 out it says what others may consider
+  Care must be taken to ensure that timestamp changes from the environment
+6.1/6 out it says what others may consider
+  For example, if it is possible for the system clock to move backward due
+6.1/7 reader
+  (See "Altering, Fuzzing, or Smearing" below.)
+6.1/8 reader
+  Source: UUIDv1 and UUIDv6 both utilize a Gregorian Epoch timestamp, while
+6.1/9 out nothing that a browser or Node does reaches it
+  If other timestamp sources or a custom timestamp Epoch are required,
+6.1/10 reader
+  Sub-second Precision and Accuracy: Many levels of precision exist for
+6.1/11 reader
+  Additionally, fractional representations of sub-second precision may be
+6.1/12 reader
+  Furthermore, system clocks themselves have an underlying granularity,
+6.1/13 reader
+  With UUIDv1 and UUIDv6, 100 nanoseconds of precision are present, while
+6.1/14 reader
+  For other levels of precision, UUIDv8 is available.
+6.1/15 reader
+  Similar to Section 6.2, with UUIDv1 or UUIDv6, a high-resolution
+6.1/16 reader
+  The count of the high-resolution timestamp will range between zero and
+6.1/17 reader
+  Length: The length of a given timestamp directly impacts how many
+6.1/18 reader
+  Take care to ensure that the proper length is selected for a given
+6.1/19 reader
+  UUIDv1 and UUIDv6 utilize a 60-bit timestamp valid until 5623 AD; UUIDv7
+6.1/20 reader
+  Altering, Fuzzing, or Smearing: Implementations MAY alter the actual
+6.1/21 reader
+  Some examples include security considerations around providing a
+6.1/22 reader
+  This specification makes no requirement or guarantee about how close the
+6.1/23 reader
+  If UUIDs do not need to be frequently generated, the UUIDv1 or UUIDv6
+6.1/25 reader
+  An example for this padding data is to fill the most significant,
+6.1/26 reader
+  An alternative approach for padding data is to fill the most significant,
+6.1/28 reader
+  An example would be truncating a 64-bit Unix timestamp to the least
+6.1/30 reader
+  Note that if the processors overrun the UUID generation frequently,
+6.1/31 reader
+  Similar techniques are discussed in Section 6.4.
+6.2/1 reader
+  Monotonicity (each subsequent value being greater than the last) is the
+6.2/2 reader
+  Normally, time-based UUIDs from this document will be monotonic due to an
+6.2/3 reader
+  Take care to ensure UUIDs generated in batches are also monotonic.
+6.2/5 reader
+  Batch UUID creation implementations MAY utilize a monotonic counter that
+6.2/6 reader
+  For single-node UUID implementations that do not need to create batches
+6.2/7 reader
+  Distributed nodes are discussed in Section 6.4.
+6.2/9 reader
+  Fixed Bit-Length Dedicated Counter (Method 1): Some implementations
+6.2/11 reader
+  This promotes sortability and allows random data generation for each
+6.2/12 reader
+  With this method, the rand_a section (or a subset of its leftmost bits)
+6.2/13 reader
+  The trailing random bits generated for each new UUID in rand_b can help
+6.2/14 reader
+  In the event that more counter bits are required, the most significant
+6.2/15 reader
+  Monotonic Random (Method 2): With this method, the random data is
+6.2/16 out nothing that a browser or Node does reaches it
+  This monotonic value can be thought of as a "randomly seeded counter"
+6.2/18 reader
+  The increment value for every UUID generation is a random integer of any
+6.2/19 reader
+  It ensures that the UUIDs retain the required level of unguessability
+6.2/20 reader
+  The increment value MAY be 1 when the number of UUIDs generated in a
+6.2/22 reader
+  Replace Leftmost Random Bits with Increased Clock Precision (Method 3):
+6.2/23 reader
+  This can provide values that are time ordered with sub-millisecond
+6.2/24 out nothing that a browser or Node does reaches it
+  With this method, the additional time precision bits MUST follow the
+6.2/25 reader
+  To calculate this value, start with the portion of the timestamp
+6.2/26 reader
+  Compute the count of possible values that can be represented in the
+6.2/27 reader
+  Using floating point or scaled integer arithmetic, multiply this fraction
+6.2/28 reader
+  Each increasing fractional value will result in an increasing bit field
+6.2/29 reader
+  For example, let's assume a system timestamp of 1 Jan 2023
+6.2/30 reader
+  Taking the precision greater than 1 ms gives us a value of 0.4567, as a
+6.2/31 reader
+  If we wish to encode this as 12 bits, we can take the count of possible
+6.2/32 reader
+  Expressed as hexadecimal, it is 0x74E or the binary bits 0b011101001110.
+6.2/33 reader
+  One can then use those 12 bits as the most significant (leftmost) portion
+6.2/34 reader
+  This works for any desired bit length that fits into a UUID, and
+6.2/35 reader
+  The main benefit to encoding additional timestamp precision is that it
+6.2/36 reader
+  This technique can also be used in conjunction with one of the other
+6.2/37 reader
+  Then, if any bits are to be used as a clock sequence, they would follow
+6.2/38 reader
+  The following sub-topics cover issues related solely to creating reliable
+6.2/39 reader
+  Fixed Bit-Length Dedicated Counter Seeding: Implementations utilizing the
+6.2/40 reader
+  However, when the timestamp has not increased, the counter is instead
+6.2/41 reader
+  When utilizing a randomly seeded counter alongside Method 1, the random
+6.2/42 reader
+  The downside is that Method 1 is prone to overflows if a counter of
+6.2/43 reader
+  Implementations utilizing fixed bit-length counter method MAY also choose
+6.2/44 reader
+  For example, a 24-bit counter could have the 23 bits in least
+6.2/45 reader
+  The remaining most significant, leftmost counter bit is initialized as
+6.2/46 reader
+  Fixed Bit-Length Dedicated Counter Length: Select a counter bit-length
+6.2/47 reader
+  For example, millisecond precision generally requires a larger counter
+6.2/49 out it says what others may consider
+  Care must be taken to ensure that the counter length selected leaves room
+6.2/50 reader
+  This entropy helps improve the unguessability characteristics of UUIDs
+6.2/51 reader
+  The following sub-topics cover rollover handling with either type of
+6.2/52 reader
+  Counter Rollover Guards: The technique from "Fixed Bit-Length Dedicated
+6.2/53 reader
+  This same technique can be used with monotonic random counter methods by
+6.2/54 reader
+  As such, the most significant, leftmost bits can be incremented as
+6.2/57 reader
+  Alternatively, implementations MAY increment the timestamp ahead of the
+6.2/58 reader
+  Implementations MAY use the following logic to ensure UUIDs featuring
+6.2/60 reader
+  Compare the current timestamp against the previously stored timestamp.
+6.2/62 reader
+  If the current timestamp is equal to the previous timestamp, increment
+6.2/64 reader
+  If the current timestamp is greater than the previous timestamp,
+6.2/66 reader
+  If this is not the case, then any number of things could have occurred,
+6.2/68 reader
+  To handle this scenario, the general guidance is that the application MAY
+6.3/1 reader
+  The (optional) UUID generator state only needs to be read from stable
+6.3/2 reader
+  This stable storage MAY be used to record various portions of the UUID
+6.3/3 reader
+  These stored values include but are not limited to last known timestamp,
+6.3/4 reader
+  If an implementation does not have any stable store available, then it
+6.3/5 reader
+  This is the least desirable implementation because it will increase the
+6.3/6 reader
+  Further, frequent generation of random numbers also puts more stress on
+6.3/7 reader
+  An implementation MAY also return an application error in the event that
+6.3/8 reader
+  The semantics of this error are up to the application and implementation.
+6.3/9 reader
+  See Section 6.7 for more information on weighting collision tolerance in
+6.3/10 reader
+  For UUIDv1 and UUIDv6, if the Node ID can never change (e.g., the network
+6.3/11 reader
+  For UUIDv1 and UUIDv6, the state does not always need to be written to
+6.3/12 reader
+  The timestamp in the stable store can periodically be set to a value
+6.3/13 reader
+  As long as the generated UUIDs have timestamps less than that value, and
+6.3/14 reader
+  Furthermore, if the timestamp value in stable store is in the future by
+6.3/15 reader
+  If it is too expensive to access shared state each time a UUID is
+6.7/1 out it says what others may consider
+  Implementations should weigh the consequences of UUID collisions within
+6.7/2 reader
+  This is especially true for distributed node collision resistance as
+6.7/3 reader
+  There are two example scenarios below that help illustrate the varying
+6.7/4 reader
+  Low Impact: A UUID collision generated a duplicate log entry, which
+6.7/5 reader
+  Implementations that are not negatively affected by collisions may
+6.7/6 reader
+  High Impact: A duplicate key causes an airplane to receive the wrong
+6.7/7 reader
+  In this scenario, there is no margin for error.
+6.7/8 reader
+  Collisions must be avoided: failure is unacceptable.
+6.7/9 reader
+  Applications dealing with this type of scenario must employ as much
+6.8/1 reader
+  UUIDs created by this specification MAY be used to provide local
+6.8/2 reader
+  For example, ensuring UUIDs created within a local application context
+6.8/3 reader
+  Although true global uniqueness is impossible to guarantee without a
+6.8/4 reader
+  Implementations MAY use a shared knowledge scheme, introduced in Section
+6.9/2 reader
+  The exception is when a suitable CSPRNG is unavailable in the execution
+6.9/3 reader
+  Take care to ensure the CSPRNG state is properly reseeded upon state
+6.9/4 reader
+  CSPRNG ensures the best of Sections 6.7 and 8 are present in modern
+6.9/5 reader
+  Further advice on generating cryptographic-quality random numbers can be
+6.11/1 reader
+  UUIDv6 and UUIDv7 are designed so that implementations that require
+6.11/2 reader
+  Time-ordered monotonic UUIDs benefit from greater database-index locality
+6.11/3 reader
+  As a result, objects are more easily clustered together for better
+6.11/4 reader
+  The real-world differences in this approach of index locality versus
+6.11/5 reader
+  UUID formats created by this specification are intended to be
+6.11/6 reader
+  UUIDs created by this specification are crafted with big-endian byte
+6.11/7 reader
+  If little-endian style is required, UUIDv8 is available for custom UUID
+6.12/1 out it says what others may consider
+  As general guidance, avoiding parsing UUID values unnecessarily is
+6.12/2 reader
+  Although application-specific concerns could, of course, require some
+6.12/3 reader
+  Applications typically tend to be simpler, be more interoperable, and
+6.13/1 reader
+  For many applications, such as databases, storing UUIDs as text is
+6.13/2 out it says what others may consider
+  Thus, where feasible, UUIDs SHOULD be stored within database applications
+6.13/3 reader
+  For other systems, UUIDs MAY be stored in binary form or as text, as
+6.13/4 reader
+  The trade-offs to both approaches are as follows:
+6.13/5 reader
+  * Storing in binary form requires less space and may result in faster
+6.13/6 reader
+  * Storing as text requires more space but may require less translation if
+6.13/7 reader
+  DBMS vendors are encouraged to provide functionality to generate and
+6.13/8 reader
+  Applications using a monolithic database may find using
+6.13/9 reader
+  In addition to UUIDs, additional identifiers MAY be used to ensure
+6.13/10 reader
+  Designers of database schema are cautioned against using name-based UUIDs
+6.13/11 reader
+  A common issue observed in database schema design is the assumption that
+6.13/12 reader
+  Postal codes, license or other identification numbers, and numerous other
+6.13/13 reader
+  The subsequent change of the identifier, used as a "name" input for
+6.13/14 reader
+  In such scenarios, it is observed that using any non-name-based UUID
+6.13/15 reader
+  The general advice is to avoid name-based UUID natural keys and, instead,
+7/1 reader
+  All references to [RFC4122] in IANA registries (outside of those created
+7/2 reader
+  References to Section 4.1.2 of [RFC4122] have been updated to refer to
+7/3 reader
+  Finally, IANA should track UUID Subtypes and Special Case "Namespace IDs
+7/4 reader
+  When evaluating requests, the designated expert should consider community
+7/5 reader
+  Vendor-specific, application- specific, and deployment-specific values
+7/6 reader
+  Specification documents should be published in a stable, freely available
+7/7 reader
+  The designated expert will either approve or deny the registration
+7/8 reader
+  Denials should include an explanation and, if applicable, suggestions as
+7.1/1 reader
+  This specification defines the "UUID Subtypes" registry for common widely
+7.1/3 head
+  Table 4: IANA UUID Subtypes
+7.1/4 reader
+  This table may be extended by Standards Action as per [RFC8126].
+7.1/5 head
+  For designated experts:
+7.1/6 reader
+  * The minimum and maximum "ID" value for the subtype "version" within the
+7.1/7 reader
+  The versions within Table 1 described as "Reserved for future definition"
+7.1/8 reader
+  * The "Subtype" column is free-form text.
+7.1/9 reader
+  However, at the time of publication, "version" and "family" are the only
+7.1/10 reader
+  The "family" subtype is part of the "Apollo NCS" variant space (both are
+7.1/11 reader
+  The Microsoft variant may have subtyping mechanisms defined; however,
+7.1/12 reader
+  Similarly, the final "Reserved for future definition" variant may
+7.1/13 reader
+  Subtype IDs are permitted to overlap.
+7.1/14 reader
+  That is, an ID of "1" may exist in multiple variant spaces.
+7.1/15 reader
+  * The "Variant" column is free-form text.
+7.1/16 reader
+  However, it is likely that one of four values will be included: the first
+7.2/1 reader
+  This specification defines the "UUID Namespace IDs" registry for common,
+7.2/2 reader
+  The full details of this registration, including information for
+8/1 out it says what others may consider
+  Implementations SHOULD NOT assume that UUIDs are hard to guess.
+8/2 out it says what others may consider
+  For example, they MUST NOT be used as security capabilities (identifiers
+8/3 reader
+  Discovery of predictability in a random number source will result in a
+8/4 out it says what others may consider
+  Implementations MUST NOT assume that it is easy to determine if a UUID
+8/5 reader
+  Humans do not have the ability to easily check the integrity of a UUID by
+8/6 out it says what others may consider
+  MAC addresses pose inherent security risks around privacy and SHOULD NOT
+8/7 out it says what others may consider
+  Instead CSPRNG data SHOULD be selected from a source with sufficient
+8/8 reader
+  See Sections 6.9 and 6.10 for more information.
+8/9 reader
+  Timestamps embedded in the UUID do pose a very small attack surface.
+8/10 reader
+  The timestamp in conjunction with an embedded counter does signal the
+8/11 out it says what others may consider
+  If UUIDs are required for use with any security operation within an
+8/12 reader
+  See [RFC6151] for MD5 security considerations and [RFC6194] for SHA-1

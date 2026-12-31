@@ -1,0 +1,1348 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+announcement_1/2 reader
+  Name of Standard: Digital Signature Standard (DSS) (FIPS 186-4).
+announcement_2/2 reader
+  Category of Standard: Computer Security.
+announcement_2/3 reader
+  Subcategory.
+announcement_2/4 reader
+  Cryptography.
+announcement_3/2 reader
+  Explanation: This Standard specifies algorithms for applications
+announcement_3/3 reader
+  A digital signature is represented in a computer as a string of bits.
+announcement_3/4 reader
+  A digital signature is computed using a set of rules and a set of
+announcement_3/5 reader
+  Digital signatures may be generated on both stored and transmitted data.
+announcement_3/6 reader
+  Signature generation uses a private key to generate a digital signature;
+announcement_3/7 reader
+  Each signatory possesses a private and public key pair.
+announcement_3/8 reader
+  Public keys may be known by the public; private keys are kept secret.
+announcement_3/9 reader
+  Anyone can verify the signature by employing the signatory’s public
+announcement_3/10 reader
+  Only the user that possesses the private key can perform signature
+announcement_3/11 reader
+  A hash function is used in the signature generation process to obtain a
+announcement_3/12 reader
+  The message digest is input to the digital signature algorithm to
+announcement_3/13 reader
+  The hash functions to be used are specified in the Secure Hash Standard
+announcement_3/14 reader
+  FIPS approved digital signature algorithms shall be used with an
+announcement_3/15 reader
+  The digital signature is provided to the intended verifier along with the
+announcement_3/16 reader
+  The verifying entity verifies the signature by using the claimed
+announcement_3/17 reader
+  Similar procedures may be used to generate and verify signatures for both
+announcement_4/2 reader
+  Approving Authority: Secretary of Commerce.
+announcement_5/2 reader
+  Maintenance Agency: Department of Commerce, National Institute of
+announcement_6/2 reader
+  Applicability: This Standard is applicable to all Federal departments and
+announcement_6/3 reader
+  This Standard shall be used in designing and implementing public
+announcement_6/4 reader
+  The adoption and use of this Standard is available to private and
+announcement_7/2 reader
+  Applications: A digital signature algorithm allows an entity to
+announcement_7/3 reader
+  The recipient of a signed message can use a digital signature as evidence
+announcement_7/4 reader
+  This is known as non-repudiation, since the signatory cannot easily
+announcement_7/5 reader
+  A digital signature algorithm is intended for use in electronic mail,
+announcement_8/2 reader
+  Implementations: A digital signature algorithm may be implemented in
+announcement_8/3 reader
+  NIST has developed a validation program to test implementations for
+announcement_8/4 reader
+  Information about the validation program is available at
+announcement_8/5 reader
+  Examples for each digital signature algorithm are available at
+announcement_8/6 reader
+  Agencies are advised that digital signature key pairs shall not be used
+announcement_9/2 reader
+  Other Approved Security Functions: Digital signature implementations that
+announcement_9/3 reader
+  Approved cryptographic algorithms and techniques include those that are
+announcement_9/4 reader
+  a. specified in a Federal Information Processing Standard (FIPS),
+announcement_9/5 reader
+  b. adopted in a FIPS or a NIST Recommendation, or
+announcement_9/6 reader
+  c. specified in the list of approved security functions for FIPS 140.
+announcement_10/2 reader
+  Export Control: Certain cryptographic devices and technical data
+announcement_10/3 reader
+  Exports of cryptographic modules implementing this Standard and technical
+announcement_10/4 reader
+  Department of Commerce.
+announcement_10/5 reader
+  Information about export regulations is available at:
+announcement_11/2 reader
+  Patents: The algorithms in this Standard may be covered by U.S. or
+announcement_12/2 reader
+  Implementation Schedule: This Standard becomes effective immediately upon
+announcement_12/3 reader
+  A transition strategy for validating algorithms and cryptographic modules
+announcement_12/4 reader
+  The transition plan addresses the transition by Federal agencies from
+announcement_12/5 reader
+  The transition plan allows Federal agencies and vendors to make a smooth
+announcement_13/2 reader
+  Specifications: Federal Information Processing Standard (FIPS) 186-4
+announcement_14/2 reader
+  Cross Index: The following documents are referenced in this Standard.
+announcement_14/3 reader
+  Unless a specific version or date is indicated with the document number,
+announcement_14/4 reader
+  a. FIPS PUB 140, Security Requirements for Cryptographic Modules.
+announcement_14/5 reader
+  b. FIPS PUB 180 Secure Hash Standard.
+announcement_14/6 reader
+  c. ANS X9.31-1998, Digital Signatures Using Reversible Public Key
+announcement_14/7 reader
+  d. ANS X9.62-2005, Public Key Cryptography for the Financial Services
+announcement_14/8 reader
+  e. ANS X9.80, Prime Number Generation, Primality Testing and Primality
+announcement_14/9 reader
+  f. Public Key Cryptography Standard (PKCS) #1, RSA Encryption Standard.
+announcement_14/10 reader
+  g. Special Publication (SP) 800-57, Recommendation for Key Management.
+announcement_14/11 reader
+  h. Special Publication (SP) 800-89, Recommendation for Obtaining
+announcement_14/12 reader
+  i. Special Publication (SP) 800-90A, Recommendation for Random Number
+announcement_14/13 reader
+  j. Special Publication (SP) 800-102, Recommendation for Digital Signature
+announcement_14/14 reader
+  k. Special Publication (SP) 800-131A, Transitions: Recommendation for
+announcement_14/15 reader
+  l. IEEE Std.
+announcement_14/16 reader
+  1363-2000, Standard Specifications for Public Key Cryptography.
+announcement_15/2 reader
+  Qualifications: The security of a digital signature system is dependent
+announcement_15/3 reader
+  Signatories shall, therefore, guard against the disclosure of their
+announcement_15/4 reader
+  While it is the intent of this Standard to specify general security
+announcement_15/5 reader
+  It is the responsibility of an implementer to ensure that any module that
+announcement_15/6 reader
+  Similarly, the use of a product containing an implementation that
+announcement_15/7 reader
+  The responsible authority in each agency or department shall assure that
+announcement_15/8 reader
+  Since a standard of this nature must be flexible enough to adapt to
+announcement_16/2 reader
+  Waiver Procedure: The Federal Information Security Management Act (FISMA)
+announcement_17/2 reader
+  Where to Obtain Copies of the Standard: This publication is available by
+announcement_17/3 reader
+  Other computer security publications are available at the same web site.
+Announcing_the_DIGITAL_SIGNATURE_STANDARD_(DSS)/1 reader
+  Federal Information Processing Standards Publications (FIPS PUBS) are
+1/1 reader
+  This Standard defines methods for digital signature generation that can
+1/2 reader
+  Three techniques are approved.
+1/3 reader
+  (1) The Digital Signature Algorithm (DSA) is specified in this Standard.
+1/4 reader
+  The specification includes criteria for the generation of domain
+1/5 reader
+  (2) The RSA digital signature algorithm is specified in American National
+1/6 reader
+  FIPS 186-4 approves the use of implementations of either or both of these
+1/7 reader
+  (3) The Elliptic Curve Digital Signature Algorithm (ECDSA) is specified
+1/8 reader
+  FIPS 186-4 approves the use of ECDSA and specifies additional
+1/9 reader
+  Recommended elliptic curves for Federal Government use are provided
+1/10 reader
+  This Standard includes requirements for obtaining the assurances
+1/11 reader
+  Methods for obtaining these assurances are provided in NIST Special
+2.1/1 reader
+  Approved FIPS-approved and/or NIST-recommended.
+2.1/2 reader
+  An algorithm or technique that is either 1) specified in a FIPS or NIST
+2.1/3 reader
+  Assurance of domain Confidence that the domain parameters are
+2.1/4 reader
+  Assurance of Confidence that an entity possesses a private key and any
+2.1/5 reader
+  Assurance of public Confidence that the public key is arithmetically
+2.1/6 reader
+  Bit string An ordered sequence of 0’s and 1’s.
+2.1/7 reader
+  The leftmost bit is the most significant bit of the string.
+2.1/8 reader
+  The rightmost bit is the least significant bit of the string.
+2.1/9 reader
+  Certificate A set of data that uniquely identifies a key pair and an
+2.1/10 reader
+  The certificate contains the owner’s public key and possibly other
+2.1/11 reader
+  Certification Authority The entity in a Public Key Infrastructure (PKI)
+2.1/12 reader
+  Claimed signatory From the verifier’s perspective, the claimed
+2.1/13 reader
+  Digital signature The result of a cryptographic transformation of data
+2.1/14 reader
+  Domain parameter seed A string of bits that is used as input for a domain
+2.1/15 reader
+  Domain parameters Parameters used with cryptographic algorithms that are
+2.1/16 reader
+  A DSA or ECDSA cryptographic key pair is associated with a specifc set of
+2.1/17 reader
+  Entity An individual (person), organization, device or process.
+2.1/18 reader
+  Used interchangeably with “party”.
+2.1/19 reader
+  Equivalent process Two processes are equivalent if, when the same values
+2.1/20 reader
+  Hash function A function that maps a bit string of arbitrary length to a
+2.1/21 reader
+  Approved hash functions are specified in FIPS 180 and are designed to
+2.1/23 reader
+  (One-way) It is computationally infeasible to find any input that maps to
+2.1/25 reader
+  (Collision resistant) It is computationally infeasible to find any two
+2.1/26 reader
+  Hash value See “message digest”.
+2.1/27 reader
+  Intended signatory An entity that intends to generate digital signatures
+2.1/28 reader
+  Key A parameter used in conjunction with a cryptographic algorithm that
+2.1/29 reader
+  Examples applicable to this Standard include:
+2.1/31 reader
+  The computation of a digital signature from data, and
+2.1/33 reader
+  The verification of a digital signature.
+2.1/34 reader
+  Key pair A public key and its corresponding private key.
+2.1/35 reader
+  Message The data that is signed.
+2.1/36 reader
+  Also known as “signed data” during the signature verification and
+2.1/37 reader
+  Message digest The result of applying a hash function to a message.
+2.1/38 reader
+  Also known as “hash value”.
+2.1/39 reader
+  Non-repudiation A service that is used to provide assurance of the
+2.1/40 reader
+  Owner A key pair owner is the entity that is authorized to use the
+2.1/41 reader
+  Party An individual (person), organization, device or process.
+2.1/42 reader
+  Used interchangeably with “entity”.
+2.1/43 reader
+  Per-message secret A secret random number that is generated prior to the
+2.1/44 reader
+  Public Key A framework that is established to issue, maintain and revoke
+2.1/45 reader
+  Prime number A string of random bits that is used to determine a prime
+2.1/46 reader
+  Private key A cryptographic key that is used with an asymmetric (public
+2.1/47 reader
+  For digital signatures, the private key is uniquely associated with the
+2.1/48 reader
+  The private key is used to compute a digital signature that may be
+2.1/49 reader
+  Probable prime An integer that is believed to be prime, based on a
+2.1/50 reader
+  There should be no more than a negligible probability that the so-called
+2.1/51 reader
+  Provable prime An integer that is either constructed to be prime or is
+2.1/52 reader
+  Pseudorandom A process or data produced by a process is said to be
+2.1/53 reader
+  For cryptographic purposes, “effectively” means “within the limits
+2.1/54 reader
+  Public key A cryptographic key that is used with an asymmetric (public
+2.1/55 reader
+  The public key is associated with an owner and may be made public.
+2.1/56 reader
+  In the case of digital signatures, the public key is used to verify a
+2.1/57 reader
+  Security strength A number associated with the amount of work (that is,
+2.1/58 reader
+  Sometimes referred to as a security level.
+2.1/59 reader
+  Shall Used to indicate a requirement of this Standard.
+2.1/60 reader
+  Should Used to indicate a strong recommendation, but not a requirement of
+2.1/61 reader
+  Signatory The entity that generates a digital signature on data using a
+2.1/62 reader
+  Signature generation The process of using a digital signature algorithm
+2.1/63 reader
+  Signature validation The (mathematical) verification of the digital
+2.1/64 reader
+  Signature verification The process of using a digital signature algorithm
+2.1/65 reader
+  Signed data The data or message upon which a digital signature has been
+2.1/66 reader
+  Also, see “message”.
+2.1/67 reader
+  Subscriber An entity that has applied for and received a certificate from
+2.1/68 reader
+  Trusted third party An entity other than the owner and verifier that is
+2.1/69 reader
+  Verifier The entity that verifies the authenticity of a digital signature
+2.2/1 reader
+  ANS American National Standard.
+2.2/2 reader
+  CA Certification Authority.
+2.2/3 reader
+  DSA Digital Signature Algorithm; specified in this Standard.
+2.2/4 reader
+  ECDSA Elliptic Curve Digital Signature Algorithm; specified in ANS X9.62.
+2.2/5 reader
+  FIPS Federal Information Processing Standard.
+2.2/6 reader
+  NIST National Institute of Standards and Technology.
+2.2/7 reader
+  PKCS Public Key Cryptography Standard.
+2.2/8 reader
+  PKI Public Key Infrastructure.
+2.2/9 reader
+  RBG Random Bit Generator.
+2.2/10 reader
+  RSA Algorithm developed by Rivest, Shamir and Adleman; specified in ANS
+2.2/11 reader
+  SHA Secure Hash Algorithm; specified in FIPS 180.
+2.2/12 reader
+  SP NIST Special Publication
+2.2/13 reader
+  TTP Trusted Third Party.
+2.3/1 reader
+  a mod n The unique remainder r, 0 ≤ r ≤ (n – 1), when integer a is
+2.3/2 reader
+  b ≡ a mod n There exists an integer k such that b – a = kn;
+2.3/3 reader
+  counter The counter value that results from the domain parameter
+2.3/4 reader
+  d 1.
+2.3/5 reader
+  For RSA, the private signature exponent of a private key.
+2.3/7 reader
+  For ECDSA, the private key.
+2.3/8 reader
+  domain_parameter_seed A seed used for the generation of domain
+2.3/9 reader
+  e The public verification exponent of an RSA public key.
+2.3/10 reader
+  g One of the DSA domain parameters; g is a generator of the q-order
+2.3/11 reader
+  GCD (a, b) Greatest common divisor of the integers a and b.
+2.3/12 reader
+  Hash (M) The result of a hash computation (message digest or hash value)
+2.3/13 reader
+  index A value used in the generation of g to indicate its intended use
+2.3/14 reader
+  k For DSA and ECDSA, a per-message secret number.
+2.3/15 reader
+  L For DSA, the length of the parameter p in bits.
+2.3/16 reader
+  (L, N) The associated pair of length parameters for a DSA key pair, where
+2.3/17 reader
+  LCM (a, b) The least common multiple of the integers a and b.
+2.3/18 reader
+  len (a) The length of a in bits; the integer L, where 2^{L-1} ≤ a <
+2.3/19 reader
+  M The message that is signed using the digital signature algorithm.
+2.3/20 reader
+  m For ECDSA, the degree of the finite field GF_{2^m} .
+2.3/21 reader
+  N For DSA, the length of the parameter q in bits. n 1.
+2.3/22 reader
+  For RSA, the modulus; the bit length of n is considered to be the key
+2.3/24 reader
+  For ECDSA, the order of the base point of the elliptic curve; the bit
+2.3/25 reader
+  (n, d) An RSA private key, where n is the modulus, and d is the private
+2.3/26 reader
+  (n, e) An RSA public key, where n is the modulus, and e is the public
+2.3/27 reader
+  nlen The length of the RSA modulus n in bits.
+2.3/28 reader
+  p 1.
+2.3/29 reader
+  For DSA, one of the DSA domain parameters; a prime number that defines
+2.3/31 reader
+  For RSA, a prime factor of the modulus n.
+2.3/32 reader
+  q 1.
+2.3/33 reader
+  For DSA, one of the DSA domain parameters; a prime factor of
+2.3/34 reader
+  p – 1.
+2.3/36 reader
+  For RSA, a prime factor of the modulus n.
+2.3/37 reader
+  Q An ECDSA public key.
+2.3/38 reader
+  r One component of a DSA or ECDSA digital signature.
+2.3/39 reader
+  See the definition of (r, s).
+2.3/40 reader
+  (r, s) A DSA or ECDSA digital signature, where r and s are the digital
+2.3/41 reader
+  s One component of a DSA or ECDSA digital signature.
+2.3/42 reader
+  See the definition of (r, s).
+2.3/43 reader
+  seedlen The length of the domain_parameter_seed in bits.
+2.3/44 reader
+  SHAx(M) The result when M is the input to the SHA-x hash function, where
+2.3/45 reader
+  x The DSA private key.
+2.3/46 reader
+  y The DSA public key.
+2.3/47 reader
+  ⊕ Bitwise logical “exclusive-or” on bit strings of the same length;
+2.3/48 reader
+  Example: 01101 ⊕ 11010 = 10111
+2.3/49 reader
+  ^+ Addition.
+2.3/50 reader
+  ∗ Multiplication.
+2.3/51 reader
+  / Division.
+2.3/52 reader
+  a || b The concatenation of two strings a and b. Either a and b are both
+2.3/53 reader
+  ⌈a⌉ The ceiling of a: the smallest integer that is greater than or
+2.3/54 reader
+  ⌊a⌋ The floor of a; the largest integer that is less than or equal to
+2.3/55 reader
+  |a| The absolute value of a; |a| is – a if a < 0; otherwise, it is
+2.3/56 reader
+  For example, |2| = 2, and |–2| = 2.
+2.3/57 reader
+  [a, b] The interval of integers between and including a and b. For
+2.3/58 reader
+  {, a, b, …} Used to indicate optional information.
+2.3/59 reader
+  0x The prefix to a bit string that is represented in hexadecimal
+3/1 reader
+  A digital signature is an electronic analogue of a written signature; the
+3/2 reader
+  In addition, a digital signature may be used to detect whether or not the
+3/3 reader
+  These assurances may be obtained whether the data was received in a
+3/4 reader
+  A properly implemented digital signature algorithm that meets the
+3/5 reader
+  Signature Generation Signature Verification
+3/6 reader
+  Message/Data Message/Data
+3/7 reader
+  Hash Function Hash Function
+3/8 reader
+  Message Digest Message Digest
+3/9 reader
+  Public Private Signature Key Signature Key Valid or Generation
+3/10 reader
+  Figure 1: Digital Signature Processes
+3/11 reader
+  A digital signature algorithm includes a signature generation process and
+3/12 reader
+  A signatory uses the generation process to generate a digital signature
+3/13 reader
+  Each signatory has a public and private key and is the owner of that key
+3/14 reader
+  As shown in Figure 1, the private key is used in the signature generation
+3/15 reader
+  The key pair owner is the only entity that is authorized to use the
+3/16 out it says what others may consider
+  In order to prevent other entities from claiming to be the key pair owner
+3/17 reader
+  The approved digital signature algorithms are designed to prevent an
+3/18 reader
+  In other words, signatures are designed so that they cannot be forged.
+3/19 reader
+  A number of alternative terms are used in this Standard to refer to the
+3/20 reader
+  An entity that intends to generate digital signatures in the future may
+3/21 reader
+  Prior to the verification of a signed message, the signatory is referred
+3/22 reader
+  The public key is used in the signature verification process (see Figure
+3/23 out it says what others may consider
+  The public key need not be kept secret, but its integrity must be
+3/24 reader
+  Anyone can verify a correctly signed message using the public key.
+3/25 reader
+  For both the signature generation and verification processes, the message
+3/26 reader
+  Both the original message and the digital signature are made available to
+3/27 reader
+  A verifier requires assurance that the public key to be used to verify a
+3/28 reader
+  That is, a verifier requires assurance that the signatory is the actual
+3/29 out it says what others may consider
+  A binding of an owner’s identity and the owner’s public key shall be
+3/30 reader
+  A verifier also requires assurance that the key pair owner actually
+3/31 reader
+  By obtaining these assurances, the verifier has assurance that if the
+3/32 reader
+  Digital signature validation includes both the (mathematical)
+3/33 reader
+  The following are reasons why such assurances are required.
+3/35 reader
+  If a verifier does not obtain assurance that a signatory is the actual
+3/36 reader
+  For example, anyone in possession of a mathematically consistent key pair
+3/37 reader
+  If a verifier does not require assurance that the President is actually
+3/39 reader
+  If the public key used to verify a signature is not mathematically valid,
+3/40 reader
+  The owner may not be the only party who can generate signatures that can
+3/42 reader
+  If a public key infrastructure cannot provide assurance to a verifier
+3/43 reader
+  The unscrupulous entity may then claim
+3/44 reader
+  Intended
+3/45 reader
+  to be the source of certain messages
+3/46 reader
+  Obtain
+3/47 reader
+  signed by that other party.
+3/48 reader
+  Or, it ^{signat}O^{or}R^y
+3/49 reader
+  Domain Parameters another
+3/50 reader
+  may be possible that an
+3/51 reader
+  entity
+3/52 reader
+  unscrupulous entity has managed to ^{DSA}
+3/53 reader
+  generates and
+3/54 reader
+  obtain ownership of a public key
+3/55 reader
+  ECDSA Obtain Assurance of
+3/56 reader
+  that was chosen with the sole
+3/57 reader
+  Domain Parameter
+3/58 reader
+  purpose of allowing for the
+3/59 reader
+  Validity
+3/60 reader
+  verification of a signature on a specific message.
+3/61 reader
+  Intended signatory
+3/62 reader
+  Technically, a key pair used by a digital
+3/63 reader
+  OR Obtain
+3/64 reader
+  signature algorithm could also be used for
+3/65 reader
+  a TTP DS Key Pair generates
+3/66 reader
+  purposes other than digital signatures (e.g., for key establishment).
+3/67 reader
+  However, a key pair used for digital signature generation and
+3/68 reader
+  Obtain
+3/69 reader
+  verification as specified in this Standard
+3/70 reader
+  Assurance of Public Key Validity
+3/71 out it says what others may consider
+  shall not be used for any other purpose.
+3/72 reader
+  See SP 800-57 on Key Usage for further information.
+3/73 reader
+  A number of steps are required to enable a Obtain
+3/74 reader
+  Assurance of Possession
+3/75 reader
+  digital signature generation or verification
+3/76 reader
+  of the
+3/77 reader
+  capability in accordance with this Standard.
+3/78 reader
+  DS Private Key
+3/79 reader
+  All parties that generate digital signatures shall perform the initial
+3/80 reader
+  Digital signature
+3/81 reader
+  Register the Public Key
+3/82 reader
+  generation shall be performed as discussed
+3/83 reader
+  Optional and Identity with a
+3/84 reader
+  in Section 3.2.
+3/85 reader
+  Digital signature verification
+3/86 reader
+  TTP
+3/87 reader
+  and validation shall be performed as discussed in Section 3.3.
+3/88 reader
+  Intended Signatory Ready for Generating Digital Signatures
+3.1/1 reader
+  Figure 2 depicts the steps that are Figure 2: Initial Setup by an
+3.1/2 out it says what others may consider
+  For the DSA and ECDSA algorithms, the intended signatory shall first
+3.1/3 out it says what others may consider
+  Having obtained the set of domain parameters, the intended signatory
+3.1/4 reader
+  Note that the RSA algorithm does not use domain parameters.
+3.1/5 out it says what others may consider
+  Each intended signatory shall obtain a digital signature key pair that is
+3.1/6 reader
+  The intended signatory is authorized to use the key pair and is the owner
+3.1/7 reader
+  Note that if a trusted party generates the key pair, that party needs to
+3.1/8 out it says what others may consider
+  After obtaining the key pair, the intended signatory (now the key pair
+3.1/9 reader
+  Approved methods for obtaining these assurances are provided in SP
+3.1/10 reader
+  A digital signature verifier requires assurance of the identity of the
+3.1/11 reader
+  Depending on the environment in which digital signatures are generated
+3.1/12 reader
+  For example, a certification authority (CA) could sign credentials
+3.1/13 reader
+  Systems for certifying credentials and distributing certificates are
+3.1/14 reader
+  Generate a Message Digest
+3.1/15 reader
+  beyond the scope of this Standard.
+3.1/16 reader
+  Other means of establishing proof of identity (e.g., by providing
+3.1/17 reader
+  Obtain Additional and Information for the
+3.1/18 reader
+  allowed.
+3.1/19 reader
+  ECDSA Digital Signature Process
+3.2/1 reader
+  Figure 3 depicts the steps that are performed by
+3.2/2 reader
+  Generate a Digital Signature
+3.2/3 reader
+  an intended signatory (i.e., the entity that generates a digital
+3.2/4 reader
+  Prior to the generation of a digital signature, a
+3.2/5 reader
+  Optional Verify the Digital Signature
+3.2/7 reader
+  Digital Signature Generation Complete
+3.2/8 reader
+  Figure 3: Digital Signature Generation
+3.2/9 reader
+  Depending on the digital signature algorithm to be used, additional
+3.2/10 reader
+  For example, a random per-message secret number shall be obtained for DSA
+3.2/11 reader
+  Using the selected digital signature algorithm, the signature private
+3.2/12 reader
+  The signatory may optionally verify the digital signature using the
+3.2/13 reader
+  This optional verification serves as a final check to detect otherwise
+3.3/1 reader
+  Figure 4 depicts the digital signature verification and validation
+3.3/2 reader
+  Note that the figure depicts a successful verification and validation
+3.3/3 out it says what others may consider
+  In order to verify a digital signature, the verifier shall obtain the
+3.3/4 out it says what others may consider
+  If DSA or ECDSA has been used to generate the digital signature, the
+3.3/5 reader
+  The public key and domain parameters may be obtained, for example, from a
+3.3/7 reader
+  Using the appropriate digital signature algorithm, the domain parameters
+3.3/8 reader
+  If the verification process fails, no inference can be made as to whether
+3.3/9 out it says what others may consider
+  Before accepting the verified digital signature as valid, the verifier
+3.3/10 reader
+  Methods for the verifier to obtain these assurances are provided in SP
+3.3/11 reader
+  Note that assurance of domain parameter validity may have been obtained
+3.3/12 reader
+  If the verification and assurance processes are successful, the digital
+3.3/14 out it says what others may consider
+  An organization’s policy shall govern the action to be taken for an
+3.3/15 reader
+  Such policy is outside the scope of this Standard.
+3.3/16 reader
+  Actions Assurances
+3.3/17 reader
+  Get the Claimed Obtain Assurance of the Claimed Signatory’s Identifier
+3.3/18 reader
+  Obtain the Domain Obtain Assurance of Domain Parameters and Public Key
+3.3/19 reader
+  Obtain Assurance of the Validity Generate a Message Digest of the
+3.3/20 reader
+  Obtain Assurance that the Owner Verify the Digital Signature Possesses
+3.3/21 reader
+  Digital Signature Validation Complete
+3.3/22 reader
+  Figure 4: Digital Signature Verification and Validation
+4.1/1 reader
+  A DSA digital signature is computed using a set of domain parameters, a
+4.1/2 reader
+  A digital signature is verified using the same domain parameters, a
+4.1/3 head
+  These parameters are defined as follows:
+4.2/1 reader
+  This Standard specifies the following choices for the pair L and N (the
+4.2/6 out it says what others may consider
+  Federal Government entities shall generate digital signatures using use
+4.2/8 reader
+  The security strength associated with the DSA digital signature process
+4.2/9 out it says what others may consider
+  Both the security strength of the hash function used and the security
+4.2/10 reader
+  The security strength for each (L, N) pair and hash function is provided
+4.2/11 reader
+  SP 800-57 provides information about the selection of the appropriate (L,
+4.2/12 out it says what others may consider
+  An (L, N) pair shall be chosen that protects the signed information
+4.2/13 reader
+  For example, if a digital signature is generated in 2009 for information
+4.2/14 out it says what others may consider
+  It is recommended that the security strength of the (L, N) pair and the
+4.2/16 out it says what others may consider
+  A hash function that provides a lower security strength than the (L, N)
+4.2/17 out it says what others may consider
+  A Federal Government entity other than a Certification Authority (CA)
+4.2/18 out it says what others may consider
+  A CA shall use an (L,
+4.2/19 reader
+  N) pair that is equal to or greater than the (L, N) pairs used by its
+4.2/20 reader
+  For example, if subscribers are using the (2048, 224) pair, then the CA
+4.2/21 reader
+  256) or (3072, 256) pair.
+4.2/22 reader
+  Possible exceptions to this rule include cross certification between CAs,
+4.2/23 reader
+  See SP 800-57 for further guidance.
+4.3/1 reader
+  DSA requires that the private/public key pairs used for digital signature
+4.3/2 reader
+  These domain parameters may be common to a group of users and may be
+4.3/3 out it says what others may consider
+  A user of a set of domain parameters (i.e., both the signatory and the
+4.3/4 out it says what others may consider
+  Although domain parameters may be public information, they shall be
+4.3/5 reader
+  A set of domain parameters may remain fixed for an extended time period.
+4.3.1/1 reader
+  Domain parameters may be generated by a trusted third party (a TTP, such
+4.3.1/2 out it says what others may consider
+  Assurance of domain parameter validity shall be obtained prior to key
+4.3.1/4 reader
+  The input to the generation process is the selected values of L and N
+4.3.1/6 out it says what others may consider
+  The security strength of a hash function used during the generation of
+4.3.1/7 reader
+  Note that this is more restrictive than the hash function that can be
+4.3.2/1 out it says what others may consider
+  Each digital signature key pair shall be correctly associated with one
+4.3.2/2 out it says what others may consider
+  The domain parameters shall be protected from unauthorized modification
+4.3.2/3 reader
+  The same domain parameters may be used for more than one purpose (e.g.,
+4.3.2/4 reader
+  However, using different values for the generator g reduces the risk that
+4.4/1 reader
+  Each signatory has a key pair: a private key x and a public key y that
+4.4/2 out it says what others may consider
+  The private key shall be used for only a fixed period of time (i.e., the
+4.4/3 reader
+  See SP 800-57 for further guidance.
+4.4.1/1 reader
+  A digital signature key pair x and y is generated for a set of domain
+4.4.1/2 reader
+  Methods for the generation of x and y are provided in Appendix B.1.
+4.4.2/1 reader
+  Guidance on the protection of key pairs is provided in SP 800-57.
+4.4.2/2 reader
+  The secure use of digital signatures depends on the management of an
+4.4.2/4 out it says what others may consider
+  The validity of the domain parameters shall be assured prior to the
+4.4.2/6 out it says what others may consider
+  Each key pair shall be associated with the domain parameters under which
+4.4.2/8 out it says what others may consider
+  A key pair shall only be used to generate and verify signatures using the
+4.4.2/10 out it says what others may consider
+  The private key shall be used only for signature generation as specified
+4.4.2/12 out it says what others may consider
+  An intended signatory shall have assurance of possession of the private
+4.4.2/14 out it says what others may consider
+  A private key shall be protected from unauthorized access, disclosure and
+4.4.2/16 out it says what others may consider
+  A public key shall be protected from unauthorized modification (including
+4.4.2/17 reader
+  For example, public key certificates that are signed by a CA may provide
+4.4.2/19 out it says what others may consider
+  A verifier shall be assured of a binding between the public key, its
+4.4.2/21 out it says what others may consider
+  A verifier shall obtain public keys in a trusted manner (e.g., from a
+4.4.2/23 out it says what others may consider
+  Verifiers shall be assured that the claimed signatory is the key pair
+4.4.2/25 out it says what others may consider
+  A signatory and a verifier shall have assurance of the validity of the
+4.5/1 out it says what others may consider
+  A new secret random number k shall be generated prior to the generation
+4.5/2 out it says what others may consider
+  This secret number shall be protected from unauthorized disclosure and
+4.5/4 reader
+  A technique is provided in Appendix C.1 for deriving k^{−1} from k.
+4.5/5 out it says what others may consider
+  k and k^{−1} may be pre-computed, since knowledge of the message to be
+4.5/6 out it says what others may consider
+  When k and k^{−1} are pre-computed, their confidentiality and integrity
+4.5/7 reader
+  Methods for the generation of the per-message secret number are provided
+4.6/1 out it says what others may consider
+  The intended signatory shall have assurances as specified in Section 3.1.
+4.6/3 head
+  The signature of a message M consists of the pair of numbers r and s that
+4.6/8 reader
+  The conversion rule is provided in Appendix C.2.
+4.6/9 out it says what others may consider
+  Note that r may be computed whenever k, p, q and g are available, e.g.,
+4.6/12 reader
+  It is extremely unlikely that r = 0 or s = 0 if signatures are generated
+4.6/13 reader
+  The signature (r, s) may be transmitted along with the message to the
+4.7/1 reader
+  Signature verification may be performed by any party (i.e., the
+4.7/2 reader
+  A signatory may wish to verify that the computed signature is correct,
+4.7/3 reader
+  The intended recipient (or any other party) verifies the signature to
+4.7/4 out it says what others may consider
+  Prior to verifying the signature of a signed message, the domain
+4.7/5 reader
+  The public key may, for example, be obtained in the form of a certificate
+4.7/7 head
+  The signature verification process is as follows:
+4.7/19 reader
+  The conversion rule is provided in Appendix C.2.
+4.7/22 reader
+  For a proof that v = r′ when M′ = M, r′ = r, and s′ = s, see
+4.7/24 reader
+  If v does not equal r′, then the message or the signature may have been
+4.7/26 reader
+  No inference can be made as to whether the data is valid, only that when
+4.7/28 out it says what others may consider
+  Prior to accepting the signature as valid, the verifier shall have
+4.7/29 reader
+  An organization’s policy may govern the action to be taken for invalid
+4.7/30 reader
+  Such policy is outside the scope of this Standard.
+4.7/31 reader
+  Guidance about determining the timeliness of digitally signed messages is
+5/1 reader
+  The use of the RSA algorithm for digital signature generation and
+5/2 reader
+  While each of these standards uses the RSA algorithm, the format of the
+5.4/1 reader
+  ANS X9.31, Digital Signatures Using Reversible Public Key Cryptography
+5.4/2 reader
+  See http://www.x9.org for information about obtaining copies of ANS X9.31
+5.4/3 reader
+  The following discussions are based on the version of ANS X9.31 that was
+5.4/4 reader
+  Methods for the generation of the private prime factors p and q are
+5.4/5 reader
+  In ANS X9.31, the length of the modulus n is allowed in increments of 256
+5.4/6 reader
+  Implementations claiming conformance to FIPS 186-4 shall include one or
+5.4/7 reader
+  Two methods for the generation of digital signatures are included in ANS
+5.4/8 reader
+  When the public signature verification exponent e is odd, the digital
+5.4/9 reader
+  This Standard (i.e., FIPS 186-4) adopts the use of RSA, but does not
+5.4/13 reader
+  ANS X9.31 contains an annex on random number generation.
+5.4/14 out it says what others may consider
+  However, implementations of ANS X9.31 shall use approved random number
+5.4/15 reader
+  Annexes in ANS X9.31 provide informative discussions of security and
+A/1 reader
+  Finite field cryptography (FFC) is a method of implementing discrete
+A/2 reader
+  DSA, as specified in this Standard, is an example of FFC.
+A/3 reader
+  The Diffie-Hellman and MQV key establishment algorithms specified in SP
+A/5 reader
+  This appendix specifies techniques for the generation of the FFC domain
+A/6 reader
+  During the generation process, the values for domain_parameter_seed and
+A.1/1 reader
+  This section provides methods for generating the primes p and q that
+A.1/3 reader
+  A method is provided in Appendix A.1.1 to generate random candidate
+A.1/4 reader
+  A second method is provided in Appendix A.1.2 that constructs integers
+A.1/6 reader
+  Appendix C.2 provides methods for these conversions.
+A.1.1/1 reader
+  Previous versions of this Standard contained a method for the generation
+A.1.1/2 reader
+  This method is no longer approved for domain parameter generation;
+A.1.1/4 reader
+  The validation process for this method is provided in Appendix A.1.1.3.
+A.1.1/5 reader
+  The probabilistic methods use a hash function and an arbitrary seed
+A.1.1/6 reader
+  Arbitrary seeds could be anything, e.g., a user’s favorite number or a
+A.1.1/7 reader
+  The domain_parameter_seed determines a sequence of candidates for p and q
+A.1.1/9 out it says what others may consider
+  Note that the domain_parameter_seed shall be unique for every unique set
+A.1.1.1/1 reader
+  This prime validation algorithm is used to validate that the primes p and
+A.1.1.1/2 reader
+  The algorithm requires the values of p, q, domain_parameter_seed and
+A.1.1.2/1 reader
+  This method uses an approved hash function and may be used for the
+A.1.1.2/2 out it says what others may consider
+  The security strength of the hash function shall be equal to or greater
+A.1.1.2/4 reader
+  The generation process returns a set of integers p and q that have a very
+A.1.1.2/5 out it says what others may consider
+  For another entity to validate that the primes were generated correctly
+A.1.1.3/1 reader
+  This prime validation algorithm is used to validate that the integers p
+A.1.1.3/2 reader
+  The validation algorithm requires the values of p, q,
+A.1.2/1 reader
+  Primes can be generated so that they are guaranteed to be prime.
+A.1.2/2 reader
+  The following algorithm for generating p and q uses an approved hash
+A.1.2/3 out it says what others may consider
+  The security strength of the hash function shall be equal to or greater
+A.1.2/4 reader
+  Arbitrary seeds can be anything, e.g., a user’s favorite number or a
+A.1.2/5 out it says what others may consider
+  Note that the firstseed must be unique to produce a unique set of domain
+A.1.2/6 reader
+  Candidate primes are tested for primality using a deterministic primality
+A.1.2/7 reader
+  The resulting p and q are guaranteed to be primes.
+A.1.2.1/2 reader
+  The generation process returns a set of integers p and q that are
+A.1.2.1/3 out it says what others may consider
+  For another entity to validate that the primes were generated correctly
+A.1.2.1/4 reader
+  The domain parameters for DSA are identified in Section 4.3 as (p, q, g
+A.1.2.1/5 reader
+  When using the Shawe-Taylor algorithm for generating p and q, the
+A.1.2.1.1/21 reader
+  Note: This routine could be incorporated into the beginning of the
+A.1.2.1.1/22 reader
+  However, this was not done in this specification so that the validation
+A.1.2.2/1 reader
+  The validation of the primes p and q that were generated by the method
+A.2/1 out it says what others may consider
+  The generator g depends on the values of p and q. Two methods for
+A.2/2 out it says what others may consider
+  The first method, discussed in Appendix A.2.1, may be used when complete
+A.2/3 out it says what others may consider
+  For example, it must be hard to determine an exponential relationship
+A.2/4 reader
+  (Note: Read (g′)^x as g prime to the x.)
+A.2/5 reader
+  Appendix A.2.2 provides a method for partial validation when the method
+A.2/6 out it says what others may consider
+  The second method for generating g, discussed in Appendix A.2.3, shall be
+A.2.1/2 reader
+  The correct generation of g cannot be completely validated (see Appendix
+A.2.1/3 reader
+  Note that this generation method for g was also specified in previous
+A.2.2/14 reader
+  The non-existence of a potentially exploitable relationship of g to
+A.2.2/15 reader
+  In this sense, the correct generation of g cannot be completely
+A.2.3/1 reader
+  The generation of g is based on the values of p, q and
+A.2.3/4 reader
+  This method of generating a generator g can be validated (see Appendix
+A.2.3/5 reader
+  This generation method supports the generation of multiple values of g
+A.2.4/2 reader
+  It is assumed that the values of p and q have been previously validated
+A.2.4/3 reader
+  Note that the method specified in Appendix A.2.3 for the generation of g
+B/1 reader
+  Discrete logarithm cryptography (DLC) is divided into finite field
+B/2 reader
+  DSA is an example of FFC; ECDSA is an example of ECC.
+B/3 reader
+  Other examples of DLC are the Diffie-Hellman and MQV key agreement
+B/4 reader
+  The most common example of integer factorization cryptography (IFC) is
+B/5 reader
+  This appendix specifies methods for the generation of FFC and ECC key
+B/6 out it says what others may consider
+  All generation methods require the use of an approved, properly
+B/7 reader
+  See SP 800-57 for guidance on security strengths and key sizes.
+B/8 reader
+  This appendix does not indicate the required conversions between bit
+B/9 out it says what others may consider
+  When required by a process in this appendix, the conversion shall be
+B.1/3 out it says what others may consider
+  Prior to generating DSA key pairs, assurance of the validity of the
+B.1/4 reader
+  For DSA, the valid values of L and N are provided in Section 4.2.
+B.1.1/1 reader
+  In this method, 64 more bits are requested from the RBG than are needed
+B.1.1/2 reader
+  The following process or its equivalent may be used to generate an FFC
+B.1.1/14 reader
+  Comment: Check that the (L, N) pair is specified in Section 4.2.
+B.1.2/1 reader
+  In this method, a random number is obtained and tested to determine that
+B.1.2/2 reader
+  If x is out-of-range, another random number is obtained (i.e., the
+B.1.2/3 reader
+  The following process or its equivalent may be used to generate an FFC
+B.1.2/15 reader
+  Comment: Check that the (L, N) pair is specified in Section 4.2.
+B.2/3 reader
+  The valid values of N are provided in Section 4.2.
+B.2.1/1 reader
+  In this method, 64 more bits are requested from the RBG than are needed
+B.2.1/2 reader
+  The following process or its equivalent may be used to generate a
+B.2.1/13 reader
+  Comment: Check that the (L, N) pair is specified in Section 4.2.
+B.2.2/1 reader
+  In this method, a random number is obtained and tested to determine that
+B.2.2/2 reader
+  If k is out-of-range, another random number is obtained (i.e., the
+B.2.2/3 reader
+  The following process or its equivalent may be used to generate a
+B.2.2/14 reader
+  Comment: Check that the (L, N) pair is specified in Section 4.2).
+C/1 reader
+  This appendix contains routines for supplementary processes required for
+C/2 reader
+  Appendix C.1 is needed to produce the inverse of the per-message secret k
+C/3 out it says what others may consider
+  The routines in Appendix C.2 are required to convert between bit strings
+C/4 reader
+  Appendix C.3 contains probabilistic primality tests to be used during the
+C/5 reader
+  Appendices C.4 and C.5 contain algorithms required during the Lucas
+C/6 reader
+  Appendix C.6 contains the Shawe-Taylor algorithm for the construction of
+C/7 reader
+  Appendix C.7 provides a process to perform trial division, as required by
+C/8 reader
+  The sieve procedure in Appendix C.8 is needed by the trial division
+C/9 reader
+  The trial division process in Appendix C.7 and the sieve procedure in
+C/10 out it says what others may consider
+  Appendix C.9 is required during the generation of RSA key pairs.
+C/11 reader
+  Appendix C.10 provides a method for constructing provable primes for RSA
+C.2.1/3 reader
+  Note that the first bit of a sequence corresponds to the most significant
+C.2.1/14 reader
+  In this Standard, the binary length of an integer C is defined as the
+C.2.2/1 head
+  An integer x in the range 0 ≤ x < 2^n may be converted to an n-long
+C.2.2/3 reader
+  Note that the first bit of a sequence corresponds to the most significant
+C.2.2/17 reader
+  In this Standard, the binary length of the integer C is defined as the
+C.3/3 reader
+  There are several probabilistic algorithms available.
+C.3/4 reader
+  The Miller-Rabin probabilistic primality tests described in Appendices
+C.3/6 reader
+  For more information, see [4].
+C.3/8 reader
+  There are several Lucas probabilistic primality tests available; the
+C.3/9 reader
+  This Standard allows two alternatives for testing primality: either using
+C.3/12 reader
+  As stated in Appendix F, if the definition of the error probability that
+C.3/13 reader
+  Since there are no known non-prime values that pass the two test
+C.3/14 reader
+  For DSA, the two-test combination may provide better performance.
+C.3/16 reader
+  See Appendix F for further information.
+C.3.2/1 reader
+  This method provides additional information when an error is encountered
+C.4/1 head
+  The following algorithm may be used to determine whether an n-bit
+C.4/22 reader
+  By starting with X_0 > (1/2) Sqrt(C), ⎪X_0 − Sqrt(C)⎪is guaranteed
+C.4/23 reader
+  This inequality is maintained in step 5; i.e., ⎪X_i − Sqrt(C)⎪< X_i
+C.4/24 reader
+  2. For i ≥ 1, 0 ≤ X_i − Sqrt(C) = (X_{i–1} − Sqrt(C))^2 / (2
+C.4/25 reader
+  In particular, 0 ≤ X_m − Sqrt(C) < 1.
+C.4/26 reader
+  If Sqrt(C) were an integer, then it would be equal to the floor of X_m .
+C.4/28 reader
+  In general, the inequality X_i − Sqrt(C) < 1 will occur for values of i
+C.4/29 reader
+  X_i − Sqrt(C) = ((X_i)^2 − C)/( X_i + Sqrt(C))
+C.4/30 reader
+  ≤ ((X_i)^2 − C)/( 2 Sqrt(C))
+C.4/31 reader
+  ≤ ((X_i)^2 − C)/(2^m)
+C.4/32 reader
+  Thus, the condition (X_i)^2 < 2^m + C implies that X_i − Sqrt(C) < 1.
+C.5/5 reader
+  For this Standard, the initial value is in the sequence {5, –7, 9,
+C.5/8 reader
+  For this Standard, the initial value is the candidate being tested, as
+C.5/27 head
+  Example: Compute the Jacobi symbol for a = 5 and n = 3439601197:
+C.5/28 reader
+  1. n is not 1, and a is not 1, so proceed to Step 2.
+C.5/29 reader
+  2. a is not 0, so proceed to Step 3.
+C.5/30 reader
+  3. 5 = 2^0 * 5, so e = 0, and a_1 = 5.
+C.5/31 reader
+  4. e is even, so s = 1.
+C.5/32 reader
+  5. a_1 is not congruent to 3 mod 4, so do not change s.
+C.5/33 reader
+  6. n_1 = 2 = n mod 5.
+C.5/35 reader
+  Compute and return (1 * Jacobi(2, 5)).
+C.5/36 reader
+  This calls Jacobi recursively.
+C.5/37 reader
+  Compute the Jacobi symbol for a = 2 and n = 5:
+C.5/38 reader
+  7.1 n is not 1, and a is not 1, so proceed to Step 7.2.
+C.5/39 reader
+  7.2 a is not 0, so proceed to Step 7.3.
+C.5/40 reader
+  7.3 2 = 2^1 * 1, so e = 1, and a_1 = 1.
+C.5/41 reader
+  7.4 e is odd, and n ≡ 5 (mod 8), so set s = –1.
+C.5/42 reader
+  7.5 n is not 3 mod 4, and a_1 is not 3 mod 4, so proceed to step 7.6.
+C.6/1 reader
+  This routine is recursive and may be used to construct a provable prime
+E/1 reader
+  (Informative)
+E/2 reader
+  The purpose of this appendix is to show that if M′ = M, r′ = r and
+E/3 reader
+  Let Hash be an approved hash function.
+E/4 reader
+  The following result is needed.
+E/5 reader
+  Lemma: Let p and q be primes such that q divides (p – 1), let h be a
+E/6 reader
+  Then (g^q mod p) = 1, and if (m mod q) = (n mod q ), then (g^m mod p) =
+E/7 reader
+  Proof:
+E/8 reader
+  g^qmod p = (h^{(p–1) / q} mod p)^q mod p
+E/9 reader
+  = h^{(p – 1)} mod p
+E/10 reader
+  = 1
+E/11 reader
+  by Fermat’s Little Theorem.
+E/12 reader
+  Now let (m mod q) = (n mod q), i.e., m = (n + kq) for some integer k.
+E/13 reader
+  g^m mod p = g^{n + kq} mod p
+E/14 reader
+  = (g^n g^{kq}) mod p
+E/15 reader
+  = ((g^n mod p) (g^q mod p)^k) mod p
+E/16 reader
+  = g^n mod p,
+E/17 reader
+  since (g^q mod p) = 1.
+E/18 reader
+  Proof of the main result:
+E/19 reader
+  Theorem: If M′ = M, r′ = r, and s′ = s in the signature
+E/20 reader
+  Proof:
+E/21 reader
+  w = (s′)^{–1} mod q = s^{–1} mod q
+E/22 reader
+  u1 = ((Hash(M ′))w) mod q = ((Hash(M))w) mod q
+E/23 reader
+  u2 = ((r′)w) mod q = (rw) mod q.
+E/24 reader
+  Now y = (g^x mod p), so that by the lemma,
+E/25 reader
+  v = ((g^{u1} y^{u2}) mod p) mod q
+E/26 reader
+  = ((g^{Hash(M)w} y^{rw}) mod p) mod q
+E/27 reader
+  = ((g^{Hash(M)w} g^{xrw}) mod p) mod q
+E/28 reader
+  = ((g^{(Hash(M) + xr)w)} mod p) mod q.
+E/29 reader
+  Also:
+E/30 reader
+  s = (k^{–1} (Hash(M) + xr)) mod q.
+E/31 reader
+  Hence:
+E/32 reader
+  w = (k (Hash(M) + xr)^{–1}) mod q
+E/33 reader
+  (Hash(M) + xr)w mod q = k mod q.
+E/34 reader
+  Thus, by the lemma:
+E/35 reader
+  v = (g^k mod p) mod q = r
+F.1/1 reader
+  The ideas of paper [1] were applied to estimate p_{k,t} , the probability
+F.1/2 reader
+  The probability p_{k,t} is
+F.1/3 reader
+  understood as the ratio of the number of odd composite numbers of a
+F.1/4 reader
+  Following Pomerance, et al., p_{k,t} can be (over) estimated by the ratio
+F.1/5 reader
+  value p_{t arget} .
+F.1/6 reader
+  Using [1], it is possible to compute an upper bound for p_{k,t} as a
+F.1/7 reader
+  an upper bound can be computed for t as a function of k and p_{target},
+F.1/8 reader
+  The following is an algorithm for computing t:
+F.1/9 reader
+  1. For t = 1, 2 … ⌈–log_2(p_{target})/2⌉
+F.1/10 reader
+  1.1 For M = 3, 4 … ⌊2√(k −1) −1⌋ (1)
+F.1/11 reader
+  1.1.1 Compute p_{k,t} as in (2).
+F.1/12 reader
+  1.1.2 If p_{k,t} ≤ p_{target}
+F.1/13 reader
+  1.1.2.1 Accept t.
+F.1/14 reader
+  1.1.2.2 Stop.
+F.1/15 reader
+  In (1), k is the bit length of the candidate primes and (2) is as
+F.1/16 reader
+  p_{k,t} = 2.00743⋅ln(2)⋅k ⋅2^{−k} [2^{k −2−Mt} + (8(π^2 −
+F.1/17 reader
+  Using this expression for t, the following methodologies are used for
+F.2/1 reader
+  For DSA, the maximum possible care must be taken when generating the
+F.2/2 reader
+  The same primes p and q are used by many parties.
+F.2/3 reader
+  This means that any weakness that these numbers may possess would affect
+F.2/4 reader
+  It also means that the primes are not generated very often; typically, an
+F.2/5 reader
+  Therefore, in this case, some additional care is called for.
+F.2/6 reader
+  With this in mind, it may be too optimistic to simply subject candidate
+F.2/7 reader
+  This might be the case, for example, if there is a reason to doubt that
+F.2/8 reader
+  One may gain more confidence in the process by performing some additional
+F.2/9 reader
+  As another option, one could, of course, perform additional rounds of M-R
+F.2/10 reader
+  These considerations lead to the following alternatives: either (A) use
+F.2/11 reader
+  One approach for strategy (B) would be to adopt the viewpoint of the
+F.2/12 reader
+  Such parties may be concerned that the candidates for M-R testing have
+F.2/13 reader
+  In cases where the selection process could be unusually biased in some
+F.2/14 reader
+  It can be shown that for any k-bit odd composite number (regardless of
+F.2/15 reader
+  Selecting t such that 4^{–t} ≤ p_{target} is equivalent to choosing t
+F.2/16 reader
+  To ensure that a composite number has a probability no greater than
+F.2/17 reader
+  Even if the method of selecting candidates were so biased that it offered
+F.2/18 reader
+  WARNING: As the discussion above illustrates, care must be taken when
+F.2/19 reader
+  The probability that a composite number survives t rounds of Miller-Rabin
+F.2/20 reader
+  Ordinarily, the latter probability is the one that should be of most
+F.2/21 reader
+  However, for sufficiently large k (e.g., k ≥ 51), it can be shown that
+F.2/22 reader
+  In such cases, t = ⌈–log_2(p_{target})/2⌉ rounds of Miller-Rabin
+F.2/23 reader
+  Table C.1 in Appendix C.3 identifies the minimum values for t when
+F.2/24 reader
+  To obtain the t values shown in the column titled “M-R Tests Only”,
+F.3/1 reader
+  When generating primes for the RSA signature algorithm, it is still very
+F.3/2 reader
+  However, since the (probable) primes are used to generate a user’s key
+F.3/3 reader
+  Furthermore, if the p or q value generated for some user is composite,
+F.3/4 reader
+  Therefore, when generating the RSA primes p and q, it is sufficient to
+F.3/5 reader
+  However, if the definition of p_{k, t} is not considered to be
+F.3/6 reader
+  The lengths for p and q that are recommended for use in RSA signature
+F.3/7 reader
+  As currently specified in SP 800-57, Part 1, these lengths correspond to
+F.3/8 reader
+  Hence, it makes sense to match the number of rounds of Miller-Rabin
+F.3/9 reader
+  A probability of 2^{–100} is included for all prime lengths, since this
+F.3/10 reader
+  When generating the RSA primes p and q with conditions, it is sufficient
+F.3/11 reader
+  It is not necessary to use an additional Lucas test on these numbers.
+F.3/12 reader
+  In the extremely unlikely event that one of the numbers p_1, p_2, q_1 or
+F.3/13 reader
+  The sizes of p_1, p_2, q_1 , and q_2 were chosen to ensure that, for an
+F.3/14 reader
+  For an adversary with overwhelming resources, the best all-purpose
+F.3/15 reader
+  Tables C.2 and C.3 in Appendix C.3 specify the minimum number of rounds

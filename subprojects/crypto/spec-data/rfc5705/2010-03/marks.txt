@@ -1,0 +1,122 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  Note: The mechanism described in this document was previously known as
+1/2 reader
+  A number of protocols wish to leverage Transport Layer Security (TLS)
+1/3 reader
+  A typical example is DTLS-SRTP [DTLS-SRTP], a key management scheme for
+1/4 reader
+  These applications imply a need to be able to export keying material
+1/5 head
+  The mechanism for exporting the keying material has the following
+1/6 reader
+  o Both client and server need to be able to export the same EKM value.
+1/7 reader
+  o EKM values should be indistinguishable from random data to attackers
+1/8 reader
+  o It should be possible to export multiple EKM values from the same
+1/9 reader
+  o Knowing one EKM value should not reveal any useful information about
+1/10 reader
+  The mechanism described in this document is intended to fulfill these
+1/11 reader
+  This mechanism is compatible with all versions of TLS.
+2/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 reader
+  In addition to using an exporter to obtain keying material, an
+3/2 reader
+  The details of this context depend on the application, but it could
+3/3 out it says what others may consider
+  At a minimum, there should be some mechanism for signaling that an
+3/4 reader
+  This specification does not mandate a single mechanism for agreeing on
+3/5 reader
+  For example:
+3/6 reader
+  o Information about the upper-layer context can be included in the
+3/7 reader
+  o Information about the upper-layer context can be exchanged in TLS
+3/8 reader
+  This approach is used in [DTLS-SRTP].
+3/9 reader
+  The handshake messages are protected by the Finished messages, so once
+3/10 reader
+  Extensions also allow a limited form of negotiation: for example, the TLS
+3/11 reader
+  o The upper-layer protocol can include its own handshake, which can be
+3/12 out it says what others may consider
+  No matter how the context is agreed, it is required that it has one part
+3/13 reader
+  This part is the disambiguating label string (see Section 4).
+3/14 reader
+  It is important to note that just embedding TLS messages in the
+4/1 reader
+  The output of the exporter is intended to be used in a single scope,
+4/2 reader
+  The exporter takes three input values:
+4/6 head
+  If no context is provided, it then computes:
+4/8 head
+  If context is provided, it computes:
+4/12 reader
+  (This construction allows for interoperability with older exporter-type
+4/14 reader
+  Label values beginning with "EXPERIMENTAL" MAY be used for private use
+4/15 reader
+  All other label values MUST be registered via Specification Required as
+4/16 reader
+  Note that exporter labels have the potential to collide with existing PRF
+4/17 out it says what others may consider
+  In order to prevent this, labels SHOULD begin with "EXPORTER".
+4/18 reader
+  This is not a MUST because there are existing uses that have labels which
+4/19 reader
+  The context value allows the application using the exporter to mix its
+4/20 reader
+  One example of where this might be useful is an authentication setting
+4/23 reader
+  Because the context value is mixed with the master_secret via the PRF, it
+5/1 out it says what others may consider
+  The prime security requirement for exporter outputs is that they be
+5/2 out it says what others may consider
+  More formally, after a particular TLS session, if an adversary is allowed
+5/3 out it says what others may consider
+  In particular, there may be settings, such as the one described in
+5/4 out it says what others may consider
+  Similarly, an attacker who does not know the master secret should not be
+5/5 out it says what others may consider
+  The current set of TLS PRFs is believed to meet this objective, provided
+5/6 out it says what others may consider
+  Because an exporter produces the same value if applied twice with the
+5/7 out it says what others may consider
+  However, because exporters depend on the TLS PRF, it is not a threat to
+5/8 out it says what others may consider
+  With certain TLS cipher suites, the TLS master secret is not necessarily
+5/9 out it says what others may consider
+  In particular, with RSA key exchange, a malicious party acting as TLS
+5/10 out it says what others may consider
+  Applications using the EKM need to consider this in how they use the EKM;
+5/11 out it says what others may consider
+  Designing a secure mechanism that uses exporters is not necessarily
+5/12 out it says what others may consider
+  This document only provides the exporter mechanism, but the problem of
+5/13 out it says what others may consider
+  Any new uses of the exporter mechanism should be subject to careful
+6/1 reader
+  IANA has created a TLS Exporter Label registry for this purpose.
+6/2 reader
+  The initial contents of the registry are given below:
+6/3 reader
+  Value Reference Note ----------------------------- --------- ---- client
+6/4 out it says what others may consider
+  Note: (1) These entries are reserved and MUST NOT be used for the purpose
+6/5 reader
+  Future values are allocated via the RFC 5226 Specification Required
+6/6 reader
+  The label is a string consisting of printable ASCII characters.
+6/7 reader
+  IANA MUST also verify that one label is not a prefix of any other label.
+6/8 reader
+  For example, labels "key" or "master secretary" are forbidden.

@@ -1,0 +1,986 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+announcement_1/2 reader
+  Name of Standard.
+announcement_1/3 reader
+  Advanced Encryption Standard (AES) (FIPS 197).
+announcement_2/2 reader
+  Category of Standard.
+announcement_2/3 reader
+  Computer Security Standard, Cryptography.
+announcement_3/2 reader
+  Explanation.
+announcement_3/3 reader
+  The Advanced Encryption Standard (AES) specifies a FIPS-approved
+announcement_3/4 reader
+  The AES algorithm is a symmetric block cipher that can encrypt (encipher)
+announcement_3/5 reader
+  The AES algorithm is capable of using cryptographic keys of 128, 192, and
+announcement_4/2 reader
+  Approving Authority.
+announcement_4/3 reader
+  Secretary of Commerce.
+announcement_5/2 reader
+  Maintenance Agency.
+announcement_5/3 reader
+  Department of Commerce, National Institute of Standards and Technology,
+announcement_6/2 reader
+  Applicability.
+announcement_6/3 reader
+  Federal Information Processing Standards apply to information systems
+announcement_6/4 reader
+  They do not apply to national security systems as defined in 44 U.S.C.
+announcement_6/6 reader
+  This Standard may be used by federal agencies to protect information when
+announcement_6/7 reader
+  Federal agencies may also use alternative methods that NIST has indicated
+announcement_6/8 reader
+  This Standard may be adopted and used by non-Federal Government
+announcement_7/2 reader
+  Specifications.
+announcement_7/3 reader
+  Federal Information Processing Standard (FIPS) 197, Advanced Encryption
+announcement_8/2 reader
+  Implementations.
+announcement_8/3 reader
+  The algorithm specified in this Standard may be implemented in software,
+announcement_8/4 reader
+  The specific implementation may depend on several factors, such as the
+announcement_8/5 reader
+  Object Identifiers (OIDs) and any associated parameters for AES used in
+announcement_9/2 reader
+  Implementation Schedule.
+announcement_9/3 reader
+  This Standard became effective on May 26, 2002.
+announcement_10/2 reader
+  Patents.
+announcement_10/3 reader
+  Implementations of the algorithm specified in this Standard may be
+announcement_11/2 reader
+  Export Control.
+announcement_11/3 reader
+  Certain cryptographic devices and technical data regarding them are
+announcement_11/4 reader
+  Exports of cryptographic modules implementing this Standard and technical
+announcement_11/5 reader
+  Department of Commerce.
+announcement_11/6 reader
+  Information about export regulations is available at
+announcement_12/2 reader
+  Qualifications.
+announcement_12/3 reader
+  NIST will continue to follow developments in the analysis of the AES
+announcement_12/4 reader
+  As with its other cryptographic algorithm standards, NIST will formally
+announcement_12/5 reader
+  Both this Standard and possible threats reducing the security provided
+announcement_12/6 reader
+  In addition, the awareness of any breakthrough in technology or any
+announcement_13/2 reader
+  Where to Obtain Copies.
+announcement_13/3 reader
+  This publication is available by accessing https://csrc.nist.gov/
+announcement_13/4 reader
+  Other computer security publications are available at the same website.
+announcement_14/2 reader
+  Inquiries and Comments.
+announcement_14/3 reader
+  Inquiries and comments about this FIPS may be submitted to
+announcement_15/2 reader
+  How to Cite This Publication.
+announcement_15/3 reader
+  NIST has assigned NIST FIPS 197-upd1 as the publication identifier for
+announcement_15/4 reader
+  NIST recommends that it be cited as follows:
+announcement_15/5 reader
+  National Institute of Standards and Technology (2001) Advanced Encryption
+announcement_15/6 reader
+  (Department of Commerce, Washington, D.C.), Federal Information
+announcement_15/10 reader
+  ADVANCED ENCRYPTION STANDARD (AES)
+1/1 reader
+  A block is a sequence of bits of a given fixed length.
+1/2 reader
+  A block cipher is a family of permutations of blocks that is
+1/3 reader
+  In 1997, NIST initiated the Advanced Encryption Standard (AES)
+1/4 reader
+  Block ciphers are the foundation for many cryptographic services,
+1/5 reader
+  In 2000, NIST announced the selection of Rijndael [2, 3] for the AES.
+1/6 reader
+  This Standard specifies three instantiations of Rijndael: AES-128,
+1/7 reader
+  The block size (i.e., the length of the data inputs and outputs) is 128
+1/8 reader
+  Rijndael supports additional block sizes and key lengths that are not
+1/9 reader
+  This Standard is organized as follows:
+1/10 reader
+  • Section 2 defines the terms, acronyms, algorithm parameters, symbols,
+1/11 reader
+  • Section 3 describes the notation and conventions for the ordering and
+1/12 reader
+  • Section 4 explains some mathematical components of the AES
+1/13 reader
+  • Section 5 specifies AES-128, AES-192, and AES-256.
+1/14 reader
+  • Section 6 provides implementation guidelines on key length
+1/15 reader
+  • Appendix A gives examples of the key expansion routines for AES-128,
+1/16 reader
+  • Appendix B gives a step-by-step example of an invocation of AES-128.
+1/17 reader
+  • Appendix C gives a reference to the NIST website for extensive
+1/18 reader
+  • Appendix D summarizes the updates to the original version of this
+2.1/1 reader
+  The following definitions are used in this Standard:
+2.1/2 reader
+  AES Advanced Encryption Standard.
+2.1/3 reader
+  Affine A transformation consisting of multiplication by a matrix,
+2.1/4 reader
+  Array A fixed-size data structure that stores a collection of elements,
+2.1/5 reader
+  Bit A binary digit: 0 or 1.
+2.1/6 reader
+  Block A sequence of bits of a given fixed length.
+2.1/7 reader
+  In this Standard, blocks consist of 128 bits, sometimes represented as
+2.1/8 reader
+  Block cipher A family of permutations of blocks that is parameterized by
+2.1/9 reader
+  Byte A sequence of eight bits.
+2.1/10 reader
+  Equivalent inverse An alternative specification of the inverse of
+2.1/11 reader
+  Key The parameter of a block cipher that determines the selection of a
+2.1/12 reader
+  Key schedule The sequence of round keys that are generated from the key
+2.1/13 reader
+  Rijndael The block cipher that NIST selected as the winner of the AES
+2.1/14 reader
+  Round A sequence of transformations of the state that is iterated Nr
+2.1/15 reader
+  The sequence consists of four transformations, except for one iteration,
+2.1/16 reader
+  Round key One of the Nr + 1 arrays of four words that are derived from
+2.1/17 reader
+  State Intermediate result of the AES block cipher that is represented as
+2.1/18 reader
+  S-box A non-linear substitution table used in SUBBYTES() and
+2.1/19 reader
+  Word A group of 32 bits that is treated either as a single entity or as
+2.2/1 reader
+  The following functions are specified in this Standard:
+2.2/2 reader
+  ADDROUNDKEY() The transformation of the state in which a round key is
+2.2/3 reader
+  AES-128() The block cipher specified in this Standard with 128-bit keys.
+2.2/4 reader
+  AES-192() The block cipher specified in this Standard with 192-bit keys.
+2.2/5 reader
+  AES-256() The block cipher specified in this Standard with 256-bit keys.
+2.2/6 reader
+  CIPHER() The transformation of blocks that underlies AES-128, AES-192,
+2.2/7 reader
+  EQINVCIPHER() The inverse of CIPHER() in which dw replaces w as the key
+2.2/8 reader
+  INVCIPHER() The inverse of CIPHER().
+2.2/9 reader
+  INVMIXCOLUMNS() The inverse of MIXCOLUMNS().
+2.2/10 reader
+  INVSBOX() The inverse of SBOX().
+2.2/11 reader
+  INVSHIFTROWS() The inverse of SHIFTROWS().
+2.2/12 reader
+  INVSUBBYTES() The inverse of SUBBYTES().
+2.2/13 reader
+  KEYEXPANSION() The routine that generates the round keys from the key.
+2.2/14 reader
+  KEYEXPANSIONEIC() The routine that generates the modified round keys for
+2.2/15 reader
+  MIXCOLUMNS() The transformation of the state that takes all of the
+2.2/16 reader
+  ROTWORD() The transformation of words in which the four bytes of the word
+2.2/17 reader
+  SBOX() The transformation of bytes defined by the S-box.
+2.2/18 reader
+  SHIFTROWS() The transformation of the state in which the last three rows
+2.2/19 reader
+  SUBBYTES() The transformation of the state that applies the S-box
+2.2/20 reader
+  SUBWORD() The transformation of words in which the S-box is applied to
+2.2/21 reader
+  XTIMES() The transformation of bytes in which the polynomial
+2.3/1 reader
+  b^{−1} The multiplicative inverse of the element b in GF(2^8).
+2.3/2 reader
+  b̃ The input to the affine transformation in the AES S-box.
+2.3/3 reader
+  dw Word array for the key schedule that is input to the equivalent
+2.3/4 reader
+  GF(2) Finite field with two elements.
+2.3/5 reader
+  GF(2^8) Finite field with 256 elements.
+2.3/6 reader
+  in The data input to CIPHER() or INVCIPHER(), represented as an array of
+2.3/7 reader
+  m(x) The modulus specified in this standard for the polynomial
+2.3/8 reader
+  key The array of Nk words that comprise the key for AES-128, AES-192, or
+2.3/9 reader
+  Nb The number of columns comprising the state, where each column is a
+2.3/10 reader
+  For this Standard, Nb = 4.
+2.3/11 reader
+  Nk The number of 32-bit words comprising the key.
+2.3/12 reader
+  Nk is assigned to 4, 6, and 8 for AES-128, AES-192, and AES-256,
+2.3/13 reader
+  (see Section 6.3).
+2.3/14 reader
+  Nr The number of rounds.
+2.3/15 reader
+  Nr is assigned to 10, 12, and 14 for AES-128, AES-192, and AES-256,
+2.3/16 reader
+  out The data output of C_{IPHER}() or I_{NV}C_{IPHER}(), represented as
+2.3/17 reader
+  Rcon Word array for the round constant.
+2.3/18 reader
+  state The state, represented as a two-dimensional array of 16 bytes, with
+2.3/19 reader
+  u[i..i + 3] For an array u of words, the sequence u[i],u[i + 1],u[i +
+2.3/20 reader
+  w Word array for the key schedule.
+2.3/21 reader
+  ⊕ Either the exclusive-OR operation on bits, the bitwise exclusive-OR
+2.3/22 reader
+  •
+2.3/23 reader
+  Multiplication in GF(2^8).
+2.3/24 reader
+  ∗ Integer multiplication.
+2.3/25 reader
+  ←
+2.3/26 reader
+  Assignment of a variable in pseudocode.
+2.3/27 reader
+  {} Delimiters for a byte in hexadecimal or binary notation.
+3.1/1 reader
+  A bit is a binary digit — 0 or 1.
+3.1/2 reader
+  A block is a sequence of 128 bits; the data input and output for the AES
+3.1/3 reader
+  Another input to the AES block ciphers, called the key, is a bit sequence
+3.1/4 reader
+  The lengths of the keys for AES-128, AES-192, and AES-256 are 128 bits,
+3.2/1 reader
+  The basic processing unit in the AES algorithms is the byte — a
+3.2/2 reader
+  A byte value is denoted by the concatenation of the eight bits between
+3.2/3 reader
+  When the bits of a byte are denoted by an indexed variable, the
+3.2/4 reader
+  It is also convenient to denote byte values using hexadecimal notation.
+3.2/5 reader
+  The 16 hexadecimal characters represent sequences of four bits, as listed
+3.2/6 reader
+  A byte is represented by an ordered pair of hexadecimal characters, where
+3.2/7 reader
+  For example, the hexadecimal form of the byte {10100011} is {a3}.
+3.2/8 reader
+  Table 1.
+3.2/9 reader
+  Hexadecimal representation of 4-bit sequences
+3.2/10 reader
+  Sequence 0000 0001 0010 0011 0100 0101 0110 0111 Character 0 1 2 3 4 5 6
+3.3/1 reader
+  In order to unambiguously represent the data and key inputs as sequences
+3.3/2 Crypto.Block.read
+  Given a sequence of 8k bits,
+3.3/3 Crypto.Block.read
+  r_0 r_1 r_2 ... r_{(8k−3)} r_{(8k−2)} r_{(8k−1)} (3.1)
+3.3/4 Crypto.Block.read
+  (for some positive integer k), the bytes a_j for 0 ≤ j ≤ k − 1 are
+3.3/5 Crypto.Block.read
+  a_j = {r_{8j} r_{(8j+1)} ... r_{(8j+7)}}. (3.2)
+3.3/6 reader
+  Thus, for example, the data block
+3.3/7 reader
+  r_0 r_1 r_2 ... r_{125} r_{126} r_{127} (3.3)
+3.3/8 reader
+  is represented by the byte sequence
+3.3/9 reader
+  a_0 a_1 a_2 ... a_{13} a_{14} a_{15}, (3.4)
+3.3/10 reader
+  where
+3.3/11 reader
+  a_0 ={r_0 r_1 ... r_7};
+3.3/12 reader
+  a_1 ={r_8 r_9 ... r_{15}}; . (3.5) . .
+3.3/13 reader
+  a_{15} ={r_{120} r_{121} ... r_{127}}.
+3.3/14 reader
+  As described in Section 3.2, the bits within any individual byte are
+3.3/15 reader
+  This ordering is more natural for the finite field arithmetic on bytes
+3.3/16 reader
+  The two types of bit indices for byte sequences are illustrated in Table
+3.3/17 reader
+  Table 2.
+3.3/18 reader
+  Indices for bytes and bits
+3.4/1 Crypto.Aes.State.ofBlock, Crypto.Aes.State.toBlock
+  Internally, the algorithms for the AES block ciphers are performed on a
+3.4/2 Crypto.Aes.State.ofBlock, Crypto.Aes.State.toBlock
+  In the state array, denoted by s, each individual byte has two indices: a
+3.4/3 Crypto.Aes.State.ofBlock, Crypto.Aes.State.toBlock
+  An individual byte of the state is denoted by either s_{r,c} or s[r,c].
+3.4/4 Crypto.Aes.State.ofBlock, Crypto.Aes.State.toBlock
+  In the specifications for the AES block cipher algorithms in Section 5,
+3.4/5 Crypto.Aes.State.ofBlock, Crypto.Aes.State.toBlock
+  s[r,c] = in[r + 4c] for 0 ≤ r < 4 and 0 ≤ c < 4. (3.6)
+3.4/6 Crypto.Aes.State.ofBlock, Crypto.Aes.State.toBlock
+  A sequence of transformations is then applied to the state array, after
+3.4/7 Crypto.Aes.State.ofBlock, Crypto.Aes.State.toBlock
+  out[r + 4c] = s[r,c] for 0 ≤ r < 4 and 0 ≤ c < 4. (3.7)
+3.4/8 Crypto.Aes.State.ofBlock, Crypto.Aes.State.toBlock
+  The correspondence between the indices of the input and output with the
+3.4/9 Crypto.Aes.State.ofBlock, Crypto.Aes.State.toBlock
+  input bytes state array output bytes
+3.4/10 Crypto.Aes.State.ofBlock, Crypto.Aes.State.toBlock
+  in_0 in_4 in_8 in_{12} s_{0,0} s_{0,1} s_{0,2} s_{0,3} out_0 out_4 out_8
+3.4/11 Crypto.Aes.State.ofBlock, Crypto.Aes.State.toBlock
+  → →
+3.4/12 Crypto.Aes.State.ofBlock, Crypto.Aes.State.toBlock
+  in_2 in_6 in_{10} in_{14} s_{2,0} s_{2,1} s_{2,2} s_{2,3} out_2 out_6
+3.4/13 Crypto.Aes.State.ofBlock, Crypto.Aes.State.toBlock
+  Figure 1.
+3.4/14 Crypto.Aes.State.ofBlock, Crypto.Aes.State.toBlock
+  State array input and output
+3.5/1 Crypto.Aes.Word
+  A word is a sequence of four bytes; a block consists of four words.
+3.5/2 Crypto.Aes.Word
+  The four columns of state array s are interpreted as an array v of four
+3.5/3 Crypto.Aes.Word
+  ⎛ ⎞ ⎛ ⎞ ⎛ ⎞ ⎛ ⎞
+3.5/4 Crypto.Aes.Word
+  s_{0,0} s_{0,1} s_{0,2} s_{0,3} ⎜s_{1,0}⎟ ⎜s_{1,1}⎟ ⎜s_{1,2}⎟
+3.5/5 Crypto.Aes.Word
+  s_{3,0} s_{3,1} s_{3,2} s_{3,3}
+3.5/6 Crypto.Aes.Word
+  Thus, the column index c of s becomes the index for v, and the row index
+3.5/7 Crypto.Aes.Word
+  Given a one-dimensional array u of words, u[i] denotes the word that is
+4/1 reader
+  For some transformations of the AES algorithms specified in Sec. 5, each
+4/2 head
+  In order to define addition and multiplication in GF(2^8), each byte {b_7
+4/4 reader
+  For example, {01100011} is represented by the polynomial x^6 + x^5 + x +
+4.1/1 Crypto.Aes.Word.xor
+  In order to add two elements in the finite field GF(2^8), the
+4.1/2 Crypto.Aes.Word.xor
+  Equivalently, two bytes can be added by applying the exclusive-OR
+4.1/3 Crypto.Aes.Word.xor
+  For example, the following three representations of addition are
+4.1/4 Crypto.Aes.Word.xor
+  (x^6 + x^4 + x^2 + x + 1)+(x^7 + x + 1) = x^7 + x^6 + x^4 + x^2
+4.1/5 Crypto.Aes.Word.xor
+  {01010111}⊕{10000011} = {11010100} (binary) (4.2)
+4.1/6 Crypto.Aes.Word.xor
+  {57}⊕{83} = {d4} (hexadecimal).
+4.1/7 reader
+  Because the coefficients of the polynomials are reduced modulo 2, the
+4.1/8 reader
+  For example, x^4 + x^2 represents the same finite field element as x^4
+4.1/9 reader
+  Similarly, the sum of any element with itself is the zero element.
+4.2/1 Crypto.Aes.xtimes
+  The symbol • denotes multiplication in GF(2^8).
+4.2/2 Crypto.Aes.xtimes
+  Conceptually, this multiplication is defined on two bytes in two steps:
+4.2/3 Crypto.Aes.xtimes
+  m(x) = x^8 + x^4 + x^3 + x + 1. (4.3)
+4.2/4 Crypto.Aes.xtimes
+  Within both steps, the individual coefficients of the polynomials are
+4.2/5 reader
+  ^1Information about the properties of finite fields can be found in
+4.2/6 Crypto.Aes.xtimes
+  Thus, if b(x) and c(x) represent bytes b and c, then b • c is
+4.2/7 Crypto.Aes.xtimes
+  b(x)c(x) mod m(x). (4.4)
+4.2/8 Crypto.Aes.xtimes
+  The modular reduction by m(x) may be applied to intermediate steps in the
+4.2/9 Crypto.Aes.xtimes
+  {b_6 b_5 b_4 b_3 b_2 b_1 b_0 0} if b_7 = 0 XTIMES(b) = { (4.5) {b_6 b_5
+4.2/10 reader
+  Multiplication by higher powers of x (such as {04}, {08}, and {10}) can
+4.2/11 Crypto.Aes.xtimes
+  For example, let b = {57}:
+4.2/12 Crypto.Aes.xtimes
+  {57}•{01} = {57}
+4.2/13 Crypto.Aes.xtimes
+  {57}•{02} = XTIMES({57}) = {ae}
+4.2/14 Crypto.Aes.xtimes
+  {57}•{04} = XTIMES({ae}) = {47}
+4.2/15 Crypto.Aes.xtimes
+  {57}•{08} = XTIMES({47}) = {8e}
+4.2/16 Crypto.Aes.xtimes
+  (4.6) {57}•{10} = XTIMES({8e}) = {07}
+4.2/17 Crypto.Aes.xtimes
+  {57}•{20} = XTIMES({07}) = {0e}
+4.2/18 Crypto.Aes.xtimes
+  {57}•{40} = XTIMES({0e}) = {1c}
+4.2/19 Crypto.Aes.xtimes
+  {57}•{80} = XTIMES({1c}) = {38}.
+4.2/20 reader
+  These products facilitate the computation of any multiple of {57}.
+4.2/21 reader
+  For example, because {13} = {10}⊕{02}⊕{01}, it follows that
+4.3/1 reader
+  Two transformations – MIXCOLUMNS() and INVMIXCOLUMNS() – in the
+4.3/2 reader
+  In particular, a distinct fixed matrix is specified for each
+4.3/3 reader
+  For both matrices, each of the 16 entries of the matrix is a byte of a
+4.3/4 Crypto.Aes.Word.mix
+  Given an input word [b_0,b_1,b_2,b_3] to the transformation, the output
+4.3/5 Crypto.Aes.Word.mix
+  d_0 = (a_0 • b_0) ⊕ (a_3 • b_1) ⊕ (a_2 • b_2) ⊕ (a_1 • b_3)
+4.3/6 Crypto.Aes.Word.mix
+  d_1 = (a_1 • b_0) ⊕ (a_0 • b_1) ⊕ (a_3 • b_2) ⊕ (a_2 • b_3)
+4.3/7 Crypto.Aes.Word.mix
+  (4.8) d_2 = (a_2 • b_0) ⊕ (a_1 • b_1) ⊕ (a_0 • b_2) ⊕ (a_3
+4.3/8 Crypto.Aes.Word.mix
+  d_3 = (a_3 • b_0) ⊕ (a_2 • b_1) ⊕ (a_1 • b_2) ⊕ (a_0 •
+4.3/9 Crypto.Aes.Word.mix
+  The matrix form of Eq. (4.8) is
+4.3/10 Crypto.Aes.Word.mix
+  ⎡ ⎤ ⎡ ⎤⎡ ⎤ d_0 a_0 a_3 a_2 a_1 b_0 ⎢⎢d_1⎥ ⎢a_1 a_0
+4.3/11 Crypto.Aes.Word.mix
+  ⎥⎦ = ⎢ ⎥⎢ ⎥⎦. (4.9) ⎣d_2 ⎣a_2 a_1 a_0 a_3⎦ ⎣b_2 d_3
+4.4/1 Crypto.Aes.table
+  For a byte b ≠ {00}, its multiplicative inverse is the unique byte,
+4.4/2 Crypto.Aes.table
+  b • b^{−1} = {01}. (4.10)
+4.4/3 Crypto.Aes.table
+  The definition of the SUBBYTES() transformation in the specifications of
+4.4/4 Crypto.Aes.table
+  b^{−1} = b^{254}. (4.11)
+4.4/5 Crypto.Aes.table
+  Alternatively, let b(x) be the polynomial that represents b. The extended
+4.4/6 Crypto.Aes.table
+  b(x)a(x)+ m(x)c(x) = 1. (4.12)
+4.4/7 Crypto.Aes.table
+  It follows that a(x) is the polynomial that represents b^{−1}.
+5/2 reader
+  The core of the algorithms for CIPHER() and INVCIPHER() is a sequence of
+5/3 reader
+  Each round requires an additional input called the round key; the round
+5/4 reader
+  An expansion routine, denoted by KEYEXPANSION(), takes the block cipher
+5/5 reader
+  In particular, the input to KEYEXPANSION() is represented as an array of
+5/6 Crypto.Aes.roundsFor
+  The block ciphers AES-128, AES-192, and AES-256 differ in three respects:
+5/7 Crypto.Aes.roundsFor
+  For each algorithm, the number of rounds is denoted by Nr, and the number
+5/8 reader
+  (The number of words in the state is denoted by Nb for Rijndael in
+5/9 Crypto.Aes.roundsFor
+  The specific values of Nk, Nb, and Nr are given in Table 3.
+5/10 reader
+  No other configurations of Rijndael conform to this Standard.
+5/11 reader
+  For implementation issues relating to the key length, block size, and
+5/12 Crypto.Aes.withKey
+  Table 3. Key-Block-Round Combinations
+5/13 Crypto.Aes.withKey
+  Key length Block size Number of rounds
+5/14 Crypto.Aes.withKey
+  Nk (in bits) Nb (in bits) Nr
+5/15 Crypto.Aes.withKey
+  AES-128 4 128 4 128 10
+5/16 Crypto.Aes.withKey
+  AES-192 6 192 4 128 12
+5/17 Crypto.Aes.withKey
+  AES-256 8 256 4 128 14
+5/18 Crypto.Aes.withKey
+  The three inputs to CIPHER() are: 1) the data input in, which is a block
+5/19 Crypto.Aes.withKey
+  Thus,
+5/20 Crypto.Aes.withKey
+  AES-128(in,key) = CIPHER(in,10, KEYEXPANSION(key))
+5/21 Crypto.Aes.withKey
+  AES-192(in,key) = CIPHER(in,12, KEYEXPANSION(key)) (5.1)
+5/22 Crypto.Aes.withKey
+  AES-256(in,key) = CIPHER(in,14, KEYEXPANSION(key)).
+5/23 reader
+  The inverse permutations are defined by replacing CIPHER() with
+5/24 reader
+  ^2Informally, these functions are sometimes called “encryption” and
+5/25 reader
+  The specifications of CIPHER(), KEYEXPANSION(), and INVCIPHER() are given
+5.1/1 head
+  The rounds in the specification of CIPHER() are composed of the following
+5.1/2 reader
+  • SUBBYTES() applies a substitution table (S-box) to each byte.
+5.1/3 reader
+  • SHIFTROWS() shifts rows of the state array by different offsets.
+5.1/4 reader
+  • MIXCOLUMNS() mixes the data within each column of the state array.
+5.1/5 reader
+  • ADDROUNDKEY() combines a round key with the state.
+5.1/6 reader
+  The four transformations are specified in Sections 5.1.1–5.1.4.
+5.1/7 reader
+  In those specifications, the transformed bit, byte, or block is denoted
+5.1/8 reader
+  The round keys for ADDROUNDKEY() are generated by KEYEXPANSION(), which
+5.1/9 Crypto.Aes.cipher
+  In particular, the key schedule is represented as an array w of 4 ∗ (Nr
+5.1/10 reader
+  CIPHER() is specified in the pseudocode in Alg.
+5.1/12 Crypto.Aes.cipher
+  Algorithm 1 Pseudocode for CIPHER()
+5.1/13 Crypto.Aes.cipher
+  1: procedure CIPHER(in, Nr, w)
+5.1/14 Crypto.Aes.cipher
+  2: state ← in ▷ See Sec. 3.4
+5.1/15 Crypto.Aes.cipher
+  3: state ← ADDROUNDKEY(state,w[0..3]) ▷ See Sec. 5.1.4
+5.1/16 Crypto.Aes.cipher
+  4: for round from 1 to Nr − 1 do
+5.1/17 Crypto.Aes.cipher
+  5: state ← SUBBYTES(state) ▷ See Sec. 5.1.1
+5.1/18 Crypto.Aes.cipher
+  6: state ← SHIFTROWS(state) ▷ See Sec. 5.1.2
+5.1/19 Crypto.Aes.cipher
+  7: state ← MIXCOLUMNS(state) ▷ See Sec. 5.1.3
+5.1/20 Crypto.Aes.cipher
+  8: state ← ADDROUNDKEY(state,w[4 ∗ round..4 ∗ round + 3])
+5.1/21 Crypto.Aes.cipher
+  9: end for
+5.1/22 Crypto.Aes.cipher
+  10: state ← SUBBYTES(state)
+5.1/23 Crypto.Aes.cipher
+  11: state ← SHIFTROWS(state)
+5.1/24 Crypto.Aes.cipher
+  12: state ← ADDROUNDKEY(state,w[4 ∗ Nr..4 ∗ Nr + 3])
+5.1/25 Crypto.Aes.cipher
+  13: return state ▷ See Sec. 3.4
+5.1/26 Crypto.Aes.cipher
+  14: end procedure
+5.1/27 reader
+  The first step (Line 2) is to copy the input into the state array using
+5.1/28 reader
+  After an initial round key addition (Line 3), the state array is
+5.1/29 reader
+  The final state is then returned as the output (Line 13), as described in
+5.1.1/1 reader
+  SUBBYTES() is an invertible, non-linear transformation of the state in
+5.1.1/2 Crypto.Aes.sboxTable
+  The AES S-box is denoted by SBOX().
+5.1.1/3 Crypto.Aes.sboxTable
+  Let b denote an input byte to SBOX(), and let c denote the constant byte
+5.1.1/4 Crypto.Aes.sboxTable
+  The output byte b^′ = SBOX(b) is constructed by composing the following
+5.1.1/6 Crypto.Aes.sboxTable
+  Define an intermediate value b̃, as follows, where b^{−1} is the
+5.1.1/7 Crypto.Aes.sboxTable
+  {00} if b = {00} b̃ = { (5.2) b^{−1} if b ≠ {00}.
+5.1.1/9 Crypto.Aes.sboxTable
+  Apply the following affine transformation of the bits of b̃ to produce
+5.1.1/10 Crypto.Aes.sboxTable
+  b_i^′ = b̃_i ⊕ b̃_{(i+4) mod 8} ⊕ b̃_{(i+5) mod 8} ⊕
+5.1.1/11 Crypto.Aes.sboxTable
+  The matrix form of Eq. (5.3) is given by Eq. (5.4) below:
+5.1.1/12 Crypto.Aes.sboxTable
+  ⎡ ⎤ ⎡b_0^′⎤ ⎡1 0 0 0 1 1 1 1⎤ b̃_0 ⎡1⎤ ⎢b_1^′⎥
+5.1.1/13 Crypto.Aes.sboxTable
+  Figure 2 illustrates how SUBBYTES() transforms the state.
+5.1.1/14 Crypto.Aes.sboxTable
+  Figure 2.
+5.1.1/15 reader
+  Illustration of SUBBYTES()
+5.1.1/16 reader
+  The AES S-box is presented in hexadecimal form in Table 4.
+5.1.1/17 reader
+  For example, if s_{r,c} = {53}, then
+5.1.1/18 reader
+  Table 4.
+5.1.1/19 Crypto.Aes.sbox
+  SBOX(): substitution values for the byte xy (in hexadecimal format)
+5.1.1/20 Crypto.Aes.sbox
+  y 0 1 2 3 4 5 6 7 8 9 a b c d e f 0 63 7c 77 7b f2 6b 6f c5 30 01 67 2b
+5.1.1/21 reader
+  the substitution value would be determined by the intersection of the row
+5.1.2/1 reader
+  SHIFTROWS() is a transformation of the state in which the bytes in the
+5.1.2/2 Crypto.Aes.State.shiftRows
+  The number of positions by which the bytes are shifted depends on the row
+5.1.2/3 Crypto.Aes.State.shiftRows
+  s_{r,c}^′ = s_{r,(c+r) mod 4} for 0 ≤ r < 4 and 0 ≤ c < 4. (5.5)
+5.1.2/4 reader
+  SHIFTROWS() is illustrated in Figure 3.
+5.1.2/5 reader
+  In that representation of the state, the effect is to move each byte by r
+5.1.2/6 reader
+  The first row, where r = 0, is unchanged.
+5.1.2/7 head
+  Figure 3.
+5.1.2/8 reader
+  Illustration of SHIFTROWS()
+5.1.3/1 head
+  MIXCOLUMNS() is a transformation of the state that multiplies each of the
+5.1.3/8 head
+  so that the individual output bytes are defined as follows:
+5.1.3/13 head
+  Figure 4 illustrates MIXCOLUMNS().
+5.1.3/14 head
+  Figure 4.
+5.1.3/15 reader
+  Illustration of MIXCOLUMNS()
+5.1.4/1 Crypto.Aes.State.addRoundKey
+  ADDROUNDKEY() is a transformation of the state in which a round key is
+5.1.4/2 Crypto.Aes.State.addRoundKey
+  In particular, each round key consists of four words from the key
+5.1.4/3 Crypto.Aes.State.addRoundKey
+  [s_{0,c}^′,s_{1,c}^′,s_{2,c}^′,s_{3,c}^′] =
+5.1.4/4 Crypto.Aes.State.addRoundKey
+  where round is a value in the range 0 ≤ round ≤ Nr, and w[i] is the
+5.1.4/5 Crypto.Aes.State.addRoundKey
+  In the specification of CIPHER(), ADDROUNDKEY() is invoked Nr + 1 times
+5.1.4/6 Crypto.Aes.State.addRoundKey
+  1) and once within each of the Nr rounds, when 1 ≤ round ≤ Nr.
+5.1.4/7 reader
+  The action of this transformation is illustrated in Fig. 5, where l = 4
+5.1.4/8 reader
+  The byte address within words of the key schedule was described in Sec.
+5.1.4/9 head
+  Figure 5.
+5.1.4/10 reader
+  Illustration of ADDROUNDKEY()
+5.2/1 Crypto.Aes.expandWords
+  KEYEXPANSION() is a routine that is applied to the key to generate 4 ∗
+5.2/2 Crypto.Aes.expandWords
+  Thus, four words are generated for each of the Nr + 1 applications of
+5.2/3 Crypto.Aes.expandWords
+  The output of the routine consists of a linear array of words, denoted by
+5.2/4 Crypto.Aes.expandWords
+  KEYEXPANSION() invokes 10 fixed words denoted by Rcon[ j] for 1 ≤ j ≤
+5.2/5 Crypto.Aes.expandWords
+  These 10 words are called the round constants.
+5.2/6 Crypto.Aes.expandWords
+  For AES-128, a distinct round constant is called in the generation of
+5.2/7 Crypto.Aes.expandWords
+  For AES-192 and AES-256, the key expansion routine calls the first eight
+5.2/8 Crypto.Aes.expandWords
+  The values of Rcon[ j] are given in hexadecimal notation in Table 5:
+5.2/9 Crypto.Aes.expandWords
+  Table 5. Round constants
+5.2/10 Crypto.Aes.expandWords
+  j Rcon[ j] j Rcon[ j]
+5.2/11 Crypto.Aes.expandWords
+  1 [01,00,00,00] 6 [20,00,00,00] 2 [02,00,00,00] 7 [40,00,00,00] 3
+5.2/12 Crypto.Aes.expandWords
+  The value of the left-most byte of Rcon[ j] in polynomial form is
+5.2/13 Crypto.Aes.expandWords
+  Note that for j > 0, these bytes may be generated by successively
+5.2/14 reader
+  Two transformations on words are called within KEYEXPANSION(): ROTWORD()
+5.2/15 Crypto.Aes.expandWords
+  Given an input word represented as a sequence [a_0,a_1,a_2,a_3] of four
+5.2/16 Crypto.Aes.expandWords
+  ROTWORD([a_0,a_1,a_2,a_3]) = [a_1,a_2,a_3,a_0], (5.10)
+5.2/17 Crypto.Aes.expandWords
+  and
+5.2/18 Crypto.Aes.expandWords
+  SUBWORD([a_0,...,a_3]) = [SBOX(a_0), SBOX(a_1), SBOX(a_2), SBOX(a_3)].
+5.2/19 reader
+  The expansion of the key proceeds according to the pseudocode in Alg.
+5.2/21 Crypto.Aes.expandWords
+  The first Nk words of the expanded key are the key itself.
+5.2/22 Crypto.Aes.expandWords
+  Every subsequent word w[i] is generated recursively from the preceding
+5.2/23 Crypto.Aes.expandWords
+  • If i is a multiple of Nk, then w[i] = w[i − Nk] ⊕
+5.2/24 Crypto.Aes.expandWords
+  • For AES-256, if i + 4 is a multiple of 8, then w[i] = w[i − Nk] ⊕
+5.2/25 Crypto.Aes.expandWords
+  • For all other cases, w[i] = w[i − Nk] ⊕ w[i − 1].
+5.2/26 Crypto.Aes.expandWords
+  Algorithm 2 Pseudocode for KEYEXPANSION()
+5.2/27 Crypto.Aes.expandWords
+  1: procedure KEYEXPANSION(key)
+5.2/28 Crypto.Aes.expandWords
+  2: i ← 0
+5.2/29 Crypto.Aes.expandWords
+  3: while i ≤ Nk − 1 do
+5.2/30 Crypto.Aes.expandWords
+  4: w[i] ← key[4 ∗ i..4 ∗ i + 3]
+5.2/31 Crypto.Aes.expandWords
+  5: i ← i + 1
+5.2/32 Crypto.Aes.expandWords
+  6: end while ▷ When the loop concludes, i = Nk.
+5.2/33 Crypto.Aes.expandWords
+  7: while i ≤ 4 ∗ Nr + 3 do
+5.2/34 Crypto.Aes.expandWords
+  8: temp ← w[i − 1]
+5.2/35 Crypto.Aes.expandWords
+  9: if i mod Nk = 0 then
+5.2/36 Crypto.Aes.expandWords
+  10: temp ← SUBWORD(ROTWORD(temp)) ⊕ Rcon[i/Nk]
+5.2/37 Crypto.Aes.expandWords
+  11: else if Nk > 6 and i mod Nk = 4 then
+5.2/38 Crypto.Aes.expandWords
+  12: temp ← SUBWORD(temp)
+5.2/39 Crypto.Aes.expandWords
+  13: end if
+5.2/40 Crypto.Aes.expandWords
+  14: w[i] ← w[i − Nk] ⊕temp
+5.2/41 Crypto.Aes.expandWords
+  15: i ← i + 1
+5.2/42 Crypto.Aes.expandWords
+  16: end while
+5.2/43 Crypto.Aes.expandWords
+  17: return w
+5.2/44 Crypto.Aes.expandWords
+  18: end procedure
+5.2/45 reader
+  Figures 6, 7, and 8 illustrate KEYEXPANSION() for AES-128, AES-192, and
+5.3/1 reader
+  To implement INVCIPHER(), the transformations in the specification of
+5.3/2 reader
+  The inverted transformations of the state — denoted by INVSHIFTROWS(),
+5.3/3 reader
+  INVCIPHER() is described in the pseudocode in Alg.
+5.3/4 reader
+  3, where the array w denotes the key schedule, as described in Section
+5.3/5 head
+  Figure 6.
+5.3/6 reader
+  KEYEXPANSION() of AES-128 to generate the words w[i] for 4 ≤ i < 44,
+5.3/7 reader
+  KEYEXPANSION() of AES-192 to generate the words w[i] for 6 ≤ i < 52,
+5.3/8 reader
+  KEYEXPANSION() of AES-256 to generate the words w[i] for 8 ≤ i < 60,
+5.3/9 Crypto.Aes.invCipher
+  Algorithm 3 Pseudocode for INVCIPHER()
+5.3/10 Crypto.Aes.invCipher
+  1: procedure INVCIPHER(in, Nr, w)
+5.3/11 Crypto.Aes.invCipher
+  2: state ← in ▷ See Sec. 3.4
+5.3/12 Crypto.Aes.invCipher
+  3: state ← ADDROUNDKEY(state,w[4 ∗ Nr..4 ∗ Nr + 3]) ▷ See Sec.
+5.3/13 Crypto.Aes.invCipher
+  4: for round from Nr − 1 downto 1 do
+5.3/14 Crypto.Aes.invCipher
+  5: state ← INVSHIFTROWS(state) ▷ See Sec. 5.3.1
+5.3/15 Crypto.Aes.invCipher
+  6: state ← INVSUBBYTES(state) ▷ See Sec. 5.3.2
+5.3/16 Crypto.Aes.invCipher
+  7: state ← ADDROUNDKEY(state,w[4 ∗ round..4 ∗ round + 3])
+5.3/17 Crypto.Aes.invCipher
+  8: state ← INVMIXCOLUMNS(state) ▷ See Sec. 5.3.3
+5.3/18 Crypto.Aes.invCipher
+  9: end for
+5.3/19 Crypto.Aes.invCipher
+  10: state ← INVSHIFTROWS(state)
+5.3/20 Crypto.Aes.invCipher
+  11: state ← INVSUBBYTES(state)
+5.3/21 Crypto.Aes.invCipher
+  12: state ← ADDROUNDKEY(state,w[0..3])
+5.3/22 Crypto.Aes.invCipher
+  13: return state
+5.3/23 Crypto.Aes.invCipher
+  14: end procedure
+5.3.1/1 reader
+  INVSHIFTROWS() is the inverse of the SHIFTROWS().
+5.3.1/2 Crypto.Aes.State.invShiftRows
+  In particular, the bytes in the last three rows of the state are
+5.3.1/3 Crypto.Aes.State.invShiftRows
+  s_{r,c}^′ = s_{r,(c−r) mod 4} for 0 ≤ r < 4 and 0 ≤ c < 4. (5.12)
+5.3.1/4 reader
+  INVSHIFTROWS() is illustrated in Figure 9.
+5.3.1/5 reader
+  In that representation of the state, the effect is to move each byte by r
+5.3.1/6 reader
+  The first row, where r = 0, is unchanged.
+5.3.1/7 head
+  Figure 9.
+5.3.1/8 reader
+  Illustration of INVSHIFTROWS()
+5.3.2/1 Crypto.Aes.invSboxTable
+  INVSUBBYTES() is the inverse of SUBBYTES(), in which the inverse of
+5.3.2/2 Crypto.Aes.invSboxTable
+  INVSBOX() is derived from Table 4 by switching the roles of inputs and
+5.3.2/3 reader
+  Table 6.
+5.3.2/4 Crypto.Aes.invSboxTable
+  INVSBOX(): substitution values for the byte xy (in hexadecimal format)
+5.3.2/5 Crypto.Aes.invSboxTable
+  y
+5.3.2/6 Crypto.Aes.invSboxTable
+  0 1 2 3 4 5 6 7 8 9 a b c d e f
+5.3.2/7 Crypto.Aes.invSboxTable
+  0 52 09 6a d5 30 36 a5 38 bf 40 a3 9e 81 f3 d7 fb 1 7c e3 39 82 9b 2f ff
+5.3.3/1 Crypto.Aes.Word.invMix
+  INVMIXCOLUMNS() is the inverse of MIXCOLUMNS().
+5.3.3/2 Crypto.Aes.Word.invMix
+  In particular, INVMIXCOLUMNS() multiplies each of the four columns of the
+5.3.3/3 Crypto.Aes.Word.invMix
+  [a_0,a_1,a_2,a_3] = [{0e},{09},{0d},{0b}]. (5.13)
+5.3.3/4 Crypto.Aes.Word.invMix
+  Thus, ⎡s_{0,c}^′⎤ ⎡0e 0b 0d 09⎤ ⎡s_{0,c}⎤
+5.3.3/5 Crypto.Aes.Word.invMix
+  ⎦⎥ = ⎢ ⎥⎦ for 0 ≤ c < 4. (5.14)
+5.3.3/6 Crypto.Aes.Word.invMix
+  ⎣s_{2,c}^′ ⎣0d 09 0e 0b⎦ ⎣s_{2,c} s_{3,c}^′ 0b 0d 09 0e
+5.3.3/7 Crypto.Aes.Word.invMix
+  As a result of this matrix multiplication, the four bytes in a column are
+5.3.3/8 Crypto.Aes.Word.invMix
+  s_{0,c}^′ = ({0e}• s_{0,c}) ⊕ ({0b}• s_{1,c}) ⊕ ({0d}•
+5.3.3/9 Crypto.Aes.Word.invMix
+  s_{1,c}^′ = ({09}• s_{0,c}) ⊕ ({0e}• s_{1,c}) ⊕ ({0b}•
+5.3.3/10 Crypto.Aes.Word.invMix
+  (5.15) s_{2,c}^′ = ({0d}• s_{0,c}) ⊕ ({09}• s_{1,c}) ⊕ ({0e}•
+5.3.3/11 Crypto.Aes.Word.invMix
+  s_{3,c}^′ = ({0b}• s_{0,c}) ⊕ ({0d}• s_{1,c}) ⊕ ({09}•
+5.3.4/1 Crypto.Aes.State.addRoundKey
+  ADDROUNDKEY(), described in Section 5.1.4, is its own inverse.
+5.3.5/1 reader
+  Several properties of the AES algorithm allow for an alternative
+5.3.5/2 reader
+  In the specification of EQINVCIPHER(), the transformations of the round
+5.3.5/3 reader
+  1 are directly replaced by their inverses in EQINVCIPHER(), in the same
+5.3.5/4 reader
+  The efficiency of this structure in comparison to the specification of
+5.3.5/5 reader
+  3 is explained in the Rijndael proposal document [2].
+5.3.5/6 reader
+  The pseudocode for the equivalent inverse cipher, given in Alg.
+5.3.5/7 reader
+  4, uses a modified key schedule, denoted by the word array dw.
+5.3.5/8 reader
+  The routine to generate dw is an extension of KEYEXPANSION(), denoted by
+5.3.5/50 reader
+  The first and last round keys in dw are the same as in w; the
+5.3.5/51 reader
+  The comment in Line 21 refers to the input to INVMIXCOLUMNS(): the
+6.1/1 Crypto.Aes.roundsFor
+  An implementation of the AES algorithm shall support at least one of the
+6.1/2 reader
+  Implementations may optionally support two or three key lengths, which
+6.2/1 reader
+  When a cryptographic key has been generated appropriately (see NIST
+6.2/2 reader
+  2 [6] for guidelines), no restriction is imposed when the resulting key
+6.3/1 reader
+  In Table 3, this Standard explicitly defines the allowed values for the
+6.3/2 reader
+  However, future revisions of this Standard could include changes or
+6.3/3 reader
+  Therefore, implementers may choose to design their AES implementations
+6.4/1 reader
+  Implementation variations are possible that may, in many cases, offer
+6.4/2 reader
+  Given the same input key and data (plaintext or ciphertext), any
+6.4/3 reader
+  The AES proposal document [2] and other resources located on the AES page
+6.4/4 reader
+  Suggested implementations are intended to explain the inner workings of
+6.4/5 reader
+  A physical implementation may leak key-dependent information through side
+6.4/6 reader
+  When such attacks are non-invasive, they can be effective even when there
+6.4/7 reader
+  For example, cache-timing attacks may affect AES implementations on
+6.4/8 reader
+  Protecting implementations of the AES algorithm against implementation
+6.4/9 reader
+  Such considerations are outside of the scope of this document but are
+6.5/1 reader
+  Block cipher modes of operation are cryptographic functions that feature
+6.5/2 reader
+  NIST-recommended modes of operation are specified in the 800-38 series of
+6.5/3 reader
+  Further information is available at
+D/1 reader
+  The original FIPS 197 (November 26, 2001) was reviewed and updated under
+D/2 reader
+  Public comments and analyses of the security of the AES that are
+D/3 reader
+  The following is a summary of the editorial changes to the original FIPS
+D/5 reader
+  The formatting of many elements of the publication was improved, and the
+D/7 reader
+  The following items were added to the front matter: title page, foreword,
+D/8 reader
+  Officials’ names and affiliations on the title page reflect the
+D/10 reader
+  The announcement sections were updated to reflect current statutes,
+D/12 reader
+  Section 1 was revised to 1) add and update references to the AES
+D/14 reader
+  The material in the previous Section 2.2 (Algorithm Parameters, Symbols
+D/16 reader
+  The terms, functions, and symbols from the specifications are
+D/18 reader
+  The description of the indexing convention was removed from Section 3.1.
+D/20 reader
+  Table 1 was revised, and the text in the previous Section 3.2 on the
+D/22 reader
+  A general definition of the indexing of byte sequences was added to
+D/24 reader
+  The heading for Section 3.5 was changed to focus on word arrays, and
+D/25 reader
+  The column words of the state were presented in a vertical format, with
+D/27 reader
+  A reference for additional information on finite fields [4] was included
+D/29 reader
+  Section 4.2 was revised to provide an explicit, general description of
+D/30 reader
+  The previous Section 4.2.1 was incorporated into the revised Section 4.2
+D/32 reader
+  The heading of Section 4.3 was revised to focus on multiplication by a
+D/33 reader
+  The descriptions of MIXCOLUMNS() and INVMIXCOLUMNS() in Sections 5.1.3
+D/35 reader
+  The text on multiplicative inverses in GF(2^8) from the previous Section
+D/37 reader
+  The discussion of the algorithm specifications in Section 5 was expanded
+D/38 reader
+  A new brief explanation of Nb as a Rijndael parameter enabled the
+D/40 reader
+  The pseudocode for the cipher, the key expansion routine, and the inverse
+D/42 reader
+  The descriptions of SHIFTROWS() in Section 5.1.2 and INVSHIFTROWS() in
+D/44 reader
+  Illustrations of the three instances of KEYEXPANSION() in the new Figs.
+D/45 reader
+  6, 7, and 8 were added to Section 5.2.
+D/46 reader
+  The text in the section was also revised, including an explicit display
+D/48 reader
+  A separate algorithm for the modified key expansion routine for the
+D/49 reader
+  The description of the equivalent inverse cipher was simplified in favor
+D/51 reader
+  Section 6.2 was revised to include a reference to NIST Special
+D/52 reader
+  2 [6].
+D/54 reader
+  Section 6.4 was revised to expand the discussion of implementation
+D/56 reader
+  The References section is no longer labeled as an appendix.
+D/57 reader
+  The references were updated to replace withdrawn publications and correct
+D/59 reader
+  The examples in Appendix C were removed in favor of a reference to the
+D/61 reader
+  Appendix D was created to summarize the changes in this update to FIPS

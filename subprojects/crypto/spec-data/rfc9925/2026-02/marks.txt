@@ -1,0 +1,158 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  An X.509 certificate [RFC5280] relates two entities in the PKI:
+1/2 reader
+  Viewing the PKI as a graph with entities as nodes, as in [RFC4158], a
+1/3 reader
+  In some contexts, an application needs standalone subject information
+1/4 reader
+  In the graph model, the application needs a node, not an edge.
+1/5 reader
+  For example, certification path validation (Section 6 of [RFC5280])
+1/6 reader
+  The application trusts this trust anchor information out-of-band and does
+1/7 reader
+  X.509 does not define a structure for this scenario.
+1/8 reader
+  Instead, X.509 trust anchors are often represented with "self-signed"
+1/9 reader
+  Other formats, such as [RFC5914], exist to convey trust anchors, but
+1/10 reader
+  Additionally, some TLS [RFC8446] server deployments use self-signed end
+1/11 reader
+  These self-signatures typically have no security value, aren't checked by
+1/12 head
+  Computing signatures as placeholders has some drawbacks:
+1/13 reader
+  * Post-quantum signature algorithms are large, so including a self-
+1/14 reader
+  * If the subject is an end entity, rather than a CA, computing an X.509
+1/15 reader
+  * It is ambiguous whether such a self-signature requires the CA bit in
+1/16 reader
+  If the key is intended for a non-X.509 use, asserting those capabilities
+1/17 reader
+  * If the subject is an end entity, and the end entity's key is not a
+1/18 reader
+  This document defines a profile for unsigned X.509 certificates, which
+2/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 reader
+  This section describes how a sender constructs an unsigned certificate.
+3.1/3 out it asks something of authors, and nothing of who reads what they make
+  The parameters for id-alg-unsigned MUST be omitted.
+3.2/1 reader
+  An unsigned certificate takes the place of a self-signed certificate in
+3.2/2 reader
+  It has no issuer, so some requirements in the profile defined in
+3.2/3 out it asks something of authors, and nothing of who reads what they make
+  However, the application may have pre-existing requirements derived from
+3.2/4 head
+  In particular, the following fields describe a certificate's issuer:
+3.2/7 reader
+  The issuer field is not optional, and both [X.509] and Section 4.1.2.4 of
+3.2/8 out it asks something of authors, and nothing of who reads what they make
+  If the subject is not empty, senders MAY set the issuer to the subject,
+3.2/9 reader
+  This may be useful in applications that, for example, expect trust
+3.2/10 reader
+  This is, however, a placeholder value.
+3.2/12 out it asks something of authors, and nothing of who reads what they make
+  Senders MAY alternatively use a short placeholder issuer consisting of a
+3.2/14 head
+  This placeholder name, in the string representation of [RFC4514], is:
+3.2/16 out it asks something of authors, and nothing of who reads what they make
+  Senders MUST omit the issuerUniqueID field, as it is optional, not
+3.3/1 reader
+  Some X.509 extensions also describe the certificate issuer and thus are
+3.3/2 out it asks something of authors, and nothing of who reads what they make
+  * authority key identifier (Section 4.2.1.1 of [RFC5280])
+3.3/3 out it asks something of authors, and nothing of who reads what they make
+  * issuer alternative name (Section 4.2.1.7 of [RFC5280])
+3.3/4 out it asks something of authors, and nothing of who reads what they make
+  Senders SHOULD omit the authority key identifier and issuer alternative
+3.3/5 reader
+  Section 4.2.1.1 of [RFC5280] requires certificates to include the
+3.3/6 reader
+  This document updates [RFC5280] to also permit omitting the authority key
+3.3/7 head
+  Some extensions reflect whether the subject is a CA or an end entity:
+3.3/8 out it asks something of authors, and nothing of who reads what they make
+  * key usage (Section 4.2.1.3 of [RFC5280])
+3.3/9 out it asks something of authors, and nothing of who reads what they make
+  * basic constraints (Section 4.2.1.9 of [RFC5280])
+3.3/10 out it asks something of authors, and nothing of who reads what they make
+  Senders SHOULD fill in these values to reflect the subject.
+3.3/11 head
+  That is:
+3.3/12 out it asks something of authors, and nothing of who reads what they make
+  * If the subject is a CA, it SHOULD assert the keyCertSign key usage bit
+3.3/13 out it asks something of authors, and nothing of who reads what they make
+  * If the subject is an end entity, it SHOULD NOT assert the keyCertSign
+3.3/14 reader
+  Unlike a self-signed certificate, an unsigned certificate does not issue
+4/1 head
+  X.509 signatures of type id-alg-unsigned are always invalid:
+4/2 out it says what others may consider
+  * When processing X.509 certificates without verifying signatures,
+4/5 reader
+  It is expected that most unmodified X.509 applications will already be
+4/7 reader
+  An unmodified X.509 validator will be unable to verify the signature
+4/8 reader
+  Conversely, in contexts where an X.509 application was ignoring the
+4/9 reader
+  In other contexts, an application may require modifications or limit
+4/10 reader
+  For example, an application might check self-signedness to classify
+4/11 reader
+  Such an application may need to modify its configuration model or user
+5/1 reader
+  It is best practice to limit cryptographic keys to a single purpose each.
+5/2 reader
+  If a key is reused across contexts, applications risk cross- protocol
+5/3 reader
+  However, in applications that use self-signed end entity certificates,
+5/4 reader
+  Unsigned certificates fix this key reuse by removing the X.509
+5/5 reader
+  If an application accepts id-alg-unsigned as part of a certification
+5/6 reader
+  Thus, Section 4 prohibits this and recommends that applications treat id-
+5/7 reader
+  Non-compliant applications risk vulnerabilities analogous to those
+5/8 reader
+  The signature in a self-signed certificate is self-derived and thus of
+5/9 reader
+  However, some applications might, for example, use it as an integrity
+5/10 reader
+  An unsigned certificate does not provide any integrity check.
+5/11 out it says what others may consider
+  Applications checking self-signature for integrity SHOULD instead use
+6.1/1 reader
+  IANA has added the following entry in the "SMI Security for PKIX Module
+6.1/2 head
+  +=========+=========================+===========+ | Decimal | Description
+6.2/1 reader
+  IANA has added the following entry to the "SMI Security for PKIX
+6.2/2 head
+  +=========+=================+===========+ | Decimal | Description |
+6.3/1 head
+  To allocate id-rdna-unsigned, this document introduces a new PKIX OID arc
+6.3/2 reader
+  IANA has added the following entry to the "SMI Security for PKIX"
+6.3/3 head
+  +=========+=======================================+===========+ | Decimal
+6.3/5 reader
+  IANA has created the "SMI Security for PKIX Relative Distinguished Name
+6.3/6 reader
+  The new registry's description is
+6.3/7 head
+  The new registry has three columns and is initialized with the following
+6.3/8 head
+  +=========+==================+===========+ | Decimal | Description |
+6.3/10 reader
+  Future updates to this table are to be made according to the
+A/1 reader
+  This ASN.1 module uses the conventions established by [RFC5912].

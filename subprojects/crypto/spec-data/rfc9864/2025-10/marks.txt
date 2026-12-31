@@ -1,0 +1,284 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  The IANA algorithm registries for JSON Object Signing and Encryption
+1/2 reader
+  Fully Specified Those that fully determine the cryptographic operations
+1/3 reader
+  Examples are RS256 and ES256K in both JOSE [IANA.JOSE] and COSE
+1/4 reader
+  Polymorphic Those requiring information beyond the algorithm identifier
+1/5 reader
+  Such additional information could include the actual key value and a
+1/6 reader
+  Examples are the Edwards-curve Digital Signature Algorithm (EdDSA) in
+1/7 reader
+  This matters because many protocols negotiate supported operations using
+1/8 reader
+  For instance, OAuth Authorization Server Metadata [RFC8414] uses
+1/10 reader
+  OpenID Connect Discovery [OpenID.Discovery] likewise negotiates supported
+1/11 reader
+  W3C Web Authentication [WebAuthn] and the FIDO Client to Authenticator
+1/12 reader
+  This does not work for polymorphic algorithms.
+1/13 reader
+  For instance, with EdDSA, it is not known which of the curves Ed25519
+1/14 reader
+  This causes real problems in practice.
+1/15 head
+  WebAuthn contains this de facto algorithm definition to work around this
+1/17 reader
+  This redefines the COSE EdDSA algorithm identifier for the purposes of
+1/18 reader
+  Other similar workarounds for polymorphic algorithm identifiers are used
+1/19 reader
+  Note that using fully-specified algorithms is sometimes referred to as
+1/20 reader
+  This specification creates fully-specified algorithm identifiers for
+1/21 reader
+  Furthermore, it deprecates the practice of registering polymorphic
+1.1/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2/1 reader
+  This section creates fully-specified digital signature algorithm
+2.1/1 reader
+  [RFC9053] defines a way to use the Elliptic Curve Digital Signature
+2.1/2 reader
+  The COSE algorithm registrations for ECDSA are polymorphic, since they do
+2.1/3 reader
+  For instance, ES256 is defined as "ECDSA w/ SHA-256" in Section 2.1 of
+2.1/4 reader
+  (The corresponding JOSE registrations in [RFC7518] are fully specified.)
+2.1/5 head
+  The following fully-specified COSE ECDSA algorithms are defined by this
+2.1/7 head
+  Table 1: ECDSA Algorithm Values
+2.2/1 reader
+  [RFC8037] defines a way to use EdDSA with JOSE, and [RFC9053] defines a
+2.2/2 reader
+  Both register polymorphic EdDSA algorithm identifiers.
+2.2/3 head
+  The following fully-specified JOSE and COSE EdDSA algorithms are defined
+2.2/5 head
+  Table 2: EdDSA Algorithm Values
+3/1 reader
+  This section describes the construction of fully-specified encryption
+3/2 reader
+  Using fully-specified encryption algorithms enables the sender and
+3/3 reader
+  They also enable protocols to specify an allow list of algorithm
+3/4 reader
+  Both JOSE and COSE have operations that take multiple algorithms as
+3/5 reader
+  Encrypted objects in JOSE [RFC7516] use two algorithm identifiers: the
+3/6 reader
+  Likewise, encrypted COSE objects can use multiple algorithms for
+3/7 reader
+  This section describes how to fully specify encryption algorithms for
+3/8 out it says how standards are to be written
+  To perform fully-specified encryption in JOSE, the "alg" value MUST
+3/9 reader
+  For example, encryption via JWE using an "alg" value of "A128KW" (AES Key
+3/10 reader
+  Note that in JOSE, there is the option to derive some cryptographic
+3/11 reader
+  For example, the keydatalen KDF parameter value for "ECDH-ES" is
+3/12 reader
+  For the purposes of an "alg" value being fully specified, deriving
+3/13 reader
+  This option is not present in COSE.
+3/14 out it says how standards are to be written
+  To perform fully-specified encryption in COSE, the outer "alg" value MUST
+3/15 reader
+  For example, encryption via COSE using an outer "alg" value of "A128KW"
+3/16 reader
+  Note that when using COSE_Encrypt, as specified in Section 5.1 of
+3/17 reader
+  While this specification provides a definition of what fully- specified
+3/18 reader
+  This is discussed in Section 6.2.
+3.1/1 reader
+  Many of the registered JOSE and COSE algorithms used for encryption are
+3.1/2 reader
+  This section discusses them.
+3.1/3 reader
+  All the symmetric encryption algorithms registered by [RFC7518] and
+3.1/4 reader
+  An example of a fully-specified symmetric encryption algorithm is
+3.1/5 reader
+  In both JOSE and COSE, all registered key wrapping algorithms are fully
+3.1/6 reader
+  An example of a fully-specified key wrapping algorithm is "A128KW" (AES
+3.1/7 reader
+  The JOSE "dir" and COSE "direct" algorithms are fully specified.
+3.1/8 reader
+  The COSE direct+HKDF algorithms are fully specified.
+3.1/9 reader
+  The JOSE algorithms performing Key Encryption with PBES2 are fully
+3.2/1 reader
+  Some of the registered JOSE and COSE algorithms used for encryption are
+3.2/2 reader
+  This section discusses them.
+3.2/3 reader
+  The Elliptic Curve Diffie-Hellman (ECDH) key establishment algorithms in
+3.2/4 reader
+  This is true of the ephemeral key for the Ephemeral-Static (ES)
+3.2/5 reader
+  See more discussion of ECDH algorithms in Section 6.2.
+4.1/1 reader
+  IANA has registered the values in this section in the "JSON Web Signature
+4.1.1/1 reader
+  Algorithm Name: Ed25519 Algorithm Description: EdDSA using the Ed25519
+4.1.1/2 reader
+  Algorithm Name: Ed448 Algorithm Description: EdDSA using the Ed448
+4.1.2/1 reader
+  IANA has updated the status to "Deprecated" for the following
+4.1.2/2 reader
+  Algorithm Name: EdDSA Algorithm Description: EdDSA signature algorithms
+4.2/1 reader
+  IANA has registered the following values in the "COSE Algorithms"
+4.2.1/1 reader
+  Name: ESP256 Value: -9 Description: ECDSA using P-256 curve and SHA-256
+4.2.1/2 reader
+  Name: ESP384 Value: -51 Description: ECDSA using P-384 curve and SHA-384
+4.2.1/3 reader
+  Name: ESP512 Value: -52 Description: ECDSA using P-521 curve and SHA-512
+4.2.1/4 reader
+  Name: ESB256 Value: -265 Description: ECDSA using BrainpoolP256r1 curve
+4.2.1/5 reader
+  Name: ESB320 Value: -266 Description: ECDSA using BrainpoolP320r1 curve
+4.2.1/6 reader
+  Name: ESB384 Value: -267 Description: ECDSA using BrainpoolP384r1 curve
+4.2.1/7 reader
+  Name: ESB512 Value: -268 Description: ECDSA using BrainpoolP512r1 curve
+4.2.1/8 reader
+  Name: Ed25519 Value: -19 Description: EdDSA using the Ed25519 parameter
+4.2.1/9 reader
+  Name: Ed448 Value: -53 Description: EdDSA using the Ed448 parameter set
+4.2.2/1 reader
+  IANA has updated the status to "Deprecated" and has added this document
+4.2.2/2 reader
+  Name: ES256 Value: -7 Description: ECDSA w/ SHA-256 Capabilities: [kty]
+4.2.2/3 reader
+  Name: ES384 Value: -35 Description: ECDSA w/ SHA-384 Capabilities: [kty]
+4.2.2/4 reader
+  Name: ES512 Value: -36 Description: ECDSA w/ SHA-512 Capabilities: [kty]
+4.2.2/5 reader
+  Name: EdDSA Value: -8 Description: EdDSA Capabilities: [kty] Change
+4.3.1/1 head
+  The review instructions for the designated experts [RFC8126] for the
+4.3.1/2 reader
+  * Only fully-specified algorithm identifiers may be registered.
+4.3.1/3 out it says how standards are to be written
+  Polymorphic algorithm identifiers must not be registered.
+4.3.2/1 head
+  The review instructions for the designated experts [RFC8126] for the
+4.3.2/2 reader
+  * Only fully-specified algorithm identifiers may be registered.
+4.3.2/3 out it says how standards are to be written
+  Polymorphic algorithm identifiers must not be registered.
+4.4/1 reader
+  The terms "Deprecated" and "Prohibited" as used by JOSE and COSE
+4.4/2 reader
+  Furthermore, while in [RFC7518] JOSE specifies that both "Deprecated" and
+4.4/3 reader
+  (Note that [RFC8152] has been obsoleted by [RFC9052].)
+4.4/4 reader
+  This section defines these terms for use by both JOSE and COSE IANA
+4.4/5 head
+  For purposes of use in the "JOSE Implementation Requirements" columns in
+4.4/6 out it says how standards are to be written
+  Deprecated There is a preferred mechanism to achieve functionality
+4.4/7 out it says how standards are to be written
+  Prohibited The identifier and the functionality that it references MUST
+4.4/8 reader
+  (Identifiers may be designated as "Prohibited" due to security flaws, for
+4.4/9 reader
+  For completeness, these definitions bring the set of defined terms for
+4.4/10 head
+  This updates the definitions of the "Recommended" columns in these
+4.4/11 reader
+  Recommended Does the IETF have a consensus recommendation to use the
+4.4/12 reader
+  The legal values are "Yes", "No", "Filter Only", "Prohibited", and
+4.4/13 reader
+  The set of defined terms for use in the "JOSE Implementation
+4.4/14 reader
+  Note that the terms "Deprecated" and "Prohibited" have been used with a
+4.4/15 reader
+  For instance, a variation of the term "Deprecated" is used in the title
+4.4/16 reader
+  The definitions above were chosen because they are consistent with all
+4.4/17 reader
+  Furthermore, they are consistent with their existing usage in JOSE.
+4.4/18 reader
+  The only net change is to enable a clear distinction between "Deprecated"
+5/1 reader
+  The key representations for the new fully-specified algorithms defined by
+5/2 reader
+  For instance, the representation for a key used with the Ed25519
+6/1 reader
+  Some existing polymorphic algorithms are not updated by this
+6/2 reader
+  This section discusses why they have not been updated.
+6.1/1 reader
+  There are different points of view on whether the RS256, RS384, and RS512
+6.1/2 reader
+  For instance, they can use both 2048- and 4096-bit keys.
+6.1/3 reader
+  The same is true of the PS* algorithms.
+6.1/4 reader
+  This document does not describe or request registration of any fully-
+6.1/5 reader
+  Some RSA signing implementations, such as FIPS-compliant Hardware
+6.1/6 reader
+  This approach could be extended to define fully- specified RSA algorithms
+6.1/7 reader
+  That said, should it be useful at some point to have RSA algorithm
+6.2/1 reader
+  This specification does not update the ECDH algorithms, but it describes
+6.2/2 reader
+  The registered JOSE and COSE ECDH algorithms are polymorphic because they
+6.2/3 reader
+  Fully-specified versions of these algorithms would specify all choices
+6.2/4 reader
+  For instance, an algorithm performing ECDH-ES using the Concat KDF and
+6.2/5 reader
+  While this specification does not define and register such replacement
+6.3/1 reader
+  The HSS-LMS algorithm registered by COSE is polymorphic.
+6.3/2 reader
+  It is polymorphic because the algorithm identifier does not specify the
+6.3/3 reader
+  Like ECDH, this specification does not register replacement algorithms,
+7/1 reader
+  The security considerations for ECDSA in [RFC7518], for EdDSA in
+7/2 reader
+  The security considerations for preventing cross-protocol attacks
+7/3 reader
+  An "attack signature" is a unique pattern or characteristic used to
+7/4 reader
+  The digital signature and key establishment algorithms used by software
+7/5 reader
+  By varying the identifier used for an algorithm, some software systems
+7/6 reader
+  Rule-based detection and classification systems may need to update their
+7/7 reader
+  These systems should be aware that writing rules for polymorphic
+7/8 reader
+  For example, ES384 in COSE might be used with three different keys, each
+7/9 out it says what others may consider
+  A cryptographic key MUST be used with only a single algorithm unless the
+7/10 out it says what others may consider
+  See [Reuse25519] for an example of such a proof.
+7/11 out it says what others may consider
+  As a result, it is RECOMMENDED that the algorithm parameter of JSON Web
+7/12 out it says what others may consider
+  In COSE, preventing cross-protocol attacks, such as those described in
+7/14 out it says what others may consider
+  Allow only authenticated content encryption (Authenticated Encryption
+7/16 out it says what others may consider
+  Bind the potentially unauthenticated content encryption algorithm to be
+7/17 reader
+  Which choice to use in which circumstances is beyond the scope of this

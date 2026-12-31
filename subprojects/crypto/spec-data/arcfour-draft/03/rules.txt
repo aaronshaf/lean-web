@@ -1,0 +1,20 @@
+# What arcfour-draft, version 03, says, by its units: for all of a unit, and for each of its sentences that say what must, should or may be
+# by its place among these, how many words it has and a number of them (spec 003 FR14, spec 004 FR25).
+# `cargo xtask coverage --rules arcfour-draft` writes this file.
+1	all	129	c60acb7f348ffb14
+2	all	136	1c44d86e4ee0ee23
+3	all	21	1bd41e9107884d2a
+3.1	all	186	9d3944cad9fefea0
+3.2	all	85	06519acd447ee6c8
+4	all	72	636b4d83ce45b3c7
+6	all	223	e5bde797718d47c8
+6	1	26	b15ea4c20e99828f
+6	2	15	3ff6f18e295b4e7b
+6	3	19	821062cc51794cc8
+8.2	all	43	46206fc2c534db33
+8.3	all	12	c660364726f97301
+A	all	704	69c4dad4a6782fde
+B	all	478	efd9b05406bf22f3
+B	1	5	67fd183d2424e0b0
+C	all	225	117d62f04a2c040f
+C	1	65	3897894bc8e9656a

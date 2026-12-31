@@ -1,0 +1,236 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+6.1/1 head
+  The following are requirements on RSA key pairs (see SP 800-57):
+6.1/3 out it says what others may consider
+  Each key pair shall be created using an approved key-generation method as
+6.1/5 out it says what others may consider
+  The private keys and prime factors of the modulus shall be protected from
+6.1/7 out it says what others may consider
+  Public keys shall be protected from unauthorized modification.
+6.1/8 out it says what others may consider
+  This is often accomplished by using public-key certificates that have
+6.1/10 out it says what others may consider
+  A recipient of a public key shall be assured of the integrity and correct
+6.1/11 out it says what others may consider
+  This assurance is often provided by verifying a public-key certificate
+6.1/13 out it says what others may consider
+  One key pair shall not be used for different cryptographic purposes (for
+6.1/14 out it says what others may consider
+  A key pair may be used in more than one key-establishment scheme.
+6.1/15 out it says what others may consider
+  However, a key pair used for schemes specified in this Recommendation
+6.1/17 out it says what others may consider
+  The owner of a key pair shall have assurance of the key pair’s validity
+6.1/19 out it says what others may consider
+  A recipient of a public key shall have assurance of the validity of the
+6.1/20 out it says what others may consider
+  This assurance may be provided, for example, through the use of a
+6.1/22 out it says what others may consider
+  A recipient of a public key shall have assurance of the owner’s
+6.1/23 out it says what others may consider
+  This assurance may be provided, for example, through the use of a public
+6.2.1/18 reader
+  Regarding step 4a: One can be certain that the inequality 2^{nBits/2} < d
+6.2.1/19 reader
+  The second inequality, d < LCM(p−1, q−1), will be satisfied if d is
+6.2.1/20 reader
+  Note that these criteria are also specified in FIPS 186.
+6.2.2/1 reader
+  The RSA private key may be expressed in several formats.
+6.2.2/2 reader
+  The basic format of the RSA private key consists of the modulus n and a
+6.2.2/3 reader
+  The other two formats may be used in implementations, but may require
+6.2.2/10 reader
+  Key-pair generators and key-pair validation methods are given for each of
+7.1/1 reader
+  RSAEP and RSADP are the basic encryption and decryption primitives from
+7.1/2 reader
+  RSAEP produces ciphertext from plaintext using a public key; RSADP
+7.1/3 reader
+  The primitives assume that the RSA public key is valid.
+7.1.1/1 reader
+  RSAEP produces ciphertext using an RSA public key.
+7.1.1/2 Crypto.Rsa.ep
+  Function call: RSAEP((n, e), m)
+7.1.1/3 Crypto.Rsa.ep
+  Input:
+7.1.1/5 Crypto.Rsa.ep
+  (n, e): the RSA public key.
+7.1.1/6 Crypto.Rsa.ep
+  2. m: the plaintext; an integer such that 1 < m < (n – 1).
+7.1.1/7 Crypto.Rsa.ep
+  Assumption: The RSA public key is valid (see Section 6.4).
+7.1.1/8 Crypto.Rsa.ep
+  Process:
+7.1.1/10 Crypto.Rsa.ep
+  If m does not satisfy 1 < m < (n – 1), output an indication that m is
+7.1.1/11 Crypto.Rsa.ep
+  2. Let c = m^e mod n.
+7.1.1/12 Crypto.Rsa.ep
+  3. Output c.
+7.1.1/13 Crypto.Rsa.ep
+  Output:
+7.1.1/14 Crypto.Rsa.ep
+  c: the ciphertext, an integer such that 1 < c < (n – 1), or an error
+7.1.1/15 out it says what others may consider
+  A routine that implements this primitive shall destroy any local copies
+7.1.1/16 out it says what others may consider
+  The destruction of these values shall occur prior to or during any exit
+7.1.2/1 reader
+  RSADP is the decryption primitive.
+7.1.2/2 reader
+  It recovers the plaintext from ciphertext using an RSA private key.
+7.1.2/3 reader
+  The format of the decryption operation depends on the format of the
+7.1.2/4 out it says what others may consider
+  A routine that implements this primitive shall destroy any local copies
+7.1.2/5 out it says what others may consider
+  The destruction of these values shall occur prior to or during any exit
+7.1.2/6 out it says what others may consider
+  Note:
+7.1.2/7 out it says what others may consider
+  Care should be taken to ensure that an implementation of RSADP does not
+7.1.2/8 reader
+  An opponent who can reliably obtain particular bits of the plaintext for
+7.1.2.1/1 Crypto.Rsa.dp
+  Function call: RSADP((n, d), c)
+7.1.2.1/2 Crypto.Rsa.dp
+  Input:
+7.1.2.1/4 Crypto.Rsa.dp
+  (n, d): the RSA private key.
+7.1.2.1/5 Crypto.Rsa.dp
+  2. c: the ciphertext; an integer such that 1 < c < (n – 1).
+7.1.2.1/6 Crypto.Rsa.dp
+  Process:
+7.1.2.1/8 Crypto.Rsa.dp
+  If the ciphertext c does not satisfy 1 < c < (n – 1), output an
+7.1.2.1/9 Crypto.Rsa.dp
+  2. Let m = c^d mod n.
+7.1.2.1/10 Crypto.Rsa.dp
+  3. Output m.
+7.1.2.1/11 Crypto.Rsa.dp
+  Output:
+7.1.2.1/12 Crypto.Rsa.dp
+  m: the plaintext; an integer such that 1 < m < (n – 1), or an error
+7.1.2.2/1 Crypto.Rsa.dp
+  Function call: RSADP((p, q, d), c)
+7.1.2.2/2 Crypto.Rsa.dp
+  Input:
+7.1.2.2/4 Crypto.Rsa.dp
+  (p, q, d): the RSA private key.
+7.1.2.2/5 Crypto.Rsa.dp
+  2. c: the ciphertext; an integer such that 1 < c < (n – 1).
+7.1.2.2/6 Crypto.Rsa.dp
+  Process:
+7.1.2.2/8 Crypto.Rsa.dp
+  If the ciphertext c does not satisfy 1 < c <( n – 1), output an
+7.1.2.2/10 Crypto.Rsa.dp
+  Let n = p × q, the product of p and q.
+7.1.2.2/11 Crypto.Rsa.dp
+  3. Let m = c^d mod n.
+7.1.2.2/12 Crypto.Rsa.dp
+  4. Output m.
+7.1.2.2/13 Crypto.Rsa.dp
+  Output:
+7.1.2.2/14 Crypto.Rsa.dp
+  m: the plaintext; an integer such that 1 < m < (n – 1), or an error
+7.1.2.3/1 Crypto.Rsa.dp
+  Function call: RSADP(n, e, d, p, q, dP, dQ, qInv, c)
+7.1.2.3/2 Crypto.Rsa.dp
+  1. (n, e, d, p, q, dP, dQ, qInv): the RSA private key, where dP = d mod
+7.1.2.3/3 Crypto.Rsa.dp
+  2. c: the ciphertext; an integer such that 1 < c < (n – 1).
+7.1.2.3/4 Crypto.Rsa.dp
+  Process:
+7.1.2.3/6 Crypto.Rsa.dp
+  If the ciphertext c does not satisfy 1 < c < (n – 1), output an
+7.1.2.3/7 Crypto.Rsa.dp
+  2. m_p = c^{dP} mod p.
+7.1.2.3/8 Crypto.Rsa.dp
+  3. m_q = c^{dQ} mod q.
+7.1.2.3/9 Crypto.Rsa.dp
+  4. Let h = ((m_p − m_q) × qInv) mod p.
+7.1.2.3/10 Crypto.Rsa.dp
+  5. Let m = (m_q + (q × h)) mod n.
+7.1.2.3/11 Crypto.Rsa.dp
+  6. Output m.
+7.2.1/1 reader
+  The RSASVE generate operation is used by one party in a key-establishment
+7.2.1/2 reader
+  When this ciphertext is received by that other party, and the secret
+7.2.1/3 reader
+  Secret-value encapsulation employs a Random Bit Generator (RBG) to
+7.2.1/4 reader
+  The RSASVE generate and recovery operations specified in Sections 7.2.1.2
+7.2.1/5 reader
+  These operations are used by the KAS1 and KAS2 key-agreement families
+7.2.1.1/1 head
+  RSASVE uses the following components:
+7.2.1.2/1 reader
+  RSASVE.GENERATE generates a secret value and corresponding ciphertext
+7.2.1.2/17 head
+  b. Convert the ciphertext c to a ciphertext byte string C of nLen bytes
+7.2.1.2/23 out it says what others may consider
+  A routine that implements this operation shall destroy any locally stored
+7.2.1.2/24 out it says what others may consider
+  The destruction of these values shall occur prior to or during any exit
+7.2.1.2/25 reader
+  Note that the requirement for destruction includes any locally stored
+7.2.1.3/1 reader
+  RSASVE.RECOVER recovers a secret value from ciphertext using an RSA
+7.2.1.3/2 reader
+  Once recovered, the secret value is considered to be a shared secret.
+7.2.1.3/18 head
+  b. Apply the RSADP decryption primitive (see Section 7.1.2) to the
+7.2.1.3/28 out it says what others may consider
+  Care should be taken to ensure that an implementation does not reveal
+7.2.1.3/29 out it says what others may consider
+  For instance, the observable behavior of the I2BS routine should not
+7.2.1.3/30 out it says what others may consider
+  ^{23} When the private key is represented in the prime-factor or CRT
+7.2.1.3/31 out it says what others may consider
+  information about the byte string Z. An opponent who can reliably obtain
+7.2.1.3/32 out it says what others may consider
+  A routine that implements this operation shall destroy any local copies
+7.2.1.3/33 out it says what others may consider
+  The destruction of these locally stored values shall occur prior to or
+7.2.1.3/34 reader
+  Note that the requirement for destruction includes any locally stored
+B.1/1 Crypto.ofNatBE
+  Input: A non-negative integer X and the intended length n of the byte
+B.1/2 Crypto.ofNatBE
+  Output: A byte string S of length n bytes.
+B.1/3 Crypto.ofNatBE
+  1. Q_{n+1} = X.
+B.1/4 Crypto.ofNatBE
+  2. For i = n to 1 by −1
+B.1/5 Crypto.ofNatBE
+  2.1 Q_i = ⌊(Q_{i+1})/256⌋.
+B.1/6 Crypto.ofNatBE
+  2.2 X_i = Q_{i+1} − (Q_i × 256).
+B.1/7 Crypto.ofNatBE
+  2.3 S_i = (a_{i1}, a_{i2}, a_{i3}, a_{i4}, a_{i5}, a_{i6}, a_{i7},
+B.1/8 Crypto.ofNatBE
+  the 8-bit binary representation of the non-negative integer X_i = a_{i1}
+B.1/10 Crypto.ofNatBE
+  Let S_1, S_2,…, S_n be the bytes of S from leftmost to rightmost.
+B.1/11 Crypto.ofNatBE
+  4. Output S.
+B.2/1 Crypto.toNatBE
+  Input: A non-empty byte string S (SLen is used to denote the length of
+B.2/2 Crypto.toNatBE
+  Output: A non-negative integer X.
+B.2/4 Crypto.toNatBE
+  Let S_1, S_2,… S_{SLen} be the bytes of S from first to last (i.e.,
+B.2/5 Crypto.toNatBE
+  2. Let X = 0.
+B.2/7 Crypto.toNatBE
+  For i = 1 to SLen by 1
+B.2/8 Crypto.toNatBE
+  3.1 Let X_i = (a_{i1}2^7 + a_{i2}2^6 + a_{i3}2^5 + a_{i4}2^4 + a_{i5}2^3
+B.2/9 Crypto.toNatBE
+  3.2 Replace X by (X × 256) + Xi.
+B.2/10 Crypto.toNatBE
+  4. Output X.

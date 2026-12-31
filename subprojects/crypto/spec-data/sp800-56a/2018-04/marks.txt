@@ -1,0 +1,176 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+5.6.2.3/1 reader
+  Public-key validation refers to the process of checking the arithmetic
+5.6.2.3/2 reader
+  Both full and partial validation routines are provided for public keys
+5.6.2.3/3 reader
+  Public-key validation does not require knowledge of the associated
+5.6.2.3/4 reader
+  However, these routines assume a prior validation of the domain
+5.6.2.3.1/1 reader
+  FFC full public-key validation refers to the process of checking the
+5.6.2.3.1/2 out it says what others may consider
+  This routine shall be used when assurance of full public-key validity is
+5.6.2.3.1/9 reader
+  Success at this stage ensures that y has the expected representation for
+5.6.2.3.1/11 reader
+  Success at this stage ensures that y has the correct order and thus, is a
+5.6.2.3.1/14 reader
+  ^{22} When the FFC domain parameters correspond to a safe-prime group, 1
+5.6.2.3.2/1 reader
+  FFC partial public-key validation refers to the process of performing
+5.6.2.3.2/2 out it says what others may consider
+  This routine shall only be used with ephemeral FFC public keys generated
+5.6.2.3.2/9 reader
+  Success at this stage ensures that y has the expected representation for
+5.6.2.3.3/1 reader
+  ECC full public-key validation refers to the process of checking all the
+5.6.2.3.3/2 out it says what others may consider
+  This routine shall be used when assurance of full public-key validity is
+5.6.2.3.3/11 reader
+  Success at this stage ensures that Q is not the identity element of the
+5.6.2.3.3/14 reader
+  Success at this stage ensures that each coordinate of the public key has
+5.6.2.3.3/20 reader
+  Success at this stage ensures that the public key is a point on the
+5.6.2.3.3/23 reader
+  Success at this stage ensures that the public key has the correct order.
+5.6.2.3.3/24 reader
+  Along with the successful verifications in the previous steps, this step
+5.6.2.3.4/1 reader
+  ECC partial public-key validation refers to the process of checking some
+5.6.2.3.4/3 out it says what others may consider
+  This routine shall only be used when assurance of partial public-key
+5.6.2.3.4/6 Crypto.Point.isValid
+  (q, FR, a, b{, SEED}, G, n, h): A valid set of ECC domain parameters, and
+5.6.2.3.4/8 Crypto.Point.isValid
+  Q = (x_Q, y_Q): A candidate ECC public key.
+5.6.2.3.4/9 Crypto.Point.isValid
+  Process:
+5.6.2.3.4/11 Crypto.Point.isValid
+  Verify that Q is not the identity element Ø.
+5.6.2.3.4/12 Crypto.Point.isValid
+  Success at this stage ensures that Q is not the identity element of the
+5.6.2.3.4/14 Crypto.Point.isValid
+  Verify that x_Q and y_Q are integers in the interval [0, p − 1] in the
+5.6.2.3.4/15 Crypto.Point.isValid
+  Success at this stage ensures that each coordinate of the public key has
+5.6.2.3.4/17 Crypto.Point.isValid
+  Verify that Q is on the curve.
+5.6.2.3.4/18 Crypto.Point.isValid
+  In particular,
+5.6.2.3.4/19 Crypto.Point.isValid
+  • If q is an odd prime p, verify that (y_Q)^2 = ((x_Q)^3 + ax_Q + b)
+5.6.2.3.4/20 reader
+  ^{23} In this Recommendation, co-factor multiplication is included in the
+5.6.2.3.4/21 Crypto.Point.isValid
+  • If q = 2^m, verify that (y_Q)^2 + x_Q y_Q = (x_Q)^3 + a(x_Q)^2 + b in
+5.6.2.3.4/22 reader
+  Together with the successful verifications in the previous steps, success
+5.6.2.3.4/23 reader
+  (Note: Since its order is not verified, there is no check that the public
+5.6.2.3.4/24 reader
+  The cofactor multiplication employed by the ECC primitives used to
+5.6.2.3.4/25 Crypto.Point.isValid
+  Output: If any of the above verifications fail, immediately output an
+5.6.2.3.4/26 Crypto.Point.isValid
+  Otherwise, output an indication of validation success.
+5.7.1.1/1 reader
+  A shared secret Z is computed using the domain parameters (p, q, g{,
+5.7.1.1/2 reader
+  This primitive is used in Section 6 by the dhHybrid1, dhEphem,
+5.7.1.1/3 reader
+  Assume that the party performing the computation is party A, and the
+5.7.1.1/16 out it says what others may consider
+  Destroy the results of all intermediate calculations used in the
+5.7.1.2/1 reader
+  A shared secret Z is computed using the domain parameters (q, FR, a, b{,
+5.7.1.2/2 reader
+  This primitive is used in Section 6 by the Full Unified Model, Ephemeral
+5.7.1.2/3 reader
+  Assume that the party performing the computation is party A, and the
+5.7.1.2/17 out it says what others may consider
+  Destroy the results of all intermediate calculations used in the
+6.1.2.2/1 reader
+  This section describes the Ephemeral Unified Model scheme.
+6.1.2.2/2 reader
+  Assurance of secure key establishment using this scheme can only be
+6.1.2.2/3 reader
+  With the exception of key derivation, the Ephemeral Unified Model scheme
+6.1.2.2/4 out it says what others may consider
+  Note, however, that parties U and V must use identical orderings of the
+6.1.2.2/6 head
+  Actions: Party U generates a shared secret and derives secret keying
+6.1.2.2/15 out it says what others may consider
+  Then destroy the ephemeral private key d_{e,U}.
+6.1.2.2/21 out it says what others may consider
+  Destroy all copies of the shared secret Z and output the derived keying
+6.1.2.2/23 reader
+  The Ephemeral Unified Model is summarized in Table 14.
+6.1.2.2/24 reader
+  Table 14: Ephemeral unified model key-agreement scheme summary
+6.1.2.2/25 reader
+  Party U Party V
+6.1.2.2/26 reader
+  Domain (q, FR, a, b{, SEED}, G, n, h) (q, FR, a, b{, SEED}, G, n, h)
+6.1.2.2/27 reader
+  Static data N/A N/A
+6.1.2.2/28 reader
+  Ephemeral data Ephemeral private key d_{e,U} Ephemeral private key
+6.1.2.2/29 reader
+  Ephemeral public key Q_{e,U} Ephemeral public key Q_{e,V}
+6.1.2.2/30 reader
+  Compute Z by calling ECC CDH Compute Z by calling ECC CDH Computation
+6.1.2.2/31 reader
+  using d_{e,U} and Q_{e,V} using d_{e,V} and Q_{e,U}
+6.1.2.2/32 reader
+  1. Compute 1. Compute
+6.1.2.2/33 reader
+  Derive secret
+6.1.2.2/34 reader
+  DerivedKeyingMaterial DerivedKeyingMaterial
+6.1.2.2/35 reader
+  keying material
+6.1.2.2/37 reader
+  Destroy Z 2.
+6.1.2.2/38 reader
+  Destroy Z
+C.2/4 Crypto.ofNatBE
+  If q is an odd prime, then α must be an integer in the interval [0, q
+C.2/6 reader
+  If q = 2^m, then it is assumed that α is (already) represented as a bit
+C.4/2 reader
+  Note that the first bit of a sequence corresponds to the most significant
+D/1 reader
+  This appendix contains lists of approved elliptic curves and safe-prime
+D/2 reader
+  Warning: Additions to these lists may appear in the FIPS 140
+D/3 reader
+  Note: entries in the same row refer to the same elliptic curve under
+D/4 reader
+  Absence of equivalent entries is indicated by “-”.
+D/5 reader
+  Table 24: Appoved elliptic curves for ECC key-agreement.
+D/6 reader
+  Targeted Referenced Security FIPS 186-4 TLS (RFC 4492) IPsec w/ IKE v2
+D/7 reader
+  Finite Field Cryptography Groups for Key Establishment: The following
+D/8 reader
+  The domain parameters for these groups have the form ( p, q = (p −
+D/9 reader
+  ^{29} Specified in FIPS 186-4 until SP 800-186 is available.
+D/10 reader
+  Table 25: Approved IKE groups for FFC key agreement.
+D/11 reader
+  Targeted Security IKE v2 Strengths that can be (RFC 3526) Supported
+D/12 reader
+  MODP-2048 (ID=14) s = 112 MODP-3072 (ID=15) 112 ≤ s ≤ 128 MODP-4096
+D/13 reader
+  Table 26: Approved TLS groups for FFC key agreement.
+D/14 reader
+  Targeted Security TLS (RFC 7919) Strengths that can be Supported
+D/15 reader
+  ffdhe2048 (ID = 256) s = 112 ffdhe3072 (ID = 257) 112 ≤ s ≤ 128
+D/16 reader
+  * The maximum security strength estimates were calculated using formula

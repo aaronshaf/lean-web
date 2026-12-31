@@ -1,0 +1,110 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  In [DH76] Diffie and Hellman describe a means for two parties to agree
+1/2 reader
+  This secret may then be converted into cryptographic keying material for
+1/3 reader
+  A large number of minor variants of this process exist.
+1/4 reader
+  This document describes one such variant, based on the ANSI X9.42
+1.1/1 reader
+  Keywords "MUST", "MUST NOT", "REQUIRED", "SHOULD", "SHOULD NOT" and "MAY"
+2/1 reader
+  Diffie-Hellman key agreement requires that both the sender and recipient
+2/2 reader
+  By combining one's private key and the other party's public key, both
+2/3 reader
+  This number can then be converted into cryptographic keying material.
+2/4 reader
+  That keying material is typically used as a key-encryption key (KEK) to
+2.1/1 reader
+  The first stage of the key agreement process is to compute a shared
+2.1/2 reader
+  When the same originator and recipient public/private key pairs are used,
+2.1/3 reader
+  The ZZ value is then converted into a shared symmetric cryptographic key.
+2.1/4 reader
+  When the originator employs a static private/public key pair, the
+2.1.1/1 head
+  X9.42 defines that the shared secret ZZ is generated as follows:
+2.1.1/3 reader
+  Note that the individual parties actually perform the computations:
+2.1.1/7 reader
+  In [CMS], the recipient's key is identified by the CMS
+2.1.1/8 reader
+  The sender's public key is identified using the OriginatorIdentifierOrKey
+2.1.5/8 reader
+  The primary purpose of public key validation is to prevent a small
+2.1.5/9 reader
+  If Ephemeral-Static mode is used, this check may not be necessary.
+2.1.5/10 reader
+  See also [P1363] for more information on Public Key validation.
+2.1.5/11 reader
+  Note that this procedure may be subject to pending patents.
+2.2/1 reader
+  X9.42 requires that the group parameters be of the form p=jq + 1 where q
+2.2/2 reader
+  An algorithm for generating primes of this form (derived from the
+2.2.1/2 reader
+  When this algorithm is used, the correctness of the generation procedure
+2.2.1.1/1 reader
+  This algorithm generates a p, q pair where q is of length m and p is of
+2.2.1.1/12 reader
+  Note that for m=160, this reduces to the algorithm of [FIPS-186]
+2.2.1.1/38 reader
+  Note: A robust primality test is one where the probability of a non-
+2.2.1.2/1 reader
+  This section gives an algorithm (derived from [FIPS-186]) for generating
+2.2.2/2 head
+  Two checks are possible:
+2.2.2/5 reader
+  This demonstrates that the parameters meet the X9.42 parameter criteria.
+2.2.2/8 reader
+  This demonstrates that the parameters were randomly chosen and do not
+2.2.2/9 reader
+  Whether agents provide validation information in their certificates is a
+2.3/1 reader
+  In Ephemeral-Static mode, the recipient has a static (and certified) key
+2.3/2 reader
+  If the sender's key is freshly generated for each message, the shared
+2.3/3 out it asks something of authors, and nothing of who reads what they make
+  If, however, the same ephemeral sender key is used for multiple messages
+2.3/6 out it says what others may consider
+  If an opponent cannot determine success or failure of a decryption
+2.3/7 reader
+  See also [LL97] for a method of generating keys which are not subject to
+2.4/1 reader
+  In Static-Static mode, both the sender and the recipient have a static
+2.4/2 reader
+  Since the sender's and recipient's keys are therefore the same for each
+2.4/3 out it asks something of authors, and nothing of who reads what they make
+  Thus, partyAInfo MUST be used (and different for each message) in order
+2.4/6 reader
+  See also [LL97] for a method of generating keys which are not subject to
+Security_Considerations/1 reader
+  All the security in this system is provided by the secrecy of the private
+Security_Considerations/2 reader
+  If either sender or recipient private keys are disclosed, all messages
+Security_Considerations/3 reader
+  Similarly, loss of the private key results in an inability to read
+Security_Considerations/4 reader
+  Static Diffie-Hellman keys are vulnerable to a small subgroup attack
+Security_Considerations/5 reader
+  In practice, this issue arises for both sides in Static- Static mode and
+Security_Considerations/6 reader
+  Sections 2.3 and 2.4 describe appropriate practices to protect against
+Security_Considerations/7 reader
+  Alternatively, it is possible to generate keys in such a fashion that
+Security_Considerations/8 reader
+  See [LL97]
+Security_Considerations/9 reader
+  The security level provided by these methods depends on several factors.
+Security_Considerations/10 reader
+  It depends on the length of the symmetric key (typically, a 2^l security
+Security_Considerations/11 reader
+  A good design principle is to have a balanced system, where all three
+Security_Considerations/12 reader
+  If many keys are derived from a given pair of primes p and q, it may be
+Security_Considerations/13 reader
+  In any case, the overall security is limited by the lowest of the three

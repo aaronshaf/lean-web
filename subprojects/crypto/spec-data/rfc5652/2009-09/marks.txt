@@ -1,0 +1,662 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  This document describes the Cryptographic Message Syntax (CMS).
+1/2 reader
+  This syntax is used to digitally sign, digest, authenticate, or encrypt
+1/3 reader
+  The CMS describes an encapsulation syntax for data protection.
+1/4 reader
+  It supports digital signatures and encryption.
+1/5 reader
+  The syntax allows multiple encapsulations; one encapsulation envelope can
+1/6 reader
+  Likewise, one party can digitally sign some previously encapsulated data.
+1/7 reader
+  It also allows arbitrary attributes, such as signing time, to be signed
+1/8 reader
+  The CMS can support a variety of architectures for certificate-based key
+1/9 reader
+  The CMS values are generated using ASN.1 [X.208-88], using BER- encoding
+1/10 reader
+  Values are typically represented as octet strings.
+1/11 reader
+  While many systems are capable of transmitting arbitrary octet strings
+1/12 reader
+  This document does not address mechanisms for encoding octet strings for
+1.1/1 reader
+  The CMS is derived from PKCS #7 version 1.5, which is documented in RFC
+1.1/2 reader
+  PKCS #7 version 1.5 was developed outside of the IETF; it was originally
+1.1/3 reader
+  Since that time, the IETF has taken responsibility for the development
+1.1/4 reader
+  Today, several important IETF Standards-Track protocols make use of the
+1.1/5 reader
+  This section describes that changes that the IETF has made to the CMS in
+1.1.1/1 reader
+  RFC 2630 [CMS1] was the first version of the CMS on the IETF Standards
+1.1.1/2 reader
+  Wherever possible, backward compatibility with PKCS #7 version 1.5 is
+1.1.1/3 reader
+  PKCS #7 version 1.5 included support only for key transport.
+1.1.1/4 reader
+  RFC 2630 adds support for key agreement and previously distributed
+1.1.2/1 reader
+  RFC 3369 [CMS2] obsoletes RFC 2630 [CMS1] and RFC 3211 [PWRI].
+1.1.2/2 reader
+  Password-based key management is included in the CMS specification, and
+1.1.2/3 reader
+  Backward compatibility with RFC 2630 and RFC 3211 is preserved; however,
+1.1.2/4 reader
+  Secure/Multipurpose Internet Mail Extensions (S/MIME) v2 signatures
+1.1.2/5 reader
+  However, there are some subtle compatibility issues with signatures based
+1.1.2/6 reader
+  These issues are discussed in Section 5.2.1.
+1.1.2/7 reader
+  These issues remain with the current version of the CMS.
+1.1.2/8 reader
+  Specific cryptographic algorithms are not discussed in this document, but
+1.1.2/9 reader
+  The discussion of specific cryptographic algorithms has been moved to a
+1.1.2/10 reader
+  Separation of the protocol and algorithm specifications allows the IETF
+1.1.2/11 reader
+  This specification does not require the implementation of any particular
+1.1.2/12 reader
+  Rather, protocols that rely on the CMS are expected to choose appropriate
+1.1.2/13 reader
+  The algorithms may be selected from [CMSALG] or elsewhere.
+1.1.3/1 reader
+  RFC 3852 [CMS3] obsoletes RFC 3369 [CMS2].
+1.1.3/2 reader
+  As discussed in the previous section, RFC 3369 introduced an extension
+1.1.3/3 reader
+  RFC 3852 introduces a similar extension mechanism to support additional
+1.1.3/4 reader
+  These extensions are primarily documented in Sections 10.2.1 and 10.2.2.
+1.1.3/5 reader
+  Backward compatibility with earlier versions of the CMS is preserved.
+1.1.3/6 reader
+  The use of version numbers is described in Section 1.3.
+1.1.3/7 reader
+  Since the publication of RFC 3369, a few errata have been noted.
+1.1.3/8 reader
+  These errata are posted on the RFC Editor web site.
+1.1.3/9 reader
+  These errors have been corrected in this document.
+1.1.3/10 reader
+  The text in Section 11.4 that describes the counter signature unsigned
+1.1.3/11 reader
+  Hopefully, the revised text is clearer about the portion of the
+1.1.4/1 reader
+  This document obsoletes RFC 3852 [CMS3].
+1.1.4/2 reader
+  The primary reason for the publication of this document is to advance the
+1.1.4/3 reader
+  This document includes the clarifications that were originally published
+1.1.4/4 reader
+  Since the publication of RFC 3852, a few errata have been noted.
+1.1.4/5 reader
+  These errata are posted on the RFC Editor web site.
+1.1.4/6 reader
+  These errors have been corrected in this document.
+1.2/1 reader
+  In this document, the key words MUST, MUST NOT, REQUIRED, SHOULD, SHOULD
+1.3/1 reader
+  Each of the major data structures includes a version number as the first
+1.3/2 reader
+  The version numbers are intended to avoid ASN.1 decode errors.
+1.3/3 reader
+  Some implementations do not check the version number prior to attempting
+1.3/4 reader
+  This is a reasonable approach; it places error processing outside of the
+1.3/5 reader
+  This approach is also forgiving when an incorrect version number is used
+1.3/6 reader
+  Most of the initial version numbers were assigned in PKCS #7 version 1.5.
+1.3/7 reader
+  Others were assigned when the structure was initially created.
+1.3/8 reader
+  Whenever a structure is updated, a higher version number is assigned.
+1.3/9 reader
+  However, to ensure maximum interoperability, the higher version number is
+1.3/10 reader
+  That is, the lowest version number that supports the generated syntax is
+2/1 reader
+  The CMS is general enough to support many different content types.
+2/2 reader
+  This document defines one protection content, ContentInfo.
+2/3 reader
+  ContentInfo encapsulates a single identified content type, and the
+2/4 reader
+  This document defines six content types: data, signed-data,
+2/5 reader
+  Additional content types can be defined outside this document.
+2/8 reader
+  As a general design philosophy, each content type permits single pass
+2/9 reader
+  Single-pass operation is especially helpful if content is large, stored
+2/10 reader
+  Single- pass operation has one significant drawback: it is difficult to
+2/11 reader
+  However, signed attributes within the signed-data content type and
+2/12 reader
+  Signed attributes and authenticated attributes are the only data types
+3/1 head
+  The following object identifier identifies the content information type:
+3/3 reader
+  The CMS associates a content type identifier with a content.
+3/7 head
+  The fields of ContentInfo have the following meanings:
+3/12 reader
+  Content types for data, signed-data, enveloped-data, digested-data,
+4/1 head
+  The following object identifier identifies the data content type:
+4/3 reader
+  The data content type is intended to refer to arbitrary octet strings,
+4/4 reader
+  Such strings need not have any internal structure (although they could
+4/5 reader
+  S/MIME uses id-data to identify MIME-encoded content.
+4/6 reader
+  The use of this content identifier is specified in RFC 2311 for S/MIME v2
+4/7 reader
+  The data content type is generally encapsulated in the signed-data,
+5/1 reader
+  The signed-data content type consists of a content of any type and zero
+5/2 reader
+  Any number of signers in parallel can sign any type of content.
+5/3 reader
+  The typical application of the signed-data content type represents one
+5/4 reader
+  Another typical application disseminates certificates and certificate
+5/5 head
+  The process by which signed-data is constructed involves the following
+5/18 reader
+  The signer's public key is referenced in one of two ways.
+5/19 reader
+  It can be referenced by an issuer distinguished name along with an
+5/20 reader
+  Alternatively, it can be referenced by a subject key identifier, which
+5/21 reader
+  While not required, the signer's certificate can be included in the
+5/23 reader
+  However, there are some application environments where other rules are
+5/26 reader
+  Support of different communities of recipients is the primary reason that
+5/27 reader
+  For example, the signed-data content type might include signatures
+5/28 reader
+  This allows recipients to verify the signature associated with one
+5/29 reader
+  This section is divided into six parts.
+5/30 reader
+  The first part describes the top-level type SignedData, the second part
+5.1/1 head
+  The following object identifier identifies the signed-data content type:
+5.1/7 head
+  The fields of type SignedData have the following meanings:
+5.1/15 reader
+  The collection is intended to list the message digest algorithms employed
+5.1/17 reader
+  The message digesting process is described in Section 5.4.
+5.1/19 reader
+  Details of the EncapsulatedContentInfo type are discussed in Section 5.2.
+5.1/21 reader
+  It is intended that the set of certificates be sufficient to contain
+5.1/22 reader
+  There may be more certificates than necessary, and there may be
+5.1/23 reader
+  There may also be fewer certificates than necessary, if it is expected
+5.1/27 reader
+  It is intended that the collection contain information sufficient to
+5.1/28 reader
+  Certificate revocation lists (CRLs) are the primary source of revocation
+5.1/33 reader
+  However, there are some application environments where other rules are
+5.1/34 reader
+  The details of the SignerInfo type are discussed in Section 5.3.
+5.2/1 head
+  The content is represented in the type EncapsulatedContentInfo:
+5.2/4 head
+  The fields of type EncapsulatedContentInfo have the following meanings:
+5.2/9 reader
+  The optional omission of the eContent within the EncapsulatedContentInfo
+5.2/12 reader
+  In the degenerate case where there are no signers, the
+5.2.1/1 reader
+  This section contains a word of warning to implementers that wish to
+5.2.1/2 reader
+  Both the CMS and PKCS #7 identify the type of the encapsulated content
+5.2.1/3 head
+  PKCS #7 defines content as:
+5.2.1/5 head
+  The CMS defines eContent as:
+5.2.1/7 reader
+  The CMS definition is much easier to use in most applications, and it is
+5.2.1/8 reader
+  S/MIME signed messages using the CMS and PKCS #7 are compatible because
+5.2.1/9 reader
+  S/MIME v2 encapsulates the MIME content in a Data type (that is, an OCTET
+5.2.1/10 reader
+  Therefore, in S/MIME v2, S/MIME v3, and S/MIME v3.1, the MIME content is
+5.2.1/11 reader
+  That is, the message digest is computed over the octets comprising the
+5.2.1/12 reader
+  There are incompatibilities between the CMS and PKCS #7 SignedData types
+5.2.1/13 reader
+  For example, when an RFC 2634 signed receipt [ESS] is encapsulated in the
+5.2.1/14 reader
+  However, if an RFC 2634 signed receipt is encapsulated in the PKCS #7
+5.2.1/15 reader
+  Therefore, the message digest is computed using only the value octets of
+5.3/1 head
+  Per-signer information is represented in the type SignerInfo:
+5.3/9 head
+  The fields of type SignerInfo have the following meanings:
+5.3/14 reader
+  The signer's public key is needed by the recipient to verify the
+5.3/15 reader
+  SignerIdentifier provides two alternatives for specifying the signer's
+5.3/29 reader
+  Useful attribute types, such as signing time, are defined in Section 11.
+5.3/32 reader
+  Section 11.1 defines the content-type attribute.
+5.3/35 reader
+  Section 11.2 defines the message-digest attribute.
+5.3/40 reader
+  The field is optional.
+5.3/41 reader
+  Useful attribute types, such as countersignatures, are defined in Section
+5.3/42 head
+  The fields of type SignedAttribute and UnsignedAttribute have the
+5.3/46 reader
+  The type of each value in the set can be determined uniquely by attrType.
+5.3/47 reader
+  The attrType can impose restrictions on the number of items in the set.
+5.4/14 reader
+  This has the advantage that the length of the content being signed need
+5.4/15 reader
+  Although the encapContentInfo eContent OCTET STRING tag and length octets
+5.4/16 reader
+  The length octets are protected by the nature of the message digest
+5.5/2 reader
+  The details of the signature generation depend on the signature algorithm
+5.6/4 reader
+  The details of the signature verification depend on the signature
+6/1 reader
+  The enveloped-data content type consists of an encrypted content of any
+6/2 reader
+  The combination of the encrypted content and one encrypted
+6/3 reader
+  Any type of content can be enveloped for an arbitrary number of
+6/4 reader
+  The typical application of the enveloped-data content type will represent
+6/5 head
+  Enveloped-data is constructed by the following steps:
+6/23 reader
+  This section is divided into four parts.
+6/24 reader
+  The first part describes the top-level type EnvelopedData, the second
+6.1/1 head
+  The following object identifier identifies the enveloped-data content
+6.1/10 head
+  The fields of type EnvelopedData have the following meanings:
+6.1/16 reader
+  It is present only if required by the key management algorithm.
+6.1/17 reader
+  It may contain certificates and CRLs:
+6.1/18 reader
+  certs is a collection of certificates. certs may contain originator
+6.1/19 reader
+  The certificates contained in certs are intended to be sufficient for all
+6.1/20 reader
+  However, certs may contain more certificates than necessary, and there
+6.1/21 reader
+  Alternatively, certs may contain fewer certificates than necessary, if it
+6.1/23 reader
+  It is intended that the set contain information sufficient to determine
+6.1/29 reader
+  The field is optional.
+6.1/30 reader
+  Useful attribute types are defined in Section 11.
+6.1/31 head
+  The fields of type EncryptedContentInfo have the following meanings:
+6.1/34 reader
+  The content-encryption process is described in Section 6.3.
+6.1/38 reader
+  The recipientInfos field comes before the encryptedContentInfo field so
+6.2/1 reader
+  Per-recipient information is represented in the type RecipientInfo.
+6.2/2 reader
+  RecipientInfo has a different format for each of the supported key
+6.2/3 reader
+  Any of the key management techniques can be used for each recipient of
+6.2/4 reader
+  In all cases, the encrypted content-encryption key is transferred to one
+6.2.1/1 reader
+  Per-recipient information using key transport is represented in the type
+6.2.1/2 reader
+  Each instance of KeyTransRecipientInfo transfers the content-encryption
+6.2.1/5 head
+  The fields of type KeyTransRecipientInfo have the following meanings:
+6.2.1/20 reader
+  The key-encryption process is described in Section 6.4.
+6.2.2/1 reader
+  Recipient information using key agreement is represented in the type
+6.2.2/2 reader
+  Each instance of KeyAgreeRecipientInfo will transfer the
+6.2.2/11 head
+  The fields of type KeyAgreeRecipientInfo have the following meanings:
+6.2.2/22 reader
+  This alternative permits originator anonymity since the public key is not
+6.2.2/24 reader
+  ukm is optional.
+6.2.2/29 reader
+  The key-encryption process is described in Section 6.4.
+6.2.2/38 head
+  The fields of type RecipientKeyIdentifier have the following meanings:
+6.2.2/42 reader
+  date is optional.
+6.2.2/44 reader
+  other is optional.
+6.2.3/1 reader
+  Recipient information using previously distributed symmetric keys is
+6.2.3/2 reader
+  Each instance of KEKRecipientInfo will transfer the content-encryption
+6.2.3/5 head
+  The fields of type KEKRecipientInfo have the following meanings:
+6.2.3/10 reader
+  The key-encryption process is described in Section 6.4.
+6.2.3/12 head
+  The fields of type KEKIdentifier have the following meanings:
+6.2.3/14 reader
+  date is optional.
+6.2.3/16 reader
+  other is optional.
+6.2.4/1 reader
+  Recipient information using a password or shared secret value is
+6.2.4/2 reader
+  Each instance of PasswordRecipientInfo will transfer the
+6.2.4/3 reader
+  The PasswordRecipientInfo Type is specified in RFC 3211 [PWRI].
+6.2.4/4 reader
+  The PasswordRecipientInfo structure is repeated here for completeness.
+6.2.4/6 head
+  The fields of type PasswordRecipientInfo have the following meanings:
+6.2.5/1 reader
+  Recipient information for additional key management techniques are
+6.2.5/2 reader
+  The OtherRecipientInfo type allows key management techniques beyond key
+6.2.5/5 head
+  The fields of type OtherRecipientInfo have the following meanings:
+6.3/7 reader
+  In other words, the input is padded at the trailing end with one of the
+6.3/9 reader
+  The padding can be removed unambiguously since all input is padded,
+6.3/10 reader
+  This padding method is well defined if and only if k is less than 256.
+6.4/2 reader
+  Any of the aforementioned key management techniques can be used for each
+8/1 reader
+  The encrypted-data content type consists of encrypted content of any
+8/2 reader
+  Unlike the enveloped-data content type, the encrypted-data content type
+8/4 reader
+  The typical application of the encrypted-data content type will be to
+8/5 head
+  The following object identifier identifies the encrypted-data content
+8/9 head
+  The fields of type EncryptedData have the following meanings:
+8/15 reader
+  The field is optional.
+8/16 reader
+  Useful attribute types are defined in Section 11.
+10/1 reader
+  This section is divided into two parts.
+10/2 reader
+  The first part defines algorithm identifiers, and the second part defines
+10.1/1 reader
+  All of the algorithm identifiers have the same type: AlgorithmIdentifier.
+10.1/2 reader
+  The definition of AlgorithmIdentifier is taken from X.509 [X.509-88].
+10.1/3 reader
+  There are many alternatives for each algorithm type.
+10.1.1/1 reader
+  The DigestAlgorithmIdentifier type identifies a message-digest algorithm.
+10.1.1/2 reader
+  Examples include SHA-1, MD2, and MD5.
+10.1.1/3 reader
+  A message-digest algorithm maps an octet string (the content) to another
+10.1.1/4 reader
+  DigestAlgorithmIdentifier ::= AlgorithmIdentifier
+10.1.2/1 reader
+  The SignatureAlgorithmIdentifier type identifies a signature algorithm,
+10.1.2/2 reader
+  Examples include RSA, DSA, DSA with SHA-1, ECDSA, and ECDSA with SHA-256.
+10.1.2/3 reader
+  A signature algorithm supports signature generation and verification
+10.1.2/4 reader
+  The signature generation operation uses the message digest and the
+10.1.2/5 reader
+  The signature verification operation uses the message digest and the
+10.1.2/6 reader
+  Context determines which operation is intended.
+10.1.2/7 reader
+  SignatureAlgorithmIdentifier ::= AlgorithmIdentifier
+10.1.3/1 reader
+  The KeyEncryptionAlgorithmIdentifier type identifies a key-encryption
+10.1.3/2 reader
+  The encryption operation maps an octet string (the key) to another octet
+10.1.3/3 reader
+  The decryption operation is the inverse of the encryption operation.
+10.1.3/4 reader
+  Context determines which operation is intended.
+10.1.3/5 reader
+  The details of encryption and decryption depend on the key management
+10.1.3/6 reader
+  Key transport, key agreement, previously distributed symmetric
+10.1.3/7 reader
+  KeyEncryptionAlgorithmIdentifier ::= AlgorithmIdentifier
+10.1.4/1 reader
+  The ContentEncryptionAlgorithmIdentifier type identifies a content-
+10.1.4/2 reader
+  Examples include Triple-DES and RC2.
+10.1.4/3 reader
+  A content-encryption algorithm supports encryption and decryption
+10.1.4/4 reader
+  The encryption operation maps an octet string (the plaintext) to another
+10.1.4/5 reader
+  The decryption operation is the inverse of the encryption operation.
+10.1.4/6 reader
+  Context determines which operation is intended.
+10.1.4/7 reader
+  ContentEncryptionAlgorithmIdentifier ::= AlgorithmIdentifier
+10.1.5/1 reader
+  The MessageAuthenticationCodeAlgorithm type identifies a message
+10.1.5/2 reader
+  Examples include DES-MAC and HMAC-SHA-1.
+10.1.5/3 reader
+  A MAC algorithm supports generation and verification operations.
+10.1.5/4 reader
+  The MAC generation and verification operations use the same symmetric
+10.1.5/5 reader
+  Context determines which operation is intended.
+10.1.5/6 reader
+  MessageAuthenticationCodeAlgorithm ::= AlgorithmIdentifier
+10.1.6/1 reader
+  The KeyDerivationAlgorithmIdentifier type is specified in RFC 3211
+10.1.6/2 reader
+  The KeyDerivationAlgorithmIdentifier definition is repeated here for
+10.1.6/3 reader
+  Key derivation algorithms convert a password or shared secret value into
+10.1.6/4 reader
+  KeyDerivationAlgorithmIdentifier ::= AlgorithmIdentifier
+10.2/1 reader
+  This section defines types that are used other places in the document.
+10.2/2 reader
+  The types are not listed in any particular order.
+10.2.1/1 reader
+  The RevocationInfoChoices type gives a set of revocation status
+10.2.1/2 reader
+  It is intended that the set contain information sufficient to determine
+10.2.1/4 reader
+  X.509 Certificate revocation lists (CRLs) [X.509-97] are the primary
+10.2.1/5 reader
+  The OtherRevocationInfoFormat alternative is provided to support any
+10.2.1/6 reader
+  For example, Online Certificate Status Protocol (OCSP) Responses [OCSP]
+10.2.1/7 reader
+  The CertificateList may contain a CRL, an Authority Revocation List
+10.2.1/8 reader
+  All of these lists share a common syntax.
+10.2.1/9 reader
+  The CertificateList type gives a certificate revocation list (CRL).
+10.2.1/10 reader
+  CRLs are specified in X.509 [X.509-97], and they are profiled for use in
+10.2.1/11 reader
+  The definition of CertificateList is taken from X.509.
+10.2.2/1 reader
+  The CertificateChoices type gives either a PKCS #6 extended certificate
+10.2.2/2 reader
+  The PKCS #6 extended certificate is obsolete.
+10.2.2/4 reader
+  The ACv1 is also obsolete.
+10.2.2/6 reader
+  The Internet profile of X.509 certificates is specified in the "Internet
+10.2.2/7 reader
+  The Internet profile of ACv2 is specified in the "An Internet Attribute
+10.2.2/8 reader
+  The OtherCertificateFormat alternative is provided to support any other
+10.2.2/9 reader
+  The definition of Certificate is taken from X.509.
+10.2.2/10 reader
+  The definitions of AttributeCertificate are taken from X.509-1997 and
+10.2.2/11 reader
+  The definition from X.509-1997 is assigned to AttributeCertificateV1 (see
+10.2.3/1 reader
+  The CertificateSet type provides a set of certificates.
+10.2.3/2 reader
+  It is intended that the set be sufficient to contain certification paths
+10.2.3/4 reader
+  The precise meaning of a "certification path" is outside the scope of
+10.2.3/5 reader
+  However, [PROFILE] provides a definition for X.509 certificates.
+10.2.3/6 reader
+  Some applications may impose upper limits on the length of a
+10.2.4/2 reader
+  The definition of Name is taken from X.501 [X.501-88], and the definition
+10.2.5/1 reader
+  The CMSVersion type gives a syntax version number, for compatibility with
+10.2.5/2 reader
+  CMSVersion ::= INTEGER { v0(0), v1(1), v2(2), v3(3), v4(4), v5(5) }
+10.2.6/1 reader
+  The UserKeyingMaterial type gives a syntax for user keying material
+10.2.6/2 reader
+  Some key agreement algorithms require UKMs to ensure that a different key
+10.2.6/3 reader
+  The sender provides a UKM for use with a specific key agreement
+10.2.6/4 reader
+  UserKeyingMaterial ::= OCTET STRING
+10.2.7/1 reader
+  The OtherKeyAttribute type gives a syntax for the inclusion of other key
+10.2.7/2 reader
+  The attribute object identifier must be registered along with the syntax
+10.2.7/3 reader
+  Use of this structure should be avoided since it might impede
+10.2.7/4 reader
+  OtherKeyAttribute ::= SEQUENCE { keyAttrId OBJECT IDENTIFIER, keyAttr ANY
+11/1 reader
+  This section defines attributes that may be used with signed-data,
+11/2 reader
+  The syntax of Attribute is compatible with X.501 [X.501-88] and RFC 5280
+11/3 reader
+  Some of the attributes defined in this section were originally defined in
+11/4 reader
+  The attributes are not listed in any particular order.
+11/5 reader
+  Additional attributes are defined in many places, notably the S/MIME
+11.1/5 head
+  The following object identifier identifies the content-type attribute:
+11.1/7 head
+  Content-type attribute values have ASN.1 type ContentType:
+11.1/10 reader
+  The SignedAttributes and AuthAttributes syntaxes are each defined as a
+11.2/7 head
+  The following object identifier identifies the message-digest attribute:
+11.2/9 head
+  Message-digest attribute values have ASN.1 type MessageDigest:
+11.2/13 reader
+  The SignedAttributes syntax and AuthAttributes syntax are each defined as
+11.3/2 reader
+  The signing-time attribute type is intended for use in signed-data.
+11.3/4 head
+  The following object identifier identifies the signing-time attribute:
+11.3/6 head
+  Signing-time attribute values have ASN.1 type SigningTime:
+11.3/9 reader
+  Note: The definition of Time matches the one specified in the 1997
+11.3/21 reader
+  The SignedAttributes syntax and the AuthAttributes syntax are each
+11.3/24 reader
+  No requirement is imposed concerning the correctness of the signing time,
+11.3/25 reader
+  It is expected, however, that some signers, such as time-stamp servers,
+11.4/2 reader
+  That is, the message digest is computed over the octets comprising the
+11.4/5 head
+  The following object identifier identifies the countersignature
+11.4/7 head
+  Countersignature attribute values have ASN.1 type Countersignature:
+11.4/9 head
+  Countersignature values have the same meaning as SignerInfo values for
+11.4/18 reader
+  The UnsignedAttributes syntax is defined as a SET OF Attributes.
+12/1 reader
+  Section 12.1 contains the ASN.1 module for the CMS, and Section 12.2
+14/1 reader
+  The Cryptographic Message Syntax provides a method for digitally signing
+14/3 reader
+  Compromise of the signer's private key permits masquerade.
+14/5 reader
+  Compromise of the key management private key or the key-encryption key
+14/6 reader
+  Similarly, compromise of the content-encryption key may result in
+14/8 reader
+  Compromise of the key management private key permits masquerade of
+14/9 reader
+  Similarly, compromise of the message-authentication key may result in
+14/11 reader
+  Neither RSA [PKCS#1] [NEWPKCS#1] nor Ephemeral-Static Diffie-Hellman
+14/12 reader
+  Static-Static Diffie-Hellman [DH-X9.42] does provide the necessary data
+14/13 reader
+  When more than two parties share the same message-authentication key,
+14/14 reader
+  Any party that knows the message-authentication key can compute a valid
+14/16 reader
+  Also, the generation of public/private key pairs relies on random
+14/17 reader
+  The use of inadequate pseudo-random number generators (PRNGs) to generate
+14/18 reader
+  An attacker may find it much easier to reproduce the PRNG environment
+14/19 reader
+  The generation of quality random numbers is difficult.
+14/20 reader
+  RFC 4086 [RANDOM] offers important guidance in this area.
+14/21 reader
+  When using key-agreement algorithms or previously distributed symmetric
+14/22 reader
+  If the key-encryption and content-encryption algorithms are different,
+14/23 reader
+  If, for example, content is encrypted with Triple-DES using a 168-bit
+14/24 reader
+  A trivial search to determine the value of the 40-bit RC2 key can recover
+14/27 reader
+  As new cryptoanalysis techniques are developed and computing performance
+14/30 reader
+  The countersignature unsigned attribute includes a digital signature that
+14/31 reader
+  This structure permits implementation efficiency advantages; however,

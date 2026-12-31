@@ -1,0 +1,138 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  The CBOR Object Signing and Encryption (COSE) [RFC8152] specification
+1/2 reader
+  This specification defines algorithm encodings and representations
+1.1/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2/1 reader
+  The RSASSA-PSS signature algorithm is defined in [RFC8017].
+2/2 reader
+  The RSASSA-PSS signature algorithm is parameterized with a hash function
+2/4 out it says what others may consider
+  It has been recommended that the same hash function be used for hashing
+2/5 reader
+  This specification follows this recommendation.
+2/8 reader
+  The RSASSA-PSS algorithms specified in this document are in the following
+2/10 reader
+  Table 1: RSASSA-PSS Algorithm Values
+3/1 out nothing that a browser or Node does reaches it
+  RSAES-OAEP is an asymmetric key encryption algorithm.
+3/2 out nothing that a browser or Node does reaches it
+  The definition of RSAEA-OAEP can be found in Section 7.1 of [RFC8017].
+3/3 out nothing that a browser or Node does reaches it
+  The algorithm is parameterized using a mask generation function (mgf), a
+3/4 out nothing that a browser or Node does reaches it
+  For the algorithm identifiers defined in this section:
+3/5 out nothing that a browser or Node does reaches it
+  o mgf is always set to MGF1 as defined in [RFC8017] and uses the same
+3/6 out nothing that a browser or Node does reaches it
+  o P is always set to the empty octet string.
+3/7 out nothing that a browser or Node does reaches it
+  The following table summarizes the rest of the values.
+3/8 out nothing that a browser or Node does reaches it
+  +-------------------------------+-------+---------+-----------------+ |
+3/9 out nothing that a browser or Node does reaches it
+  Table 2: RSAES-OAEP Algorithm Values
+4/2 reader
+  This specification defines one value for this member in the following
+4/4 reader
+  Table 3: Key Type Values
+4/5 reader
+  This document defines a key structure for both the public and private
+4/6 reader
+  Together, an RSA public key and an RSA private key form an RSA key pair.
+4/7 reader
+  The document also provides support for the so-called "multi-prime" RSA
+4/8 reader
+  The benefit of multi-prime RSA is lower computational cost for the
+4/9 reader
+  For a discussion on how multi- prime affects the security of RSA
+4/10 reader
+  This document follows the naming convention of [RFC8017] for the naming
+4/11 reader
+  The requirements for fields for RSA keys are as follows:
+4/21 reader
+  For instance, the value 32,768 is represented as the CBOR byte sequence
+4/22 reader
+  The following table provides a summary of the label values and the types
+4/24 reader
+  Table 4: RSA Key Parameters
+5.1/1 reader
+  IANA has registered the following values in the IANA "COSE Algorithms"
+5.1/17 out nothing that a browser or Node does reaches it
+  o Name: RSAES-OAEP w/ RFC 8017 default parameters
+5.1/18 out nothing that a browser or Node does reaches it
+  o Value: -40
+5.1/19 out nothing that a browser or Node does reaches it
+  o Description: RSAES-OAEP w/ SHA-1
+5.1/20 out nothing that a browser or Node does reaches it
+  o Reference: Section 3 of this document
+5.1/21 out nothing that a browser or Node does reaches it
+  o Recommended: Yes
+5.1/22 out nothing that a browser or Node does reaches it
+  o Name: RSAES-OAEP w/ SHA-256
+5.1/23 out nothing that a browser or Node does reaches it
+  o Value: -41
+5.1/24 out nothing that a browser or Node does reaches it
+  o Description: RSAES-OAEP w/ SHA-256
+5.1/25 out nothing that a browser or Node does reaches it
+  o Reference: Section 3 of this document
+5.1/26 out nothing that a browser or Node does reaches it
+  o Recommended: Yes
+5.1/27 out nothing that a browser or Node does reaches it
+  o Name: RSAES-OAEP w/ SHA-512
+5.1/28 out nothing that a browser or Node does reaches it
+  o Value: -42
+5.1/29 out nothing that a browser or Node does reaches it
+  o Description: RSAES-OAEP w/ SHA-512
+5.1/30 out nothing that a browser or Node does reaches it
+  o Reference: Section 3 of this document
+5.1/31 out nothing that a browser or Node does reaches it
+  o Recommended: Yes
+5.2/1 reader
+  IANA has registered the following value in the IANA "COSE Key Types"
+5.3/1 reader
+  IANA has registered the following values in the IANA "COSE Key Type
+6.1/2 reader
+  This key size corresponds roughly to the same strength as provided by a
+6.1/3 out nothing that a browser or Node does reaches it
+  Implementations SHOULD be able to encrypt and decrypt with modulus
+6.1/4 reader
+  Applications can impose additional restrictions on the length of the
+6.1/5 reader
+  In addition to needing to worry about keys that are too small to provide
+6.1/6 reader
+  Denial-of-service attacks have been mounted with overly large keys or
+6.1/7 reader
+  This has the potential to consume resources with these keys.
+6.1/9 reader
+  There are two reasonable ways to address this attack.
+6.1/10 out it says what others may consider
+  First, a key should not be used for a cryptographic operation until it
+6.1/11 reader
+  This approach means that no cryptography will be done until a trust
+6.1/12 reader
+  Second, applications can impose maximum- as well as minimum-length
+6.1/13 reader
+  This limits the resources that would otherwise be consumed by the use of
+6.2/1 reader
+  There is a theoretical hash substitution attack that can be mounted
+6.2/2 reader
+  However, the requirement that the same hash function be used consistently
+6.2/3 reader
+  Unlike an Elliptic Curve Digital Signature Algorithm (ECDSA), hash
+6.2/4 reader
+  The internal padding structure of RSASSA-PSS means that one needs to have
+6.2/5 reader
+  This is highly unlikely.
+6.3/1 reader
+  A version of RSAES-OAEP using the default parameters specified in
+6.3/2 reader
+  (Those default parameters are the SHA-1 hash function and the MGF1 with
+6.3/3 out nothing that a browser or Node does reaches it
+  Keys used with RSAES-OAEP MUST follow the constraints in Section 7.1 of
+6.3/4 out it asks something of authors, and nothing of who reads what they make
+  Also, keys with a low private key exponent value, as described in Section

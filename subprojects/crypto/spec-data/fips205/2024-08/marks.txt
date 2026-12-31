@@ -1,0 +1,808 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+announcement_1/1 reader
+  1.
+announcement_1/2 reader
+  Name of Standard.
+announcement_1/3 reader
+  Stateless Hash-Based Digital Signature Standard (FIPS 205).
+announcement_2/1 reader
+  2.
+announcement_2/2 reader
+  Category of Standard.
+announcement_2/3 reader
+  Computer Security.
+announcement_2/4 reader
+  Subcategory.
+announcement_2/5 reader
+  Cryptography.
+announcement_3/1 reader
+  3.
+announcement_3/2 reader
+  Explanation.
+announcement_3/3 reader
+  This standard specifies a stateless hash-based digital signature scheme
+announcement_3/4 reader
+  Additional digital signature schemes are specified and approved in other
+announcement_3/5 reader
+  A digital signature is represented in a computer as a string of bits and
+announcement_3/6 reader
+  Digital signatures may be generated on both stored and transmitted data.
+announcement_3/7 reader
+  Signature generation uses a private key to generate a digital signature.
+announcement_3/8 reader
+  Signature verification uses a public key that corresponds to but is not
+announcement_3/9 reader
+  Each signatory possesses a private and public key pair.
+announcement_3/10 reader
+  Public keys may be known by the public, but private keys must be kept
+announcement_3/11 reader
+  Anyone can verify the signature by employing the signatory’s public
+announcement_3/12 reader
+  Only the user who possesses the private key can perform signature
+announcement_3/13 reader
+  The digital signature is provided to the intended verifier along with the
+announcement_3/14 reader
+  The verifying entity verifies the signature by using the claimed
+announcement_3/15 reader
+  Similar procedures may be used to generate and verify signatures for both
+announcement_3/16 reader
+  This standard specifies several parameter sets for SLH-DSA that are
+announcement_3/17 reader
+  Additional parameter sets may be specified and approved in future NIST
+announcement_4/1 reader
+  4.
+announcement_4/2 reader
+  Approving Authority.
+announcement_4/3 reader
+  Secretary of Commerce.
+announcement_5/1 reader
+  5.
+announcement_5/2 reader
+  Maintenance Agency.
+announcement_5/3 reader
+  Department of Commerce, National Institute of Standards and Technology,
+announcement_6/1 reader
+  6.
+announcement_6/2 reader
+  Applicability.
+announcement_6/3 reader
+  This standard is applicable to all federal departments and agencies for
+announcement_6/4 reader
+  Either this standard, FIPS 204, FIPS 186-5, or NIST Special Publication
+announcement_6/5 reader
+  In the future, additional digital signature schemes may be specified and
+announcement_6/6 reader
+  The adoption and use of this standard are available to private and
+announcement_7/1 reader
+  7.
+announcement_7/2 reader
+  Applications.
+announcement_7/3 reader
+  A digital signature algorithm allows an entity to authenticate the
+announcement_7/4 reader
+  The recipient of a signed message can use a digital signature as evidence
+announcement_7/5 reader
+  This is known as non-repudiation since the signatory cannot easily
+announcement_7/6 reader
+  A digital signature algorithm is intended for use in electronic mail,
+announcement_8/1 reader
+  8.
+announcement_8/2 reader
+  Implementations.
+announcement_8/3 reader
+  A digital signature algorithm may be implemented in software, firmware,
+announcement_8/4 reader
+  NIST will develop a validation program to test implementations for
+announcement_8/5 reader
+  For every computational procedure that is specified in this standard, a
+announcement_8/6 reader
+  In other words, different procedures that produce the correct output for
+announcement_8/7 reader
+  Information about validation programs is available at
+announcement_8/8 reader
+  Examples for digital signature algorithms are available at
+announcement_8/9 reader
+  Agencies are advised that digital signature key pairs shall not be used
+announcement_9/1 reader
+  9.
+announcement_9/2 reader
+  Other Approved Security Functions.
+announcement_9/4 reader
+  Approved cryptographic algorithms and techniques include those that are
+announcement_9/5 reader
+  a. Specified in a Federal Information Processing Standard (FIPS)
+announcement_9/6 reader
+  b. Adopted in a FIPS or NIST recommendation, or
+announcement_9/7 reader
+  c. Specified in the list of approved security functions in SP 800-140C.
+announcement_10/1 reader
+  10.
+announcement_10/2 reader
+  Export Control.
+announcement_10/3 reader
+  Certain cryptographic devices and technical data regarding them are
+announcement_10/4 reader
+  Exports of cryptographic modules that implement this standard and
+announcement_10/5 reader
+  Department of Commerce.
+announcement_10/6 reader
+  Information about export regulations is available at
+announcement_11/1 reader
+  11.
+announcement_11/2 reader
+  Patents.
+announcement_11/3 reader
+  The algorithm in this standard may be covered by U.S. or foreign patents.
+announcement_12/1 reader
+  12.
+announcement_12/2 reader
+  Implementation Schedule.
+announcement_12/3 reader
+  This standard becomes effective immediately upon final publication.
+announcement_13/1 reader
+  13.
+announcement_13/2 reader
+  Specifications.
+announcement_13/3 reader
+  Federal Information Processing Standard (FIPS) 205, Stateless Hash-Based
+announcement_14/1 reader
+  14.
+announcement_14/2 reader
+  Qualifications.
+announcement_14/3 reader
+  The security of a digital signature system depends on the secrecy of the
+announcement_14/4 reader
+  Signatories shall, therefore, guard against the disclosure of their
+announcement_14/5 reader
+  While it is the intent of this standard to specify general security
+announcement_14/6 reader
+  It is the responsibility of an implementer to ensure that any module that
+announcement_14/7 reader
+  Similarly, the use of a product containing an implementation that
+announcement_14/8 reader
+  The responsible authority in each agency or department shall ensure that
+announcement_14/9 reader
+  Since a standard of this nature must be flexible enough to adapt to
+announcement_15/1 reader
+  15.
+announcement_15/2 reader
+  Waiver Procedure.
+announcement_15/3 reader
+  The Federal Information Security Management Act (FISMA) does not allow
+announcement_16/1 reader
+  16. Where to Obtain Copies of the Standard. This publication is available
+announcement_17/1 reader
+  17.
+announcement_17/2 reader
+  How to Cite This Publication.
+announcement_17/3 reader
+  NIST has assigned NIST FIPS 205 as the publication identifier for this
+announcement_17/4 reader
+  NIST recommends that it be cited as follows:
+announcement_17/5 reader
+  National Institute of Standards and Technology (2024) Stateless
+announcement_18/1 reader
+  18.
+announcement_18/2 reader
+  Inquiries and Comments.
+announcement_18/3 reader
+  Inquiries and comments about this FIPS may be submitted to
+announcement_18/4 reader
+  Federal Information Processing Standards Publication 205
+announcement_18/5 reader
+  Stateless Hash-B^Sa^{pe}se^{ci}d^{fic}D^{at}i^ig^{on}ita^{fo}l^r
+announcement_18/6 reader
+  1 Introduction 1
+1.1/1 reader
+  This standard defines a method for digital signature generation that can
+1.1/2 reader
+  Unlike the algorithms specified in FIPS 186-5 [1], SLH-DSA is designed to
+1.1/3 reader
+  This standard specifies the mathematical steps that need to be performed
+1.1/4 reader
+  Additional assurances are required for digital signatures to be valid
+1.1/5 reader
+  SP 800-89, Recommendation for Obtaining Assurances for Digital Signature
+1.2/1 reader
+  Over the past several years, there has been steady progress toward
+1.2/2 reader
+  The security of many commonly used public-key cryptosystems will be at
+1.2/3 reader
+  This would include key-establishment schemes and digital signatures that
+1.2/4 reader
+  As a result, in 2016, NIST initiated a public Post-Quantum Cryptography
+1.2/5 reader
+  A total of 82 candidate algorithms were submitted to NIST for
+1.2/6 reader
+  After three rounds of evaluation and analysis, NIST selected the first
+1.2/7 reader
+  These algorithms are intended to protect sensitive U.S.
+1.2/8 reader
+  Government information well into the foreseeable future, including after
+1.2/9 reader
+  This standard includes the specification for one of the algorithms
+1.2/10 reader
+  This standard contains several minor modifications compared to Version 3
+1.2/11 reader
+  The changes are described in Appendix A. Throughout this standard,
+1.2/12 reader
+  ^1NIST Special Publication (SP) 800-175B [2], Guideline for Using
+2.1/1 reader
+  approved FIPS-approved and/or NIST-recommended.
+2.1/2 reader
+  An algorithm or technique that is either 1) specified in a FIPS or NIST
+2.1/3 reader
+  [1]
+2.1/4 reader
+  big-endian The property of a byte string having its bytes positioned in
+2.1/5 reader
+  In particular, the leftmost (first) byte is the most significant, and the
+2.1/6 reader
+  The term “big-endian” may also be applied in the same manner to bit
+2.1/7 reader
+  [5, adapted]
+2.1/8 reader
+  byte string An array of integers in which each integer is in the set {0,
+2.1/9 reader
+  claimed signatory From the verifier’s perspective, the claimed
+2.1/10 reader
+  [1]
+2.1/11 reader
+  destroy An action applied to a key or a piece of secret data.
+2.1/12 reader
+  After a key or a piece of secret data is destroyed, no information about
+2.1/13 reader
+  [1]
+2.1/14 reader
+  digital signature The result of a cryptographic transformation of data
+2.1/15 reader
+  [1]
+2.1/16 reader
+  entity An individual (person), organization, device, or process.
+2.1/17 reader
+  Used interchangeably with party.
+2.1/18 reader
+  [1]
+2.1/19 reader
+  equivalent process Two processes are equivalent if the same output is
+2.1/20 reader
+  [1]
+2.1/21 reader
+  extendable-output A function on bit strings in which the output can be
+2.1/22 reader
+  Approved XOFs (such as those specified in FIPS 202 [6]) are designed to
+2.1/23 reader
+  1.
+2.1/24 reader
+  (One-way) It is computationally infeasible to find any input that maps to
+2.1/25 reader
+  2.
+2.1/26 reader
+  (Collision-resistant) It is computationally infeasible to find any two
+2.1/27 reader
+  [7, adapted]
+2.1/28 reader
+  fresh random value A previously unused output of a random bit generator.
+2.1/29 reader
+  hash function A function on bit strings in which the length of the output
+2.1/30 reader
+  Approved hash functions (such as those specified in FIPS 180 [8] and FIPS
+2.1/31 reader
+  1.
+2.1/32 reader
+  (One-way) It is computationally infeasible to find any input that maps to
+2.1/33 reader
+  2.
+2.1/34 reader
+  (Collision-resistant) It is computationally infeasible to find any two
+2.1/35 reader
+  [1]
+2.1/36 reader
+  hash value See message digest.
+2.1/37 reader
+  key A parameter used in conjunction with a cryptographic algorithm that
+2.1/38 reader
+  Examples applicable to this standard include:
+2.1/39 reader
+  1.
+2.1/40 reader
+  The computation of a digital signature from data, and
+2.1/41 reader
+  2.
+2.1/42 reader
+  The verification of a digital signature.
+2.1/43 reader
+  [1]
+2.1/44 reader
+  key pair A public key and its corresponding private key.
+2.1/45 reader
+  [1]
+2.1/46 reader
+  message The data that is signed.
+2.1/47 reader
+  Also known as signed data during the signature verification and
+2.1/48 reader
+  [1]
+2.1/49 reader
+  message digest The result of applying a hash function to a message.
+2.1/50 reader
+  Also known as a hash value.
+2.1/51 reader
+  [1]
+2.1/52 reader
+  non-repudiation A service that is used to provide assurance of the
+2.1/53 reader
+  [1]
+2.1/54 reader
+  owner A key pair owner is the entity authorized to use the private key of
+2.1/55 reader
+  [1]
+2.1/56 reader
+  party An individual (person), organization, device, or process.
+2.1/57 reader
+  Used interchangeably with entity.
+2.1/58 reader
+  [1]
+2.1/59 reader
+  private key A cryptographic key that is used with an asymmetric
+2.1/60 reader
+  The private key is uniquely associated with the owner and is not made
+2.1/61 reader
+  The private key is used to compute a digital signature that may be
+2.1/62 reader
+  [1]
+2.1/63 reader
+  pseudorandom A process or data produced by a process is said to be
+2.1/64 reader
+  For cryptographic purposes, “effectively random” means
+2.1/65 reader
+  [1]
+2.1/66 reader
+  public key A cryptographic key that is used with an asymmetric
+2.1/67 reader
+  The public key is associated with an owner and may be made public.
+2.1/68 reader
+  In the case of digital signatures, the public key is used to verify a
+2.1/69 reader
+  [1]
+2.1/70 reader
+  security category A number associated with the security strength of a
+2.1/71 reader
+  security strength A number associated with the amount of work (i.e., the
+2.1/72 reader
+  [1]
+2.1/73 reader
+  shall Used to indicate a requirement of this standard.
+2.1/74 reader
+  [1]
+2.1/75 reader
+  should Used to indicate a strong recommendation but not a requirement of
+2.1/76 reader
+  Ignoring the recommendation could result in undesirable results.
+2.1/77 reader
+  [1]
+2.1/78 reader
+  signatory The entity that generates a digital signature on data using a
+2.1/79 reader
+  [1]
+2.1/80 reader
+  signature generation The process of using a digital signature algorithm
+2.1/81 reader
+  [1]
+2.1/82 reader
+  signature validation The (mathematical) verification of the digital
+2.1/83 reader
+  [1]
+2.1/84 reader
+  signature verification The process of using a digital signature algorithm
+2.1/85 reader
+  [1]
+2.1/86 reader
+  signed data The data or message upon which a digital signature has been
+2.1/87 reader
+  Also see message. [1]
+2.1/88 reader
+  verifier The entity that verifies the authenticity of a digital signature
+2.1/89 reader
+  [1]
+2.2/1 reader
+  ADRS Address
+2.2/2 reader
+  ADRS^c Compressed Address
+2.2/3 reader
+  AES Advanced Encryption Standard
+2.2/4 reader
+  DER Distinguished Encoding Rules
+2.2/5 reader
+  FIPS Federal Information Processing Standard
+2.2/6 reader
+  FORS Forest of Random Subsets
+2.2/7 reader
+  ITL Information Technology Laboratory
+2.2/8 reader
+  MGF Mask Generation Function
+2.2/9 reader
+  NIST National Institute of Standards and Technology
+2.2/10 reader
+  OID Object Identifier
+2.2/11 reader
+  PQC Post-Quantum Cryptography
+2.2/12 reader
+  PRF Pseudorandom Function SHA Secure Hash Algorithm
+2.2/13 reader
+  SHAKE Secure Hash Algorithm KECCAK
+2.2/14 reader
+  SP Special Publication
+2.2/15 reader
+  RFC Request for Comments
+2.2/16 reader
+  WOTS^+ Winternitz One-Time Signature Plus
+2.2/17 reader
+  XMSS eXtended Merkle Signature Scheme
+2.2/18 reader
+  XOF eXtendable-Output Function
+2.3/1 reader
+  X ∥ Y The concatenation of two arrays X and Y. If X is an array of
+2.3/2 reader
+  X[i] if 0 ≤ i < ℓ_x Z[i] = {
+2.3/3 reader
+  Y [i − ℓ_x] if ℓ_x ≤ i < ℓ_x + ℓ_y.
+2.3/4 Crypto.Lattice.part
+  X[i ∶ j] A subarray of X. If X is an array of length ℓ_x, 0 ≤ i < j
+2.3/5 Crypto.Lattice.part
+  Trunc_ℓ(X) A truncation function that outputs the leftmost ℓ bytes of
+2.3/6 reader
+  |X| The length (in bytes) of byte string X.
+2.3/7 reader
+  ⌈a⌉ The ceiling of a; the smallest integer that is greater than or
+2.3/8 reader
+  For example, ⌈5⌉ = 5, ⌈5.3⌉ = 6, and ⌈−2.1⌉ = −2. [1]
+2.3/9 reader
+  ⌊a⌋ The floor of a; the largest integer that is less than or equal to
+2.3/10 reader
+  a mod n The unique remainder r, 0 ≤ r ≤ (n − 1), when integer a is
+2.3/11 reader
+  [1]
+2.3/12 reader
+  a ⋅ b The product of a and b. For example, 3 ⋅ 5 = 15.
+2.3/13 reader
+  a^b a raised to the power b. For example, 2^5 = 32.
+2.3/14 reader
+  log_2 x The base 2 logarithm of x. For example, log_2(16) = 4.
+2.3/15 reader
+  0b The prefix to a number that is represented in binary.
+2.3/16 reader
+  0x The prefix to a number that is represented in hexadecimal.
+2.3/17 reader
+  [1, adapted]
+2.3/18 reader
+  a ≫ b The logical right shift of a by b positions (i.e., a ≫ b =
+2.3/19 reader
+  a ≪ b The logical left shift of a by b positions (i.e., a ≪ b = a ⋅
+2.3/20 reader
+  a ⊕ b The bitwise exclusive-or of a and b. For example, 115 ⊕ 1 = 114
+2.3/21 reader
+  s ← x In pseudocode, this notation means that the variable s is set to
+2.3/22 reader
+  s ←^$− B^n In pseudocode, this notation means that the variable s is
+2.3/23 reader
+  A fresh random value is generated for each time this step is performed.
+2.3/24 reader
+  ⊥ A symbol indicating failure or the lack of output from an algorithm.
+3/1 reader
+  SLH-DSA is a stateless hash-based signature scheme that is constructed
+3/2 reader
+  XMSS is constructed using the hash-based one-time signature scheme
+3/3 reader
+  Conceptually, an SLH-DSA key pair consists of a very large set of FORS
+3/4 reader
+  An SLH-DSA signature is created by computing a randomized hash of the
+3/5 reader
+  An SLH-DSA signature consists of the FORS signature and the information
+3/6 reader
+  The authentication information is created using XMSS signatures.
+3/7 reader
+  XMSS is a multi-time signature scheme that is created using a combination
+3/10 reader
+  (The Merkle hash tree formed from the WOTS^+ keys is also referred to as
+3/12 reader
+  In Figure 1, triangles represent XMSS trees, squares represent the WOTS^+
+3/13 reader
+  Within an XMSS tree, the square and circles that are filled in represent
+3/14 reader
+  The authentication information for a FORS public key is a hypertree
+3/20 reader
+  An SLH-DSA signature consists of a FORS signature along with a hypertree
+3/24 reader
+  ^2The WOTS^+ and XMSS schemes that are used as components of SLH-DSA are
+3/25 reader
+  ^3For the parameter sets in this standard, an SLH-DSA key pair contains
+3/26 reader
+  ^4For the parameter sets in this standard, d is 7, 8, 17, or 22.
+3/27 reader
+  PK.root
+3/28 reader
+  layer d − 1 = 2
+3/29 reader
+  WOTS^+ signature
+3/30 reader
+  layer 1
+3/31 reader
+  Merkle tree node WOTS^+ signature WOTS^+ public key
+3/32 reader
+  FORS public key layer 0
+3/33 reader
+  WOTS^+ signature
+3/34 reader
+  FORS signature
+3/35 reader
+  Message
+3/36 reader
+  Figure 1.
+3/37 reader
+  An SLH-DSA signature
+3/38 head
+  The WOTS^+ one-time signature scheme is specified in Section 5, and the
+3/39 head
+  Section 7 specifies the generation and verification of hypertree
+3/40 head
+  The FORS few-time signature scheme is specified in Section 8.
+3/41 head
+  Finally, Section 9 specifies the SLH-DSA key generation, signature, and
+3.1/1 reader
+  This section specifies requirements for cryptographic modules that
+3.1/2 reader
+  Section 3.2 discusses issues that implementers of cryptographic modules
+3.1/3 reader
+  SP 800-89, Recommendation for Obtaining Assurances for Digital Signature
+3.1/4 reader
+  Randomness generation.
+3.1/9 head
+  Destruction of sensitive data.
+3.1/10 reader
+  Data used internally by key generation and signing algorithms in
+3.1/11 reader
+  The data used internally by verification algorithms is similarly
+3.1/12 reader
+  Intermediate values of the verification algorithm may reveal information
+3.1/14 head
+  Key checks.
+3.1/15 head
+  SP 800-89 imposes requirements for the assurance of public-key validity
+3.1/18 head
+  Floating-point arithmetic.
+3.2/1 reader
+  This section discusses some implementation considerations for SLH-DSA.
+3.2/2 reader
+  Do not support component use.
+3.2/3 out it says what others may consider
+  As WOTS^+ , XMSS, FORS, and hypertree signature schemes are not approved
+3.2/4 reader
+  SP 800-208 [12] specifies approved stateful hash-based signature schemes.
+3.2/5 reader
+  Side-channel and fault attacks.
+3.2/6 reader
+  For signature schemes, the secrecy of the private key is critical.
+3.2/7 out it says what others may consider
+  Care must be taken to protect implementations against attacks, such as
+3.2/8 reader
+  A cryptographic device may leak critical information with side-channel
+4.1/3 reader
+  In the following definitions, B = {0, … , 255} denotes the set of all
+4.1/11 head
+  The specific instantiations for these functions differ for different
+4.4/2 Crypto.toNatBE, Crypto.ofNatBE
+  A byte string may be interpreted as the big-endian representation of an
+4.4/3 Crypto.toNatBE, Crypto.ofNatBE
+  In such cases, a byte string X of length n is converted to the integer
+4.4/4 Crypto.toNatBE, Crypto.ofNatBE
+  X[0] ⋅ 256^{n−1} + X[1] ⋅ 256^{n−2} + … X[n − 2] ⋅ 256 +
+4.4/5 Crypto.toNatBE, Crypto.ofNatBE
+  Similarly, an integer x may be converted to a byte string of length n by
+4.4/6 Crypto.toNatBE, Crypto.ofNatBE
+  x = x_0 ⋅ 256^{n−1} + x_1 ⋅ 256^{n−2} + … x_{n−2} ⋅ 256 +
+4.4/7 Crypto.toNatBE, Crypto.ofNatBE
+  and then setting the byte string to be x_0x_1 … x_{n−2}x_{n−1}.
+4.4/8 Crypto.toNatBE, Crypto.ofNatBE
+  Algorithm 2 is a function that converts a byte string X of length n to an
+Algorithm_2/1 Crypto.toNatBE
+  Algorithm 2 toInt(X, n)
+Algorithm_2/2 Crypto.toNatBE
+  Converts a byte string to an integer.
+Algorithm_2/3 Crypto.toNatBE
+  Input: n-byte string X. Output: Integer value of X.
+Algorithm_2/4 Crypto.toNatBE
+  1: total ← 0
+Algorithm_2/5 Crypto.toNatBE
+  2: for i from 0 to n − 1 do
+Algorithm_2/6 Crypto.toNatBE
+  3: total ← 256 ⋅ total + X[i]
+Algorithm_2/7 Crypto.toNatBE
+  4: end for
+Algorithm_2/8 Crypto.toNatBE
+  5: return total
+Algorithm_3/1 Crypto.ofNatBE
+  Algorithm 3 toByte(x, n)
+Algorithm_3/2 Crypto.ofNatBE
+  Converts an integer to a byte string.
+Algorithm_3/3 Crypto.ofNatBE
+  Input: Integer x, string length n. Output: Byte string of length n
+Algorithm_3/4 Crypto.ofNatBE
+  1: total ← x
+Algorithm_3/5 Crypto.ofNatBE
+  2: for i from 0 to n − 1 do
+Algorithm_3/6 Crypto.ofNatBE
+  3: S[n − 1 − i] ← total mod 256 ▷ least significant 8 bits of
+Algorithm_3/7 Crypto.ofNatBE
+  4: total ← total ≫ 8
+Algorithm_3/8 Crypto.ofNatBE
+  5: end for
+Algorithm_3/9 Crypto.ofNatBE
+  6: return S
+5/1 head
+  This section describes the WOTS^+ one-time signature scheme that is a
+7/1 reader
+  SLH-DSA requires a very large number of WOTS^+ keys to sign FORS public
+7/2 reader
+  As it would not be feasible for the parameter sets in this standard to
+7/3 reader
+  As depicted in Figure 1, a hypertree is a tree of XMSS trees.
+7/4 reader
+  The XMSS keys at the lowest layer are used to sign FORS public keys
+8/1 reader
+  FORS is a few-time signature scheme that is used to sign the digests of
+8/2 reader
+  Unlike WOTS^+ , for which forgeries become feasible if a key is used
+9/1 reader
+  SLH-DSA uses the hypertree and the FORS keys to create a stateless
+9/2 reader
+  The SLH-DSA private key contains a secret seed value and a secret PRF
+9/3 reader
+  The public key consists of a key identifier PK.seed and the root of the
+9/4 reader
+  A signature is created by hashing the message, using part of the message
+9/5 reader
+  The parameters for SLH-DSA are those specified previously for WOTS^+ ,
+9/11 head
+  This section describes the functions for SLH-DSA key generation,
+9/13 reader
+  The interfaces specified in this section will be used when testing of
+9/16 reader
+  Section 10 provides guidance on the interfaces to be made available to
+9.1/18 out it says what others may consider
+  SLH-DSA signing has two variants — “hedged” and deterministic (see
+9.2/12 out it says what others may consider
+  The hedged variant is the default and should be used on platforms where
+9.2/14 out it says what others may consider
+  While addrnd should ideally be generated by an approved random bit
+9.2/16 reader
+  The deterministic variant is available for platforms where a random bit
+10/1 reader
+  This section provides guidance on the key generation, signature
+10/2 head
+  The functions in this section use the functions in Section 9 to implement
+10.2/1 reader
+  This section presents two versions of SLH-DSA signature generation: a
+10.2/2 reader
+  Both versions use slh_sign_internal, but they differ in how the message
+10.2/3 reader
+  In the pure version, the content is signed by slh_sign_internal along
+10.2/4 reader
+  In the pre-hash version, a hash of the content is signed by
+10.2/5 reader
+  Both versions take the content to be signed, the private key, and a
+10.2/6 reader
+  The pre-hash version also takes as input a hash function or XOF that is
+10.2/10 out it says what others may consider
+  The identifier for a signature (e.g., the object identifier [OID]) should
+10.2/11 out it says what others may consider
+  In the case of pre-hash signatures, the identifier should also indicate
+10.2/12 reader
+  ^{17}In the case of a XOF, this would also include the length of the
+10.2/13 out it says what others may consider
+  a single key pair may be used for both pure and pre-hash signatures, it
+10.2/14 out it says what others may consider
+  If a non-empty context string is to be used, this should either be
+10.2/16 reader
+  However, M^′ in Algorithms 22 and 23 may be constructed outside of the
+10.2/17 out it says what others may consider
+  In the case of hash_slh_sign, the hash or XOF of the content to be signed
+10.2/18 reader
+  In general, the pure version is preferred.
+10.2/19 reader
+  However, for some cryptographic modules that generate SLH-DSA signatures,
+10.2/20 reader
+  This may, for example, be the result of the module having limited memory
+10.2/21 reader
+  Similarly, for some cryptographic modules that verify SLH-DSA signatures,
+10.2/22 reader
+  For some use cases, these issues may be addressed by signing a digest of
+10.2/23 reader
+  In many cases where the content to be signed is large, hashing of the
+10.2/24 reader
+  For example, in the Cryptographic Message Syntax [23], a digest of the
+10.2/25 reader
+  In cases in which the content is not hashed at the application level, the
+10.2/26 out it says what others may consider
+  To maintain the same level of security strength when the content is
+10.2/27 reader
+  Even if it is feasible to compute collisions on the hash functions or XOF
+10.2.1/4 reader
+  ^{18}Obtaining at least 8n bits of classical security strength against
+10.2.1/5 reader
+  ^{19}As noted in Section 11, applications that require message-bound
+10.3/4 out it says what others may consider
+  However, in the case of hash_slh_verify, the hash or XOF of the content
+10.3/5 out it says what others may consider
+  The identifier associated with the signature should indicate whether the
+10.3/6 out it says what others may consider
+  A non-empty context string should be used in verification if one is
+11/16 reader
+  The 12 parameter sets included in Table 2 were designed to meet certain
+11/17 reader
+  ^{20}SP 800-230 [24] specifies additional parameter sets that are
+11/18 reader
+  While key pairs generated for the parameter sets specified in this
+11/20 reader
+  The security category is the security category in which the parameter set
+11/21 reader
+  ^{22}If a key pair were used to sign 10 billion (10^{10}) messages per
+11/22 reader
+  Using this approach, security strength is not described by a single
+11/23 reader
+  Instead, each parameter set is claimed to be at least as secure as a
+11/24 reader
+  More precisely, it is claimed that the computational resources needed to
+11/25 reader
+  Different models of computation can be more or less realistic and,
+11/26 reader
+  Some commonly studied models are discussed in [26].
+11/27 reader
+  Concretely, the parameter sets with n = 16 are claimed to be in security
+11/28 reader
+  For additional discussion of the security strength of SLH-DSA, see [10,
+11/29 reader
+  Some applications require a property known as message-bound signatures
+11/30 reader
+  Signature schemes are not required to have this property under the
+11/31 reader
+  In the case of SLH-DSA, the key pair owner could create two messages with
+11/32 out it says what others may consider
+  Due to the length of the output of H_{msg}, finding such a collision
+11.2/1 Crypto.Rsa.mgf1
+  In Sections 11.2.1 and 11.2.2, the functions MGF1-SHA-256 and
+11.2/2 reader
+  ^{23}Finding a collision would be expected to require computing H_{msg}
+11.2/3 Crypto.hmac
+  HMAC-SHA-256 and HMAC-SHA-512 are the HMAC function from FIPS 198-1 [31,
+A/1 reader
+  This standard is based on Version 3.1 of the SPHINCS^+ specification [10]
+A/2 reader
+  • Two new address types — WOTS_PRF and FORS_PRF — were defined for
+A/3 reader
+  • PK.seed was added as an input to PRF in order to mitigate multi-key
+A/4 reader
+  • For the category 3 and 5 SHA2 parameter sets, SHA-256 was replaced by
+A/5 reader
+  • R and PK.seed were added as inputs to MGF1 when computing H_{msg} for
+A/6 reader
+  This standard also differs from the Version 3 specification in its method
+A/7 reader
+  This change was made in order to align with the reference implementation
+A/8 reader
+  The description of the method for extracting indices for FORS signature
+A/9 reader
+  The method described in this standard is not compatible with the method
+A/10 reader
+  Additionally, line 6 in both wots_sign and wots_pkFromSig were changed to
+A/11 reader
+  This standard approves the use of only 12 of the 36 parameter sets
+A/12 reader
+  As specified in Section 11, only the ‘simple’ instances of the SHA2
+A.1/1 reader
+  The differences from Version 3 of the SPHINCS^+ specification described
+A.1/2 reader
+  Based on comments that were submitted on FIPS 205 ipd, the SLH-DSA
+A.1/3 reader
+  The changes were made by modifying the inputs to the signing and

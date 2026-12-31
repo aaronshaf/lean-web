@@ -1,0 +1,62 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  This document defines two new auxiliary object classes, pkcsEntity and
+1/2 reader
+  It also defines some attribute types for use in conjunction with PKCS #7
+1/3 reader
+  Matching rules for use with these attributes are also defined, whenever
+2.1/1 reader
+  For the purposes of this document, the following definitions apply.
+2.1/2 reader
+  ASN.1 Abstract Syntax Notation One, as defined in [5].
+2.1/3 reader
+  Attributes An ASN.1 type that specifies a set of attributes.
+2.1/4 reader
+  Each attribute contains an attribute type (specified by object
+2.1/5 reader
+  Some attribute types are restricted in their definition to have a single
+2.1/6 reader
+  This type is defined in [7].
+2.1/7 reader
+  CertificationRequestInfo An ASN.1 type that specifies a subject name, a
+2.1/8 reader
+  This type is defined in [16].
+2.1/9 reader
+  ContentInfo An ASN.1 type that specifies content exchanged between
+2.1/10 reader
+  The contentType field, which has type OBJECT IDENTIFIER, specifies the
+2.1/11 reader
+  This type is defined in [14] and [3].
+2.1/12 reader
+  PrivateKeyInfo A type that specifies a private key and a set of extended
+2.1/13 reader
+  This type and the associated EncryptedPrivateKeyInfo type are defined in
+2.1/14 reader
+  SignerInfo A type that specifies per-signer information in the
+2.1/15 reader
+  This type is defined in [14] and [3].
+2.1/16 reader
+  DER Distinguished Encoding Rules for ASN.1, as defined in [6].
+2.1/17 reader
+  UCS Universal Multiple-Octet Coded Character Set, as defined in [11].
+2.1/18 reader
+  UTF8String UCS Transformation Format encoded string.
+2.1/19 reader
+  The UTF-8 encoding is defined in [11].
+2.2/1 reader
+  In this document, all attribute type and object class definitions are
+2.2/2 reader
+  Appendix B contains most of these definitions written in the augmented
+2.2/3 reader
+  This has been done in an attempt to simplify the task of integrating this
+2.2/4 reader
+  The keywords "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+5.5.1/2 reader
+  It is referenced in [17].
+5.5.2/2 reader
+  It is only to be used locally in applications.
+5.5.2/3 reader
+  This attribute is referenced in [17].
+A/1 reader
+  This appendix includes all of the ASN.1 type and value definitions

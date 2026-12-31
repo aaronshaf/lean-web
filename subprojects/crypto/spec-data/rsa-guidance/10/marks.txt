@@ -1,0 +1,336 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  The PKCS #1 [RFC8017] describes the RSA cryptosystem, providing guidance
+1/2 reader
+  Unfortunately, straight-forward implementation of the RSA encryption
+1/3 reader
+  Protections against them are not documented in RFC 8017, and attacks are
+1/4 reader
+  This document represents the consensus of the Crypto Forum Research
+1/5 reader
+  It is not an IETF product and is not a standard.
+2/1 reader
+  Since 1998, when Daniel Bleichenbacher published his attack
+2/2 reader
+  Side-channel attacks against public key algorithms, including RSA, are
+2/3 reader
+  Despite those results, side-channel attacks against RSA implementations
+2/4 reader
+  Including attacks against simple exponentiation implementations [Dhem98]
+2/5 reader
+  Similarly, side-channel-free handling of the errors from the RSAES-
+2/6 reader
+  We provide general guidance to implementers of the RSA cryptosystem for
+2/7 reader
+  We also call for complete deprecation of the RSAES-PKCS-v1_5 scheme in
+2/8 reader
+  For legacy use cases that cannot remove use of the RSAES-PKCS-v1_5 scheme
+3/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+4/1 reader
+  In this document we reuse the notation from [RFC8017], in addition, we
+4/2 reader
+  AL alternative message length, non-negative integer, 0 <= AL <= k - 11
+4/3 reader
+  AM alternative encoded message, an octet string
+4/4 reader
+  bb base blinding factor, a positive integer
+4/5 reader
+  bbInv base un-blinding factor, a positive integer,
+4/6 reader
+  bbInv = bb^(-1) mod n
+4/7 reader
+  D octet string representation of d
+4/8 reader
+  DH an octet string of a SHA-256 [SHA2] hash of D
+4/9 reader
+  HMAC (key, msg, hash) an HMAC [RFC2104] calculated using the specified
+4/10 reader
+  KDK an octet string containing a Key Derivation Key for a specific
+4/11 reader
+  l length in octets of the message M
+4/12 reader
+  b_i an exponent blinding factor for i-th prime, non-negative integer.
+4/13 reader
+  g_i a modulus blinding factor for the i-th prime, non-negative integer.
+5/1 reader
+  Cryptographic implementations may provide a lot of indirect signals to an
+5/2 reader
+  Depending on the type of information, those leaks can be used to decrypt
+5/3 reader
+  Those leaks are called "side-channel leaks".
+5/4 reader
+  Most common side-channels that leak information about secret data are:
+5/5 reader
+  1. Different errors returned
+5/7 reader
+  Different processing times of operations
+5/9 reader
+  Different patterns of jump instructions and memory accesses
+5/11 reader
+  Use of hardware instructions that take different amounts of time to
+5/12 reader
+  Some of those side-channels may be detectable over the network, while
+5/13 reader
+  With closer access, the attacker may be able to measure power usage,
+5/14 reader
+  Recent research into network-based side-channel detection has shown that
+5/15 reader
+  The detectability depends on the sample size the attacker is able to
+5/16 reader
+  Research into more local attacks, that target power usage,
+6/1 reader
+  This section describes considerations for all padding modes that use
+6.1/1 out it says what others may consider
+  As a general rule, all operations that process secret information (be it
+6.1/2 out it says what others may consider
+  Special care should be placed around the code that handles the conversion
+6.1/3 out it says what others may consider
+  All operations that use private keys SHOULD additionally employ both base
+6.2/1 out it says what others may consider
+  The underlying modular exponentiation algorithm MUST be constant time
+6.2/2 out it says what others may consider
+  For private key decryption the modular exponentiation algorithm MUST be
+6.2/3 out it says what others may consider
+  In case the Chinese remainder theorem optimisation is used, the modular
+6.2.1/1 reader
+  It's especially important to make sure that all values that are secret to
+6.2.1/2 out it says what others may consider
+  For example, the private exponents SHOULD be stored in memory buffers
+6.2.1/3 out it says what others may consider
+  Similarly, the size of the output buffer for multiplication SHOULD always
+6.2.1/4 out it says what others may consider
+  The output size of the modular reduction operation SHOULD similarly be
+6.2.2/1 out it says what others may consider
+  For the modular exponentiation algorithm to be side-channel-free, every
+6.2.2/2 reader
+  In particular, the use of simple square-and-multiply algorithm will leak
+6.2.2/3 reader
+  The recommended workaround against it, is the use of the Montgomery
+6.2.2/4 reader
+  While that approach ensures that both the square and the multiply
+6.2.2/5 out it says what others may consider
+  To counteract it, the implementation SHOULD ensure that both memory
+6.2.2/6 reader
+  Alternatively, it's possible to implement it using the square-and-
+6.2.2/7 reader
+  In such case, the implementation needs to make sure that memory locations
+6.2.3/1 reader
+  As multiplication operations quickly make the intermediate values in
+6.2.3/2 reader
+  To further optimise the modular reduction, the Montgomery modular
+6.2.3/3 reader
+  The last step of that operation is conditional on the value of the
+6.2.3/4 out it says what others may consider
+  A side-channel-free implementation SHOULD perform the subtraction in all
+6.3/1 out it says what others may consider
+  As a protection against multiple attacks, it's RECOMMENDED to perform all
+6.3/2 out it says what others may consider
+  It should be noted that for decryption operations the unblinding
+6.3/3 reader
+  To implement base blinding, select a number bb uniformly at random such
+6.3/4 reader
+  Compute multiplicative inverse of bb modulo n.
+6.3/5 reader
+  bbInv = bb^(-1) mod n
+6.3/6 reader
+  In the RSADP() operation, after performing step 1, multiply c by bb mod
+6.3/7 reader
+  Before returning the value m in step 3, multiply it by bbInv mod n.
+6.3/8 out it says what others may consider
+  Note: multiplication by bbInv and reduction modulo n MUST be performed
+6.3/9 out it says what others may consider
+  As calculating multiplicative inverse is expensive, implementations MAY
+6.3/10 reader
+  new bb = bb^2 mod n new bbInv = bbInv^2 mod n
+6.3/11 out it says what others may consider
+  A given pair of blinding factors (bb, bbInv) MUST NOT be used for more
+6.3/12 out it says what others may consider
+  Unless the multiplication (squaring) and reduction modulo operations are
+6.4/1 out it says what others may consider
+  To further protect against private key leaks, it's RECOMMENDED to perform
+6.4/2 reader
+  When performing the RSADP() operation, the blinding depends on the form
+6.4/3 reader
+  If the key is in the first form, the pair (n, d), then the exponent d
+6.4/4 out it says what others may consider
+  A new value b MUST be selected for every RSADP() operation.
+6.4/5 out it says what others may consider
+  If the key is the second form, the quintuple (p, q, dP, dQ, qInv) with
+6.4/6 reader
+  1. The m_1 = c^(dP + b_1 * phi(p)) mod p
+6.4/7 reader
+  2. The m_2 = c^(dQ + b_2 * phi(q)) mod q
+6.4/8 reader
+  3. If u > 2, then m_i = c^(d_i + b_i * phi(r_i)) mod (r_i)
+6.4/9 reader
+  Where b_1, b_2, ..., b_i are all uniformly selected random numbers at
+6.4/10 reader
+  As Euler phi(p) for an argument p that's a prime is equal p - 1, it's
+6.4/11 out it says what others may consider
+  Note: the selection of random b_i values, multiplication of them by the
+6.4/12 out it says what others may consider
+  Use of smaller blinding factor is NOT RECOMMENDED, as values shorter than
+6.4/13 out it says what others may consider
+  The b_1, b_2, ..., b_i factors MUST NOT be reused for multiple RSADP()
+6.5/1 out it says what others may consider
+  To protect against private key leaks, it's RECOMMENDED to perform
+6.5/2 reader
+  No blinding is necessary when the key is in the first form (the pair (n,
+6.5/3 out it says what others may consider
+  If the key is in the second form, the quintuple (p, q, dP, dQ, qInv) with
+6.5/4 reader
+  1. The m_1 = c^dP mod (g_1 * p)
+6.5/5 reader
+  2. The m_2 = c^dQ mod (g_2 * q)
+6.5/7 reader
+  If u > 2, then m_i = c^d_i mod (g_i * r_i) Where g_1, g_2, ..., g_i are
+6.5/8 reader
+  Before step 3 of the original algorithm, reduce the returned value m mod
+7/1 Crypto.Rsa.oaepDecode
+  In case of RSA-OAEP, the padding is self-verifying, thus the depadding
+7/2 Crypto.Rsa.oaepDecode
+  The depadding operation MUST ignore the value of the very first octet of
+7/3 reader
+  The RSAES-PKCS-v1_5 encryption scheme is considered deprecated by CFRG.
+7/4 out it says what others may consider
+  It should only be used to decrypt legacy data encrypted under that
+7/5 out it says what others may consider
+  It MUST NOT be used as part of online protocols or API endpoints.
+7/6 out it says what others may consider
+  For implementations that can't remove support for this padding mode it's
+7/7 reader
+  This makes the code return errors for significantly fewer amount of
+7/8 out it says what others may consider
+  It should be noted that the algorithm MUST be implemented as stated,
+7/9 reader
+  The basic idea of the implicit rejection is to prepare a random but
+7/10 reader
+  To do that, use the private key and the provided ciphertext to derive a
+7/11 reader
+  It's a combination of the method documented in the TLS 1.2 ([RFC5246])
+7.1/1 head
+  For the calculation of the random message for implicit rejection we
+7.2/1 reader
+  For implementations that cannot remove support for the RSAES-PKCS- v1_5
+7.2/2 out it says what others may consider
+  It should be noted that implementing it correctly is hard, thus, it's
+7.2/3 head
+  To implement implicit rejection, the RSAES-PKCS1-V1_5-DECRYPT operation
+7.2/9 head
+  b. Apply the RSADP decryption primitive to the RSA private key K and the
+7.2/11 out it says what others may consider
+  Note: the RSADP MUST be constant-time with respect of message m.
+7.2/13 head
+  c. Convert the message representative m to an encoded message EM of
+7.2/15 out it says what others may consider
+  Note: I2OSP MUST be constant-time with respect of m.
+7.2/22 out it says what others may consider
+  Note: when the private key is provided with CRT parameters, the value d
+7.2/23 head
+  b. Hash the private exponent using the SHA-256 algorithm:
+7.2/34 head
+  b. Use the IRPRF with key KDK, "message" as a seven octet label encoded
+7.2/38 out it says what others may consider
+  Note: this MUST be performed in side-channel-free way.
+7.2/47 reader
+  Irrespective of the check variable value, the code should also return
+7.2/48 out it says what others may consider
+  Note: All those checks MUST be performed irrespective if previous checks
+7.2/49 reader
+  A common technique for that is to have a check variable that is OR-ed
+7.2/52 out it says what others may consider
+  Note: The decision which length to use MUST be performed in side-
+7.2/53 reader
+  While the length of the returned message is not considered sensitive, the
+7.2/54 out it says what others may consider
+  As such, when returning message M both EM and AM memory locations MUST be
+7.3/1 reader
+  The reasons for this solution being secure and safe to deploy are
+7.3/2 reader
+  First, let's consider an API that requires that the decrypted messages
+7.3/3 reader
+  But, if the calling code cannot handle unexpected lengths, then the
+7.3/4 reader
+  As such, the algorithm doesn't create any new attack vector.
+7.3/5 reader
+  Secondly, for protection against a potential Bleichenbacher attack we
+7.3/6 reader
+  The classic oracle for that, is the use of the RSAES-PKCS-v1_5 padding
+7.3/7 reader
+  By making the decryption call always return a message, the attacker can't
+7.3/8 reader
+  Thirdly, when performing the actual Bleichenbacher attack (when
+7.3/9 reader
+  But crucially, if the ciphertext, by chance, decrypts to a plaintext that
+7.3/10 reader
+  If an implementation would return random messages in case of a padding
+7.3/11 reader
+  For example, using them as keys for AES-128-CBC with PKCS #7 padding will
+7.3/12 reader
+  By making the returned message unpredictable but deterministic, we remove
+8/1 reader
+  Any API that returns an error in RSAES-PKCS-v1_5 padding check in a
+8/2 reader
+  Performing all actions in a way that doesn't leak the status of the
+8/3 reader
+  In particular, if the RSA decryption implementation doesn't implement
+9/1 reader
+  While there are infinite ways to implement those algorithms incorrectly,
+9/2 out it says what others may consider
+  We list few of them as examples of approaches that don't work and thus
+9.1/1 reader
+  A commonly proposed workaround for timing attacks is to add a random
+9.1/2 reader
+  This is unlikely to be successful, as the statistical methods used to
+9.1/3 reader
+  For such mitigation to be effective in practice (raise attacker's work
+9.1/4 reader
+  Effective sizes and distributions of delays have not been the subject of
+9.1/5 reader
+  It should also be noted that such a delay would need to be applied in
+9.1/6 reader
+  That is, it needs to be implemented in the calling code, not in the
+9.1/7 reader
+  At the same time, performing a simple wait masks only the timing
+9.1/8 reader
+  It doesn't mitigate other side-channels, like ones that depend on power
+9.2/1 reader
+  A simpler variant of the proposed implicit rejection algorithm, where the
+9.2/2 reader
+  In case of a Bleichenbacher like attack, the attacker is trying to
+9.2/3 reader
+  That translates to two kind of values being returned to the calling code:
+9.2/4 reader
+  If that message is later used in any operation that is not side-
+9.2/5 reader
+  Use of such a message as a key with block cipher modes that require
+9.2/6 reader
+  The simple implicit rejection with random message may be implemented
+10/1 reader
+  Multiple attacks against the generation of the parameters used in the RSA
+10/2 reader
+  Those are considered to be outside the scope of this document.
+11/1 reader
+  The document focuses on protections against timing side-channel attacks.
+11/2 reader
+  Protections against side-channel attacks that exploit power use,
+11/3 reader
+  No golden standard for protections against those kind leakages has been
+11/4 reader
+  As such, protections against non-timing side-channel attacks are
+11/5 reader
+  Protection and testing against attacks that use Machine Learning
+12/1 out it says what others may consider
+  Use of RSA encryption with RSAES-PKCS-v1_5 padding is NOT RECOMMENDED by
+12/2 out it says what others may consider
+  Support for RSAES-PKCS-v1_5 SHOULD be disabled in default configuration
+12/3 out it says what others may consider
+  It is RECOMMENDED by CFRG that any new protocol specifications do not
+12/4 reader
+  The CFRG stance is that RSAES-PKCS-v1_5 padding SHOUL NOT be supported in
+13/1 reader
+  This memo includes no request to IANA.
+14/1 reader
+  This whole document specifies security considerations for RSA

@@ -1,0 +1,538 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  The SHA-3 Competition succeeded in selecting a hash function that
+1/2 reader
+  There is nevertheless a demand for fast software hashing for applications
+1/3 reader
+  SHA-3 does not fit these needs well—for example on Qualcomm’s Krait
+1/4 reader
+  Many systems use faster algorithms like MD5, SHA-1, or a custom function
+1/5 reader
+  MD5 is famously vulnerable to collision and length-extension attacks [13,
+1/6 reader
+  Despite MD5’s significant security flaws, it continues to be among the
+1/7 reader
+  To choose just a handful of examples, the OpenStack cloud storage system
+1/8 reader
+  The venerable md5sum unix tool remains one of the most widely-used tools
+1/9 reader
+  The Sun/Oracle ZFS filesystem includes the option of using SHA-256 for
+1/10 reader
+  ^1See http://bench.cr.yp.to/results-hash.html#armeabi-h9dragon, accessed
+1/11 reader
+  ^2See http://bench.cr.yp.to/results-hash.html#amd64-hydra8, accessed 7
+1/12 reader
+  cycles per byte speed on Intel Sandy Bridge 144
+1/13 reader
+  20
+1/14 reader
+  mebibytes per second at 3.1GHz 169
+1/15 reader
+  15
+1/16 reader
+  266 271
+1/17 reader
+  10
+1/18 reader
+  554 550 571
+1/19 reader
+  5
+1/20 reader
+  890
+1/21 reader
+  0
+1/22 reader
+  BLAKE2b BLAKE2s MD5 SHA−1 SHA−256 SHA−512 SHA3−256 SHA3−512
+1/23 reader
+  Figure 1: Speed comparison of various popular hash functions, taken from
+1/24 reader
+  SHA-3 and BLAKE2 have no known security issues.
+1/25 reader
+  SHA-1, MD5, SHA-256, and SHA-512 are susceptible to length-extension.
+1/26 reader
+  SHA-1 and MD5 are vulnerable to collisions.
+1/27 reader
+  MD5 is vulnerable to chosen-prefix collisions.
+1/28 reader
+  for performance reasons.
+1/29 reader
+  The Tahoe-LAFS distributed storage system uses SHA-256 for data
+1/30 reader
+  Some SHA-3 finalists outperform SHA-2 in software: for example, on Ivy
+1/31 reader
+  BLAKE-512 reaches 5.76 cycles per byte, or approximately 579 mebibytes
+1/32 reader
+  BLAKE thus appears to be a good candidate for fast software hashing.
+1/33 reader
+  Its security was evaluated by NIST in the SHA-3 process as having a
+1/34 reader
+  But as observed by Preneel [21], its design “reflects the state of the
+1/35 reader
+  We therefore introduce BLAKE2, an improved BLAKE with the following
+1/36 reader
+  • Faster than MD5 on 64-bit Intel platforms
+1/37 reader
+  • 32% less RAM required than BLAKE
+1/38 reader
+  • Direct support, with no overhead, of
+1/39 reader
+  – Parallelism for many-times faster hashing on multicore or SIMD CPUs
+1/40 reader
+  – Tree hashing for incremental update or verification of large files
+1/41 reader
+  – Prefix-MAC for authentication that is simpler and faster than HMAC
+1/42 reader
+  – Personalization for defining a unique hash function for each
+1/43 reader
+  • Minimal padding, which is faster and simpler to implement The rest of
+1/44 reader
+  Public domain C and C# code of BLAKE2 is available on https://blake2.net.
+1/45 reader
+  We are developing a tool b2sum similar to, and aiming to replace, md5sum.
+2/1 head
+  BLAKE2 comes in two flavors:
+2/2 reader
+  • BLAKE2b (or just BLAKE2) is optimized for 64-bit
+2/3 reader
+  • BLAKE2s is optimized for 8- to 32-bit platforms, and produces digests
+2/4 reader
+  Both are believed to be highly secure and have good performance on any
+2/5 reader
+  Each one is portable to any CPU, but can be up twice as fast when used on
+2/6 reader
+  Since BLAKE2 is very similar to BLAKE, we first describe the changes
+2/7 reader
+  The specification is complete with elements shared with BLAKE in Appendix
+2.1/2 reader
+  Based on the security analysis performed so far, and on reasonable
+2.1/3 reader
+  Recall that the initial BLAKE submission [1] had 14 and 10 rounds,
+2.1/4 reader
+  This change gives a direct speed-up of about 25% and 29%, respectively,
+2.1/5 reader
+  Speed on short data also significantly improves.
+2.2/2 head
+  BLAKE2b replaces 25 with 24, and 11 with 63:
+2.2/3 reader
+  • Using a 24-bit rotation allows SSSE3-capable CPUs to perform two
+2.2/4 reader
+  This reduces the arithmetic cost of the G function, in recent Intel CPUs,
+2.2/5 reader
+  • A 63-bit rotation can be implemented as an addition (doubling) and a
+2.2/6 reader
+  This provides a slight speed-up on platforms where addition and shift can
+2.2/7 reader
+  Additionally, since a rotation right by 63 is equal to a rotation left by
+2.2/8 reader
+  No platform suffers from these changes.
+2.2/9 reader
+  For an in-depth analysis of optimized implementations of rotations, we
+2.2/10 reader
+  Past experiments by the BLAKE designers as well as third parties suggest
+2.3/3 head
+  BLAKE2 introduces finalization flags f_0 and f_1, as auxiliary inputs to
+2.3/9 reader
+  BLAKE2s thus supports hashing of data of at most 2^{64} − 1 bytes, that
+2.3/10 reader
+  The upper bound for BLAKE2b is even more ridiculous, with up to 2^{128}
+2.4/2 reader
+  This saves 128 ROM bytes and 128 RAM bytes in BLAKE2b implementations,
+2.4/7 reader
+  Note the introduction of finalization flags f_0 and f_1, in place of
+2.4/8 head
+  The G function of BLAKE2b is defined as:
+2.4/17 reader
+  Note the aforementioned change of rotation counts.
+2.4/18 head
+  Similarly, the G function of BLAKE2s is simplified to:
+2.4/27 reader
+  Omitting the constants in G gives an algorithm similar to the
+2.4/28 reader
+  Constants in G initially aimed to guarantee early propagation of carries,
+2.4/29 reader
+  This change saves two xors and two loads per G, that is, 16% of the total
+2.5/1 reader
+  BLAKE, like SHA-1 and SHA-2, parses data blocks in the big-endian byte
+2.5/3 reader
+  Switching to little-endian may provide a slight speed-up, and often
+2.5/4 reader
+  Note that in BLAKE, the counter t is composed of two words t_0 and t_1,
+2.6/2 reader
+  This simplifies implementations and reduce the risk of error, since
+2.6/3 reader
+  This change increases the amount of data that can be processed by 8
+2.7/1 reader
+  BLAKE’s predecessor LAKE [3] introduced the built-in support for a
+2.7/2 reader
+  In BLAKE2 the salt is processed as a one-time input to the hash function,
+2.7/3 reader
+  This simplifies the compression function, and saves a few instructions as
+2.7/4 reader
+  Using salt-independent compression functions has only negligible, and
+2.8/3 head
+  The parameters are described below, and the block structure is shown in
+2.8/9 head
+  • Tree hashing parameters:
+2.8/19 reader
+  Note that tree hashing may be keyed, in which case leaf instances hash
+2.8/33 head
+  Table 1: BLAKE2b parameter block structure (offsets in bytes).
+2.8/41 head
+  Table 2: BLAKE2s parameter block structure (offsets in bytes).
+2.8/42 reader
+  Example parameter block of BLAKE2b.
+2.8/49 head
+  The parameter block for this instance of BLAKE2b is thus the following^4:
+2.8/52 reader
+  Example parameter block of BLAKE2s.
+2.9/1 head
+  When keyed (that is, when the field key length is non-zero), BLAKE2 sets
+2.9/4 reader
+  ^4For readability we add a space between each 4-byte block, however the
+2.9/10 reader
+  (a) Hashing 3 blocks: the tree has depth 3.
+2.9/11 reader
+  (b) Hashing 5 blocks: the tree has depth 4.
+2.9/12 reader
+  Figure 2: Layouts of tree hashing with fanout 2, and maximal depth at
+2.9/13 reader
+  The main application of keyed BLAKE2 is as a message authentication code
+2.9/14 reader
+  Prefix-MAC is faster than HMAC, as it saves at least one call to the
+2.9/15 reader
+  Keyed BLAKE2 can also be used to instantiate PRFs, for example within the
+3/1 reader
+  BLAKE2 is much faster than BLAKE, mainly due to its reduced number of
+3/2 reader
+  On long messages, the BLAKE2b and BLAKE2s versions are expected to be
+3/3 reader
+  The parallel versions BLAKE2bp and BLAKE2sp are expected to be 4 and 8
+3/4 reader
+  Parallel hashing also benefits from advanced CPU technologies, as
+3.1/1 reader
+  BLAKE2, along with its parallel variant, can take advantage of the
+3.1/2 reader
+  Instruction-level parallelism.
+3.1/3 reader
+  Most modern processors are superscalar, that is, able to run several
+3.1/4 reader
+  BLAKE2 has a natural instruction parallelism of 4 instructions within the
+3.1/5 reader
+  Examples of processors with notorious amount of instruction parallelism
+3.1/6 reader
+  SIMD instructions.
+3.1/7 reader
+  Initially designed to speed up multimedia tasks, many modern processors
+3.1/8 reader
+  Again, BLAKE2 can take advantage of vector units not only in its G
+3.1/9 reader
+  Microarchitectures with SIMD capabilities are found in recent Intel and
+3.1/10 reader
+  Multiple cores.
+3.1/11 reader
+  Limits in both semiconductor manufacturing processes, as well as
+3.1/12 reader
+  While sequential BLAKE2 does not take advantage of this, the parallel
+3.1/13 reader
+  Candidate processors for this approach are recent Intel and AMD chips,
+3.1/14 reader
+  BLAKE2b BLAKE2s Microarchitecture
+3.1/15 reader
+  Long 1536 64 Long 1536 64
+3.1/16 reader
+  Sandy Bridge 3.32 3.81 9.00 5.34 5.35 5.50
+3.1/17 reader
+  Bulldozer 5.29 5.30 11.95 8.20 8.21 7.91
+3.1/18 reader
+  Table 3: Speed, in cycles per byte, of BLAKE2 in sequential mode.
+3.1/19 reader
+  BLAKE2b BLAKE2s Microarchitecture
+3.1/20 reader
+  Long 1536 64 Long 1536 64
+3.1/21 reader
+  Sandy Bridge (@3.1GHz) 890 776 328 554 553 538
+3.1/22 reader
+  Bulldozer (@3.1GHz) 559 558 247 361 558 374
+3.1/23 reader
+  Table 4: Speed, in mebibytes per second, of BLAKE2 in sequential mode (at
+3.2/1 reader
+  We have submitted optimized BLAKE2 implementations to eBACS [6], that
+3.2/2 reader
+  Table 3 reports the timings obtained in two key architectures: Intel’s
+3.2/3 reader
+  The full set of results is available at
+3.2/4 reader
+  Furthermore, Table 4 reports the actual hashing speeds experienced on
+3.2/5 reader
+  Compared to the best known timings for BLAKE [19],
+3.2/6 reader
+  • On Sandy Bridge, BLAKE2b is 71.99% faster than BLAKE-512, and BLAKE2s
+3.2/7 reader
+  • On Bulldozer, BLAKE2b is 30.25% faster than BLAKE-512, and BLAKE2s is
+3.2/8 reader
+  Due to the lack of native rotation instructions on SIMD registers, the
+3.2/9 reader
+  On short messages, the speed advantage of the improved padding on BLAKE2
+3.2/10 reader
+  On Sandy Bridge, no other cryptographic hash function measured in
+3.2/11 reader
+  As expected, the parallel versions provide a speed-up of a factor close
+3.2/12 reader
+  Similarly, on Sandy Bridge BLAKE2bp is 3.76 times faster than BLAKE2b
+3.2/13 reader
+  Enabling hyperthreading (8 virtual cores) increases the latter speedup to
+3.2/14 reader
+  ^5http://bench.cr.yp.to/results-hash.html#amd64-hydra7
+3.2/15 reader
+  file in 0.39s.
+3.2/16 reader
+  We expect these speedups to converge to 4 and 8 respectively, as
+3.3/1 reader
+  A typical implementation of BLAKE-256 in embedded software stores in RAM
+3.3/2 reader
+  BLAKE2s reduces these figures to 168 bytes—recall that the salt
+3.3/3 reader
+  Similarly, BLAKE2b only requires 336 bytes of RAM, against 464 or 496 for
+3.4/1 reader
+  Hardware directly benefit from the 29% and 25% speed-up in sequential
+3.4/2 reader
+  Parallelism is straightforward to implement by replicating the
+3.4/3 reader
+  BLAKE2 enjoys the same degrees of freedom as BLAKE to implement various
+3.4/4 reader
+  In addition, parallel hashing provides another dimension for trade-offs
+4/1 reader
+  BLAKE2 aims to provide the highest security level, be it in terms of
+4/2 reader
+  BLAKE2 builds on the high confidence built by BLAKE in the SHA-3
+4/3 reader
+  Although BLAKE2 performs fewer rounds than BLAKE, this does not imply a
+4.1/1 reader
+  The security of BLAKE2 is closely related to that of the SHA-3 finalist
+4.1/2 reader
+  The final SHA-3 report [11, p5] comments that, like Keccak, BLAKE has a
+4.1/3 reader
+  Indeed, since 2009, at least 14 research papers have described
+4.1/4 reader
+  The most advanced attacks on the BLAKE as hash function—as opposed to
+4.1/5 reader
+  Most research
+4.1/6 reader
+  ^6See http://www.ecrypt.eu.org/stream/.
+4.1/7 reader
+  actually considered reduced versions of the compression function or core
+4.1/8 reader
+  The most recent results of this type are the following
+4.1/9 reader
+  • A “distinguisher” on 6 rounds of the permutation of BLAKE-256,
+4.1/10 reader
+  • A “boomerang distinguisher” on 8 rounds of the core permutation
+4.1/11 reader
+  The exact attacks as described in research papers may not directly apply
+4.1/12 reader
+  Nevertheless, we expect attacks on reduced BLAKE with n rounds to adapt
+4.2/1 reader
+  We have argued that the reduced number of rounds and the optimized
+4.2/2 reader
+  We summarize the security implications of other tweaks:
+4.2/3 reader
+  Salt-independent compressions.
+4.2/4 reader
+  BLAKE2 salts the hash function in the IV, rather than each compression.
+4.2/5 reader
+  This preserves the uniqueness of the hash function for any distinct salt,
+4.2/6 reader
+  However, this leaves fewer “controlled” bits in the initial state of
+4.2/7 reader
+  Many valid IVs.
+4.2/8 reader
+  Due to the high number of valid parameter blocks, BLAKE2 admits many
+4.2/9 reader
+  For example, if an attacker has an oracle that returns collisions for
+4.2/10 reader
+  However, such a scenario assumes that collisions can be found
+4.2/11 reader
+  Simplified padding.
+4.2/12 reader
+  The new padding does not include the message length of the message,
+4.2/13 reader
+  However, it is easy to see that the length is indirectly encoded through
+4.2/14 reader
+  That is, the padding simplification does not affect the security of the
+5/1 reader
+  We, the designers of BLAKE2, do hereby declare that
+5/2 reader
+  • BLAKE2 is free for everyone to use;
+5/3 reader
+  • We are aware of no patent applications that may cover the practice of
+5/4 reader
+  The reference source code package of BLAKE2, as available on
+5/5 reader
+  The notice included on top of each source code file states the following:
+5/6 reader
+  To the extent possible under law, the author(s) have dedicated all
+5/7 reader
+  References
+5/8 reader
+  [1] Jean-Philippe Aumasson, Luca Henzen, Willi Meier, and Raphael C.-W.
+5/9 reader
+  Phan.
+5/10 reader
+  SHA-3 proposal BLAKE.
+5/11 reader
+  Submission to NIST (Round 1/2), 2008.
+5/12 reader
+  [2] Jean-Philippe Aumasson, Luca Henzen, Willi Meier, and Raphael C.-W.
+5/13 reader
+  Phan.
+5/14 reader
+  SHA-3 proposal BLAKE.
+5/15 reader
+  Submission to NIST (Round 3), 2010.
+5/16 reader
+  [3] Jean-Philippe Aumasson, Willi Meier, and Raphael C.-W.
+5/17 reader
+  Phan.
+5/18 reader
+  The hash function family LAKE.
+5/19 reader
+  In Kaisa Nyberg, editor, FSE, volume 5086 of LNCS, pages 36–53.
+5/20 reader
+  Springer, 2008.
+5/21 reader
+  [4] Daniel J. Bernstein.
+5/22 reader
+  ChaCha, a variant of Salsa20. http://cr.yp.to/chacha.html.
+5/23 reader
+  [5] Daniel J. Bernstein.
+5/24 reader
+  Snuffle 2005: the Salsa20 encryption function. http://cr.yp.to/
+5/25 reader
+  [6] Daniel J. Bernstein and Tanja Lange, editors. eBACS: ECRYPT
+5/26 reader
+  [7] Guido Bertoni, Joan Daemen, Michael Peeters, and Gilles Van Assche.
+5/27 reader
+  Sufficient conditions for sound tree and sequential hashing modes.
+5/28 reader
+  Cryptology ePrint Archive, Report 2009/210, 2009.
+5/29 reader
+  [8] Eli Biham and Orr Dunkelman.
+5/30 reader
+  A framework for iterative hash functions - HAIFA.
+5/31 reader
+  Cryptology ePrint Archive, Report 2007/278, 2007.
+5/32 reader
+  [9] Alex Biryukov, Ivica Nikolic, and Arnab Roy.
+5/33 reader
+  Boomerang attacks on BLAKE-32.
+5/34 reader
+  In Antoine Joux, editor, FSE, volume 6733 of LNCS.
+5/35 reader
+  Springer, 2011.
+5/36 reader
+  [10] Donghoon Chang, Mridul Nandi, and Moti Yung.
+5/37 reader
+  Indifferentiability of the Hash Algorithm BLAKE.
+5/38 reader
+  Cryptology ePrint Archive, Report 2011/623, 2011. http://eprint.iacr.org/
+5/39 reader
+  [11] Shu-jen Chang, Ray Perlner, William E. Burr, Meltem Sönmez Turan,
+5/40 reader
+  Third-Round Report of the SHA-3 Cryptographic Hash Algorithm Competition.
+5/41 reader
+  NISTIR 7896, National Institute for Standards and Technology, November
+5/42 reader
+  ^7http://creativecommons.org/choose/zero/
+5/43 reader
+  [12] Orr Dunkelman and Dmitry Khovratovich.
+5/44 reader
+  Iterative differentials, symmetries, and message modification in
+5/45 reader
+  In ECRYPT2 Hash Workshop, 2011.
+5/46 reader
+  [13] Thai Duong and Juliano Rizzo.
+5/47 reader
+  Flickr’s API Signature Forgery Vulnerability. http:
+5/48 reader
+  //netifera.com/research/, September 2009.
+5/49 reader
+  [14] Eirik Haver and Pål Ruud.
+5/50 reader
+  Experimenting with SHA-3 candidates in Tahoe-LAFS.
+5/51 reader
+  Technical report, Norwegian University of Science and Technology, 2010.
+5/52 reader
+  [15] Li Ji and Xu Liangyu.
+5/53 reader
+  Attacks on round-reduced BLAKE.
+5/54 reader
+  Cryptology ePrint Archive, Report 2009/238, 2009.
+5/55 reader
+  [16] Antoine Joux.
+5/56 reader
+  Multicollisions in iterated hash functions. application to cascaded
+5/57 reader
+  In Matthew K. Franklin, editor, CRYPTO, volume 3152 of LNCS.
+5/58 reader
+  Springer, 2004.
+5/59 reader
+  [17] Gaëtan Leurent.
+5/60 reader
+  ARXtools: A toolkit for ARX analysis.
+5/61 reader
+  In The Third SHA-3 Candidate Conference, March 2012.
+5/62 reader
+  [18] Samuel Neves and Jean-Philippe Aumasson.
+5/63 reader
+  BLAKE and 256-bit advanced vector extensions.
+5/64 reader
+  In The Third SHA-3 Candidate Conference, March 2012.
+5/65 reader
+  [19] Samuel Neves and Jean-Philippe Aumasson.
+5/66 reader
+  Implementing BLAKE with AVX, AVX2, and XOP.
+5/67 reader
+  Cryptology ePrint Archive, Report 2012/275, 2012. http://eprint.iacr.
+5/68 reader
+  org/2012/275.
+5/69 reader
+  [20] Daniel Pollack.
+5/70 reader
+  HSS: A simple file storage system for web applications.
+5/71 reader
+  In 26th Large Installation System Administration Conference (LISA ’12),
+5/72 reader
+  [21] Bart Preneel.
+5/73 reader
+  The First 30 Years of Cryptographic Hash Functions and the NIST SHA-3
+5/74 reader
+  In Josef Pieprzyk, editor, CT-RSA, volume 5985 of LNCS.
+5/75 reader
+  Springer, 2010.
+5/76 reader
+  [22] R. Slipetskyy.
+5/77 reader
+  Security issues in OpenStack.
+5/78 reader
+  Master’s thesis, Norwegian University of Science and Technology, 2011.
+5/79 reader
+  [23] Marc Stevens, Alexander Sotirov, Jacob Appelbaum, Arjen K. Lenstra,
+5/80 reader
+  Short chosen-prefix collisions for MD5 and the creation of a rogue CA
+5/81 reader
+  In Shai Halevi, editor, CRYPTO, volume 5677 of LNCS.
+5/82 reader
+  Springer, 2009.
+A/1 reader
+  To make the document self-contained, we complete the specification of
+A.1/12 head
+  , m^i (that is, not counting any padding byte), P is the parameter block
+A.1/26 reader
+  That is, a round applies a G function to each of the columns in parallel,
+A.1/29 head
+  Table 5: Permutations of {0, .
+A.1/45 reader
+  Note the absence of the salt, compared to BLAKE.
+A.2/3 head
+  BLAKE2s uses the following IV:

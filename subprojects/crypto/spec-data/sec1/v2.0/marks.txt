@@ -1,0 +1,2766 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  This section gives an overview of this standard, its use, its aims, and
+1.1/1 reader
+  This document specifies public-key cryptographic schemes based on
+1.1/2 reader
+  In particular, it specifies:
+1.1/3 reader
+  • signature schemes;
+1.1/4 reader
+  • encryption and key transport schemes; and
+1.1/5 reader
+  • key agreement schemes.
+1.1/6 reader
+  It also describes cryptographic primitives which are used to construct
+1.1/7 reader
+  The schemes are intended for general application within computer and
+1.2/1 reader
+  The aim of this document is threefold:
+1.2/2 reader
+  • Firstly, to facilitate deployment of ECC by completely specifying
+1.2/3 reader
+  • Secondly, to encourage deployment of interoperable implementations of
+1.2/4 reader
+  • Thirdly, to help ensure ongoing detailed analysis of ECC by
+1.3/1 reader
+  Implementations may claim compliance with the cryptographic schemes
+1.3/2 reader
+  Internal computations may be performed as specified here, or may be
+1.3/3 reader
+  Note that this compliance definition implies that conformant
+1.3/4 reader
+  This is important because the checks are essential for the prevention of
+1.3/5 reader
+  It is intended that a validation system will be made available so that
+1.4/1 reader
+  This document will be reviewed every five years to ensure it remains up
+1.4/2 reader
+  This document is version 2.0.
+1.4/3 reader
+  Additional intermittent reviews may also be performed occasionally, as
+1.6/1 reader
+  This document is organized as follows.
+1.6/2 reader
+  The main body of the document focuses on the specification of public-key
+1.6/3 reader
+  Section 2 describes the mathematical foundations fundamental to the
+1.6/4 reader
+  Section 3 provides the cryptographic components used to build the
+1.6/5 reader
+  Sections 4, 5, and 6 respectively specify signature schemes, encryption
+1.6/6 reader
+  The appendices to the document provide additional relevant material.
+1.6/7 reader
+  Appendix A gives a glossary of the acronyms and notation used, as well as
+1.6/8 reader
+  Appendix B elaborates some of the details of the main body — discussing
+1.6/9 reader
+  Appendix C provides reference ASN.1 syntax for implementations to use to
+2/1 reader
+  This section gives an overview of the mathematical foundations necessary
+2/2 reader
+  Use of each of the public-key cryptographic schemes described in this
+2/3 reader
+  This section introduces the mathematical concepts necessary to understand
+2/4 reader
+  Section 2.1 discusses finite fields, Section 2.2 discusses elliptic
+2/5 reader
+  See Appendix B for a commentary on the contents on this section,
+2.1/1 reader
+  Abstractly, a finite field consists of a finite set of objects called
+2.1/2 reader
+  These operations must possess certain properties.
+2.1/3 reader
+  It turns out that there is a finite field containing q field elements if
+2.1/4 reader
+  The finite field containing q elements is denoted by F_q.
+2.1/5 reader
+  Here only two types of finite fields F_q are used — finite fields F_p
+2.1/6 reader
+  It is necessary to describe these fields concretely in order to precisely
+2.1/7 reader
+  Section 2.1.1 describes prime finite fields and Section 2.1.2 describes
+2.1.1/1 reader
+  The finite field F_p is the prime finite field containing p elements.
+2.1.1/2 reader
+  Although there is only one prime finite field F_p for each odd prime p,
+2.1.1/3 reader
+  Here the elements of F_p should be represented by the set of integers:
+2.1.1/4 reader
+  {0, 1, . . . , p − 1}
+2.1.1/5 Crypto.Field
+  with addition and multiplication defined as follows:
+2.1.1/6 Crypto.Field
+  • Addition: If a, b ∈ F_p, then a + b = r in F_p, where r ∈ [0, p
+2.1.1/7 Crypto.Field
+  • Multiplication: If a, b ∈ F_p, then ab = s in F_p, where s ∈ [0,
+2.1.1/8 reader
+  Addition and multiplication in F_p can be calculated efficiently using
+2.1.1/9 Crypto.Field
+  In this representation of F_p, the additive identity or zero element is
+2.1.1/10 Crypto.Field
+  It is convenient to define subtraction and division of field elements
+2.1.1/11 Crypto.Field
+  To do so, the additive inverse (or negative) and multiplicative inverse
+2.1.1/12 Crypto.Field
+  • Additive inverse: If a ∈ F_p, then the additive inverse (−a) of a
+2.1.1/13 Crypto.Field
+  • Multiplicative inverse: If a ∈ F_p, a ≠ 0, then the
+2.1.1/14 reader
+  Additive inverses and multiplicative inverses in F_p can be calculated
+2.1.1/15 reader
+  Multiplicative inverses can be calculated using the extended Euclidean
+2.1.1/16 Crypto.Field
+  Division and subtraction are defined in terms of additive and
+2.1.1/17 Crypto.Field
+  Here the prime finite fields F_p used should have:
+2.1.1/18 Crypto.Field
+  ⌈log_2 p⌉ ∈ {192, 224, 256, 384, 521}.
+2.1.1/19 reader
+  This restriction is designed to facilitate interoperability, while
+2.1.1/20 reader
+  Inclusion of ⌈log_2 p⌉ = 521 instead of ⌈log_2 p⌉ = 512 is an
+2.1.2/1 reader
+  The finite field F_{2^m} is the characteristic 2 finite field containing
+2.1.2/2 reader
+  Although there is only one characteristic 2 finite field F_{2^m} for each
+2.1.2/5 head
+  with addition and multiplication defined in terms of an irreducible
+2.1.2/8 reader
+  Addition and multiplication in F_{2^m} can be calculated efficiently
+2.1.2/13 reader
+  Note that −a = a for all a ∈ F_{2^m}.
+2.1.2/15 reader
+  Additive inverses and multiplicative inverses in F_{2^m} can be
+2.1.2/16 reader
+  Multiplicative inverses can be calculated using the polynomial version of
+2.1.2/21 reader
+  As before this restriction is designed to facilitate interoperability
+2.1.2/30 head
+  The rule used to pick acceptable m’s was: in each interval between
+2.1.2/32 reader
+  if such an m exists, select the smallest prime m in the interval with the
+2.1.2/33 reader
+  (A Koblitz curve is an elliptic curve over F_{2^m} with a, b ∈ {0, 1},
+2.1.2/34 reader
+  The inclusion of m = 239 is an anomaly chosen since it has already been
+2.1.2/35 reader
+  The inclusion of m = 283 instead of m = 277 is an anomaly chosen to align
+2.1.2/36 reader
+  Composite m was avoided to align this specification with other standards
+2.1.2/37 head
+  The rule used to pick acceptable reduction polynomials was: if a degree m
+2.1.2/39 head
+  exists, use the irreducible trinomial with k as small as possible;
+2.1.2/42 reader
+  These polynomials enable efficient calculation of field operations.
+2.1.2/43 reader
+  The second reduction polynomial with m = 239 is an anomaly chosen since
+2.2/1 reader
+  An elliptic curve over F_q is defined in terms of the solutions to an
+2.2/2 reader
+  The form of the equation defining an elliptic curve over F_q differs
+2.2/3 reader
+  Section 2.2.1 describes elliptic curves over prime finite fields, and
+2.2.1/1 Crypto.Curve
+  Let F_p be a prime finite field so that p is an odd prime number, and let
+2.2.1/2 Crypto.Curve
+  Then an elliptic curve E(F_p) over F_p defined by the parameters a, b ∈
+2.2.1/3 Crypto.Curve
+  y^2 ≡ x^3 + ax + b (mod p)
+2.2.1/4 reader
+  together with an extra point O called the point at infinity.
+2.2.1/5 reader
+  The equation y^2 ≡ x^3+ax+b(mod p) is called the defining equation of
+2.2.1/6 reader
+  For a given point P = (x_P, y_P), x_P is called the x-coordinate of P,
+2.2.1/7 reader
+  The number of points on E(F_p) is denoted by #E(F_p).
+2.2.1/8 Crypto.Point.add
+  The Hasse Theorem states that:
+2.2.1/9 Crypto.Point.add
+  p + 1 − 2√p ≤ #E(F_p) ≤ p + 1 + 2√p.
+2.2.1/10 Crypto.Point.add
+  It is possible to define an addition rule to add points on E. The
+2.2.1/12 Crypto.Point.add
+  Rule to add the point at infinity to itself:
+2.2.1/13 Crypto.Point.add
+  O + O = O.
+2.2.1/15 Crypto.Point.add
+  Rule to add the point at infinity to any other point:
+2.2.1/16 Crypto.Point.add
+  (x, y) + O = O + (x, y) = (x, y) for all (x, y) ∈ E(F_p).
+2.2.1/18 Crypto.Point.add
+  Rule to add two points with the same x-coordinates when the points are
+2.2.1/19 Crypto.Point.add
+  (x, y) + (x, −y) = O for all (x, y) ∈ E(F_p)
+2.2.1/20 Crypto.Point.add
+  — i.e. the negative of the point (x, y) is −(x, y) = (x, −y).
+2.2.1/22 Crypto.Point.add
+  Rule to add two points with different x-coordinates: Let (x_1, y_1) ∈
+2.2.1/23 Crypto.Point.add
+  Then (x_1, y_1) + (x_2, y_2) = (x_3, y_3), where:
+2.2.1/24 Crypto.Point.add
+  x_3 ≡ λ^2 − x_1 − x_2 (mod p), y_3 ≡ λ(x_1 − x_3) − y_1
+2.2.1/26 Crypto.Point.add
+  Rule to add a point to itself (double a point): Let (x_1, y_1) ∈ E(F_p)
+2.2.1/27 Crypto.Point.add
+  Then (x_1, y_1) + (x_1, y_1) = (x_3, y_3), where:
+2.2.1/28 Crypto.Point.add
+  x_3 ≡ λ^2 − 2x_1 (mod p), y_3 ≡ λ(x_1 − x_3) − y_1 (mod p),
+2.2.1/29 Crypto.Point.add
+  The set of points on E(F_p) forms a group under this addition rule.
+2.2.1/30 Crypto.Point.add
+  Furthermore the group is abelian — meaning that P_1 + P_2 = P_2 + P_1
+2.2.1/31 reader
+  Notice that the addition rule can always be computed efficiently using
+2.2.1/32 reader
+  Cryptographic schemes based on ECC rely on scalar multiplication of
+2.2.1/33 Crypto.Point.mul
+  Given an integer k and a point P ∈ E(F_p), scalar multiplication is the
+2.2.1/34 Crypto.Point.mul
+  The result of this scalar multiplication is denoted kP.
+2.2.1/35 reader
+  Scalar multiplication of elliptic curve points can be computed
+2.2.2/2 head
+  Then a (non-supersingular) elliptic curve E(F_{2^m}) over F_{2^m} defined
+2.2.2/4 reader
+  together with an extra point O called the point at infinity.
+2.2.2/5 reader
+  (Here the only elliptic curves over F_{2^m} of interest are
+2.2.2/6 reader
+  The number of points on E(F_{2^m}) is denoted by #E(F_{2^m}).
+2.2.2/7 head
+  The Hasse Theorem states that:
+2.2.2/9 reader
+  It is again possible to define an addition rule to add points on E as it
+2.2.2/10 head
+  The addition rule is specified as follows:
+2.2.2/12 head
+  Rule to add the point at infinity to itself:
+2.2.2/15 head
+  Rule to add the point at infinity to any other point:
+2.2.2/18 head
+  Rule to add two points with the same x-coordinates when the points are
+2.2.2/23 head
+  Then (x_1, y_1) + (x_2, y_2) = (x_3, y_3), where:
+2.2.2/27 head
+  Then (x_1, y_1) + (x_1, y_1) = (x_3, y_3), where:
+2.2.2/30 reader
+  Notice that the addition rule can always be computed efficiently using
+2.2.2/31 reader
+  Cryptographic schemes based on ECC rely on scalar multiplication of
+2.3/1 reader
+  The schemes specified in this document involve operations using several
+2.3/2 reader
+  This section lists the different data types and describes how to convert
+2.3/3 reader
+  Five data types are employed in this document: three types associated
+2.3/4 reader
+  Frequently it is necessary to convert one of the data types into another
+2.3/5 reader
+  The remainder of this section is devoted to describing how the necessary
+2.3/6 reader
+  Figure 1 illustrates which conversions are needed and where they are
+2.3/7 reader
+  Bit String EC Point
+2.3/8 reader
+  2.3.2 2.3.4 2.3.1 2.3.3
+2.3/9 reader
+  Octet String
+2.3/10 reader
+  2.3.8 2.3.5
+2.3/11 reader
+  2.3.7 2.3.6
+2.3/12 reader
+  Integer Field Element
+2.3/13 reader
+  2.3.9
+2.3/14 reader
+  Figure 1: Converting between Data Types
+2.3.1/2 reader
+  Informally the idea is to pad the bit string with 0’s on the left to
+2.3.1/3 head
+  Formally the conversion routine is specified as follows:
+2.3.2/2 reader
+  Informally the idea is simply to view the octet string as a bit string
+2.3.2/3 head
+  Formally the conversion routine is specified as follows:
+2.3.2/12 head
+  B_{blen−1} as follows:
+2.3.3/1 Crypto.Point.encode
+  Elliptic curve points should be converted to octet strings as described
+2.3.3/2 Crypto.Point.encode
+  Informally, if point compression is being used, the idea is that the
+2.3.3/3 Crypto.Point.encode
+  Formally the conversion routine is specified as follows:
+2.3.3/4 Crypto.Point.encode
+  Setup: Decide whether or not to represent points using point compression.
+2.3.3/5 Crypto.Point.encode
+  Input: A point P on an elliptic curve over F_q defined by the field
+2.3.3/6 Crypto.Point.encode
+  Output: An octet string M of length mlen octets where mlen = 1 if P = O,
+2.3.3/7 Crypto.Point.encode
+  Actions: Convert P to an octet string M = M_0M_1 .
+2.3.3/10 Crypto.Point.encode
+  M_{mlen−1} as follows:
+2.3.3/11 Crypto.Point.encode
+  1. If P = O, output M = 00_{16}.
+2.3.3/13 Crypto.Point.encode
+  If P = (x_P, y_P) ≠ O and point compression is being used, proceed as
+2.3.3/15 Crypto.Point.encode
+  Convert the field element x_P to an octet string X of length ⌈(log_2
+2.3.3/17 Crypto.Point.encode
+  Derive from y_P a single bit ỹ_P as follows (this allows the
+2.3.3/19 Crypto.Point.encode
+  If q = p is an odd prime, set ỹ_P = y_P (mod 2).
+2.3.3/23 Crypto.Point.encode
+  Assign the value 02_{16} to the single octet Y if ỹ_P = 0, or the value
+2.3.3/24 Crypto.Point.encode
+  2.4. Output M = Y ‖ X.
+2.3.3/26 Crypto.Point.encode
+  If P = (x_P, y_P) ≠ O and point compression is not being used, proceed
+2.3.3/28 Crypto.Point.encode
+  Convert the field element x_P to an octet string X of length ⌈(log_2
+2.3.3/30 Crypto.Point.encode
+  Convert the field element y_P to an octet string Y of length ⌈(log_2
+2.3.3/31 Crypto.Point.encode
+  3.3. Output M = 04_{16} ‖ X ‖ Y .
+2.3.4/1 Crypto.Point.decode
+  Octet strings should be converted to elliptic curve points as described
+2.3.4/2 Crypto.Point.decode
+  Informally the idea is that, if the octet string represents a compressed
+2.3.4/3 Crypto.Point.decode
+  Formally the conversion routine is specified as follows:
+2.3.4/4 Crypto.Point.decode
+  Input: An elliptic curve over F_q defined by the field elements a, b, and
+2.3.4/5 Crypto.Point.decode
+  Output: An elliptic curve point P, or “invalid”.
+2.3.4/6 Crypto.Point.decode
+  Actions: Convert M to an elliptic curve point P as follows:
+2.3.4/7 Crypto.Point.decode
+  1. If M = 00_{16}, output P = O.
+2.3.4/9 Crypto.Point.decode
+  If M has length ⌈(log_2 q)/8⌉ + 1 octets, proceed as follows:
+2.3.4/11 Crypto.Point.decode
+  Parse M = Y ‖ X as a single octet Y followed by ⌈(log_2 q)/8⌉
+2.3.4/13 Crypto.Point.decode
+  Convert X to a field element x_P of F_q using the conversion routine
+2.3.4/14 Crypto.Point.decode
+  Output “invalid” and stop if the routine outputs “invalid”.
+2.3.4/16 Crypto.Point.decode
+  If Y = 02_{16}, set ỹ_P = 0, and if Y = 03_{16}, set ỹ_P = 1.
+2.3.4/17 Crypto.Point.decode
+  Otherwise output “invalid” and stop.
+2.3.4/19 Crypto.Point.decode
+  Derive from x_P and ỹ_P an elliptic curve point P = (x_P, y_P), where:
+2.3.4/21 Crypto.Point.decode
+  If q = p is an odd prime, compute the field element α ≡ x_P^3 + ax_P +
+2.3.4/27 Crypto.Point.decode
+  2.5. Output P = (x_P, y_P).
+2.3.4/29 Crypto.Point.decode
+  If M has length 2⌈(log_2 q)/8⌉ + 1 octets, proceed as follows:
+2.3.4/31 Crypto.Point.decode
+  Parse M = W ‖ X ‖ Y as a single octet W followed by ⌈(log_2 q)/8⌉
+2.3.4/33 Crypto.Point.decode
+  Check that W = 04_{16}.
+2.3.4/34 Crypto.Point.decode
+  If W ≠ 04_{16}, output “invalid” and stop.
+2.3.4/36 Crypto.Point.decode
+  Convert X to a field element x_P of F_q using the conversion routine
+2.3.4/37 Crypto.Point.decode
+  Output “invalid” and stop if the routine outputs “invalid”.
+2.3.4/39 Crypto.Point.decode
+  Convert Y to a field element y_P of F_q using the conversion routine
+2.3.4/40 Crypto.Point.decode
+  Output “invalid” and stop if the routine outputs “invalid”.
+2.3.4/42 Crypto.Point.decode
+  Check that P = (x_P, y_P) satisfies the defining equation of the elliptic
+2.3.4/43 Crypto.Point.decode
+  3.6. Output P = (x_P, y_P).
+2.3.5/2 reader
+  Informally the idea is that, if the field is F_p, convert the integer to
+2.3.5/3 head
+  Formally the conversion routine is specified as follows:
+2.3.5/9 head
+  M_{mlen−1} as follows:
+2.3.6/2 reader
+  Informally the idea is that, if the field is F_p, convert the octet
+2.3.6/3 head
+  Formally the conversion routine is specified as follows:
+2.3.6/12 head
+  M_i^7 to a field element a as follows:
+2.3.7/1 Crypto.ofNatBE
+  Integers should be converted to octet strings as described in this
+2.3.7/2 Crypto.ofNatBE
+  Informally the idea is to represent the integer in binary then convert
+2.3.7/3 Crypto.ofNatBE
+  Formally the conversion routine is specified as follows:
+2.3.7/4 Crypto.ofNatBE
+  Input: A non-negative integer x together with the desired length mlen of
+2.3.7/5 Crypto.ofNatBE
+  It must be the case that:
+2.3.7/6 Crypto.ofNatBE
+  2^{8(mlen)} > x.
+2.3.7/7 Crypto.ofNatBE
+  Output: An octet string M of length mlen octets.
+2.3.7/8 Crypto.ofNatBE
+  Actions: Convert x = x_{mlen−1}2^{8(mlen−1)} +
+2.3.7/11 Crypto.ofNatBE
+  M_{mlen−1} as follows:
+2.3.7/12 Crypto.ofNatBE
+  1. For 0 ≤ i ≤ mlen − 1, set:
+2.3.7/13 Crypto.ofNatBE
+  M_i = x_{mlen−1−i}.
+2.3.7/14 Crypto.ofNatBE
+  2. Output M.
+2.3.8/1 Crypto.toNatBE
+  Octet strings should be converted to integers as described in this
+2.3.8/2 Crypto.toNatBE
+  Informally the idea is simply to view the octet string as the base 256
+2.3.8/3 Crypto.toNatBE
+  Formally the conversion routine is specified as follows:
+2.3.8/4 Crypto.toNatBE
+  Input: An octet string M of length mlen octets.
+2.3.8/5 Crypto.toNatBE
+  Output: An integer x.
+2.3.8/6 Crypto.toNatBE
+  Actions: Convert M = M_0M_1 .
+2.3.8/9 Crypto.toNatBE
+  M_{mlen−1} to an integer x as follows:
+2.3.8/11 Crypto.toNatBE
+  View M_i as an integer in the range [0, 255] and set:
+2.3.8/12 Crypto.toNatBE
+  x = ∑_{i=0}^{mlen−1} 2^{8(mlen−1−i)}M_i.
+2.3.8/13 Crypto.toNatBE
+  2. Output x.
+2.3.9/3 head
+  Formally the conversion routine is specified as follows:
+2.3.9/6 head
+  Actions: Convert the field element a to an integer x as follows:
+3/1 reader
+  This section describes the various cryptographic components that are used
+3/2 reader
+  See Appendix B for a commentary on the contents on this section,
+3.1/1 reader
+  The operation of each of the public-key cryptographic schemes described
+3.1/2 reader
+  This section addresses the provision of elliptic curve domain parameters.
+3.1/4 reader
+  Two types of elliptic curve domain parameters may be used: elliptic curve
+3.1/5 reader
+  Section 3.1.1 describes elliptic curve domain parameters over F_p, and
+3.1.1/1 Crypto.Curve
+  Elliptic curve domain parameters over F_p are a sextuple:
+3.1.1/2 Crypto.Curve
+  T = (p, a, b, G, n, h)
+3.1.1/3 Crypto.Curve
+  consisting of an integer p specifying the finite field F_p, two elements
+3.1.1/4 Crypto.Curve
+  E : y^2 ≡ x^3 + ax + b (mod p),
+3.1.1/5 Crypto.Curve
+  a base point G = (x_G, y_G) on E(F_p), a prime n which is the order of G,
+3.1.1/6 reader
+  Elliptic curve domain parameters over F_p precisely specify an elliptic
+3.1.1/7 reader
+  This is necessary to precisely define public-key cryptographic schemes
+3.1.1/9 reader
+  Section 3.1.1.1 describes how to generate elliptic curve domain
+3.1.1.1/4 head
+  Output: Elliptic curve domain parameters over F_p:
+3.1.1.1/7 head
+  Actions: Generate elliptic curve domain parameters over F_p as follows:
+3.1.1.1/13 head
+  a base point G = (x_G, y_G) on E(F_p), a prime n which is the order of G,
+3.1.1.1/21 reader
+  This primitive allows any of the known curve selection methods to be used
+3.1.1.1/23 reader
+  See Appendix B for further discussion.
+3.1.1.2/1 reader
+  Frequently, it is either necessary or desirable for an entity using
+3.1.1.2/4 head
+  The four acceptable methods are:
+3.1.1.2/13 reader
+  Usually when entity U accepts another party’s assurance that elliptic
+3.1.1.2.1/2 head
+  Input: Elliptic curve domain parameters over F_p:
+3.1.1.2.1/7 head
+  Actions: Validate the elliptic curve domain parameters over F_p as
+3.1.2/1 head
+  Elliptic curve domain parameters over F_{2^m} are a septuple:
+3.1.2/3 head
+  consisting of an integer m specifying the finite field F_{2^m}, an
+3.1.2/6 reader
+  Elliptic curve domain parameters over F_{2^m} precisely specify an
+3.1.2/7 reader
+  This is necessary to precisely define public-key cryptographic schemes
+3.1.2/9 reader
+  Section 3.1.2.1 describes how to generate elliptic curve domain
+3.1.2.1/4 head
+  Output: Elliptic curve domain parameters over F_{2^m}:
+3.1.2.1/7 head
+  Actions: Generate elliptic curve domain parameters over F_{2^m} as
+3.1.2.1/16 head
+  a base point G = (x_G, y_G) on E(F_{2^m}), a prime n which is the order
+3.1.2.1/23 reader
+  See Section 3.1.3.
+3.1.2.1/25 reader
+  This primitive also allows any of the known curve selection methods to be
+3.1.2.1/27 reader
+  See Appendix B for further discussion.
+3.1.2.2/1 reader
+  Frequently, it is either necessary or desirable for an entity using
+3.1.2.2/4 head
+  The four acceptable methods are:
+3.1.2.2/13 reader
+  Usually when entity U accepts another party’s assurance that elliptic
+3.1.2.2.1/2 head
+  Input: Elliptic curve domain parameters over F_{2^m}:
+3.1.2.2.1/6 head
+  Actions: Validate the elliptic curve domain parameters over F_{2^m} as
+3.1.3/1 reader
+  The section specifies how to derive from a seed S the elliptic curve
+3.1.3/2 reader
+  The two routines here can be used for both (a) generating a verifiably
+3.1.3/3 reader
+  In the first application, the user selects the seed and performs the
+3.1.3/4 reader
+  In the second routine, the user is given the seed from another user who
+3.1.3/5 reader
+  The user then re-runs the routine either to recover the elliptic curve or
+3.1.3.1/3 head
+  Actions: Generate the element b as follows:
+3.1.3.1/27 head
+  If q is even, then do as follows:
+3.1.3.1/33 head
+  If q is odd, then do as follows:
+3.1.3.2/3 head
+  Actions: Generate an elliptic curve point G as follows:
+3.2/1 reader
+  All the public-key cryptographic schemes described in this document use
+3.2/2 Crypto.Curve.publicKey
+  Given some elliptic curve domain parameters T = (p, a, b, G, n, h) or (m,
+3.2/3 reader
+  Section 3.2.1 describes how to generate elliptic curve key pairs, Section
+3.2.1/1 Crypto.Curve.publicKey
+  Elliptic curve key pairs should be generated as follows:
+3.2.1/2 Crypto.Curve.publicKey
+  Input: Valid elliptic curve domain parameters T = (p, a, b, G, n, h) or
+3.2.1/3 Crypto.Curve.publicKey
+  Output: An elliptic curve key pair (d, Q) associated with T.
+3.2.1/4 Crypto.Curve.publicKey
+  Actions: Generate an elliptic curve key pair as follows:
+3.2.1/6 Crypto.Curve.publicKey
+  Randomly or pseudorandomly select an integer d in the interval [1, n −
+3.2.1/8 Crypto.Curve.publicKey
+  Compute Q = dG.
+3.2.1/9 Crypto.Curve.publicKey
+  3. Output (d, Q).
+3.2.2/1 reader
+  Frequently, it is either necessary or desirable for an entity using an
+3.2.2/4 head
+  The four acceptable methods are:
+3.2.2/13 reader
+  Usually, when U accepts another party’s assurance that an elliptic
+3.2.2/14 reader
+  Occasionally, U may also receive assurance from another party other than
+3.2.2/15 reader
+  For example, it may be acceptable for U to accept assurance from V that
+3.2.2.1/1 Crypto.Point.isValid
+  The elliptic curve public key validation primitive should be used to
+3.2.2.1/2 Crypto.Point.isValid
+  Input: Valid elliptic curve domain parameters T = (p, a, b, G, n, h) or
+3.2.2.1/3 Crypto.Point.isValid
+  Output: An indication of whether the elliptic curve public key is valid
+3.2.2.1/4 Crypto.Point.isValid
+  Actions: Validate the elliptic curve public key as follows:
+3.2.2.1/6 Crypto.Point.isValid
+  Check that Q ≠ O.
+3.2.2.1/8 Crypto.Point.isValid
+  If T represents elliptic curve domain parameters over F_p, check that x_Q
+3.2.2.1/9 Crypto.Point.isValid
+  y_Q^2 ≡ x_Q^3 + ax_Q + b (mod p).
+3.2.2.1/11 Crypto.Point.isValid
+  If T represents elliptic curve domain parameters over F_{2^m}, check that
+3.2.2.1/12 Crypto.Point.isValid
+  y_Q^2 + x_Qy_Q = x_Q^3 + ax_Q^2 + b in F_{2^m}.
+3.2.2.1/14 Crypto.Point.isValid
+  Check that nQ = O.
+3.2.2.1/16 Crypto.Point.isValid
+  If any of the checks fail, output “invalid”, otherwise output
+3.2.2.1/17 reader
+  In the routine above, Steps 1, 2, and 3 check that Q is a point on E
+3.2.2.1/18 reader
+  In Step 4, it may not be necessary to compute the point nQ.
+3.2.2.1/19 reader
+  For example, if h = 1, then nQ = O is implied by the checks in Steps 2
+3.2.2.1/20 reader
+  Similar checks may be performed in other situations where h is small.
+3.2.3/1 reader
+  Sometimes it is sufficient for an entity using an elliptic curve public
+3.2.3/2 reader
+  The MQV key agreement scheme and the Diffie-Hellman scheme using the
+3.2.3/3 reader
+  (This feature is desirable because it means that the schemes enjoy a
+3.2.3/4 reader
+  The computational advantage stems from the fact that public key partial
+3.2.3/7 head
+  The four acceptable methods are:
+3.2.3.1/4 head
+  Actions: Partially validate the elliptic curve public key as follows:
+3.2.3.1/11 head
+  If T represents elliptic curve domain parameters over F_{2^m}, check that
+3.2.3.1/15 reader
+  In the routine above, Steps 1, 2, and 3 check that Q is a point on E
+3.2.4/1 reader
+  In certain situations, an authority may wish to contribute to the
+3.2.4/2 reader
+  For example, to be certain that entity U has not stolen or fabricated the
+3.2.4/3 reader
+  As another example, if entity U is not able to provide sufficient entropy
+3.2.4/4 reader
+  A self-signed signature is a signature in which the message signed
+3.2.4/5 reader
+  It is possible to generate a self-signed ECDSA signature.
+3.2.4/6 reader
+  This is done by selecting the signature first, then the rest of the
+3.2.4/7 reader
+  Details for doing this are provided in Section 4.1.7.
+3.2.4/8 reader
+  In the case of ECDSA, a self-signed signature ensures a unique key pair
+3.2.4/9 reader
+  The function from a self-signed signature to a key pair is essentially
+3.2.4/10 reader
+  If an authority contributes unique information to the message signed,
+3.2.4/11 reader
+  A unique key pair ensures that the key pair is not another entity’s key
+3.2.4/12 reader
+  An authority can also contribute entropy to the key pair generation by
+3.2.4/13 reader
+  Inclusion of this information in the self-signed signature assures the
+3.2.4/14 reader
+  A reason to do this is if the key pair generator does not have very
+3.2.4/15 reader
+  In that case, the authority can assist the key pair generator.
+3.2.4/16 out it says what others may consider
+  In this situation, however, to protect the security of the key pair, the
+3.3/1 reader
+  This section specifies the elliptic curve Diffie-Hellman primitives,
+3.3/2 reader
+  Two primitives are specified: the elliptic curve Diffie-Hellman primitive
+3.3/3 reader
+  The basic idea of both primitives is the same — to generate a shared
+3.3/4 reader
+  However the two primitives are subtly different: the elliptic curve
+3.3/5 reader
+  The elliptic curve Diffie-Hellman primitive is specified in Section
+3.3.1/1 Crypto.Ecdh.derive
+  Entity U should employ the following process to calculate a shared secret
+3.3.1/2 Crypto.Ecdh.derive
+  Input: The elliptic curve Diffie-Hellman primitive takes as input:
+3.3.1/4 Crypto.Ecdh.derive
+  Valid elliptic curve domain parameters T = (p, a, b, G, n, h) or (m,
+3.3.1/6 Crypto.Ecdh.derive
+  An elliptic curve private key d_U associated with T owned by U.
+3.3.1/8 Crypto.Ecdh.derive
+  A valid elliptic curve public key Q_V associated with T purportedly owned
+3.3.1/9 Crypto.Ecdh.derive
+  Output: A shared secret field element z, or “invalid”.
+3.3.1/10 Crypto.Ecdh.derive
+  Actions: Calculate a shared secret value as follows:
+3.3.1/12 Crypto.Ecdh.derive
+  Compute the elliptic curve point P = (x_P, y_P) = d_UQ_V .
+3.3.1/14 Crypto.Ecdh.derive
+  Check that P ≠ O. If P = O, output “invalid” and stop.
+3.3.1/16 Crypto.Ecdh.derive
+  Output z = x_P as the shared secret field element.
+3.3.2/2 head
+  Input: The elliptic curve cofactor Diffie-Hellman primitive takes as
+3.3.2/10 head
+  Actions: Calculate a shared secret value as follows:
+3.5/1 reader
+  In 2005, an attack [WYY05b] was announced that finds a collision in SHA-1
+3.5/2 reader
+  Subsequently, attacks using 2^{63} hash operations were announced
+3.5/3 reader
+  These attacks decrease the security of SHA-1 against collision
+3.5/4 reader
+  Collision resistance is primarily important for ECDSA in this standard,
+3.5/5 out it says what others may consider
+  In situations where only ECDSA with SHA-1 can be used, and 80 bits of
+3.5/6 reader
+  • When verifying, obtain independent assurance that the signature was
+3.5/7 reader
+  • When signing, ensure that the content of the message or part of the
+3.5/8 reader
+  One way to do this is specified in [800-106].
+3.5/9 reader
+  • When signing or verifying, ensure that the form of the message is
+3.5/10 reader
+  This section specifies the cryptographic hash functions supported in this
+3.5/11 reader
+  Hash functions are used by the verifiably random curve and base point
+3.5/12 reader
+  The hash functions will be used to calculate the hash value associated
+3.5/13 reader
+  The list of supported hash functions at this time is:
+3.5/14 reader
+  SHA-1 SHA-224 SHA-256 SHA-384 SHA-512
+3.5/15 reader
+  These hash functions are specified in FIPS 180-2 [180-2].
+3.5/16 reader
+  They map octet strings of length less than a certain number octets to
+3.5/17 reader
+  NIST is holding a competition for a SHA-3 hash function, scheduled for
+3.5/18 reader
+  The SHA-3 hash function is to provide the same output lengths as SHA-2,
+3.5/19 reader
+  Future versions of this standard SEC 1 are likely to allow SHA-3, and
+3.5/20 reader
+  The security level associated with a hash function depends on its
+3.5/21 reader
+  Where collision resistance is necessary, the security level is at most
+3.5/22 reader
+  Where collision resistance is not necessary, the security level is at
+3.5/23 reader
+  Collision resistance is generally needed for computing message digests in
+3.5/24 reader
+  Recent results have suggested that SHA-1 provides less than 80 bits of
+3.5/25 out it says what others may consider
+  Therefore, SHA-1 should only be used for backwards compatibility when
+3.5/26 reader
+  For other hash functions, the security level of collision resistance may
+3.5/27 reader
+  Therefore, for example, SHA-256 may be used to compute message digest for
+3.5/28 reader
+  To promote interoperability, the choice of hash function for message
+3.5/29 reader
+  Exceptions may be made, primarily for efficiency or backwards
+3.5/38 head
+  Actions: Calculate the hash value H as follows:
+3.5/40 head
+  Check that M is less than hashmaxlen octets long — i.e. check that:
+3.10/1 out it says what others may consider
+  Cryptographic keys must be generated in a way that prevents an adversary
+3.10/2 out it says what others may consider
+  Keys should be generated with the help of a random number generator.
+3.10/3 out it says what others may consider
+  Random number generators must comply with ANS X9.82 [X9.82] or
+3.10/4 reader
+  For completeness, one RNG is specified here.
+3.10/5 reader
+  Compliance to an RNG specification is not usually needed for
+3.10/6 reader
+  Nevertheless, because the secrecy of keys usually depends on the security
+3.10/7 reader
+  Failure to comply risks insecure key generation, which can undermine the
+3.10.1/1 reader
+  A random number generator (RNG) maintains a state.
+3.10.1/2 reader
+  The output of the random number generator is a function of the state.
+3.10.1/3 reader
+  The security of the RNG depends on the maximum probability that its state
+3.10.1/4 out it says what others may consider
+  For a security level of t bits, the maximum probability of any state
+3.10.1/5 reader
+  Generally, the security level of a cryptographic system is no more than
+3.10.1/6 reader
+  When the maximum probability in a probability distribution is 2^{−t},
+3.10.1/7 reader
+  Min-entropy is never more than Shannon entropy.
+3.10.1/8 reader
+  Shannon entropy is generally not enough to ensure adequate security in
+3.10.1/9 reader
+  For example, an RNG producing bit strings of length 256 bits could have
+3.10.1/10 out it says what others may consider
+  As a precautionary measure against the risk that two different RNGs will
+3.10.1/11 reader
+  The personalization value need not be secret.
+3.10.1/12 reader
+  See [800-90, §8.7.1].
+3.10.2/1 out it says what others may consider
+  The output of an RNG must be a one-way transformation of its state to
+3.10.2/2 reader
+  Several one-way functions are available.
+3.10.2/3 out it says what others may consider
+  The state should be updated with a one-way function, so that past states
+3.10.2/4 reader
+  This attribute is sometimes called forward secrecy or backtracking
+3.10.2/5 reader
+  Some of the schemes in the standard, such as MQV, provide forward
+3.10.2/6 out it says what others may consider
+  When forward secrecy is a security objective of these schemes, then the
+3.10.2/7 reader
+  In some circumstances, it is necessary that the RNG be able to recover
+3.10.2/8 reader
+  Such recovery can only be accomplished by the injection of new entropy.
+3.10.2/9 reader
+  This security attribute is sometimes called recoverable security or
+3.10.2/10 reader
+  Prediction resistance is an optional attribute, for very high security
+3.10.2.1/1 reader
+  This section is intended to provide a re-specification of the “Dual EC
+3.10.2.1/2 reader
+  Implementations of the “Dual EC DRBG” that comply with either of NIST
+3.10.2.1/3 reader
+  For completeness and convenience, the salient aspects of this random
+3.10.2.1/4 reader
+  A Dual EC RNG uses a set T of elliptic curve domain parameters and an
+3.10.2.1/5 reader
+  Another parameter is outlen, which is the number of bits per point.
+3.10.2.1/6 reader
+  There are various operations involved in the Dual EC RNG, specified
+3.10.2.1/7 out it says what others may consider
+  The Dual EC RNG maintains a secret state, which is an integer s. The
+3.10.2.1/8 reader
+  Initialization and reseeding are not specified here at this time.
+3.10.2.1/9 reader
+  For these operations, see the other specifications of the “Dual EC
+3.10.3/3 reader
+  (Otherwise, a variety of attacks may become possible.)
+3.10.3/4 reader
+  The deterministic algorithms in the previous section produce random bit
+3.10.3/5 reader
+  Bit strings can be converted to integers, but the range is not exactly
+3.10.3/6 reader
+  One of the following process may be used to convert a random bit string
+3.10.3/7 reader
+  One of the methods [800-90, §B.5.1] from NIST Special Publication 800-90
+3.11/1 reader
+  Data protected with cryptography today may continue to need protection in
+3.11/2 reader
+  Advances in cryptanalysis can be predicted, at least approximately.
+3.11/3 out it says what others may consider
+  Based on current approximations, this document requires that data that
+3.11/4 out it says what others may consider
+  Data that needs protection beyond the year 2030 must be protected with
+3.11/5 out it says what others may consider
+  Data that needs protection beyond the year 2040 should be protected with
+3.11/6 out it says what others may consider
+  Data that needs protection beyond 2080 should be protected with 256-bit
+4/1 reader
+  This section specifies the signature schemes based on ECC supported in
+4/2 reader
+  Signature schemes are designed to be used by two entities — a signer U
+4/3 reader
+  In particular, the verifier may not be the entity to whom U originally
+4/4 reader
+  Such third party verification is important for non-repudiation.
+4/5 reader
+  Here, signature schemes are described in terms of a signing operation, a
+4/6 reader
+  Entities U and V should use the schemes as follows when they want to
+4/7 reader
+  First U and V should use the setup procedure to establish which options
+4/8 reader
+  Then, each time U wants to send a message M, entity U should apply the
+4/9 reader
+  Finally, when V receives the signed message, entity V should apply the
+4/10 reader
+  If the verifying operation outputs “valid”, entity V concludes the
+4/11 reader
+  There are two types of signature schemes, depending on the form of the
+4/12 reader
+  Loosely speaking, signature schemes are designed so that it is hard for
+4/13 reader
+  Thereby, signature schemes provide data origin authentication, data
+4/14 reader
+  The only signature scheme supported at this time is the Elliptic Curve
+4/15 reader
+  ECDSA is specified in Section 4.1.
+4/16 reader
+  See Appendix B for a commentary on the contents on this section,
+4.1/1 reader
+  The Elliptic Curve Digital Signature Algorithm (ECDSA) is a signature
+4.1/2 reader
+  It is designed to be existentially unforgeable, even in the presence of
+4.1/3 reader
+  The setup procedure for ECDSA is specified in Section 4.1.1, the key
+4.1.3/1 Crypto.Ecdsa.sign
+  Entity U must sign messages using ECDSA using the keys and parameters
+4.1.3/2 Crypto.Ecdsa.sign
+  Input: The signing operation takes as input an octet string M which is
+4.1.3/3 Crypto.Ecdsa.sign
+  Output: A signature S = (r, s) on M consisting of a pair of integers r
+4.1.3/4 Crypto.Ecdsa.sign
+  Actions: Generate a signature S on M as follows:
+4.1.3/6 Crypto.Ecdsa.sign
+  Select an ephemeral elliptic curve key pair (k, R) with R = (x_R, y_R)
+4.1.3/8 Crypto.Ecdsa.sign
+  Convert the field element x_R to an integer x̄_R using the conversion
+4.1.3/10 Crypto.Ecdsa.sign
+  Set r = x̄_R mod n. If r = 0, or optionally r fails to meet other
+4.1.3/12 Crypto.Ecdsa.sign
+  Use the hash function selected during the setup procedure to compute the
+4.1.3/13 Crypto.Ecdsa.sign
+  H = Hash(M)
+4.1.3/14 Crypto.Ecdsa.sign
+  of length hashlen octets as specified in Section 3.5.
+4.1.3/15 Crypto.Ecdsa.sign
+  If the hash function outputs “invalid”, output “invalid” and
+4.1.3/17 Crypto.Ecdsa.sign
+  Derive an integer e from H as follows:
+4.1.3/19 Crypto.Ecdsa.sign
+  Convert the octet string H to a bit string H̄ using the conversion
+4.1.3/21 Crypto.Ecdsa.sign
+  Set Ē = H̄ if ⌈log_2 n⌉ ≥ 8(hashlen), and set Ē equal to the
+4.1.3/23 Crypto.Ecdsa.sign
+  Convert the bit string Ē to an octet string E using the conversion
+4.1.3/25 Crypto.Ecdsa.sign
+  Convert the octet string E to an integer e using the conversion routine
+4.1.3/26 Crypto.Ecdsa.sign
+  6. Compute:
+4.1.3/27 Crypto.Ecdsa.sign
+  s = k^{−1}(e + rd_U) mod n.
+4.1.3/28 Crypto.Ecdsa.sign
+  If s = 0, return to Step 1.
+4.1.3/30 Crypto.Ecdsa.sign
+  Output S = (r, s).
+4.1.3/31 reader
+  Optionally, output additional information needed to recover R efficiently
+4.1.3/32 reader
+  The signer may replace (r, s) with (r, −s mod n), because this is an
+4.1.3/33 reader
+  The publicly verifiable criteria that r may be conditioned to satisfy may
+4.1.3/36 reader
+  , h} represents a valid x-coordinate of a multiple of G. For the
+4.1.3/37 reader
+  The additional information needed to compute R can consist of the point R
+4.1.3/38 reader
+  However, since r provides considerable information about x_R, it is often
+4.1.3/39 reader
+  At worst, log_2(h + 1) bits are needed to find x_R from r. In any case,
+4.1.4/1 Crypto.Ecdsa.verify
+  Entity V must verify signed messages from entity U using ECDSA using the
+4.1.4/2 Crypto.Ecdsa.verify
+  Input: The verifying operation takes as input:
+4.1.4/4 Crypto.Ecdsa.verify
+  An octet string M which is the message.
+4.1.4/6 Crypto.Ecdsa.verify
+  Entity U’s purported signature S = (r, s) on M.
+4.1.4/8 Crypto.Ecdsa.verify
+  Optional: extra information to recover R efficiently from r (see below).
+4.1.4/9 Crypto.Ecdsa.verify
+  Output: An indication of whether the purported signature on M is valid or
+4.1.4/10 Crypto.Ecdsa.verify
+  Actions: Verify the purported signature S on M as follows:
+4.1.4/12 Crypto.Ecdsa.verify
+  If r and s are not both integers in the interval [1, n − 1], output
+4.1.4/14 Crypto.Ecdsa.verify
+  Use the hash function established during the setup procedure to compute
+4.1.4/15 Crypto.Ecdsa.verify
+  H = Hash(M)
+4.1.4/16 Crypto.Ecdsa.verify
+  of length hashlen octets as specified in Section 3.5.
+4.1.4/17 Crypto.Ecdsa.verify
+  If the hash function outputs “invalid”, output “invalid” and
+4.1.4/19 Crypto.Ecdsa.verify
+  Derive an integer e from H as follows:
+4.1.4/21 Crypto.Ecdsa.verify
+  Convert the octet string H to a bit string H̄ using the conversion
+4.1.4/23 Crypto.Ecdsa.verify
+  Set Ē = H̄ if ⌈log_2 n⌉ ≥ 8(hashlen), and set Ē equal to the
+4.1.4/25 Crypto.Ecdsa.verify
+  Convert the bit string Ē to an octet string E using the conversion
+4.1.4/27 Crypto.Ecdsa.verify
+  Convert the octet string E to an integer e using the conversion routine
+4.1.4/28 Crypto.Ecdsa.verify
+  4. Compute: u_1 = es^{−1} mod n and u_2 = rs^{−1} mod n.
+4.1.4/29 Crypto.Ecdsa.verify
+  5. Compute: R = (x_R, y_R) = u_1G + u_2Q_U.
+4.1.4/30 Crypto.Ecdsa.verify
+  If R = O, output “invalid” and stop.
+4.1.4/32 Crypto.Ecdsa.verify
+  Convert the field element x_R to an integer x̄_R using the conversion
+4.1.4/33 Crypto.Ecdsa.verify
+  7. Set v = x̄_R mod n.
+4.1.4/35 Crypto.Ecdsa.verify
+  Compare v and r — if v = r, output “valid”, and if v ≠ r, output
+4.1.4/36 reader
+  The optional input of extra information used to recover R efficiently
+4.1.4/37 reader
+  Nevertheless, it may be used in an equivalent sequence of actions to
+4.1.4/38 Crypto.Ecdsa.verify
+  For example, if one recovers R from r, then one may verify that sR =
+4.1.4/39 Crypto.Ecdsa.verify
+  More generally, one may choose some integer t, and verify that tsR = teG
+4.1.4/40 Crypto.Ecdsa.verify
+  A t can be chosen so that both the integers (ts mod n) and (tr mod n)
+4.1.5/1 reader
+  A signer U may verify U’s own signatures more efficiently with the
+4.1.5/2 reader
+  A situation where this could be useful is when a CA verifies its own
+4.1.5/5 reader
+  The benefits of this are that the verifier needs just a single scalar
+6/1 reader
+  This section specifies the key agreement schemes based on ECC supported
+6/2 reader
+  Key agreement schemes are designed to be used by two entities — an
+6/3 reader
+  Here, key agreement schemes are described in terms of a key agreement
+6/4 reader
+  Entities U and V should use the schemes as follows when they want to
+6/5 reader
+  First, entities U and V should use the setup procedure to establish which
+6/6 reader
+  Finally, when U and V want to establish keying data they should
+6/7 reader
+  Provided U and V operate the key agreement operation with corresponding
+6/8 reader
+  Note that this document does not address how specific keys should be
+6/9 reader
+  This detail is left to be determined on an application by application
+6/10 reader
+  Some applications may wish simply to use the keying data directly as a
+6/11 reader
+  Key agreement schemes are designed to meet a wide variety of security
+6/12 reader
+  Two key agreement schemes are supported at this time: the elliptic curve
+6/13 reader
+  The elliptic curve Diffie-Hellman scheme is specified in Section 6.1, and
+6/14 reader
+  See Appendix B for a commentary on the contents on this section,
+6.1/1 reader
+  The elliptic curve Diffie-Hellman scheme is a key agreement scheme based
+6.1/2 reader
+  It is designed to provide a variety of security goals depending on its
+6.1/3 reader
+  See Appendix B for a further discussion.
+6.1/4 reader
+  The setup procedure for the elliptic curve Diffie-Hellman scheme is
+6.1.3/2 reader
+  For clarity, only U’s use of the operation is described.
+6.1.3/3 reader
+  Entity V ’s use of the operation is analogous, but with the roles of U
+6.1.3/5 head
+  Input: The input to the key agreement operation is:
+6.1.3/11 head
+  Actions: Establish keying data as follows:
+A/1 reader
+  This section supplies a glossary to the terms and notation used in this
+A/2 reader
+  The section is organized as follows.
+A/3 reader
+  Section A.1 lists the terms used in this document, Section A.2 lists the
+A.1/1 reader
+  Terms used in this document include:
+A.1/2 reader
+  active attack The ability of an adversary of a cryptographic scheme to
+A.1/3 reader
+  addition rule An addition rule describes the addition of two elliptic
+A.1/4 reader
+  See Section 2.2.
+A.1/5 reader
+  base point A distinguished point G on an elliptic curve.
+A.1/6 reader
+  binary polynomial A polynomial whose coefficients are either 0’s or
+A.1/7 reader
+  bit string A bit string is an ordered sequence of 0’s and 1’s.
+A.1/8 reader
+  certificate The public key and identity of an entity together with some
+A.1/9 reader
+  Certification A Center trusted by one or more entities to create and
+A.1/10 reader
+  characteristic 2 finite A finite field containing 2^m elements, where m
+A.1/11 reader
+  chosen-ciphertext The ability of an adversary of an encryption scheme to
+A.1/12 reader
+  chosen-message The ability of an adversary of a signature scheme to
+A.1/13 reader
+  Similarly the ability of an adversary of a MAC scheme to obtain tags on
+A.1/14 reader
+  chosen-plaintext The ability of an adversary of an encryption scheme to
+A.1/15 reader
+  ciphertext The result of applying an encryption operation to a message.
+A.1/16 reader
+  when properly implemented and maintained.
+A.1/17 reader
+  data confidentiality The assurance that data is unintelligible to
+A.1/18 reader
+  data integrity The assurance that data has not been modified by
+A.1/19 reader
+  data origin The assurance that the purported origin of data is correct.
+A.1/20 reader
+  elliptic curve An elliptic curve over F_q is a set of points which
+A.1/21 reader
+  See Section 2.2.
+A.1/22 reader
+  elliptic curve domain Elliptic curve domain parameters are comprised of a
+A.1/23 reader
+  elliptic curve key pair Given particular elliptic curve domain
+A.1/24 reader
+  elliptic curve point If E is an elliptic curve defined over F_q, then an
+A.1/25 reader
+  elliptic curve public Given particular elliptic curve domain parameters,
+A.1/26 reader
+  elliptic curve secret Given particular elliptic curve domain parameters,
+A.1/27 reader
+  n is the prime order of the base point G.
+A.1/28 reader
+  encryption scheme An encryption scheme is a cryptographic scheme
+A.1/29 reader
+  entity A party involved in the operation of a cryptographic system.
+A.1/30 reader
+  ephemeral Ephemeral data is relatively short-lived.
+A.1/31 reader
+  Usually ephemeral data refers to data specific to a particular execution
+A.1/32 reader
+  existentially A signature scheme is existentially unforgeable if it is
+A.1/33 reader
+  Similarly a MAC scheme is existentially unforgeable if it is infeasible
+A.1/34 reader
+  forward secrecy The assurance that a session key established between some
+A.1/35 reader
+  Also known as perfect forward secrecy.
+A.1/36 reader
+  hash function A cryptographic hash function is a function which maps bit
+A.1/37 reader
+  The function possesses the following properties: it is computationally
+A.1/38 reader
+  implicit key A key establishment scheme provides implicit key
+A.1/39 reader
+  irreducible binary A binary polynomial f(x) is irreducible if it does not
+A.1/40 reader
+  key A parameter that determines the execution of a cryptographic
+A.1/41 reader
+  key agreement A key agreement scheme is a key establishment scheme in
+A.1/42 reader
+  key derivation A key derivation function is a function which takes as
+A.1/43 reader
+  key establishment A key establishment scheme is a cryptographic scheme
+A.1/44 reader
+  use in cryptographic schemes.
+A.1/45 reader
+  keying data Data suitable for use as cryptographic keys.
+A.1/46 reader
+  known-key security The assurance that a session key established by an
+A.1/47 reader
+  MAC scheme A MAC scheme is a cryptographic scheme consisting of a message
+A.1/48 reader
+  non-repudiation The assurance that the origin and integrity of data can
+A.1/49 reader
+  to a third party.
+A.1/50 reader
+  octet An octet is a bit string of length 8.
+A.1/51 reader
+  An octet is represented by a hexadecimal string of length 2.
+A.1/52 reader
+  The first hexadecimal digit represents the four leftmost bits of the
+A.1/53 reader
+  For example, 9D represents the bit string 10011101.
+A.1/54 reader
+  An octet also represents an integer in the interval [0, 255].
+A.1/55 reader
+  For example, 9D represents the integer 157.
+A.1/56 reader
+  octet string An octet string is an ordered sequence of octets.
+A.1/57 reader
+  order of a curve The order of an elliptic curve E defined over the field
+A.1/58 reader
+  order of a point The order of a point P is the smallest positive integer
+A.1/59 reader
+  that nP = O (the point at infinity).
+A.1/60 reader
+  partially valid An elliptic curve public key Q = (x_Q, y_Q) is partially
+A.1/61 reader
+  passive attack The ability of an adversary of a cryptographic scheme
+A.1/62 reader
+  pentanomial A binary polynomial of the form x^m +x^{k_3} +x^{k_2}
+A.1/63 reader
+  1 ≤ k_1 < k_2 < k_3 ≤ m − 1.
+A.1/64 reader
+  plaintext A message to be encrypted; the opposite of ciphertext.
+A.1/65 reader
+  plaintext-awareness An encryption scheme is plaintext-aware if it is
+A.1/66 reader
+  point compression Point compression allows a point P = (x_P, y_P) to be
+A.1/67 reader
+  See Section 2.3.
+A.1/68 reader
+  prime finite field A finite field containing p elements, where p is an
+A.1/69 reader
+  primitive A cryptographic primitive is an operation not by itself capable
+A.1/70 reader
+  can be publicly known.
+A.1/71 reader
+  public-key A cryptographic scheme in which each operation is controlled
+A.1/72 reader
+  Also known as asymmetric cryptographic scheme.
+A.1/73 reader
+  reduction polynomial The irreducible binary polynomial f(x) of degree m
+A.1/74 reader
+  to determine a representation of F_{2^m}.
+A.1/75 reader
+  scalar multiplication If k is a positive integer, then k × P or kP
+A.1/76 reader
+  secret key In a public-key system, that key of an entity’s key pair
+A.1/77 reader
+  must be known only by that entity.
+A.1/78 reader
+  Also known as private key.
+A.1/79 reader
+  semantically secure An encryption scheme is semantically secure if it is
+A.1/80 reader
+  session key A key (usually short-lived) established using a key
+A.1/81 reader
+  shared secret value An intermediate value in a key establishment scheme
+A.1/82 reader
+  signature scheme A signature scheme is a cryptographic scheme consisting
+A.1/83 reader
+  static Static data is relatively long-lived.
+A.1/84 reader
+  Usually static data refers to data common to a number of executions of a
+A.1/85 reader
+  symmetric A cryptographic scheme in which each operation is controlled
+A.1/86 reader
+  trinomial A binary polynomial of the form x^m + x^k + 1, where 1 ≤ k
+A.1/87 reader
+  m − 1.
+A.1/88 reader
+  unknown key-share The assurance that all the parties who share a session
+A.1/89 reader
+  valid elliptic curve Elliptic curve domain parameters are valid if they
+A.1/90 reader
+  Equivalently, elliptic curve domain parameters are valid if they have
+A.1/91 reader
+  The elliptic curve domain parameter validation primitives in Sections
+A.1/92 reader
+  valid elliptic curve An elliptic curve public key Q = (x_Q, y_Q) is valid
+A.1/93 reader
+  x-coordinate The x-coordinate of an elliptic curve point, P = (x_P, y_P),
+A.1/94 reader
+  y-coordinate The y-coordinate of an elliptic curve point, P = (x_P, y_P),
+A.2/1 reader
+  The acronyms, initialisms and other abbreviations used in this document
+A.2/2 reader
+  AES Advanced Encryption Standard.
+A.2/3 reader
+  See [197].
+A.2/4 reader
+  ANS American National Standard.
+A.2/5 reader
+  ANSI American National Standards Institute.
+A.2/6 reader
+  ASC X9 Accredited Standards Committee X9.
+A.2/7 reader
+  ASN.1 Abstract Syntax Notation One.
+A.2/8 reader
+  CA Certification Authority.
+A.2/9 reader
+  See [3279].
+A.2/10 reader
+  CBC Cipher Block Chaining.
+A.2/11 reader
+  CMAC Cipher-based Message Authentication Code
+A.2/12 reader
+  CMS Cryptographic Message Syntax.
+A.2/13 reader
+  See [2630].
+A.2/14 reader
+  CTR Counter (block cipher mode of operation)
+A.2/15 reader
+  CRL Certificate Revocation List.
+A.2/16 reader
+  See [3279].
+A.2/17 reader
+  DER Distinguished Encoding Rules.
+A.2/18 reader
+  See [X.690].
+A.2/19 reader
+  DES Data Encryption Standard.
+A.2/20 reader
+  See [46-2].
+A.2/21 reader
+  DSA Digital Signature Algorithm.
+A.2/22 reader
+  See [186-2].
+A.2/23 reader
+  DSS Digital Signature Standard.
+A.2/24 reader
+  See [186-2].
+A.2/25 reader
+  EC Elliptic Curve.
+A.2/26 reader
+  ECC Elliptic Curve Cryptography.
+A.2/27 reader
+  ECIES Elliptic Curve Integrated Encryption Scheme.
+A.2/28 reader
+  See Section 5.1.
+A.2/29 reader
+  ECDH Elliptic Curve Diffie-Hellman.
+A.2/30 reader
+  See Section 6.1.
+A.2/31 reader
+  ECDHP Elliptic Curve Diffie-Hellman Problem.
+A.2/32 reader
+  ECDLP Elliptic Curve Discrete Logarithm Problem.
+A.2/33 reader
+  ECDSA Elliptic Curve Digital Signature Algorithm.
+A.2/34 reader
+  See Section 4.1.
+A.2/35 reader
+  ECMQV Elliptic Curve Menezes-Qu-Vanstone.
+A.2/36 reader
+  See Section 6.2.
+A.2/37 reader
+  ECWKTS Elliptic Curve Wrapped Key Transport Scheme.
+A.2/38 reader
+  See Section 5.2
+A.2/39 reader
+  FIPS Federal Information Processing Standard.
+A.2/40 reader
+  GEC Guideline for Efficient Cryptography.
+A.2/41 reader
+  HMAC Hash-based Message Authentication Code.
+A.2/42 reader
+  See [2104].
+A.2/43 reader
+  IACR International Association for Cryptologic Research
+A.2/44 reader
+  IEC International Electrotechnical Commission.
+A.2/45 reader
+  IEEE Institute of Electrical and Electronics Engineers.
+A.2/46 reader
+  IETF Internet Engineering Task Force.
+A.2/47 reader
+  IKE Internet Key Exchange.
+A.2/48 reader
+  ISO International Organization for Standardization.
+A.2/49 reader
+  ITU International Telecommunications Union.
+A.2/50 reader
+  LNCS Lecture Notes in Computer Science
+A.2/51 reader
+  KDF Key Derivation Function.
+A.2/52 reader
+  MQV Menezes-Qu-Vanstone.
+A.2/53 reader
+  See [LMQ^+98].
+A.2/54 reader
+  NIST (U.S.)
+A.2/55 reader
+  National Institute of Standards and Technology.
+A.2/56 reader
+  PKI Public Key Infrastructure.
+A.2/57 reader
+  PKIX Public Key Infrastructure for the Internet.
+A.2/58 reader
+  RFC Request for Comment.
+A.2/59 reader
+  RNG Random Number Generator.
+A.2/60 reader
+  SEC Standard for Efficient Cryptography
+A.2/61 reader
+  SHA-1 Secure Hash Algorithm Revision One.
+A.2/62 reader
+  See [180-1].
+A.2/63 reader
+  SSL Secure Sockets Layer.
+A.2/64 reader
+  TDES Triple Data Encryption Standard.
+A.2/65 reader
+  See [X9.52].
+A.2/66 reader
+  TLS Transport Layer Security.
+A.2/67 reader
+  WAP Wireless Application Protocol.
+A.2/68 reader
+  WTLS Wireless Transport Layer Security.
+A.2/69 reader
+  XOR Exclusive Or
+A.3/1 reader
+  The notation adopted in this document is:
+A.3/2 reader
+  [X] Indicates that the inclusion of X is optional.
+A.3/3 reader
+  [x, y] The interval of integers between and including x and y.
+A.3/4 reader
+  ⌈x⌉ Ceiling: the smallest integer ≥ x. For example, ⌈5⌉ = 5 and
+A.3/5 reader
+  ⌈5.3⌉ = 6.
+A.3/6 reader
+  ⌊x⌋ Floor: the largest integer ≤ x. For example, ⌊5⌋ = 5 and
+A.3/7 reader
+  6.
+A.3/8 reader
+  x mod n The unique remainder r, 0 ≤ r ≤ n − 1, when x is divided by
+A.3/9 reader
+  For example, 23 mod 7 = 2.
+A.3/10 reader
+  C Ciphertext.
+A.3/11 reader
+  d An EC private key.
+A.3/12 reader
+  E An elliptic curve over the field F_q defined by a and b.
+A.3/13 reader
+  E(F_q) The set of all points on an elliptic curve E defined over F_q and
+A.3/14 reader
+  #E(F_q) If E is defined over F_q, then #E(F_q) denotes the number of
+A.3/15 reader
+  #E(F_q) is called the order of the curve E.
+A.3/16 reader
+  F_{2^m} The finite field containing 2^m elements, where m is a positive
+A.3/17 reader
+  F_p The finite field containing p elements, where p is a prime.
+A.3/18 reader
+  F_q The finite field containing q elements.
+A.3/19 reader
+  In this document attention is restricted to the cases where q is an odd
+A.3/20 reader
+  (p) or a power of 2 (2^m).
+A.3/21 reader
+  G A distinguished point on an elliptic curve called the base point
+A.3/22 reader
+  or generating point.
+A.3/23 reader
+  gcd(x, y) The greatest common divisor of integers x and y.
+A.3/24 reader
+  h h = #E(F_q)/n, where n is the order of the base point G. h is called
+A.3/25 reader
+  k An EC private key specific to one particular instance of a
+A.3/26 reader
+  K Keying data.
+A.3/27 reader
+  log_2 x The logarithm of x to the base 2.
+A.3/28 reader
+  m The degree of the finite field F_{2^m}.
+A.3/29 reader
+  M A message.
+A.3/30 reader
+  mod Modulo. modf(x) Arithmetic modulo the polynomial f(x).
+A.3/31 reader
+  modn Arithmetic modulo n.
+A.3/32 reader
+  n The order of the base point G.
+A.3/33 reader
+  O A special point on an elliptic curve, called the point at infinity.
+A.3/34 reader
+  This is the additive identity of the elliptic curve group.
+A.3/35 reader
+  p An odd prime number.
+A.3/36 reader
+  P An EC point.
+A.3/37 reader
+  q The number of elements in the field F_q.
+A.3/38 reader
+  Q An EC public key.
+A.3/39 reader
+  R An EC public key specific to one particular instance of a cryptographic
+A.3/40 reader
+  S A digital signature.
+A.3/41 reader
+  T Elliptic curve domain parameters.
+A.3/42 reader
+  U, V Entities.
+A.3/43 reader
+  |X| Length in octets of the octet string X.
+A.3/44 reader
+  X ‖ Y Concatenation of two strings X and Y .
+A.3/45 reader
+  X and Y are either both
+A.3/46 reader
+  bit strings or both octet strings.
+A.3/47 reader
+  X ⊕ Y Bitwise exclusive-or of two bit strings X and Y of the same bit
+A.3/48 reader
+  x_P The x-coordinate of a point P.
+A.3/49 reader
+  y_P The y-coordinate of a point P.
+A.3/50 reader
+  ỹ_P The representation of the y-coordinate of a point P when point
+A.3/51 reader
+  z, or Z A shared secret value. z denotes a shared secret integer or field
+A.3/52 reader
+  Furthermore positional notation is used to indicate the association of a
+A.3/53 reader
+  For example d_U denotes an EC private key owned by entity U. Occasionally
+A.3/54 reader
+  For example, Hash_1 denotes the value of Hash_i when the counter i has
+A.3/55 reader
+  With the exception of notation that has been well-established in other
+A.3/56 reader
+  For example, d is used to denote the integer that specifies an EC private
+B/1 reader
+  This section provides commentary on the main body of this document,
+B/2 reader
+  The aim of this section is to supply implementers with relevant guidance.
+B/3 reader
+  However the section does not attempt to provide exhaustive information
+B/4 reader
+  Furthermore the section concentrates on supplying information specific to
+B/5 reader
+  The information in this section is current as of November 2008.
+B/6 reader
+  The information is likely to change over time, and implementers should
+B/7 reader
+  Excellent treatments focusing on ECC are contained in Blake, Seroussi,
+B/8 reader
+  This section is organized as follows.
+B/9 reader
+  Sections B.1 through B.5 respectively provide commentary on Sections 2
+B/10 reader
+  Section B.6 supplies information regarding the alignment of this document
+B.1/1 reader
+  This section provides commentary on Section 2 of the main body of this
+B.1/2 reader
+  Finite fields and elliptic curves have been studied as mathematical
+B.1/3 reader
+  The body of literature on these structures is vast.
+B.1/4 reader
+  Introductions to finite fields can be found in the books of Jungnickel
+B.1/5 reader
+  An introduction to elliptic curves can be found in the book of Silverman
+B.1/6 reader
+  Elliptic curves over finite fields were first proposed for use to build
+B.1/7 reader
+  The security of all cryptographic schemes based on ECC relies on the
+B.1/8 reader
+  The ECDLP is stated as follows in the case of interest here — namely
+B.1/9 reader
+  Let E be an elliptic curve defined over a finite field F_q, and let G ∈
+B.1/10 reader
+  No general subexponential algorithms are known for the ECDLP.
+B.1/11 reader
+  The best general algorithms known to date are based on the Pollard-ρ
+B.1/12 reader
+  The Pollard-ρ method takes about √(πn/2) steps, and the Pollard-λ
+B.1/13 reader
+  A step here is roughly a single elliptic curve group operation.
+B.1/14 reader
+  Both methods can be parallelized effectively — see [vOW94].
+B.1/15 reader
+  Gallant, Lambert, and Vanstone [GLV00], and Wiener and Zuccherato [WZ99]
+B.1/16 reader
+  Thus the expected running time of the Pollard-ρ method with this speedup
+B.1/17 reader
+  They also showed that this speedup can be enhanced when E is an elliptic
+B.1/18 reader
+  In this case they show that the Pollard-ρ method can be sped up by a
+B.1/19 reader
+  For example, the Koblitz curve E : y^2 + xy = x^3 + x^2 + 1 over
+B.1/20 reader
+  As a result of the enhancement to the Pollard-ρ method, the ECDLP in
+B.1/21 reader
+  Table 2 below illustrates the difficulty of the ECDLP.
+B.1/22 reader
+  It contains estimates in MIPS years of the computing power required to
+B.1/23 reader
+  To place Table 2 in context, Odlyzko has estimated that 0.1% of the
+B.1/24 reader
+  Table 2 is reproduced from ANS X9.62 [X9.62b].
+B.1/25 reader
+  More details on how the estimates were obtained can be found there.
+B.1/26 reader
+  Size of n (in bits) √(πn/4) MIPS years
+B.1/27 reader
+  160 2^{80} 8.5 × 10^{11}
+B.1/28 reader
+  192 2^{96} 5.6 × 10^{16}
+B.1/29 reader
+  224 2^{112} 3.7 × 10^{21}
+B.1/30 reader
+  256 2^{128} 2.4 × 10^{26}
+B.1/31 reader
+  384 2^{192} 4.4 × 10^{45}
+B.1/32 reader
+  521 2^{260} 1.3 × 10^{66}
+B.1/33 reader
+  Table 2: Computing power required to solve ECDLP
+B.1/34 reader
+  The difficulty of the ECDLP is further illustrated by van Oorschot and
+B.1/35 reader
+  Van Oorschot and Wiener carried out a detailed study of the feasibility
+B.1/36 reader
+  They estimated that for about $10 million a machine with 325,000
+B.1/37 reader
+  Hardware attacks on larger values of n, such as n ≈ 2^{160}, appear
+B.1/38 reader
+  Pelzl [Pel06] estimated in 2006 that the cost of special purpose hardware
+B.1/39 reader
+  Finally, although no general subexponential algorithms to solve the ECDLP
+B.1/40 reader
+  Firstly, elliptic curves E over F_q with n dividing q^B − 1 for small B
+B.1/41 reader
+  The attacks efficiently reduce the ECDLP on these curves to the
+B.1/42 reader
+  A bound B ≥ 20 was updated to B ≥ 100 in [X9.62a] to provide a large
+B.1/43 reader
+  Galbraith [Gal05], Koblitz and Menezes [KM05], and Hitt [Hit07] note
+B.1/44 reader
+  This attack efficiently maps the elliptic curve group E(F_q) into the
+B.1/45 reader
+  Thirdly, for curves defined over F_q where q = 2^m with m composite,
+B.1/46 reader
+  This is an ongoing research area.
+B.1/47 reader
+  On a precautionary basis, however, such curves should be avoided.
+B.1/48 reader
+  All known weak classes of curves are excluded in this document.
+B.1/49 reader
+  Cheon [Che06], expanding on the work of Brown and Gallant [BG04a],
+B.1/50 reader
+  The conditions under which this attack is possible are that one of n −
+B.1/51 reader
+  One way to avoid this attack is to not provide an adversary ^3√n
+B.1/52 reader
+  Indeed, in Diffie-Hellman key agreement and ECIES, the adversary gets no
+B.1/53 reader
+  Of course, the number of accesses to the primitive ^3√n is extremely
+B.1/54 reader
+  Nevertheless, as a precautionary measure, one may want to choose elliptic
+B.1/55 reader
+  Although it may seem optimal to choose cofactors 2 and 4, Brown and
+B.1/56 reader
+  Given a cofactor of a certain size, it can be shown that breaking the
+B.1/57 reader
+  Additional information on the difficulty of the ECDLP can be found in ANS
+B.1/58 reader
+  A useful source of information on the state-of-the-art in practical
+B.1/59 reader
+  The efficiency of cryptographic schemes based on ECC usually rests
+B.1/60 reader
+  Efficient general techniques for computing field operations are
+B.1/61 reader
+  A variety of efficient general techniques for computing scalar
+B.1/62 reader
+  Both field operation computations and scalar multiplication computation
+B.1/63 reader
+  Examples of fields amenable to particularly efficient implementation
+B.1/64 reader
+  (Solinas [Sol01] describes some special curves with cofactor larger than
+B.1/65 reader
+  Examples of elliptic curves amenable to particularly efficient
+B.1/66 reader
+  Additional information on the implementation of efficient finite field
+B.2/1 reader
+  This section provides commentary on Section 3 of the main body of this
+B.2.1/1 reader
+  Elliptic curve domain parameters must be generated during the setup
+B.2.1/2 reader
+  The first step in this process is to determine the security level desired
+B.2.1/3 reader
+  A number of criteria may affect this determination — including, for
+B.2.1/4 reader
+  Table 3 below provides additional information which may help determine
+B.2.1/5 reader
+  It lists comparable key sizes for an “ideal” symmetric scheme, an
+B.2.1/6 reader
+  Security level Symmetric ECC DSA/RSA Protects to year
+B.2.1/7 reader
+  80 80 160 1024 2010
+B.2.1/8 reader
+  112 112 224 2048 2030
+B.2.1/9 reader
+  128 128 256 3072 2040
+B.2.1/10 reader
+  192 192 384 7680 2080
+B.2.1/11 reader
+  256 256 512 15360 2120
+B.2.1/12 reader
+  Table 3: Comparable key sizes
+B.2.1/13 reader
+  Once the desired security level has been selected, there are a number of
+B.2.1/14 reader
+  These include:
+B.2.1/15 reader
+  • Select an appropriate finite field.
+B.2.1/16 reader
+  Then select an elliptic curve over the field at random.
+B.2.1/17 reader
+  Count the number of points on the curve using Schoof’s algorithm
+B.2.1/18 reader
+  Check whether the number of points is nearly prime.
+B.2.1/19 reader
+  Repeat until appropriate parameters are found.
+B.2.1/20 reader
+  • Select an appropriate field.
+B.2.1/21 reader
+  Then select an appropriate curve order, and generate a curve over the
+B.2.1/22 reader
+  • Select an appropriate finite field.
+B.2.1/23 reader
+  Then select an elliptic curve over the field from a special family of
+B.2.1/24 reader
+  Compute the number of points on this curve, and check whether the number
+B.2.1/25 reader
+  Repeat until appropriate parameters are found.
+B.2.1/26 reader
+  The first method — known as selecting elliptic curve domain parameters
+B.2.1/27 reader
+  However, existing implementations of Schoof’s algorithm are less
+B.2.1/28 reader
+  The second method — known as selecting elliptic curve domain parameters
+B.2.1/29 reader
+  The third method — known as selecting elliptic curve domain parameters
+B.2.1/30 reader
+  However despite their efficiency benefits, the second and third methods
+B.2.1/31 reader
+  An attractive refinement of the idea of selecting elliptic curve domain
+B.2.1/32 reader
+  This involves selecting parameters at random from a seed in such a way
+B.2.1/33 reader
+  It is appealing because the seed provides evidence that can be verified
+B.2.1/34 reader
+  One method of selecting parameters verifiably at random is specified in
+B.2.1/35 reader
+  SEC 2 [SEC 2] — a companion document to this document — provides a
+B.2.1/36 reader
+  Use of these precomputed parameters is strongly recommended in order to
+B.2.1/37 reader
+  Once elliptic curve domain parameters have been generated, either by the
+B.2.1/38 reader
+  Parameter validation mitigates against inadvertent generation of insecure
+B.2.1/39 reader
+  Additional information on the generation and validation of elliptic curve
+B.2.2/1 reader
+  Elliptic curve key pairs must be generated during the operation of each
+B.2.2/2 reader
+  The key pair generation process requires a secure random or pseudorandom
+B.2.2/3 reader
+  Design of secure random and pseudorandom number generators is difficult,
+B.2.2/4 reader
+  Once a key pair has been generated, it is often necessary to convey the
+B.2.2/5 reader
+  One way of achieving this authentic distribution is to have the key
+B.2.2/6 reader
+  In many schemes it is desirable for an entity to receive assurance that
+B.2.2/7 reader
+  This process can help prevent small subgroup attacks and other attacks
+B.2.2/8 reader
+  As a matter of prudence, a certification authority who issues a
+B.2.2/9 reader
+  Proof of possession protocols may be well suited for this task, but they
+B.2.2/10 reader
+  In that case, a stronger mechanism, proof of generation, or verifiable
+B.2.2/11 reader
+  It would not seem right for Eve to be able steal Alice’s key pair and
+B.2.2/12 reader
+  Incidentally, the mechanisms for verifiable key generation in which an
+B.2.2/13 reader
+  In this case, of course, the authority must be trusted not to abuse this
+B.2.2/14 reader
+  Similarly, the contribution of the authority must be sent securely to the
+B.2.2/15 reader
+  In the situation where the user has only a very weak source of entropy, a
+B.2.2/16 reader
+  As a further precaution, the information that the authority uses to
+B.2.2/17 reader
+  A further discussion of the generation and validation of elliptic curve
+B.2.3/1 reader
+  Both elliptic curve Diffie-Hellman primitives in Section 3.3 generate a
+B.2.3/2 reader
+  The primary security requirement of both the primitives is that an
+B.2.3/3 reader
+  This requirement is equivalent to the requirement that the elliptic curve
+B.2.3/4 reader
+  The ECDHP is stated as follows.
+B.2.3/5 reader
+  Let E be an elliptic curve defined over a finite field F_q, and let G ∈
+B.2.3/6 reader
+  The ECDHP is closely related to the ECDLP.
+B.2.3/7 reader
+  It is clear, for example, that if the ECDLP is easy then so is the ECDHP.
+B.2.3/8 reader
+  Boneh and Lipton [BL96] show that if the ECDLP cannot be solved in
+B.2.3/9 reader
+  Maurer and Wolf [MW96] show that, if a certain auxiliary elliptic curve
+B.2.3/10 reader
+  For the 15 recommended NIST curves, Hasse’s theorem ensures the
+B.2.3/11 reader
+  On the other hand, finding a curve of given order defined over a given
+B.2.3/12 reader
+  Muzereau, Smart and Vercauteren [MSV04] constructed other suitable
+B.2.3/13 reader
+  Many schemes based on the Diffie-Hellman primitives actually rely on a
+B.2.3/14 reader
+  A discussion of this requirement, and its relationship to the ECDHP, can
+B.2.3/15 reader
+  The potentially easier problem is known as the decision Diffie-Hellman
+B.2.3/16 reader
+  In certain applications of the ECDH primitive, the private key of one of
+B.2.3/17 reader
+  In this case, entity U wishes to be sure not just that the ECDHP is a
+B.2.3/18 reader
+  Usually, a one-way key derivation function will prevent such leakage.
+B.2.3/19 reader
+  For a discussion of these issues see [BG04a], which also establishes that
+B.2.3/20 reader
+  See also [Che06].
+B.2.3/21 reader
+  So far the discussion of the elliptic curve Diffie-Hellman primitives has
+B.2.3/22 reader
+  The remainder of this section explains the difference between the two
+B.2.3/23 reader
+  A direct assault on the ECDHP is not the only way an attacker might
+B.2.3/24 reader
+  Many schemes which use the primitives are also susceptible to small
+B.2.3/25 reader
+  The consequences of these attacks can be severe — in a key agreement
+B.2.3/26 reader
+  Two defenses against this attack are recommended here: either validate V
+B.2.3/27 reader
+  Which of the defenses outlined above is appropriate in a given situation
+B.2.3/28 reader
+  Additional information on the elliptic curve Diffie-Hellman primitives
+B.2.5/1 reader
+  Hash functions take inputs from a very large space, and return outputs in
+B.2.5/2 reader
+  In this specification, it is assumed that a hash function is publicly
+B.2.5/3 reader
+  Hash functions have many applications in cryptography, including:
+B.2.5/4 reader
+  • Message digesting for digital signatures.
+B.2.5/5 reader
+  Usually the raw form of the digital signature can only sign small amounts
+B.2.5/6 reader
+  Applying a hash function to a message containing a larger block of data,
+B.2.5/7 reader
+  • Key derivation functions, for key agreement and key transport.
+B.2.5/8 reader
+  Usually the raw shared secrets arising from key agreement schemes are
+B.2.5/9 reader
+  Furthermore, the raw shared secrets sometimes contain structure making
+B.2.5/10 reader
+  Key derivation functions use hash function to take a raw shared secret
+B.2.5/11 reader
+  • Message authentication.
+B.2.5/12 reader
+  A message authentication code (MAC) is the symmetric key analogue to a
+B.2.5/13 reader
+  A MAC may also be thought of as a hash function equipped with a symmetric
+B.2.5/14 reader
+  The HMAC construction builds a MAC from an arbitrary hash function, but
+B.2.5/15 reader
+  • Random number generation.
+B.2.5/16 out it says what others may consider
+  Cryptographic keys must be generated and held secretly from an adversary.
+B.2.5/17 reader
+  The surest way to secretly generate a key is to generate it randomly.
+B.2.5/18 reader
+  Random values, though, are difficult to obtain in deterministic computing
+B.2.5/19 reader
+  Therefore, environmental data, user input, or specialized
+B.2.5/20 reader
+  Such random noise sources, though, typically produce data that is not
+B.2.5/21 reader
+  Hash functions are one way to take the output of such a raw noise, and
+B.2.5/22 reader
+  Hash functions may also be used as part of a deterministic random bit
+B.2.5/23 reader
+  • Verifiably random curve and point generation.
+B.2.5/24 reader
+  A user of elliptic curve domain parameters generated by a third party may
+B.2.5/25 reader
+  For example, the third party may know of a rare class of elliptic curves
+B.2.5/26 reader
+  By deriving the curve as the output of a hash function, such attacks may
+B.2.5/27 reader
+  Loosely speaking, the output of hash generally appears random, and
+B.2.5/28 reader
+  Therefore, such elliptic curves are called verifiably random.
+B.2.5/29 reader
+  The five applications of hash function are discussed in greater detail
+B.2.5/30 reader
+  There are many other, often more esoteric, applications of hash functions
+B.2.5/31 reader
+  Not just any hash function is suitable for use in cryptography.
+B.2.5/32 reader
+  Generally, the hash function must be equipped with certain security
+B.2.5/33 reader
+  It is difficult, even for a single application of hash functions, such as
+B.2.5/34 reader
+  Nevertheless, a non-exhaustive list of security properties can be
+B.2.5/35 reader
+  The following are some security properties of hash function, which have
+B.2.5/36 reader
+  • Collision resistance.
+B.2.5/37 reader
+  Finding two messages, say M and M^′, whose hashes are identical, that
+B.2.5/38 reader
+  Such a pair of messages is called a collision.
+B.2.5/39 reader
+  Just to be clear, for any fixed hash function, such pairs exist, so
+B.2.5/40 reader
+  (Accordingly, some more academic definitions of collision resistance are
+B.2.5/41 reader
+  In practice, though, one usually uses a fixed hash function.
+B.2.5/42 reader
+  See [Rog06] for more discussion.)
+B.2.5/43 reader
+  Despite the existence of such collisions, collisions in certain fixed
+B.2.5/44 reader
+  (Collisions have been found in other common hash functions, notably MD5.)
+B.2.5/45 reader
+  Generic algorithms are known to find collisions in any hash function.
+B.2.5/46 reader
+  If the size of the output space is N, then these algorithm find a
+B.2.5/47 reader
+  Loosely speaking, against such attacks, one can say things like SHA-256
+B.2.5/48 reader
+  In the case of SHA-1, specific algorithms have been discovered [WYY05a,
+B.2.5/49 reader
+  The hash functions approved in this specification are taken from other
+B.2.5/50 reader
+  • Preimage resistance.
+B.2.5/51 reader
+  For a random value, say e, in the range of the hash functions H, finding
+B.2.5/52 reader
+  A preimage resistant hash function is sometimes also called a one-way
+B.2.5/53 reader
+  (A technical difference is sometimes given, however, which is, for H to
+B.2.5/54 reader
+  A generic method to find a preimage is to select N random messages, where
+B.2.5/55 reader
+  This strategy finds a preimage of e with high probability, unless H has a
+B.2.5/56 reader
+  It is conjectured that certain hash functions, including SHA-1 and
+B.2.5/57 reader
+  The collision attacks on SHA-1 have so far have not led experts to
+B.2.5/58 reader
+  If the hash function has certain uniformity properties, then it can
+B.2.5/59 reader
+  [Sti06].
+B.2.5/60 reader
+  • Second preimage resistance.
+B.2.5/61 reader
+  For a random message M, finding a second message M^′ such that H(M) =
+B.2.5/62 reader
+  This property, and the associated problem, is parameterized by the
+B.2.5/63 reader
+  Collision resistance implies second preimage resistance, but it seems
+B.2.5/64 reader
+  The collision attacks on SHA-1 [WYY05a, WYY05b] do not seem yet to carry
+B.2.5/65 reader
+  • Zero preimage resistance.
+B.2.5/66 reader
+  For given elliptic curve domain parameters including the prime order n of
+B.2.5/67 reader
+  This security property is necessary for the security of ECDSA, but is
+B.2.5/68 reader
+  One of the reasons for choosing an elliptic curve verifiably at random is
+B.2.5/69 reader
+  This type of domain parameter attack, originally conceived by Vaudenay in
+B.2.5/70 reader
+  Once n has been fixed, then finding a zero preimage is a problem similar
+B.2.5/71 reader
+  The two problems, though, are strictly incomparable.
+B.2.5/72 reader
+  It could be easy to find preimages of random hash values, but there may
+B.2.5/73 reader
+  Conversely, it may be easy to find a preimage of zero, but difficult to
+B.2.5/74 reader
+  Much like collision resistance, there is a subtlety with defining zero
+B.2.5/75 reader
+  So, when we speak here of zero preimage resistance, we do not mean that
+B.2.5/76 reader
+  • Rarely zero.
+B.2.5/77 reader
+  This is the same as zero preimage resistance, except that instead of it
+B.2.5/78 reader
+  This security property is not defined in terms of an adversary.
+B.2.5/79 reader
+  This security property is strictly implied by zero preimage resistance.
+B.2.5/80 reader
+  It is also implied by collision resistance.
+B.2.5/81 reader
+  The reason to consider this rather weak security property separately is
+B.2.5/82 reader
+  For other applications of hash functions, especially applications to
+B.2.5/83 reader
+  For example if a random input is given to the hash function, then the
+B.2.5/84 reader
+  If a bit of the hash function output were fixed, or biased, then the hash
+B.2.5/85 reader
+  A fixed bit in the hash function only slightly diminishes the five
+B.2.5/86 reader
+  Therefore, the list above is not an exhaustive list of required security
+B.2.5/87 reader
+  On the other hand, in certain applications of hash functions other than
+B.2.5/88 reader
+  For example, collision resistance does not appear to be a necessary
+B.2.5/89 reader
+  That is to say, there is no known method that leverages only a collision
+B.2.5/90 reader
+  The necessary security properties of the hash function to ensure the
+B.2.5/91 reader
+  Further properties of hash functions are used in the area of provable
+B.2.5/92 reader
+  It is worth mentioning two additional properties of hash function which
+B.2.5/93 reader
+  These properties do not appear to be necessary to ensure the security of
+B.2.5/94 reader
+  • Uniformity (Smoothness).
+B.2.5/95 reader
+  There is a distribution of messages whose hashes can be efficiently
+B.2.5/96 reader
+  Loosely speaking, we may think of this security property as random-in
+B.2.5/97 reader
+  This property, together with collision resistance, imply preimage
+B.2.5/98 reader
+  This security property is rather mild in the sense that it is easy to
+B.2.5/99 reader
+  It would be somewhat surprising if hash functions like SHA-1 or SHA-256
+B.2.5/100 reader
+  (It could fail, for example, if some linear combination of the bits or
+B.2.5/101 reader
+  There are no known attacks on ECDSA based on the event that the hash
+B.2.5/102 reader
+  The main reason to consider this security property for ECDSA is that it
+B.2.5/103 reader
+  • Random oracle model.
+B.2.5/104 reader
+  This means that, usually only in the context of a proof of security, one
+B.2.5/105 reader
+  In practice, a hash function is not a random function, and further the
+B.2.5/106 reader
+  As such, this is not an obtainable security property.
+B.2.5/107 reader
+  Therefore, the terminology random oracle model is used to reflect that
+B.2.5/108 reader
+  A real random oracle does not exist, so it can only serve as a model for
+B.2.5/109 reader
+  Despite this limitation, it is generally believed that a proof in the
+B.2.5/110 reader
+  Generally, in the random oracle model all of the other security
+B.2.5/111 reader
+  Very loosely speaking, whereas the uniformity property may be thought of
+B.2.5/112 reader
+  There is plentiful literature on the security properties of hash
+B.2.5/113 reader
+  This section has only attempted to summarize some of the theory that is
+B.2.5/114 reader
+  That the emphasis is mainly on the impacts of hash function security on
+B.2.10/1 reader
+  Random numbers are most important in elliptic curve cryptography for
+B.2.10/2 reader
+  Of utmost importance is the secrecy of the private key.
+B.2.10/3 reader
+  It should be infeasible for an adversary to exhaustively search through
+B.2.10/4 reader
+  The general accepted best measure against exhaustive search is called
+B.2.10/5 reader
+  The min-entropy of the private key is the base two logarithm of the
+B.2.10/6 reader
+  For example, if the maximum probability of any value for the private key
+B.2.10/7 reader
+  For a private key of length 160 bits, the min-entropy is at most 160
+B.2.10/8 reader
+  The min-entropy is maximized precisely when each private key is equally
+B.2.10/9 reader
+  However, in practice, getting computer systems to generate random numbers
+B.2.10/10 reader
+  Note that min-entropy is considered more suitable than Shannon entropy
+B.2.10/11 reader
+  Consider a 160 bit private key, whose distribution is not perfectly
+B.2.10/12 reader
+  One may suspect that 80 bits of Shannon entropy would be sufficient to
+B.2.10/13 reader
+  This is false.
+B.2.10/14 reader
+  Although, Shannon entropy is an excellent measure for coding theory and
+B.2.10/15 reader
+  Consider a pathological random number generator such that one value of
+B.2.10/16 reader
+  The Shannon entropy of this random number generator is 80 bits.
+B.2.10/17 reader
+  For cryptography, however, this pathological random number generator is
+B.2.10/18 reader
+  An adversary has probability of 1/2 of guessing the private key.
+B.2.10/19 reader
+  The rest of the time, again with probability 1/2, the private key will be
+B.2.10/20 reader
+  This pathological random number generator only provides 1 bit of
+B.2.10/21 reader
+  A theorem of Renyi states that min-entropy is always less than Shannon
+B.2.10/22 reader
+  Given that practical concerns dictate that random number generators
+B.2.10/23 reader
+  In practice, random number sources, such as hard disk read times, may
+B.2.10/24 reader
+  If the randomness sources are truly independent, then the random values
+B.2.10/25 reader
+  In this way, a sufficient amount of entropy can be accumulated.
+B.2.10/26 reader
+  In practice, it is difficult to know definitively how much min-entropy an
+B.2.10/27 reader
+  Nevertheless, the principles elucidated above give a general strategy to
+B.2.10/28 reader
+  Generally, computer systems are designed not to be random.
+B.2.10/29 reader
+  Thus it is intrinsically difficult to find randomness sources.
+B.2.10/30 reader
+  Customized hardware, such as noisy diodes or even sources based on
+B.2.10/31 reader
+  Common hardware components, such as hard disks, that have performance
+B.2.10/32 reader
+  More generally, in complex operating systems, the timings of certain
+B.2.10/33 reader
+  Similarly, data stored on a hard drive, such as user files, varies over
+B.2.10/34 reader
+  Unfortunately, these sources may not vary enough over time often to be
+B.2.10/35 reader
+  User inputs, such as keyboard strokes or mouse movements, may also
+B.2.10/36 reader
+  Entropy alone, however, is not necessarily sufficient for elliptic curve
+B.2.10/37 reader
+  Private keys that have sufficient entropy to resist exhaustive search can
+B.2.10/38 reader
+  For example, when using a 160-bit curve, a uniformly random private key
+B.2.10/39 reader
+  Furthermore, for ECDSA ephemeral private keys, much smaller amounts of
+B.2.10/40 reader
+  Howgrave-Graham and Smart describe an attack where, if the attacker can
+B.2.10/41 reader
+  Nguyen and Shparlinksi [NS03] describe an improvement of this attack.
+B.2.10/42 reader
+  Bleichenbacher [Ble01] describes an attack exploiting even less bias.
+B.2.10/43 reader
+  His attack works if, for example, an ECDSA ephemeral private key over a
+B.2.10/44 reader
+  If an adversary can collect about four million ECDSA signatures generated
+B.2.10/45 reader
+  Bellare, Goldwasser and Micciancio [BGM97] describe an attack on DSA,
+B.2.10/46 reader
+  If the random number generator that signer uses to generate ECDSA
+B.2.10/47 reader
+  This attack suggests that, not only must each ephemeral private key be
+B.2.10/48 reader
+  It therefore makes most sense to generate all elliptic curve private keys
+B.2.10/49 reader
+  The latter is not strictly necessary, since the attacks of Bleichenbacher
+B.2.10/50 reader
+  Nevertheless, the latter is believed to be easily achievable using random
+B.2.10/51 reader
+  Since the cost of gathering min-entropy is high, it is generally consider
+B.2.10/52 reader
+  This is a robust design, in that if the real-time entropy should fail,
+B.2.10/53 reader
+  Random number generators, however, can be captured by adversaries.
+B.2.10/54 reader
+  It is important that, if this is to happen, that the adversary cannot
+B.2.10/55 reader
+  This is called backtracking resistance.
+B.2.10/56 reader
+  Modern designs of random number generators incorporate this security
+B.2.10/57 reader
+  Older designs generally did not guard against this threat, and as such,
+B.2.10/58 reader
+  Another kind of active attack is when an adversary somehow learns or
+B.2.10/59 reader
+  If the random number generator has a feature whereby it gathers and uses
+B.2.10/60 reader
+  This is called prediction resistance, and is considered an optional
+B.2.10/61 reader
+  The elliptic curve random number generator has backtracking resistance
+B.2.10/62 reader
+  It is proven [BG07] to provide outputs that are indistinguishable from
+B.2.10/63 reader
+  Ongoing research suggests that this feature should make them suitable for
+B.2.11/1 reader
+  This standard follows NIST and ANSI in fixing five security levels: 80,
+B.2.11/2 reader
+  Future revisions of this standard may amend this.
+B.2.11/3 reader
+  Although lower, intermediate, and even higher security levels are
+B.2.11/4 reader
+  Other sizes of elliptic curves are assigned to the highest of these five
+B.2.11/5 reader
+  The protection lifetimes of security levels have been extrapolated from
+B.2.11/6 reader
+  The extrapolations are also loosely based on a simple assumption similar
+B.2.11/7 reader
+  Therefore, the minimum adequate security level must increase by 16 bits
+B.2.11/8 reader
+  Future revisions of this standard may amend this.
+B.2.11/9 reader
+  In this model, the base case is that 80 bits of security is adequate
+B.2.11/10 reader
+  The next security level, 112 bits, which is 32 bits higher, is adequate
+B.2.11/11 reader
+  These are also the NIST recommendations.
+B.2.11/12 reader
+  It may be the case today that some applications require protection beyond
+B.2.11/13 reader
+  For example, copyright currently lasts longer than 20 years, so if
+B.2.11/14 reader
+  The extrapolations for the next three security levels, 128, 192 and 256
+B.2.11/15 reader
+  Since this standard mandates five security levels, once one of the first
+B.2.11/16 reader
+  More precisely, if one needs protection beyond one of the first four of
+B.2.11/17 reader
+  For example, to obtain protection beyond 2010, the security level of 112
+B.2.11/18 reader
+  This creates some artificial jumps in the required security level, but as
+B.2.11/19 reader
+  These recommendations do not provide protection beyond 2120, because the
+B.2.11/20 reader
+  It is, however, unlikely that anybody today will need protection beyond
+B.2.11/21 reader
+  If they do, then users of this standard are suggested to use, larger
+B.2.11/22 reader
+  Unfortunately, they could not rely on the symmetric algorithms allowed in
+B.3/1 reader
+  This section provides commentary on Section 4 of the main body of this
+B.3.1/1 reader
+  The ECDSA is a signature scheme with appendix based on ECC.
+B.3.1/2 reader
+  It is designed to be existentially unforgeable, even in the presence of
+B.3.1/3 reader
+  Vanstone [Van92] was the first to propose to develop an elliptic curve
+B.3.1/4 reader
+  The ECDSA was chosen for inclusion in this document because it is widely
+B.3.1/5 reader
+  Its widespread standardization, together with its close relationship to
+B.3.1/6 reader
+  Standardization has also led to the provision of valuable tools such as
+B.3.1/7 reader
+  The features of ECDSA were considered to outweigh, at the time that the
+B.3.1/8 reader
+  Subsequently, the security of ECDSA has been proved in the generic group
+B.3.1/9 reader
+  Some potential limitations on the provable security of signature schemes
+B.3.1/10 reader
+  Signature schemes providing partial message recovery, such as
+B.3.1/11 reader
+  There are a number of known cryptographic attack methods on ECDSA.
+B.3.1/12 reader
+  The specification of ECDSA in this document includes provision for
+B.3.1/13 reader
+  Nonetheless implementers should be aware of the attacks and monitor
+B.3.1/14 reader
+  The attacks illustrate the importance of ECDSA implementations performing
+B.3.1/15 reader
+  The following is a list of some of the known attack methods:
+B.3.1/16 reader
+  • Attacks on the ECDLP.
+B.3.1/17 reader
+  The security of ECDSA relies on the difficulty of the ECDLP for the
+B.3.1/18 reader
+  • Attacks on the elliptic curve semi-logarithm problem (ECSLP),
+B.3.1/19 reader
+  A semi-logarithm of point P to the base G is a pair (t, u) of integers
+B.3.1/20 reader
+  It is not known whether the ECSLP is significantly easier than the ECDLP
+B.3.1/21 reader
+  Some evidence of a gap between the problems may be exhibited by [PV05].
+B.3.1/22 reader
+  • Attacks on key generation.
+B.3.1/23 reader
+  Key generation is involved in both the key deployment procedure and the
+B.3.1/24 reader
+  Secure random or pseudorandom number generation is required during key
+B.3.1/25 reader
+  Insecure random and pseudorandom number generators are perhaps the most
+B.3.1/26 out it says what others may consider
+  Note that both the static private key d and each per-signature ephemeral
+B.3.1/27 reader
+  An attacker who learns a single k can recover d, and thereafter forge
+B.3.1/28 reader
+  Furthermore, various results [HGS01, NS03, NNTW05] have shown that a
+B.3.1/29 reader
+  • Attacks on the hash function.
+B.3.1/30 reader
+  The hash function used by ECDSA during the signing operation and the
+B.3.1/31 reader
+  Otherwise if the hash function is not, say, collision resistant, an
+B.3.1/32 reader
+  The five necessary security properties for the hash function used in
+B.3.1/33 reader
+  • Attacks on the ECDSA conversion function.
+B.3.1/34 reader
+  One of the steps in ECDSA is to convert an ephemeral public key R = kG to
+B.3.1/35 reader
+  This conversion function essentially entails taking the x-coordinate of R
+B.3.1/36 reader
+  For an elliptic curve with a small cofactor, it is simple to show that
+B.3.1/37 reader
+  • Attacks based on invalid domain parameters.
+B.3.1/38 reader
+  The security of ECDSA relies on U using valid domain parameters because,
+B.3.1/39 reader
+  Entity U should therefore receive assurance that the elliptic curve
+B.3.1/40 reader
+  Entity V may also desire to check that the elliptic curve domain
+B.3.1/41 reader
+  • Attacks based on invalid public keys.
+B.3.1/42 reader
+  It may be desirable for V to check that U’s public key is valid to
+B.3.1/43 reader
+  Another class of attack to avoid is described in [ABM^+03].
+B.3.1/44 reader
+  Another reason V may wish to check that U’s public key is valid is to
+B.3.1/45 reader
+  • Vaudenay’s attack.
+B.3.1/46 reader
+  Vaudenay [Vau96] showed that ECDSA is susceptible to attack if an
+B.3.1/47 reader
+  This attack can be prevented, for example,
+B.3.1/48 reader
+  – through exclusive use of elliptic curve domain parameters generated
+B.3.1/49 reader
+  – through use of verifiably random elliptic curve domain parameters or
+B.3.1/50 reader
+  – through use of parameters with ⌈log_2 n⌉ > 8(hashlen).
+B.3.1/51 reader
+  • Duplicate signatures.
+B.3.1/52 reader
+  Stern, Pointcheval, Smart and Malone-Lee [SPMLS02] showed how to create
+B.3.1/53 reader
+  A malicious signer can find two messages for which a single signature is
+B.3.1/54 reader
+  This is not regarded as a forgery attack, because no signature has been
+B.3.1/55 reader
+  The malicious signer may try to repudiate the signature on one of the
+B.3.1/56 reader
+  An argument for repudiation entailing that some third party caused the
+B.3.1/57 reader
+  Because such attacks are unknown, the balance of the probabilities falls
+B.3.1/58 reader
+  Over and above these general concerns, this duplicate signature attack
+B.3.1/59 reader
+  Because the private key is determined by the signature and the two
+B.3.1/60 reader
+  To repudiate the signatures, a signer would therefore have to assert that
+B.3.1/61 reader
+  • Malleable signatures.
+B.3.1/62 reader
+  If signature (r, s) is a valid signature for a given message, then so is
+B.3.1/63 reader
+  This is not regarded as a forgery because the same message is signed in
+B.3.1/64 reader
+  Of course a variety of non-cryptographic attacks on ECDSA are also
+B.3.1/65 reader
+  The operation of ECDSA involves selection by implementers of a number of
+B.3.1/66 reader
+  These choices will typically be made based on concerns like efficiency,
+B.3.1/67 reader
+  In particular, some of the choices involved are selection of elliptic
+B.3.1/68 reader
+  Selection of elliptic curve domain parameters will likely involve
+B.3.1/69 reader
+  Implementers of ECDSA may wish to use the methods in [ABG^+05] to
+B.3.1/70 reader
+  Signers, or a third party, can help verifiers do this by choosing between
+B.3.1/71 reader
+  To further accelerate verification, the signer, or a third party, may
+B.3.1/72 reader
+  The alternative verifying operation would typically be used by a
+B.3.1/73 reader
+  Because this operation outputs the validity of a pair of integers (r, s)
+B.3.1/74 reader
+  Of course, if the verifier has extra information about R, then it may be
+B.3.1/75 reader
+  The public key recovery operation is useful in its own right for
+B.3.1/76 reader
+  For example, a signer Alice may send her signature (r, s) and her
+B.3.1/77 reader
+  Bob can recover Q from (r, s) and then verify the certification
+B.3.1/78 reader
+  Note that recovery of Q from the signature (r, s) does not guarantee the
+B.3.1/79 reader
+  So, not only does this reverse the usual order of validation from first Q
+B.3.1/80 reader
+  The self-signed signature operation is another application of the public
+B.3.1/81 reader
+  In turn, the self-signature operation is applicable to verifiable key
+B.3.1/82 reader
+  Self-signed signatures may not have very significant applications in
+B.3.1/83 reader
+  The main security objective of a self-signature is that, given a public
+B.3.1/84 reader
+  Because the signature is part of the input to the random oracle, the
+B.3.1/85 reader
+  Therefore, the public key Q recovered from (r, s) is essentially random.
+B.3.1/86 reader
+  Therefore, it is infeasible to cause the recovered Q to land on any
+B.3.1/87 reader
+  Additional information on ECDSA, including an extensive security
+B.3.1/88 reader
+  Test vectors for ECDSA can be found in ANS X9.62 [X9.62b].
+B.5/1 reader
+  This section provides commentary on Section 6 of the main body of this
+B.5.1/1 reader
+  The elliptic curve Diffie-Hellman scheme is a key agreement scheme based
+B.5.1/2 reader
+  It is designed to provide a variety of security goals depending on its
+B.5.1/3 reader
+  It is the elliptic curve analog of the Diffie-Hellman scheme [DH76].
+B.5.1/4 reader
+  It was first proposed in [DH76, Kob87, Mil85].
+B.5.1/5 reader
+  The elliptic curve Diffie-Hellman scheme was chosen for inclusion in this
+B.5.1/6 reader
+  It is standardized in ANS X9.63 [X9.63], IEEE 1363 [1363], and ISO
+B.5.1/7 reader
+  Examples of the application of the elliptic curve Diffie-Hellman scheme
+B.5.1/8 reader
+  ECIES is also an example of an application of the elliptic curve
+B.5.1/9 reader
+  There are a number of known attack methods on the elliptic curve
+B.5.1/10 reader
+  The specification of the elliptic curve Diffie-Hellman scheme in this
+B.5.1/11 reader
+  Nonetheless implementers should be aware of the attacks and monitor
+B.5.1/12 reader
+  The attacks illustrate the importance of ECDH implementations performing
+B.5.1/13 reader
+  The following is a list of some of the known attacks:
+B.5.1/14 reader
+  • Attacks on the ECDLP or ECDHP.
+B.5.1/15 reader
+  The security of the elliptic curve Diffie-Hellman scheme relies on the
+B.5.1/16 reader
+  • Attacks on key generation.
+B.5.1/17 reader
+  Key generation is involved in the key deployment procedure of the
+B.5.1/18 reader
+  Secure random or pseudorandom number generation is required during key
+B.5.1/19 reader
+  Insecure random and pseudorandom number generators are perhaps the most
+B.5.1/20 reader
+  • Man-in-the-middle attacks.
+B.5.1/21 reader
+  If the elliptic curve Diffie-Hellman scheme is not applied with care, it
+B.5.1/22 reader
+  Numerous defenses are commonly employed to prevent such active attacks
+B.5.1/23 reader
+  • Attacks on the key derivation function.
+B.5.1/24 reader
+  The key derivation function used by the elliptic curve Diffie-Hellman
+B.5.1/25 reader
+  If, for example, an attacker is able to predict some bits of the output
+B.5.1/26 reader
+  • Attacks based on the use of invalid domain parameters.
+B.5.1/27 reader
+  The security of the elliptic curve Diffie-Hellman scheme relies on U and
+B.5.1/28 reader
+  Entities U and V should therefore receive assurance that the elliptic
+B.5.1/29 reader
+  • Attacks based on the use of invalid public keys.
+B.5.1/30 reader
+  Because the elliptic curve Diffie-Hellman scheme by its nature requires
+B.5.1/31 reader
+  The best-known examples of such attacks are small subgroup attacks
+B.5.1/32 reader
+  For this reason, when using the elliptic curve Diffie-Hellman scheme with
+B.5.1/33 reader
+  Of course a variety of non-cryptographic attacks on the elliptic curve
+B.5.1/34 reader
+  The operation of the elliptic curve Diffie-Hellman scheme involves
+B.5.1/35 reader
+  These choices will typically be made based on concerns like efficiency,
+B.5.1/36 reader
+  In particular, some of the choices involved are selection of elliptic
+B.5.1/37 reader
+  Selection of elliptic curve domain parameters will likely involve
+B.5.1/38 reader
+  Selection of the standard or cofactor Diffie-Hellman primitive will
+B.5.1/39 reader
+  Selection of parameter and public key validation methods will likely
+B.5.1/40 reader
+  Selection of appropriate information to include in SharedInfo will likely
+B.5.1/41 reader
+  If a number of fields are included in SharedInfo, it is sensible to check
+B.5.1/42 reader
+  Selection of an appropriate application of the scheme will likely depend
+B.5.1/43 reader
+  ANS X9.63 contains guidance to help implementers make this selection.
+B.5.1/44 reader
+  Additional information on the elliptic curve Diffie-Hellman scheme,
+B.5.1/45 reader
+  Test vectors for the elliptic curve Diffie-Hellman scheme can be found in
+B.6/1 reader
+  The cryptographic schemes in this document have been selected to conform
+B.6/2 reader
+  Standards efforts on ECC include:
+B.6/3 reader
+  • American National Standard Institute (ANSI) standards [X9.62b,
+B.6/4 reader
+  • Institute of Electrical and Electronics Engineers (IEEE) standards
+B.6/5 reader
+  • Internet Engineering Task Force (IETF) documents such as IPSec
+B.6/6 reader
+  • International Standards Organization (ISO) standards [14888-3,
+B.6/7 reader
+  • New European Schemes for Signatures, Integrity and Encryption
+B.6/8 reader
+  • National Institute for Standards and Technology (NIST) publications
+B.6/9 reader
+  Table 4 shows which of the schemes specified in this document are
+B.6/10 reader
+  More details are given below.
+B.6/11 reader
+  Standard Schemes included
+B.6/12 reader
+  ANS X9.62 ECDSA
+B.6/13 reader
+  ANS X9.63 ECIES, ECDH, ECMQV
+B.6/14 reader
+  IEEE 1363 ECDSA, ECDH, ECMQV
+B.6/15 reader
+  IEEE 1363A ECIES
+B.6/16 reader
+  IETF IPSec ECDH, ECDSA
+B.6/17 reader
+  IETF TLS ECDH, ECDSA
+B.6/18 reader
+  IETF PKIX ECDSA
+B.6/19 reader
+  IETF S/MIME ECDSA, ECDH, ECMQV, ECWKTS
+B.6/20 reader
+  IS 14888-3 ECDSA
+B.6/21 reader
+  IS 15946 ECDSA, ECDH, ECMQV
+B.6/22 reader
+  IS 18033-2 ECIES
+B.6/23 reader
+  NESSIE ECDSA
+B.6/24 reader
+  NIST FIPS 186-2 ECDSA
+B.6/25 reader
+  NIST SP 800-56A ECDH, ECMQV, ECWKTS
+B.6/26 reader
+  NIST SP 800-90 ECRNG
+B.6/27 reader
+  Table 4: Alignment with other ECC standards
+B.6/28 reader
+  The ANS X9.62 standard specifies ECDSA for use by the financial services
+B.6/29 reader
+  It requires ECDSA to be used with an ANSI-approved hash function, and
+B.6/30 reader
+  Subject to these constraints and other procedural constraints such as the
+B.6/31 reader
+  The draft ANS X9.63 standard specifies key agreement and key transport
+B.6/32 reader
+  In particular it specifies various schemes built from ECIES, ECDH, and
+B.6/33 reader
+  Like ANS X9.62, it requires various constraints such as restriction to an
+B.6/34 reader
+  Subject to these constraints, the specifications of ECDH and ECMQV in
+B.6/35 reader
+  The specification of ECIES in this document should be similarly
+B.6/36 reader
+  (ANS X9.63 is concerned specifically with key transport of short keys and
+B.6/37 reader
+  The IEEE 1363 standard has a wide scope encompassing schemes based on the
+B.6/38 reader
+  The techniques based on ECC specified in IEEE 1363 include general
+B.6/39 reader
+  The specifications of ECDSA, ECDH, and ECMQV in this document should
+B.6/40 reader
+  The IEEE 1363A standard is an addendum of IEEE 1363 and includes
+B.6/41 reader
+  In particular, it includes ECIES.
+B.6/42 reader
+  The IPSec standards include support for a variant of ECDH.
+B.6/43 reader
+  The particular variant of ECDH differs from ECDH as specified in this
+B.6/44 reader
+  In addition, the default elliptic curve domain parameters in IPSec are
+B.6/45 reader
+  Draft updates to IPSec will allow a greater variety of elliptic curves.
+B.6/46 reader
+  Aside from these technicalities, the specification of ECDH in this
+B.6/47 reader
+  Also there is support for using ECDSA as an authentication mechanism in
+B.6/48 reader
+  The TLS standards include support for ECDH and ECDSA that are broadly
+B.6/49 reader
+  One distinction to note (which also applies to IPSec) is that TLS uses
+B.6/50 reader
+  The S/MIME standards include support for ECDSA, ECDH and ECMQV that are
+B.6/51 reader
+  The PKIX standards include support for ECDSA, specifically for
+B.6/52 reader
+  They overlap considerably with Appendix C of this document.
+B.6/53 reader
+  Indirect support for other algorithms is anticipated, primarily through
+B.6/54 reader
+  The IS 14888-3 standard specifies very general signature mechanisms.
+B.6/55 reader
+  The specification of ECDSA in this document should comply with IS
+B.6/56 reader
+  The IS 15946 standards specify cryptographic techniques based on ECC.
+B.6/57 reader
+  IS 15946-2 specifies a variety of signature schemes including ECDSA.
+B.6/58 reader
+  The specification of ECDSA in this document should comply with IS
+B.6/59 reader
+  IS 15946-3 specifies a variety of key establishment schemes including
+B.6/60 reader
+  The specifications of ECDH and ECMQV in this document should be
+B.6/61 reader
+  The draft IS 18033 standards specify encryption techniques schemes.
+B.6/62 reader
+  IS 18033-2 specifies a variety of asymmetric encryption techniques,
+B.6/63 reader
+  The NESSIE report recommends a variety of cryptographic techniques.
+B.6/64 reader
+  The NESSIE report includes implementation specifics, security analysis,
+B.6/65 reader
+  One of the recommended signature schemes is ECDSA.
+B.6/66 reader
+  The April 2004 draft [NESSIE] however, excludes a check that r ≠ 0,
+B.6/67 reader
+  The NIST publication FIPS 186-2 specifies two digital signature
+B.6/68 reader
+  For the most part, the specification is by reference to ANS X9.62.
+B.6/69 reader
+  A replacement FIPS 186-3 is underway, and will continue to include ECDSA.
+B.6/70 reader
+  The specification of ECDSA here is compliant with the current draft of
+B.6/71 reader
+  The NIST Special Publication 800-56A specifies a variety of techniques
+B.6/72 reader
+  The versions of ECDH and ECMQV specified here can be implemented in a way
+B.6/73 reader
+  The NIST Special Publication 800-90 specifies a variety of deterministic
+B.6/74 reader
+  For certain choices of parameters, the ECRNG is compliant to NIST SP
+C/1 reader
+  This section specifies the ASN.1 syntax that should be used when ASN.1
+C/2 reader
+  Generally, the ASN.1 syntax needs to be suitably encoded via, for
+C/3 reader
+  Several different types of information may need to be conveyed during the
+C/4 reader
+  Section C.1 recommends syntax to describe finite fields.
+C/5 reader
+  Section C.2 recommends syntax to describe elliptic curve domain
+C/6 reader
+  Section C.3 recommends syntax to describe elliptic curve public keys.
+C/7 reader
+  Section C.4 recommends syntax to describe elliptic curve private keys.
+C/8 reader
+  Section C.5 recommends syntax to describe signature and key establishment
+C/9 reader
+  Section C.6 recommends syntax to encode information for processing key
+C/10 reader
+  Section C.7 recommends syntax to encode a protocol data unit, if this is
+C/11 reader
+  Section C.8 contains the ASN.1 module that holds all the syntax above.
+C/12 reader
+  Syntax for other aspects of elliptic curve cryptography, such as object
+C/13 reader
+  The syntax provided here profiles the syntax used in ANS X9.62 [X9.62b]
+C.1/1 reader
+  This section provides the recommended ASN.1 syntax to identify finite
+C.1/2 reader
+  The identity of a finite field and a specific field element therein may
+C.1/3 reader
+  The syntax follows ANS X9.62 [X9.62b].
+C.1/5 head
+  A finite field is identified by a value of type FieldID:
+C.1/8 reader
+  The governor FIELD-ID of the parameter FIELD-ID:IOSet is defined as the
+C.1/11 reader
+  The term “open type” means that a “hole” is left in both
+C.1/12 reader
+  The component relation constraint {IOSet}{@fieldType} binds the argument
+C.1/13 reader
+  Only two field types are permitted, namely, prime fields and
+C.1/29 reader
+  The basis types of interest are normal bases (that are not used here),
+C.1/30 reader
+  (See Section 2.1.2 for further information.)
+C.2/1 reader
+  Elliptic curve domain parameters may need to be specified, for example,
+C.2/2 reader
+  There are a number of ways of specifying elliptic curve domain
+C.2/6 head
+  The choice of three parameters representation methods (above) allows
+C.2/11 reader
+  The following syntax is used to describe explicit representations of
+C.2/12 out it asks something of authors, and nothing of who reads what they make
+  The inclusion of the cofactor is strongly recommended.
+C.2/15 reader
+  The components of type SpecifiedECDomain have the following meanings.
+C.2/17 reader
+  The notation above is used to constrain version to a set of values.
+C.2/26 reader
+  Inclusion of the cofactor is optional – however, it is recommended that
+C.2/42 reader
+  For example, the curve sect163k1, defined in SEC 2 [SEC 2], is denoted by
+C.2/43 reader
+  The following syntax, included here for completeness, may be extended by
+C.2/44 reader
+  One such extension may be found in SEC 2 [SEC 2] ; another such extension
+C.2/49 head
+  The information object set HashFunctions specifies the allowed hash
+C.2/51 out it asks something of authors, and nothing of who reads what they make
+  When the parameters field of HashAlgorithm is constrained to the type
+C.3/1 reader
+  Elliptic curve public keys may need to be specified, for example, during
+C.3/3 reader
+  Here the following syntax is recommended (following [3279, Int06b, 5480])
+C.3/40 reader
+  (Thus the component algorithm indicates that SubjectPublicKeyInfo not
+C.3/46 reader
+  The OID id-ecPublicKeyTypeSupplemented is used to identify a public key
+C.3/50 reader
+  The type ECCSupplements serves to provide a list of multiples of the
+C.3/51 reader
+  These multiples can be used to accelerate the public key operations
+C.4/1 reader
+  An elliptic curve private key may need to be conveyed, for example,
+C.4/14 reader
+  Public keys were discussed in Section C.3.
+C.4/15 reader
+  It may be useful to send the public key along with the private key,
+C.4/16 reader
+  The syntax for ECPrivateKey may be used, for example, to convey elliptic
+C.5/1 reader
+  Signatures may need to be conveyed from one party to another whenever
+C.5/2 reader
+  The following syntax is recommended to represent actual signatures for
+C.5/3 reader
+  The signature is conveyed using the parameterized type SIGNED.
+C.5/22 reader
+  The object identifiers above that end in recommendedKDF indicated that
+C.5/23 reader
+  The object identifiers ecdh and ecmqv are meant for very general
+C.5/31 head
+  The object identifiers given above are:
+C.5/41 reader
+  The information object set ECWKTAlgorithmSet specifies how one identifies
+C.5/42 reader
+  Typically, one may identify a wrapped key transport scheme separately as
+C.5/45 head
+  The object identifiers given above are:
+C.5/53 reader
+  The actual value of an ECDSA signature, that is, a signature identified
+C.5/56 reader
+  Note the first choice is a type compatible with the previous version of
+C.5/57 reader
+  The second choice is an alternative format, which aims to provide a
+C.5/58 reader
+  Because both choice alternative syntaxes are sequences and the rules of
+C.5/59 reader
+  The first choice is not tagged so that old signature will appear to
+C.5/60 reader
+  The original syntax ECDSA-Sig-Value has been extended to allow for
+C.7/1 reader
+  The highest level types in an ASN.1 module, that is, those types not used
+C.7/2 reader
+  Lower level types, presumably, will not be protocol messages, but rather,
+C.7/3 reader
+  If the ASN.1 module is actually to be used in such a single protocol,
+C.7/4 reader
+  This makes BER decoding easier, for example.
+C.7/5 reader
+  One way to achieve this is to define a single type, often including PDU
+C.7/6 reader
+  Tagging of the CHOICE type ensures that PDU type has a distinct tag.
+C.7/7 reader
+  Although it is not really the case the ASN.1 definitions and module used
+C.7/8 reader
+  SEC1-PDU ::= CHOICE { privateKey [0] ECPrivateKey, spki [1]
+C.7/9 reader
+  }
+C.7/10 reader
+  It is emphasized that the expected use of the ASN.1 in this standard
+C.8/1 reader
+  The following comprises the ASN.1 module for all the items specified in

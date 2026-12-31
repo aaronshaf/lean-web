@@ -1,0 +1,30 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+3.2.6/4 reader
+  If the object identifier does not define the semantics, a relying party
+3.2.6/5 reader
+  This extension may be critical or non-critical.
+3.2.6/6 reader
+  If the extension is critical, this means that all statements included in
+3.2.6.1/1 reader
+  The certificate statement (id-qcs-pkixQCSyntax-v1), identifies
+3.2.6.1/2 reader
+  This statement is thus provided for identification of old certificates
+3.2.6.1/4 reader
+  This profile includes a new qualified certificate statement (identified
+3.2.6.1/5 reader
+  This Qualified Certificate profile is referred to as version 2, while RFC
+3.2.6.1/12 reader
+  The OID may define semantics for all, or for a subgroup of all present
+3.2.6.1/16 reader
+  Note that the statementInfo component need not be present in a
+A/1 reader
+  As in RFC 3280, ASN.1 modules are supplied in two different variants of
+A/2 reader
+  Appendix A.1 is in the 1988 syntax, and does not use macros.
+A/3 reader
+  However, since the module imports type definitions from modules in RFC
+A/4 reader
+  Appendix A.2 is in the 1997 syntax.
+A/5 reader
+  In case of discrepancies between these modules, the 1988 module is the

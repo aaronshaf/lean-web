@@ -1,0 +1,188 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+Abstract/1 reader
+  This document describes HMAC, a mechanism for message authentication
+Abstract/2 reader
+  HMAC can be used with any iterative cryptographic hash function, e.g.,
+Abstract/3 reader
+  The cryptographic strength of HMAC depends on the properties of the
+1/1 reader
+  Providing a way to check the integrity of information transmitted over or
+1/2 reader
+  Mechanisms that provide such integrity check based on a secret key are
+1/3 reader
+  Typically, message authentication codes are used between two parties that
+1/4 reader
+  In this document we present such a MAC mechanism based on cryptographic
+1/5 reader
+  This mechanism, called HMAC, is based on work by the authors [BCK1] where
+1/6 reader
+  We refer to that work for the details on the rationale and security
+1/7 reader
+  HMAC can be used in combination with any iterated cryptographic hash
+1/8 reader
+  MD5 and SHA-1 are examples of such hash functions.
+1/9 reader
+  HMAC also uses a secret key for calculation and verification of the
+1/10 reader
+  The main goals behind this construction are
+1/11 reader
+  * To use, without modifications, available hash functions.
+1/12 reader
+  In particular, hash functions that perform well in software, and for
+1/13 reader
+  * To preserve the original performance of the hash function without
+1/14 reader
+  * To use and handle keys in a simple way.
+1/15 reader
+  * To have a well understood cryptographic analysis of the strength of the
+1/16 reader
+  * To allow for easy replaceability of the underlying hash function in
+1/17 reader
+  This document specifies HMAC using a generic cryptographic hash function
+1/18 reader
+  Specific instantiations of HMAC need to define a particular hash
+1/19 reader
+  Current candidates for such hash functions include SHA-1 [SHA], MD5
+1/20 reader
+  These different realizations of HMAC will be denoted by HMAC-SHA1,
+1/21 reader
+  Note: To the date of writing of this document MD5 and SHA-1 are the most
+1/22 reader
+  MD5 has been recently shown to be vulnerable to collision search attacks
+1/23 reader
+  This attack and other currently known weaknesses of MD5 do not compromise
+1/24 reader
+  To this date, MD5 can be considered for use in HMAC for applications
+1/25 reader
+  In any case, implementers and users need to be aware of possible
+1/26 reader
+  (See section 6 for more information on the security of HMAC.)
+2/1 Crypto.hmac
+  The definition of HMAC requires a cryptographic hash function, which we
+2/2 Crypto.hmac
+  We denote by B the byte-length of such blocks (B=64 for all the above
+2/3 Crypto.hmac
+  The authentication key K can be of any length up to B, the block length
+2/4 Crypto.hmac
+  Applications that use keys longer than B bytes will first hash the key
+2/5 reader
+  In any case the minimal recommended length for K is L bytes (as the hash
+2/6 Crypto.hmac
+  See section 3 for more information on keys.
+2/7 Crypto.hmac
+  We define two fixed and different strings ipad and opad as follows (the
+2/8 Crypto.hmac
+  ipad = the byte 0x36 repeated B times opad = the byte 0x5C repeated B
+2/9 Crypto.hmac
+  To compute HMAC over the data `text' we perform
+2/10 Crypto.hmac
+  H(K XOR opad, H(K XOR ipad, text))
+2/11 Crypto.hmac
+  Namely,
+2/12 Crypto.hmac
+  (1) append zeros to the end of K to create a B byte string (e.g., if K is
+2/13 Crypto.hmac
+  (2) XOR (bitwise exclusive-OR) the B byte string computed in step
+2/14 Crypto.hmac
+  (1) with ipad
+2/15 Crypto.hmac
+  (3) append the stream of data 'text' to the B byte string resulting from
+2/16 Crypto.hmac
+  (4) apply H to the stream generated in step (3)
+2/17 Crypto.hmac
+  (5) XOR (bitwise exclusive-OR) the B byte string computed in step (1)
+2/18 Crypto.hmac
+  (6) append the H result from step (4) to the B byte string resulting from
+2/19 Crypto.hmac
+  (7) apply H to the stream generated in step (6) and output the result
+2/20 reader
+  For illustration purposes, sample code based on MD5 is provided as an
+3/1 Crypto.hmacKey
+  The key for HMAC can be of any length (keys longer than B bytes are first
+3/2 out it says what others may consider
+  However, less than L bytes is strongly discouraged as it would decrease
+3/3 reader
+  Keys longer than L bytes are acceptable but the extra length would not
+3/4 reader
+  (A longer key may be advisable if the randomness of the key is considered
+3/5 reader
+  Keys need to be chosen at random (or using a cryptographically strong
+3/6 reader
+  (Current attacks do not indicate a specific recommended frequency for key
+3/7 reader
+  However, periodic key refreshment is a fundamental security practice that
+4/1 reader
+  HMAC is defined in such a way that the underlying hash function H can be
+4/2 reader
+  In particular, it uses the function H with the pre-defined initial value
+4/3 reader
+  However, if desired, a performance improvement can be achieved at the
+4/4 reader
+  The idea is that the intermediate results of the compression function on
+4/5 reader
+  These intermediate results are stored and then used to initialize the IV
+4/6 reader
+  This method saves, for each authenticated message, the application of the
+4/7 reader
+  Such a savings may be significant when authenticating short streams of
+4/8 reader
+  We stress that the stored intermediate values need to be treated and
+4/9 reader
+  Choosing to implement HMAC in the above way is a decision of the local
+5/1 reader
+  A well-known practice with message authentication codes is to truncate
+5/2 reader
+  Preneel and van Oorschot [PV] show some analytical advantages of
+5/3 reader
+  The results in this area are not absolute as for the overall security
+5/4 reader
+  It has advantages (less information on the hash result available to an
+5/5 Crypto.hmacTruncated
+  Applications of HMAC can choose to truncate the output of HMAC by
+5/6 out it says what others may consider
+  We recommend that the output length t be not less than half the length of
+5/7 reader
+  We propose denoting a realization of HMAC that uses a hash function H
+5/8 reader
+  For example, HMAC-SHA1-80 denotes HMAC computed using the SHA-1 function
+5/9 reader
+  (If the parameter t is not specified, e.g. HMAC-MD5, then it is assumed
+6/1 reader
+  The security of the message authentication mechanism presented here
+6/2 reader
+  These properties, and actually stronger ones, are commonly assumed for
+6/3 reader
+  In particular, a hash function for which the above properties do not hold
+6/4 reader
+  (For a complete analysis and rationale of the HMAC function the reader is
+6/5 reader
+  Given the limited confidence gained so far as for the cryptographic
+6/7 reader
+  The construction is independent of the details of the particular hash
+6/9 reader
+  Message authentication, as opposed to encryption, has a "transient"
+6/10 reader
+  A published breaking of a message authentication scheme would lead to the
+6/11 reader
+  This is in sharp contrast with encryption, where information encrypted
+6/12 reader
+  The strongest attack known against HMAC is based on the frequency of
+6/13 reader
+  As an example, if we consider a hash function like MD5 where the output
+6/14 reader
+  This would require the processing of at least 2**64 blocks under H, an
+6/15 reader
+  This attack could become realistic only if serious flaws in the collision
+6/16 reader
+  Such a discovery would determine the immediate replacement of the
+6/17 reader
+  Note: this attack needs to be strongly contrasted with regular collision
+6/18 reader
+  The latter attack is approaching feasibility [VW] while the birthday
+6/19 out it says what others may consider
+  (In the above examples, if one uses a hash function with, say, 160 bit of
+6/20 reader
+  A correct implementation of the above construction, the choice of random
+Appendix_--_Sample_Code/13 head
+  Test Vectors (Trailing '\0' of a character string not included in test):

@@ -1,0 +1,82 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+Abstract/1 reader
+  This document specifies the algorithm for wrapping one Triple-DES key
+Abstract/2 reader
+  These key wrap algorithms were originally published in section 12.6 of
+Abstract/3 reader
+  They are republished since these key wrap algorithms have been found to
+1/1 reader
+  Management of symmetric cryptographic keys often leads to situations
+1/2 reader
+  Key wrap algorithms are commonly used in two situations.
+1/3 reader
+  First, key agreement algorithms (such as Diffie-Hellman [DH-X9.42])
+1/4 reader
+  Second, a key wrap algorithm is used to encrypt the content-encryption
+1/5 reader
+  This document specifies the algorithm for wrapping one Triple-DES key
+1/6 reader
+  Encryption of a Triple-DES key with another Triple-DES key uses the
+1/7 reader
+  Encryption of a RC2 key with another RC2 key uses the algorithm specified
+1/8 reader
+  Both of these algorithms rely on the key checksum algorithm specified in
+1/9 reader
+  Triple- DES and RC2 content-encryption keys are encrypted in Cipher Block
+1/10 reader
+  In this document, the key words MUST, MUST NOT, REQUIRED, SHOULD, SHOULD
+2/1 reader
+  The key checksum algorithm is used to provide a key integrity check
+2/2 head
+  The algorithm is:
+3/1 reader
+  This section specifies the algorithms for wrapping and unwrapping one
+3/2 reader
+  The same key wrap algorithm is used for both Two-key Triple-DES and
+3/3 reader
+  When a Two-key Triple-DES key is to be wrapped, a third DES key with the
+3/4 reader
+  Thus, all wrapped Triple-DES keys include three DES keys.
+3/5 out it says what others may consider
+  However, a Two-key Triple-DES key MUST NOT be used to wrap a Three- key
+3.1/1 reader
+  The Triple-DES key wrap algorithm encrypts a Triple-DES key with a
+3.1/2 head
+  The Triple-DES key wrap algorithm is:
+3.1/24 out it says what others may consider
+  Note: When the same Three-Key Triple-DES key is wrapped in different
+3.2/1 reader
+  The Triple-DES key unwrap algorithm decrypts a Triple-DES key using a
+3.2/2 head
+  The Triple-DES key unwrap algorithm is:
+3.3/1 reader
+  Some security protocols employ ASN.1 [X.208-88, X.209-88], and these
+3.3/2 head
+  To support these protocols, the Triple-DES key wrap algorithm has been
+6/1 out it says what others may consider
+  Implementations must protect the key-encryption key.
+6/2 reader
+  Compromise of the key-encryption key may result in the disclosure of all
+6/3 out it says what others may consider
+  Implementations must randomly generate initialization vectors (IVs) and
+6/4 reader
+  The generation of quality random numbers is difficult.
+6/5 reader
+  RFC 1750 [RANDOM] offers important guidance in this area, and Appendix 3
+6/6 reader
+  If the key-encryption key and wrapped key are associated with different
+6/7 reader
+  If, for example, data is encrypted with 168-bit Triple-DES and that
+6/8 reader
+  A trivial search to determine the value of the 40-bit RC2 key can recover
+6/9 out it says what others may consider
+  Therefore, implementers must ensure that key- encryption algorithms are
+6/10 reader
+  These key wrap algorithms specified in this document have been reviewed
+6/11 reader
+  Similarly, the key wrap algorithms make use of CBC mode [MODES], and they
+8/1 reader
+  Russell Housley RSA Laboratories 918 Spring Knoll Drive Herndon, VA 20170
+8/2 reader
+  EMail: rhousley@rsasecurity.com

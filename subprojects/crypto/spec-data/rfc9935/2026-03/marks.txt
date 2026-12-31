@@ -1,0 +1,128 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  The Module-Lattice-Based Key-Encapsulation Mechanism (ML-KEM)
+1/2 reader
+  Prior to standardization, versions of the mechanism were known as Kyber.
+1/3 reader
+  ML-KEM and Kyber are not compatible.
+1/4 reader
+  This document specifies the use of ML-KEM in Public Key Infrastructure
+1/5 reader
+  The private key format is also specified.
+1.1/1 reader
+  ML-KEM certificates are used in protocols where the public key is used to
+1.1/2 reader
+  To be used in TLS, ML-KEM certificates could only be used as end-entity
+2/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 head
+  The AlgorithmIdentifier type is defined in [RFC5912] as follows:
+3/3 reader
+  | NOTE: The above syntax is from [RFC5912] and is compatible with | the
+3/4 reader
+  See [RFC5280] for the 1988 ASN.1 | syntax.
+3/5 head
+  The fields in AlgorithmIdentifier have the following meanings:
+3/6 reader
+  * algorithm identifies the cryptographic algorithm with an OID.
+3/7 reader
+  * parameters, which are optional, are the associated parameters for the
+4/1 head
+  In the X.509 certificate, the subjectPublicKeyInfo field has the
+4/3 head
+  The fields in SubjectPublicKeyInfo have the following meaning:
+4/4 reader
+  * algorithm is the algorithm identifier and parameters for the public key
+4/6 head
+  For each ML-KEM parameter set (see Table 1), we define a PUBLIC-KEY ASN.1
+4/13 reader
+  When an ML-KEM public key appears outside of a SubjectPublicKeyInfo type
+4/14 reader
+  [RFC5958] describes the Asymmetric Key Package's OneAsymmetricKey type
+4/15 reader
+  When an ML-KEM private key or key pair is encoded as a OneAsymmetricKey,
+4/16 reader
+  When the ML-KEM private key appears outside of an Asymmetric Key Package
+4/17 out it says what others may consider
+  The seed format is RECOMMENDED, as it efficiently stores both the private
+4/18 reader
+  Appendix C.2 contains examples for ML-KEM public keys encoded using the
+5/1 reader
+  The intended application for the key is indicated in the keyUsage
+6/3 reader
+  If the expanded private key is generated without exporting the seed,
+6/6 reader
+  "Asymmetric Key Packages" [RFC5958] describes how to encode a private key
+6/10 head
+  The seed format is a fixed 64-byte OCTET STRING (66 bytes total with the
+6/14 head
+  The CHOICE allows three representations of the private key:
+6/23 reader
+  Both the expanded private key and the public key can be deterministically
+6/24 reader
+  Alternatively, the public key can be extracted from the expanded private
+6/28 reader
+  Appendix C.1 contains examples for ML-KEM private keys encoded using the
+7/1 reader
+  Though Section 7.1 of [FIPS203] mentions the potential to save seed
+7/2 reader
+  Similarly, the algorithm that expands seed values is not listed as one of
+7/3 reader
+  Below are possible ways to extend the APIs defined in [FIPS203] to
+7/4 reader
+  To support serialization of seed values as private keys, let Algorithm
+7/5 reader
+  Additionally, Algorithm 16 should be promoted to be a "main algorithm"
+7/6 reader
+  Note also that unlike other private key compression methods in other
+8/2 reader
+  Recipients that do not perform this seed consistency check avoid keygen
+8/5 reader
+  That section stipulates two other checks on the type and length of the
+8/7 reader
+  Appendix C.4 includes some examples of inconsistent seeds and expanded
+9/1 reader
+  The Security Considerations section of [RFC5280] applies to this
+9/2 reader
+  Protection of the private key information, i.e., the seed, is vital to
+9/3 reader
+  Disclosure of the private key material to another entity can lead to
+9/4 reader
+  The generation of private keys relies on random numbers.
+9/5 reader
+  The use of inadequate pseudorandom number generators (PRNGs) to generate
+9/6 reader
+  An attacker may find it much easier to reproduce the PRNG environment
+9/7 reader
+  The generation of quality random numbers is difficult.
+9/8 reader
+  ML-KEM key generation has specific requirements around randomness
+9/9 reader
+  Many protocols only rely on the IND-CCA security of a KEM.
+9/10 reader
+  Some (implicitly) require further binding properties, formalized in
+9/11 reader
+  The private key format influences these binding properties.
+9/12 reader
+  Per [KEMMY24], ML-KEM is LEAK-BIND-K-PK-secure and LEAK-BIND-K-CT- secure
+9/13 reader
+  Using the 64-byte seed format provides a step up in binding security, and
+9/14 reader
+  For more detailed ML-KEM specific security considerations regarding this,
+10/1 reader
+  For the ASN.1 module in Appendix A, IANA has assigned an OID for the
+A/1 reader
+  This appendix includes the ASN.1 module [X680] for the ML-KEM.
+A/2 reader
+  Note that as per [RFC5280], certificates use the Distinguished Encoding
+B/1 reader
+  Instead of defining the strength of a quantum algorithm in a typical
+B/2 reader
+  To wit, a KEM algorithm that achieves NIST PQC security must require
+B/3 reader
+  Levels 2 and 4 use collision search for SHA-256 and SHA-384 as reference.
+B/4 reader
+  +=======+===============+========+========+============+========+ | Level
+B/5 reader
+  Table 1: Mapping Between NIST Security Level, ML-KEM Parameter Sets, and

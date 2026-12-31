@@ -1,0 +1,216 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  This document specifies how to use ML-DSA keys and signatures as
+1/2 reader
+  A new key type named Algorithm Key Pair (AKP) is defined to express
+1/3 reader
+  Similarly, a new thumbprint algorithm is defined for AKP to ensure these
+2/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2/2 reader
+  Some examples in this specification are truncated using "..." for
+3/1 reader
+  This section specifies a generic cryptographic key structure for use with
+3/2 reader
+  The Algorithm Key Pair (AKP) type is used to express public and private
+3/3 reader
+  The concept of public and private information classes for key pairs
+3/4 reader
+  The parameters for public and private information classes contain byte
+3/8 reader
+  Some algorithms may require or recommend additional structure or length
+3/10 reader
+  When AKP keys are expressed as COSE keys, no encoding is needed.
+3/11 head
+  This document introduces the AKP key type in [IANA.jose]:
+3/12 reader
+  An example truncated private key for use with ML-DSA-44 in JWK format is
+3/14 head
+  Figure 1: The All-Zeros ML-DSA-44 JWK
+3/15 head
+  This document introduces the AKP key type in [IANA.cose]:
+3/16 reader
+  An example truncated private key for use with ML-DSA-44 in COSE_Key
+3/18 head
+  Figure 2: The All-Zeros ML-DSA-44 COSE Key
+4/1 reader
+  Note that US NIST [FIPS-204] defines 2 expressions for private keys: a
+4/2 reader
+  Unlike [RFC9881], which supports the expanded private key format to
+4/3 reader
+  The seed format was chosen to provide a single, compact representation
+4/5 reader
+  This specification intentionally does not define a means of utilizing the
+4/6 reader
+  See the Security Considerations of this document for details.
+5/1 reader
+  The ML-DSA Signature Scheme is parameterized to support different
+5/2 reader
+  In this document, the abbreviations ML-DSA-44, ML-DSA-65, and ML- DSA-87
+5/3 reader
+  This document has registered the ML-DSA-44, ML-DSA-65, and ML-DSA-87
+5/4 head
+  In accordance with Section 3 of this document, ML-DSA key parameters have
+5/6 head
+  * The size of pub and the associated signature for each of these
+5/8 head
+  Table 1: Sizes (In Bytes) of Keys and Signatures of ML-DSA
+5/9 reader
+  Note that priv size is always 32 bytes and that KeyGen_internal is called
+5/10 reader
+  See Section 4 for further details.
+5/15 reader
+  When producing COSE signatures, no encoding is needed; see Section 4 of
+5/16 reader
+  * Table 2 of [FIPS-204] describes the ML-DSA key and signature sizes.
+5/17 reader
+  ML-DSA produces significantly larger public keys and signatures compared
+5/18 reader
+  This size increase can create challenges for deployments with limited
+5/19 reader
+  ML-DSA may not be suitable for use cases requiring small keys or
+5/20 reader
+  Use of thumbprints as described in [RFC7638] and [RFC9679] can reduce the
+6/1 reader
+  Although this document specifies how to represent ML-DSA keys using AKP,
+6/2 head
+  When computing the COSE Key Thumbprint as described in [RFC9679], the
+6/4 reader
+  * "alg" (label: 3, data type: int, value: int)
+6/6 reader
+  The COSE Key Thumbprint is produced according to the process described in
+6/7 head
+  When computing the JWK Thumbprint as described in [RFC7638], the required
+6/11 head
+  Their lexicographic order, per Section 3.3 of [RFC7638], is:
+6/16 reader
+  See the kid values in the JWK and COSE Key examples in Appendix A for
+7/1 reader
+  The security considerations of [RFC7515], [RFC7517], and [RFC9053] apply
+7/2 reader
+  A detailed security analysis of ML-DSA is beyond the scope of this
+7/3 reader
+  Implementers should also refer to the security considerations in
+7.1/1 reader
+  The seed and the private key expanded from the seed require the same
+7.1/2 reader
+  If an unauthorized party obtains the seed, or the expanded private key,
+7.1/3 reader
+  This undermines the authenticity and integrity guarantees provided by
+7.2/1 reader
+  This document does not specify algorithms for use with HashML-DSA as
+7.2/2 reader
+  As the verify routines are different, future support for HashML-DSA would
+7.2/3 reader
+  Section 8.3 of [RFC9881] explains the rationale for disallowing
+7.3/2 reader
+  Section 7.2 of [FIPS-204] describes the encoding of ML-DSA keys and
+7.3/3 Crypto.Lattice.pack, Crypto.Lattice.unpack
+  For Algorithms 22 and 23 (pkEncode and pkDecode), the inputs need to be
+7.3/5 reader
+  The length of the seed is 256 bits, which is 32 bytes.
+7.3/6 Crypto.MlDsa.keyGen
+  However, when the priv parameter is expanded using KeyGen_internal, the
+7.3/7 reader
+  [FIPS-204] notes "skDecode should only be run on inputs that come from
+7.4/1 reader
+  When using an AKP key with an algorithm, it is possible that the public
+7.4/2 reader
+  Depending on the algorithm and implementation, the consequences of using
+8.1.1/1 reader
+  IANA has registered the following entries in the "COSE Algorithms"
+8.1.1/2 reader
+  The following completed registration actions are provided as described in
+8.1.1.1/3 reader
+  Description: CBOR Object Signing Algorithm for ML-DSA-44
+8.1.1.1/4 reader
+  Capabilities: [kty]
+8.1.1.1/5 reader
+  Change Controller: IETF
+8.1.1.1/6 reader
+  Reference: RFC 9964
+8.1.1.1/7 reader
+  Recommended: Yes
+8.1.1.2/3 reader
+  Description: CBOR Object Signing Algorithm for ML-DSA-65
+8.1.1.2/5 reader
+  Change Controller: IETF
+8.1.1.2/6 reader
+  Reference: RFC 9964
+8.1.1.2/7 reader
+  Recommended: Yes
+8.1.1.3/3 reader
+  Description: CBOR Object Signing Algorithm for ML-DSA-87
+8.1.2/1 reader
+  IANA registered the following entry in the "COSE Key Types" registry.
+8.1.2/2 reader
+  The following completed registration template is provided as described in
+8.1.2.1/3 reader
+  Description: COSE Key Type for Algorithm Key Pairs
+8.1.3/1 reader
+  IANA has registered the following entries in the "COSE Key Type
+8.1.3/2 reader
+  The following completed registration templates are provided as described
+8.1.3.1/5 reader
+  Description: Public key
+8.1.3.2/5 reader
+  Description: Private key
+8.1.4/1 reader
+  IANA has registered the following entries in the "JSON Web Signature and
+8.1.4/2 reader
+  The following completed registrations are provided as described in
+8.1.4.1/2 reader
+  Algorithm Description: ML-DSA-44 as described in US NIST FIPS 204
+8.1.4.1/3 reader
+  Algorithm Usage Location(s): alg
+8.1.4.1/4 reader
+  JOSE Implementation Requirements: Optional
+8.1.4.1/6 reader
+  Specification Document(s): RFC 9964
+8.1.4.1/7 reader
+  Algorithm Analysis Documents(s): [FIPS-204]
+8.1.4.2/2 reader
+  Algorithm Description: ML-DSA-65 as described in US NIST FIPS 204
+8.1.4.2/3 reader
+  Algorithm Usage Location(s): alg
+8.1.4.2/4 reader
+  JOSE Implementation Requirements: Optional
+8.1.4.2/6 reader
+  Specification Document(s): RFC 9964
+8.1.4.2/7 reader
+  Algorithm Analysis Documents(s): [FIPS-204]
+8.1.4.3/2 reader
+  Algorithm Description: ML-DSA-87 as described in US NIST FIPS 204
+8.1.4.3/3 reader
+  Algorithm Usage Location(s): alg
+8.1.4.3/4 reader
+  JOSE Implementation Requirements: Optional
+8.1.4.3/7 reader
+  Algorithm Analysis Documents(s): [FIPS-204]
+8.1.5/1 reader
+  IANA has registered the following entry in the "JSON Web Key Types"
+8.1.5/2 reader
+  The following completed registration is provided as described in
+8.1.5.1/1 reader
+  "kty" Parameter Value: AKP
+8.1.5.1/2 reader
+  Key Type Description: Algorithm Key Pair
+8.1.5.1/3 reader
+  JOSE Implementation Requirements: Optional
+8.1.6/1 reader
+  IANA has registered the following entry in the "JSON Web Key Parameters"
+8.1.6/2 reader
+  The following completed registrations are provided as described in
+8.1.6.1/2 reader
+  Parameter Description: Public key
+8.1.6.1/3 reader
+  Used with "kty" Value(s): AKP
+8.1.6.1/4 reader
+  Parameter Information Class: Public
+8.1.6.2/2 reader
+  Parameter Description: Private key
+8.1.6.2/3 reader
+  Used with "kty" Value(s): AKP
+8.1.6.2/4 reader
+  Parameter Information Class: Private

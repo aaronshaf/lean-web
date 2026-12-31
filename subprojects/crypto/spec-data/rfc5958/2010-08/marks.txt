@@ -1,0 +1,188 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+Abstract/1 reader
+  This document defines the syntax for private-key information and a
+Abstract/2 reader
+  Private-key information includes a private key for a specified public-key
+Abstract/3 reader
+  The Cryptographic Message Syntax (CMS), as defined in RFC 5652, can be
+Abstract/4 reader
+  This document obsoletes RFC 5208.
+1/1 reader
+  This document defines the syntax for private-key information and a
+1/2 reader
+  Private-key information includes a private key for a specified public-key
+1/3 reader
+  The CMS can be used to digitally sign, digest, authenticate, or encrypt
+1/4 reader
+  This document obsoletes PKCS #8 v1.2 [RFC5208].
+1.1/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+1.2/1 reader
+  The key package is defined using ASN.1 [X.680], [X.681], [X.682], and
+1.3/1 head
+  The following summarizes the updates to [RFC5208]:
+1.3/2 reader
+  - Changed the name "PrivateKeyInfo" to "OneAsymmetricKey".
+1.3/3 reader
+  This reflects the addition of the publicKey field to allow both parts of
+1.3/4 reader
+  Not all algorithms will use both fields; however, the publicKey field was
+1.3/5 reader
+  - Defined Asymmetric Key Package CMS content type.
+1.3/6 reader
+  - Removed redundant IMPLICIT from attributes.
+1.3/7 reader
+  - Added publicKey to OneAsymmetricKey and updated the version number.
+1.3/8 reader
+  - Added that PKCS #9 attributes may be supported.
+1.3/9 reader
+  - Added discussion of compatibility with other private-key formats.
+1.3/10 reader
+  - Added requirements for encoding rule set.
+1.3/11 reader
+  - Changed imports from PKCS #5 to [RFC5912] and [RFC5911].
+1.3/12 reader
+  - Replaced ALGORITHM-IDENTIFIER with ALGORITHM from [RFC5912].
+1.3/13 reader
+  - Registers application/pkcs8 media type and .p8 file extension.
+2/1 reader
+  The asymmetric key package CMS content type is used to transfer one or
+2/4 head
+  The asymmetric key package content type has the following syntax:
+2/15 reader
+  The AsymmetricKeyPackage contains one or more OneAsymmetricKey elements.
+2/16 reader
+  The syntax of OneAsymmetricKey accommodates a version number, an
+2/17 reader
+  In general, either the public key or the certificate will be present.
+2/18 reader
+  In very rare cases will both the public key and the certificate be
+2/19 reader
+  OneAsymmetricKey renames the PrivateKeyInfo syntax defined in [RFC5208].
+2/20 reader
+  The new name better reflects the ability to carry both private- and
+2/21 reader
+  Backwards compatibility with the original PrivateKeyInfo is preserved via
+2/22 head
+  The fields in OneAsymmetricKey are used as follows:
+2/23 reader
+  - version identifies the version of OneAsymmetricKey.
+2/25 reader
+  - privateKeyAlgorithm identifies the private-key algorithm and optionally
+2/26 reader
+  The algorithm is identified by an object identifier (OID) and the format
+2/27 reader
+  The value placed in privateKeyAlgorithmIdentifier is the value an
+2/28 reader
+  - privateKey is an OCTET STRING that contains the value of the private
+2/29 reader
+  The interpretation of the content is defined in the registration of the
+2/30 reader
+  For example, a DSA key is an INTEGER, an RSA key is represented as
+2/32 reader
+  It contains information corresponding to the public key (e.g.,
+2/33 reader
+  The attributes field uses the class ATTRIBUTE which is restricted by the
+2/34 reader
+  OneAsymmetricKeyAttributes is an open ended set in this document.
+2/35 reader
+  Others documents can constrain these values.
+2/38 reader
+  When present, it contains the public key encoded in a BIT STRING.
+2/39 reader
+  The structure within the BIT STRING, if any, depends on the
+2/40 reader
+  For example, a DSA key is an INTEGER.
+2/41 reader
+  Note that RSA public keys are included in RSAPrivateKey (i.e., n and e
+3/1 reader
+  This section gives the syntax for encrypted private-key information,
+3/6 head
+  The fields in EncryptedPrivateKeyInfo are used as follows:
+3/7 reader
+  - encryptionAlgorithm identifies the algorithm under which the
+3/8 reader
+  - encryptedData is the result of encrypting the private-key information
+3/9 head
+  The encryption process involves the following two steps:
+4/1 reader
+  CMS protecting content types, [RFC5652] and [RFC5083], can be used to
+4/2 reader
+  - SignedData can be used to apply a digital signature to the
+4/3 reader
+  - EncryptedData can be used to encrypt the AsymmetricKeyPackage with
+4/4 reader
+  - EnvelopedData can be used to encrypt the AsymmetricKeyPackage with
+4/5 reader
+  - AuthenticatedData can be used to protect the AsymmetricKeyPackage with
+4/6 reader
+  - AuthEnvelopedData can be used to protect the AsymmetricKeyPackage with
+5/1 reader
+  This document defines the syntax and the semantics for a content type
+5/2 reader
+  There are two other formats that have been used for the transport of
+5/3 reader
+  - Personal Information Exchange (PFX) Syntax Standard [P12], which is
+5/4 reader
+  OneAsymmetricKey, PrivateKeyInfo, and EncryptedPrivateKeyInfo can be
+5/5 reader
+  The private key information, OneAsymmetricKey and PrivateKeyInfo, are
+5/6 reader
+  EncryptedPrivateKeyInfo is carried in the P12 pkcs8ShroudedKeyBag
+5/7 reader
+  In current implementations, the file extensions .pfx and .p12 can be used
+5/8 reader
+  - Microsoft's private-key proprietary transfer syntax.
+5/9 reader
+  The .pvk file extension is used for local storage.
+5/10 reader
+  The .pvk and .p12/.pfx formats are not interchangeable; however,
+5/14 reader
+  The same is true for EnvelopedData, EncryptedData, and AuthenticatedData
+5/15 reader
+  Once all the outer layers are removed, there are as many sets of
+5/16 reader
+  OneAsymmetricKey and PrivateKeyInfo are the same structure; therefore,
+5/17 reader
+  Removing encapsulating security layers will invalidate any signature and
+5/18 reader
+  .p8 files are sometimes PEM-encoded.
+5/19 reader
+  When .p8 files are PEM encoded they use the .pem file extension.
+5/20 head
+  PEM encoding is either the Base64 encoding, from Section 4 of [RFC4648],
+5/22 head
+  or the Base64 encoding, see Section 4 of [RFC4648], of the DER- encoded
+6/1 reader
+  Protection of the private-key information is vital to public-key
+6/2 reader
+  Disclosure of the private-key material to another entity can lead to
+6/4 reader
+  The asymmetric key package contents are not protected.
+6/5 reader
+  This content type can be combined with a security protocol to protect the
+7/1 reader
+  This document makes use of object identifiers to identify a CMS content
+7/2 reader
+  The ASN.1 module OID is registered in an arc delegated by RSADSI to the
+7/3 reader
+  No further action by IANA is necessary for this document or any
+7/4 reader
+  This specification also defines a new media subtype that IANA has
+7.1/6 reader
+  Security considerations: Carries a cryptographic private key.
+7.1/7 reader
+  See section 6.
+7.1/11 head
+  Applications which use this media type:
+7.1/12 reader
+  Any MIME-compliant transport that processes asymmetric keys.
+7.1/14 head
+  Magic number(s): None File extension(s): .p8 Macintosh File Type Code(s):
+7.1/15 head
+  Person & email address to contact for further information:
+7.1/17 reader
+  Restrictions on usage: none
+A/1 reader
+  This annex provides the normative ASN.1 definitions for the structures

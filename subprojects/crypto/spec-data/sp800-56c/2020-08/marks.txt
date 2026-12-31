@@ -1,0 +1,522 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 out it says what others may consider
+  During the execution of a public key-based key-establishment scheme
+1/2 out it says what others may consider
+  This Recommendation specifies the key-derivation methods that can be
+1/3 out it says what others may consider
+  The keying material derived using these methods shall be computed in its
+1/4 out it says what others may consider
+  The derived keying material shall not be used as a key stream for a
+1/5 reader
+  ^1 SP 800-56A, Recommendation for Pair-Wise Key-Establishment Schemes
+2/1 reader
+  This Recommendation specifies two categories of key-derivation methods
+2/2 reader
+  In addition to the currently approved techniques for the generation of
+2/3 out it says what others may consider
+  The content, format, length, and method used to generate T must be known
+2/4 reader
+  The key-derivation methods specified in this Recommendation will process
+2/5 reader
+  The first category of specified key-derivation methods consists of a
+2/6 reader
+  The second category consists of an extraction-then-expansion
+2/7 reader
+  1) Randomness extraction, to obtain a single cryptographic key-derivation
+2/8 reader
+  2) Key expansion, to derive keying material of the desired length from
+2/9 reader
+  Since NIST’s [SP 800-108] specifies several families of key-derivation
+2/10 reader
+  In addition to the key-derivation methods whose specifications are
+2/11 reader
+  ^4 SP 800-135 Rev.
+2/12 reader
+  1, Recommendation for Existing Application-Specific Key Derivation
+3.1/1 reader
+  Algorithm A clearly specified mathematical process for computation; a set
+3.1/2 reader
+  Approved An algorithm or technique that is either 1) specified in a
+3.1/3 reader
+  Big-endian The property of a byte string having its bytes positioned in
+3.1/4 reader
+  In particular, the leftmost (first) byte is the most significant
+3.1/5 reader
+  For the purposes of this Recommendation, it is assumed that the bits
+3.1/6 reader
+  Bit length The number of bits in a bit string (e.g., the bit length of
+3.1/7 reader
+  The bit length of the empty (i.e., null) string is zero.
+3.1/8 reader
+  Bit string An ordered sequence of bits (represented as 0s and 1s).
+3.1/9 reader
+  Unless otherwise stated in this document, bit strings are depicted as
+3.1/10 reader
+  For example, the most significant (leftmost) bit of 0101 is 0, and its
+3.1/11 reader
+  If interpreted as the 4-bit binary representation of an unsigned integer,
+3.1/12 reader
+  Byte A bit string consisting of eight bits.
+3.1/13 reader
+  Byte length The number of consecutive (non-overlapping) bytes in a byte
+3.1/14 reader
+  For example, 0110010101000011 = 01100101||01000011 is two bytes long.
+3.1/15 reader
+  The byte length of the empty string is zero.
+3.1/16 reader
+  Byte string An ordered sequence of bytes, beginning with the most
+3.1/17 reader
+  Any bit string whose bit length is a multiple of eight can be viewed as
+3.1/18 reader
+  For example, the bit string 0110010101000011 can be viewed as a byte
+3.1/19 reader
+  Concatenation As used in this Recommendation, the concatenation X || Y of
+3.1/20 reader
+  Cryptographic key (Key) A parameter used with a cryptographic algorithm
+3.1/21 reader
+  Estimated maximum An estimate of the largest security strength that can
+3.1/22 reader
+  The estimated maximum security strengths of various approved
+3.1/23 reader
+  Hash function A function that maps a bit string of arbitrary length to a
+3.1/24 reader
+  Depending upon the relying application, the security strength that can be
+3.1/26 reader
+  (Collision resistance) It is computationally infeasible to find any two
+3.1/28 reader
+  (Preimage resistance) Given a randomly chosen target output, it is
+3.1/29 reader
+  (This property is called the one-way property.)
+3.1/31 reader
+  (Second preimage resistance) Given one input value, it is computationally
+3.1/32 reader
+  This Recommendation uses the strength of the preimage resistance of a
+3.1/33 reader
+  Approved hash functions are specified in [FIPS 180]^5 and [FIPS 202].^6
+3.1/34 reader
+  Key-derivation function As used in this Recommendation, either a one-step
+3.1/35 reader
+  Key-derivation method As used in this Recommendation, a process that
+3.1/36 reader
+  This Recommendation specifies both one-step and two-step key-derivation
+3.1/37 reader
+  Key-derivation procedure As used in this Recommendation, a two-step
+3.1/38 reader
+  Key-derivation key As used in this Recommendation, a key that is used
+3.1/39 reader
+  This key-derivation key is obtained from a shared secret during the
+3.1/40 reader
+  Key establishment A procedure that results in secret keying material that
+3.1/41 reader
+  Key expansion The second step in the key-derivation procedure specified
+3.1/42 reader
+  Keying material Data that is represented as a binary string such that any
+3.1/43 reader
+  Message Authentication A family of cryptographic functions that is
+3.1/44 reader
+  Each of the functions can act on input data (called a “message”) of
+3.1/45 reader
+  The output value is called the MAC of the input message.
+3.1/46 reader
+  MAC(k, x, …) is used to denote the MAC of message x computed using the
+3.1/47 reader
+  An approved MAC algorithm is expected to satisfy the following property
+3.1/48 reader
+  ^5 FIPS 180, Secure Hash Standard (SHS) ^6 FIPS 202, SHA-3 Standard:
+3.1/49 reader
+  Without knowledge of the key k, it must be computationally infeasible to
+3.1/50 reader
+  A MAC algorithm can be employed to provide authentication of the origin
+3.1/51 reader
+  In this Recommendation, approved MAC algorithms are used to determine
+3.1/52 reader
+  Nonce A varying value that has, at most, a negligible chance of
+3.1/53 reader
+  Pseudorandom function An indexed family of (efficiently computable)
+3.1/54 reader
+  (For the purposes of this Recommendation, one may assume that both the
+3.1/55 reader
+  The indexed functions are pseudorandom in the following sense:
+3.1/56 reader
+  If a function from the family is selected by choosing an index value
+3.1/57 reader
+  Randomness extraction The first step in the two-step key-derivation
+3.1/58 reader
+  Salt As used in this Recommendation, a byte string (which may be secret
+3.1/59 reader
+  Security strength A number characterizing the amount of work that is
+3.1/60 reader
+  In this Recommendation, security strength is measured in bits.
+3.1/61 reader
+  If the security strength of a particular implementation of a
+3.1/62 reader
+  Shared secret The secret byte string that is computed/generated during
+3.1/63 reader
+  Shall A requirement that needs to be fulfilled to claim conformance to
+3.1/64 reader
+  Note that shall may be coupled with not to become shall not.
+3.1/65 reader
+  Support A security strength of s bits is said to be supported by a
+3.1/66 reader
+  In this Recommendation, it is assumed that implementation choices are
+3.1/67 reader
+  Symmetric key A single cryptographic key that is used with a
+3.1/68 reader
+  A symmetric-key algorithm is a cryptographic algorithm that uses the same
+3.1/69 reader
+  Targeted security strength The security strength that is intended to be
+3.1/70 reader
+  ^7 SP 800-57 Rev.
+3.1/71 reader
+  4, Recommendation for Key Management Part 1: General ^8 SP 800-131A,
+3.2/1 reader
+  0x A marker used to indicate that the following symbols are to be
+3.2/2 reader
+  A byte can be represented by a hexadecimal string of length two; the
+3.2/3 reader
+  For example, 0x9D represents the bit string 10011101 (assuming that the
+3.2/4 reader
+  AES Advanced Encryption Standard (the block cipher specified in [FIPS
+3.2/5 reader
+  AES-N The variant of the AES block cipher that requires an N-bit
+3.2/6 reader
+  197] are AES-128, AES-192, and AES-256.
+3.2/7 reader
+  AES-CMAC The Cipher-based Message Authentication Code (CMAC) mode of
+3.2/8 reader
+  AES-N-CMAC(k, x) An implementation of AES-CMAC based on the AES-N variant
+3.2/9 reader
+  128-bit MAC computed over the “message” x using the key k.
+3.2/10 reader
+  counter An unsigned integer, represented as a big-endian four-byte
+3.2/11 reader
+  Context A bit string of context-specific data; a subcomponent of the
+3.2/12 reader
+  default_salt A default value assigned to salt (if necessary) to implement
+3.2/13 reader
+  ^9 FIPS 197, Advanced Encryption Standard ^{10} SP 800-38B,
+3.2/14 reader
+  DerivedKeyingMaterial Keying material that is derived from a shared
+3.2/15 reader
+  ECC Elliptic curve cryptography.
+3.2/16 reader
+  FFC Finite field cryptography.
+3.2/17 reader
+  FixedInfo A bit string of context-specific data whose value does not
+3.2/18 reader
+  H The auxiliary function used to produce blocks of keying material during
+3.2/19 reader
+  hash A hash function.
+3.2/20 reader
+  Approved choices for hash are specified in [FIPS 180] and [FIPS 202].
+3.2/21 reader
+  HMAC Keyed-hash Message Authentication Code, as specified in [FIPS
+3.2/22 reader
+  HMAC-hash(k, x) An implementation of HMAC using the hash function, hash;
+3.2/23 reader
+  H_outputBits A positive integer that indicates the length (in bits) of
+3.2/24 reader
+  IFC Integer factorization cryptography.
+3.2/25 reader
+  IV Initialization vector; as used in this Recommendation, it is a bit
+3.2/26 reader
+  KDF Key-derivation function.
+3.2/27 reader
+  K_{DK} The key-derivation key resulting from the randomness-extraction
+3.2/28 reader
+  ^{11} FIPS 198, The Keyed-Hash Message Authentication Code (HMAC)
+3.2/29 reader
+  KDM Key-derivation method.
+3.2/30 reader
+  KMAC Keccak Message Authentication Code, as specified in [SP
+3.2/31 reader
+  KMAC#(k, x, l, S) A variant of KMAC (either KMAC128 or KMAC256, as
+3.2/32 reader
+  L A positive integer specifying the desired length (in bits) of the
+3.2/33 reader
+  [L]_2 An agreed-upon encoding of the integer L as a bit string.
+3.2/34 reader
+  MAC Message Authentication Code.
+3.2/35 reader
+  MAC(k, x, …) An instance of a MAC algorithm computed over the
+3.2/36 reader
+  max_H_inputBits The maximum length (in bits) for strings used as input to
+3.2/37 reader
+  OtherInput A collective term for any and all additional data (other than
+3.2/38 reader
+  PRF Pseudorandom function (family).
+3.2/39 reader
+  s Security strength (in bits).
+3.2/40 reader
+  SHA Secure Hash Algorithm, as specified in [FIPS 180] (i.e., SHA-1,
+3.2/41 reader
+  Z The shared secret (determined as described in Section 2 of this
+3.2/42 reader
+  ^{12} SP 800-185, SHA-3 Derived Functions: cSHAKE, KMAC, TupleHash, and
+5/1 reader
+  This section specifies an approved (two-step) extraction-then-expansion
+5/2 reader
+  Like the one-step key-derivation functions described in Section 4, the
+5/4 reader
+  The extraction-then-expansion key-derivation procedure is pictured in
+5/5 reader
+  Z L, {IV,} FixedInfo
+5/6 reader
+  ▯
+5/7 reader
+  ▯
+5/8 reader
+  Randomness K_{DK} Key
+5/9 reader
+  ▯
+5/10 reader
+  salt DerivedKeyingMaterial
+5/11 reader
+  ▯
+5/12 reader
+  ▯
+5/13 reader
+  Extraction Expansion
+5/14 reader
+  ▯
+5/15 reader
+  ▯
+5/16 reader
+  Figure 1: The Extraction-then-Expansion Key-Derivation Procedure
+5/17 reader
+  ▯
+5/18 reader
+  The first (randomness-extraction) step uses either HMAC (as defined in
+5/23 reader
+  The output returned by that key-derivation function is either secret
+5.1/1 head
+  The extraction-then-expansion key-derivation procedure is specified as
+5.1/3 head
+  Options for the Auxiliary MAC Algorithm:
+5.1/5 reader
+  In either case, the (untruncated) output of the MAC algorithm is used as
+5.1/6 reader
+  Tables 4 and 5 in Section 5.2 describe the possibilities for the
+5.1/7 head
+  Implementation-Dependent Auxiliary PRF-based KDF:
+5.1/9 reader
+  These key-derivation functions employ an approved MAC algorithm as the
+5.1/10 reader
+  In this Recommendation, the PRF used by the KDF in key expansion is
+5.1/11 head
+  Specifically:
+5.1/14 reader
+  The rationale for these rules is discussed in Section 8.3.
+5.1/27 reader
+  (Input-block lengths for the approved hash functions that can be employed
+5.1/35 reader
+  (Note that L = keydatalen in the notation of previous versions of [SP
+5.1/39 reader
+  It may be an empty string.
+5.1/41 reader
+  (See [SP 800-108] for details.)
+5.1/44 reader
+  For example, it can be the ASCII encoding of a character string
+5.1/45 reader
+  The value and encoding method used for the Label are defined in a larger
+5.1/48 reader
+  For recommendations concerning the format and context-specific content of
+5.1/51 reader
+  ^{13} The restrictions on the size of L that are given in [SP 800-108]
+5.1/52 reader
+  In the case of Counter Mode, the restriction is n ≤ 2^r – 1, where r
+5.1/53 reader
+  For the other KDF modes, the restriction is simply n ≤ 2^{32} – 1.
+5.1/70 reader
+  [RFC 5869] specifies a version of the above extraction-then-expansion
+5.1/71 reader
+  For an extensive discussion concerning the rationale for the
+5.2/1 reader
+  Tables 4 and 5 enumerate the possibilities for the auxiliary MAC
+5.2/2 reader
+  The tables also indicate the range of security strengths that can be
+5.2/3 reader
+  Table 4: MAC( salt, Z, …) = HMAC-hash( salt, Z ) (For Randomness
+5.2/4 reader
+  Effective Security Hash Bit Length of Byte / Bit Strength s Function
+5.2/5 reader
+  SHA-1 64 / 512 160 112 ≤ s ≤ 160 SHA-224 64 / 512 224 112 ≤ s ≤
+5.2/6 reader
+  * This Recommendation places no restriction on the length of a chosen
+5.2/7 reader
+  That freedom of choice is somewhat illusory, however, since the HMAC
+5.2/8 reader
+  A shorter salt (which is used as an HMAC key) will be padded (by
+5.2/9 reader
+  (See [FIPS 198] for additional information.)
+5.2/10 reader
+  Note: The hash function, hash, used by the HMAC algorithm employed during
+5.2/11 reader
+  Table 5: MAC( salt, Z, …) = AES-N-CMAC( salt, Z ) (For Randomness
+5.2/12 reader
+  Security AES Variant Bit Length Bit Length of Strength s used by of salt
+5.2/13 reader
+  AES-128 128 AES-192 192 128 112 ≤ s ≤ 128 AES-256 256
+5.2/14 reader
+  Note: Regardless of which AES variant is used by the AES-CMAC algorithm
+5.2/15 reader
+  To accommodate the use of this 128-bit K_{DK} as a key-derivation key,
+5.3/1 reader
+  The two-step key-derivation procedure specified in Section 5.1 can be
+5.3/33 head
+  Figure 2: Randomness Extraction followed by Multiple Key Expansions
+5.3/35 head
+  For conformance with this Recommendation, the following restrictions
+5.3/38 reader
+  Tables 4 and 5 in Section 5.2 describe the possibilities for the
+5.3/42 reader
+  • The PRF used by the KDF in key expansion is determined by the MAC
+5.3/43 head
+  Specifically:
+5.3/57 reader
+  (See Section 7.5, item 2 in [SP 800-108].)
+5.3/60 head
+  To incorporate m key-expansion operations into an extract-then-expand
+5.3/67 head
+  For i = 1 to m, do the following:
+5.3/71 head
+  For i = 1 to m, do the following:
+5.3/76 reader
+  As specified in Section 5.1: When HMAC-hash is used as the auxiliary MAC
+5.3/77 reader
+  When AES-CMAC is used, then (regardless of the AES variant employed)
+5.3/78 out it says what others may consider
+  The extracted K_{DK} is used (locally) as a key-derivation key by the
+5.3/79 out it says what others may consider
+  Its value shall not be an output of the key-derivation procedure.
+6/1 reader
+  Additional approved, application-specific key-derivation methods are
+7/1 reader
+  The key-derivation methods specified in this Recommendation, as well as
+7/2 reader
+  In particular:
+7/3 reader
+  • The one-step key-derivation functions that are specified in Section
+7/4 reader
+  • The extraction-then-expansion key-derivation procedure specified in
+7/5 reader
+  Unless explicitly stated to the contrary (e.g., in [SP 800-135]), the
+7/6 reader
+  • Whenever a hash function is employed (including as the primitive used
+7/7 reader
+  [FIPS 180] and [FIPS 202] specify approved hash functions.
+7/8 reader
+  • Whenever an HMAC algorithm is employed, the HMAC implementation shall
+7/9 reader
+  • Whenever a KMAC variant (KMAC128 or KMAC256) is employed, the KMAC
+7/10 reader
+  • Whenever an AES-CMAC algorithm is employed, the implementation of AES
+7/11 reader
+  As specified in [SP 800-56A] and [SP 800-56B], an approved
+7/12 out it says what others may consider
+  When a key-establishment scheme employs a choice of parameters that are
+7/13 out it says what others may consider
+  • An approved hash function shall be employed (whether alone or as the
+7/14 out it says what others may consider
+  • For the purposes of implementing one-step key derivation only:
+7/15 out it says what others may consider
+  KMAC256 shall be employed only in instances where s is 256 bits or less.
+7/16 reader
+  (However, see the note below.)
+7/17 out it says what others may consider
+  • For the purposes of implementing two-step key derivation only:
+7/18 reader
+  (See the note following Table 5.)
+7/19 reader
+  Tables 1 through 5 (in Sections 4.1 and 5.1) can be consulted to
+7/20 reader
+  Note: At the time of publication of this Recommendation, a
+8/1 reader
+  In this section, the following issues are discussed:
+8.1/1 reader
+  SHA-224, SHA-512/224, SHA-512/256, and SHA-384 are among the approved
+8.1/2 reader
+  SHA-224 is a truncated version of SHA-256, while SHA-512/224,
+8.1/3 reader
+  (Each of these truncated versions uses a specific initial chaining value,
+8.1/4 reader
+  In applications that require a relatively long bit string of derived
+8.2/1 reader
+  In this Recommendation, the MAC algorithms employed either in a one-step
+8.2/2 reader
+  This Recommendation does not require the use of a randomly selected salt
+8.2/3 reader
+  In particular, if there are no means to select a salt value and share it
+8.2/4 reader
+  The benefits of using “random” salt values when possible are
+8.3/1 reader
+  Provided that the targeted security strength can be supported (see Tables
+8.3/2 reader
+  The PRF-based KDF used in the key-expansion step of the procedure also
+8.3/3 reader
+  While it may be technically feasible (in some cases) to employ completely
+8.3/4 reader
+  Instead, the following restrictions have been placed on MAC selection
+8.3/5 reader
+  • When HMAC-hash is chosen for use in the randomness-extraction step,
+8.3/6 reader
+  • When AES-128-CMAC, AES-192-CMAC, or AES-256-CMAC is chosen for use in
+8.3/7 reader
+  (AES-128 is the only AES variant that can employ the 128-bit K_{DK}
+8.3/8 out it says what others may consider
+  • The MAC algorithm selected for the implementation of a two-step
+8.3/9 reader
+  (This limits the use of AES-CMAC to cases where the targeted security
+8.3/10 reader
+  The imposed restrictions are intended to reduce the overall complexity of
+8.3/11 reader
+  Note: At this time, KMAC has not been specified for use in the
+8.3/12 reader
+  This restriction may be reconsidered once a KMAC-based KDF has been
+8.4/1 reader
+  Good security practice dictates that implementations of key-derivation
+8.4/2 reader
+  Examples of potentially sensitive locally stored data include local
+8.4/3 reader
+  The destruction of such locally stored data ideally occurs prior to or
+8.4/4 reader
+  This is intended to limit opportunities for unauthorized access to
+8.4/5 reader
+  It is not possible to anticipate the forms of all possible
+8.4/6 reader
+  Nevertheless, the destruction of any potentially sensitive locally stored
+A.1/1 reader
+  The original SP 800-56C (published in November 2011) focused entirely on
+A.1/2 reader
+  It provided an alternative to the one-step key-derivation functions that
+A.2/1 reader
+  The 2018 revision of SP 800-56C reorganized the original content (it
+A.2/2 reader
+  This change was made in support of the removal of detailed descriptions
+A.2/3 reader
+  The consolidation of specifications in SP 800-56C, Revision 1 promoted
+A.2/4 reader
+  (A number of application-specific key-derivation methods specified in [SP
+A.2/5 reader
+  Specifically named key-establishment “parameter sets” (FA – FC for
+A.2/6 reader
+  Instead, SP 800-56C, Revision 1 indicated the security strengths that
+A.2/7 reader
+  Implementers were expected to let the targeted security strength of the
+A.2/8 reader
+  Of course, each of the named parameter sets was associated with a
+A.2/9 reader
+  The change was, however, consistent with the revision of [SP 800-56A],
+A.2/10 reader
+  There was one substantial change to the specification of key-derivation
+A.2/11 reader
+  At that time, however, KMAC had not been specified for use as an
+A.2/12 reader
+  Given the extent to which SP 800-56C had been revised, it is impractical
+A.2/13 reader
+  It is recommended that SP 800-56C, Revision 1 be read in its entirety in
+A.3/7 reader
+  (See Section 4.1 and Section 4.2 for details.)
+A.3/10 reader
+  (See Section 5.1 and Section 5.2 for details.)

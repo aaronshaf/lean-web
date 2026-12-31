@@ -1,0 +1,474 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  This document provides recommendations for the implementation of
+1/5 reader
+  - ASN.1 syntax identifying the techniques
+1/6 reader
+  The recommendations are intended for general application within computer
+1/7 reader
+  They are particularly intended for the protection of sensitive
+1/8 reader
+  It is expected that application standards and implementation profiles
+1/9 reader
+  Other cryptographic techniques based on passwords, such as password-
+1/10 reader
+  Guidelines for the selection of passwords are also outside the scope.
+1/11 reader
+  This document supersedes PKCS #5 version 2.0 [RFC2898] but includes
+1/12 reader
+  This document represents a republication of PKCS #5 v2.1 [PKCS5_21] from
+2/1 reader
+  C ciphertext, an octet string
+2/2 reader
+  c iteration count, a positive integer
+2/3 reader
+  DK derived key, an octet string
+2/4 reader
+  dkLen length in octets of derived key, a positive integer
+2/5 reader
+  EM encoded message, an octet string
+2/6 reader
+  Hash underlying hash function
+2/7 reader
+  hLen length in octets of pseudorandom function output, a positive integer
+2/8 reader
+  l length in blocks of derived key, a positive integer IV initialization
+2/9 reader
+  K encryption key, an octet string
+2/10 reader
+  KDF key derivation function
+2/11 reader
+  M message, an octet string
+2/12 reader
+  P password, an octet string
+2/13 reader
+  PRF underlying pseudorandom function
+2/14 reader
+  PS padding string, an octet string
+2/15 reader
+  psLen length in octets of padding string, a positive integer
+2/16 reader
+  S salt, an octet string
+2/17 reader
+  T message authentication code, an octet string
+2/18 reader
+  T_1, ..., T_l, U_1, ..., U_c intermediate values, octet strings
+2/19 reader
+  01, 02, ..., 08 octets with value 1, 2, ..., 8
+2/20 reader
+  \xor bit-wise exclusive-or of two octet strings
+2/21 reader
+  || || octet length operator
+2/22 reader
+  || concatenation operator
+2/23 reader
+  <i..j> substring extraction operator: extracts octets i through j, 0 <= i
+3/1 reader
+  In many applications of public-key cryptography, user security is
+3/2 reader
+  Since a password is not directly applicable as a key to any conventional
+3/3 reader
+  Moreover, as passwords are often chosen from a relatively small space,
+3/4 reader
+  A general approach to password-based cryptography, as described by Morris
+3/5 reader
+  The salt can be viewed as an index into a large set of keys derived from
+3/6 reader
+  Although it may be possible for an opponent to construct a table of
+3/7 reader
+  An opponent will thus be limited to searching through passwords
+3/8 reader
+  Another approach to password-based cryptography is to construct key
+3/9 reader
+  One way to do this is to include an iteration count in the key derivation
+3/10 reader
+  A modest number of iterations (say, 1000) is not likely to be a burden
+3/11 reader
+  Salt and iteration count formed the basis for password-based encryption
+3/12 reader
+  Thus, password-based key derivation as defined here is a function of a
+3/13 reader
+  From a password-based key derivation function, it is straightforward to
+3/14 reader
+  As in PKCS #5 v2.0, the password-based encryption schemes here are based
+3/15 reader
+  Similarly, the password-based message authentication scheme is based on
+3/16 reader
+  This two-layered approach makes the password-based techniques modular in
+3/17 reader
+  It is expected that the password-based key derivation functions may find
+3/18 reader
+  For instance, one might derive a set of keys with a single application of
+3/19 reader
+  The keys in the set would be obtained as substrings of the output of the
+3/20 reader
+  This approach might be employed as part of key establishment in a
+3/21 reader
+  Another application is password checking, where the output of the key
+3/22 reader
+  Throughout this document, a password is considered to be an octet string
+3/23 out it says what others may consider
+  In the interest of interoperability, however, it is recommended that
+3/24 reader
+  ASCII and UTF-8 [RFC3629] are two possibilities.
+3/25 reader
+  (ASCII is a subset of UTF-8.)
+3/26 reader
+  Although the selection of passwords is outside the scope of this
+4/1 reader
+  Inasmuch as salt and iteration count are central to the techniques
+4.1/1 reader
+  A salt in password-based cryptography has traditionally served the
+4.1/2 reader
+  An individual key in the set is selected by applying a key derivation
+4.1/3 reader
+  DK = KDF (P, S)
+4.1/4 reader
+  where DK is the derived key, P is the password, and S is the salt.
+4.1/5 reader
+  This has two benefits:
+4.1/7 reader
+  It is difficult for an opponent to precompute all the keys, or even the
+4.1/8 reader
+  If the salt is 64 bits long, for instance, there will be as many as 2^64
+4.1/9 reader
+  An opponent is thus limited to searching for passwords after a password-
+4.1/11 reader
+  It is unlikely that the same key will be selected twice.
+4.1/12 reader
+  Again, if the salt is 64 bits long, the chance of "collision" between
+4.1/13 reader
+  The fact that collisions are unlikely addresses some concerns about
+4.1/14 reader
+  In password-based encryption, the party encrypting a message can gain
+4.1/15 reader
+  A party generating a message authentication code can gain such assurance
+4.1/16 reader
+  The party decrypting a message or verifying a message authentication
+4.1/17 reader
+  It is possible, for instance, that the salt may have been copied from
+4.1/18 reader
+  For instance, suppose two legitimate parties exchange an encrypted
+4.1/19 reader
+  An opponent could take the salt from that encryption and provide it to
+4.1/20 reader
+  If the party reveals the result of decryption with the 40-bit key, the
+4.1/21 reader
+  In the case that 40-bit key is the first half of the 80-bit key, the
+4.1/22 out it says what others may consider
+  To defend against such attacks, either the interaction between multiple
+4.1/23 reader
+  For instance, the salt might have an additional, non-random octet that
+4.1/24 out it says what others may consider
+  Based on this, the following is recommended for salt selection:
+4.1/26 reader
+  If there is no concern about interactions between multiple uses of the
+4.1/27 out it says what others may consider
+  It should be at least eight octets (64 bits) long.
+4.1/29 out it says what others may consider
+  Otherwise, the salt should contain data that explicitly distinguishes
+4.1/30 reader
+  For instance, the salt could have an additional non-random octet that
+4.1/31 reader
+  Alternatively, it could be the encoding of a structure that specifies
+4.1/32 reader
+  The particular format of the additional data is left to the application.
+4.1/33 reader
+  Note: If a random number generator or pseudorandom generator is not
+4.1/34 reader
+  For instance, the salt could be computed with a key derivation function
+4.1/35 out it says what others may consider
+  This approach is not recommended if the message M is known to belong to a
+4.2/1 reader
+  An iteration count has traditionally served the purpose of increasing the
+4.2/2 reader
+  Mathematically, an iteration count of c will increase the security
+4.2/3 reader
+  Choosing a reasonable value for the iteration count depends on
+4.2/4 reader
+  This document follows the recommendations made in FIPS Special
+4.2/5 out it says what others may consider
+  The iteration count shall be selected as large as possible, as long as
+4.2/7 out it says what others may consider
+  A minimum iteration count of 1,000 is recommended.
+4.2/8 reader
+  For especially critical keys, or for very powerful systems or systems
+5/1 reader
+  A key derivation function produces a derived key from a base key and
+5/2 reader
+  In a password-based key derivation function, the base key is a password,
+5/3 reader
+  The primary application of the password-based key derivation functions
+5/4 reader
+  Other applications are certainly possible, hence the independent
+5/5 reader
+  Two functions are specified in this section: PBKDF1 and PBKDF2.
+5/6 reader
+  PBKDF2 is recommended for new applications; PBKDF1 is included only for
+5/7 reader
+  A typical application of the key derivation functions defined here might
+5/9 reader
+  Select a salt S and an iteration count c, as outlined in Section 4.
+5/11 reader
+  Select a length in octets for the derived key, dkLen.
+5/13 reader
+  Apply the key derivation function to the password, the salt, the
+5/15 reader
+  Output the derived key.
+5/16 reader
+  Any number of keys may be derived from a password by varying the salt, as
+5.2/1 Crypto.Pbkdf2.derive
+  PBKDF2 applies a pseudorandom function (see Appendix B.1 for an example)
+5.2/2 reader
+  The length of the derived key is essentially unbounded.
+5.2/3 reader
+  (However, the maximum effective search space for the derived key may be
+5.2/4 Crypto.Pbkdf2.derive
+  See Appendix B.1 for further discussion.)
+5.2/5 Crypto.Pbkdf2.derive
+  PBKDF2 is recommended for new applications.
+5.2/6 Crypto.Pbkdf2.derive
+  PBKDF2 (P, S, c, dkLen)
+5.2/7 Crypto.Pbkdf2.derive
+  Options: PRF underlying pseudorandom function (hLen denotes the length in
+5.2/8 Crypto.Pbkdf2.derive
+  Input: P password, an octet string S salt, an octet string c iteration
+5.2/9 Crypto.Pbkdf2.derive
+  Output: DK derived key, a dkLen-octet string
+5.2/10 Crypto.Pbkdf2.derive
+  Steps:
+5.2/12 Crypto.Pbkdf2.derive
+  If dkLen > (2^32 - 1) * hLen, output "derived key too long" and stop.
+5.2/14 Crypto.Pbkdf2.derive
+  Let l be the number of hLen-octet blocks in the derived key, rounding up,
+5.2/15 Crypto.Pbkdf2.derive
+  l = CEIL (dkLen / hLen) r = dkLen - (l - 1) * hLen
+5.2/16 Crypto.Pbkdf2.derive
+  Here, CEIL (x) is the "ceiling" function, i.e., the smallest integer
+5.2/18 Crypto.Pbkdf2.derive
+  For each block of the derived key apply the function F defined below to
+5.2/19 Crypto.Pbkdf2.derive
+  T_1 = F (P, S, c, 1) , T_2 = F (P, S, c, 2) , ... T_l = F (P, S, c, l) ,
+5.2/20 Crypto.Pbkdf2.derive
+  where the function F is defined as the exclusive-or sum of the first c
+5.2/21 Crypto.Pbkdf2.derive
+  F (P, S, c, i) = U_1 \xor U_2 \xor ... \xor U_c
+5.2/22 Crypto.Pbkdf2.derive
+  where U_1 = PRF (P, S || INT (i)) , U_2 = PRF (P, U_1) , ... U_c = PRF
+5.2/23 Crypto.Pbkdf2.derive
+  Here, INT (i) is a four-octet encoding of the integer i, most significant
+5.2/25 Crypto.Pbkdf2.derive
+  Concatenate the blocks and extract the first dkLen octets to produce a
+5.2/26 Crypto.Pbkdf2.derive
+  DK = T_1 || T_2 || ... || T_l<0..r-1>
+5.2/28 Crypto.Pbkdf2.derive
+  Output the derived key DK.
+5.2/29 Crypto.Pbkdf2.derive
+  Note: The construction of the function F follows a "belt-and- suspenders"
+5.2/30 reader
+  The iterates U_i are computed recursively to remove a degree of
+6/1 reader
+  An encryption scheme, in the symmetric setting, consists of an encryption
+6/2 reader
+  In a password-based encryption scheme, the key is a password.
+6/3 reader
+  A typical application of a password-based encryption scheme is a
+6/4 reader
+  The encryption schemes defined here would be suitable encryption
+6/5 reader
+  Two schemes are specified in this section: PBES1 and PBES2.
+6/6 reader
+  PBES2 is recommended for new applications; PBES1 is included only for
+6.2/2 reader
+  The key length and any other parameters for the underlying encryption
+6.2.1/1 head
+  The encryption operation for PBES2 consists of the following steps, which
+6.2.2/1 head
+  The decryption operation for PBES2 consists of the following steps, which
+7/1 reader
+  A message authentication scheme consists of a MAC (Message Authentication
+7/2 reader
+  In a password-based message authentication scheme, the key is a password.
+7/3 reader
+  One scheme is specified in this section: PBMAC1.
+7.1/2 reader
+  The key length and any other parameters for the underlying message
+7.1.1/1 head
+  The MAC generation operation for PBMAC1 consists of the following steps,
+7.1.2/1 head
+  The MAC verification operation for PBMAC1 consists of the following
+8/1 reader
+  Password-based cryptography is generally limited in the security that it
+8/3 reader
+  It is also important that passwords be protected well if stored.
+8/5 reader
+  For password-based encryption with a single algorithm, a random salt is
+8/6 reader
+  In certain other situations, as outlined in Section 4, a structured salt
+8/8 reader
+  For information on security considerations for MD2 [RFC1319], see
+A/1 reader
+  This section defines ASN.1 syntax for the key derivation functions, the
+A/2 reader
+  The intended application of these definitions includes PKCS #8 and other
+A/3 reader
+  (Various aspects of ASN.1 are specified in several ISO/IEC standards
+A/4 head
+  The object identifier pkcs-5 identifies the arc of the OID tree from
+A.2/5 head
+  The fields of type PBKDF2-params have the following meanings:
+A.2/8 reader
+  The salt-source approach is intended to indicate how the salt value is to
+A.2/9 reader
+  For instance, it may indicate that the salt value is produced from the
+A.2/10 reader
+  Some of the information may be carried elsewhere, e.g., in the encryption
+A.2/11 reader
+  However, such facilities are deferred to a future version of PKCS #5.
+A.2/12 reader
+  In this version, an application may achieve the benefits mentioned in
+A.2/15 reader
+  The maximum iteration count allowed depends on the implementation.
+A.2/16 reader
+  It is expected that implementation profiles may further constrain the
+A.2/18 reader
+  The maximum key length allowed depends on the implementation; it is
+A.2/19 reader
+  The field is provided for convenience only; the key length is not
+A.2/24 head
+  The default pseudorandom function is HMAC-SHA-1:
+A.4/5 head
+  The fields of type PBES2-params have the following meanings:
+A.4/11 reader
+  Examples of underlying encryption schemes are given in Appendix B.2.
+A.5/8 reader
+  Examples of underlying encryption schemes are given in Appendix B.3.
+B/1 reader
+  This section gives several examples of underlying functions and schemes
+B/3 reader
+  It is expected, however, that profiles for PKCS #5 will be developed that
+B/4 reader
+  This section also gives object identifiers for the supporting techniques.
+B/5 head
+  The object identifiers digestAlgorithm and encryptionAlgorithm identify
+B.1/1 reader
+  Examples of pseudorandom function for PBKDF2 (Section 5.2) include HMAC
+B.1/2 reader
+  Applications may employ other schemes as well.
+B.1.1/1 reader
+  HMAC-SHA-1 is the pseudorandom function corresponding to the HMAC message
+B.1.1/2 reader
+  The pseudorandom function is the same function by which the message
+B.1.1/3 reader
+  (The first argument to the pseudorandom function PRF serves as HMAC's
+B.1.1/4 reader
+  In the case of PBKDF2, the "key" is thus the password and the "text" is
+B.1.1/5 reader
+  HMAC-SHA-1 has a variable key length and a 20-octet (160-bit) output
+B.1.1/6 reader
+  Although the length of the key to HMAC-SHA-1 is essentially unbounded,
+B.1.1/7 reader
+  In particular, when the key is longer than 512 bits, HMAC-SHA-1 will
+B.1.1/8 reader
+  Thus, even if a long derived key consisting of several pseudorandom
+B.1.1/11 head
+  The object identifier id-hmacWithSHA1 identifies the HMAC-SHA-1
+B.1.1/15 reader
+  Note: Although HMAC-SHA-1 was designed as a message authentication code,
+B.1.1/16 reader
+  A hash function may also meet the requirements of a pseudorandom function
+B.1.1/17 reader
+  For instance, the direct application of a hash function to the
+B.1.1/18 reader
+  HMAC-SHA-1 is preferable, however, because it treats "key" and "text" as
+B.1.1/19 reader
+  During 2004 and 2005, there were a number of attacks on SHA-1 that
+B.1.2/1 reader
+  HMAC-SHA-2 refers to the set of pseudorandom functions corresponding to
+B.1.2/2 reader
+  HMAC-SHA-2 has a variable key length and variable output value depending
+B.1.2/3 reader
+  Using the new hash functions extends the search space for the produced
+B.1.2/4 reader
+  Where SHA-1 limits the search space to 20 octets, SHA-2 sets new limits
+B.1.2/5 head
+  Object identifiers for HMAC are defined as follows:
+B.2/1 reader
+  An example encryption scheme for PBES2 (Section 6.2) is AES-CBC-Pad.
+B.2/3 reader
+  The object identifiers given in this section are intended to be employed
+B.2.1/4 head
+  The object identifier desCBC (defined in the NIST/OSI Implementors'
+B.2.2/4 head
+  The object identifier des-EDE3-CBC identifies the DES-EDE3-CBC-Pad
+B.2.2/7 reader
+  Note: An OID for DES-EDE3-CBC without padding is given in ANSI X9.52
+B.2.3/3 head
+  The object identifier rc2CBC identifies the RC2-CBC-Pad encryption
+B.2.3/7 head
+  The fields of type RC2-CBCParameter have the following meanings:
+B.2.3/9 head
+  The following encodings are defined:
+B.2.3/12 reader
+  (This is for backward compatibility with certain very old
+B.2.5/4 reader
+  Note: For AES, the padding string consists of 16-(||M|| mod 16) octets
+B.2.5/5 reader
+  For AES, object identifiers are defined depending on key size and
+B.2.5/6 reader
+  For example, the 16-octet (128-bit) key AES encryption scheme in CBC mode
+B.2.5/8 reader
+  The AES object identifier is defined in Appendix C.
+B.3/1 reader
+  An example message authentication scheme for PBMAC1 (Section 7.1) is
+B.3.1/1 Crypto.hmac
+  HMAC-SHA-1 is the HMAC message authentication scheme [RFC2104] based on
+B.3.1/2 reader
+  HMAC-SHA-1 has a variable key length and a 20-octet (160-bit) message
+B.3.1/4 reader
+  (The object identifier is the same for both the pseudorandom function and
+B.3.1/5 reader
+  This object identifier is intended to be employed in the object set
+B.3.2/1 Crypto.hmac
+  HMAC-SHA-2 refers to the set of HMAC message authentication schemes
+B.3.2/2 reader
+  HMAC-SHA-2 has a variable key length and a message authentication code
+B.3.2/4 reader
+  The object identifiers are the same for both the pseudorandom functions
+B.3.2/5 reader
+  These object identifiers are intended to be employed in the object set
+C/1 reader
+  For reference purposes, the ASN.1 syntax in the preceding sections is
+D/2 reader
+  Versions 1.0 - 1.3 were distributed to participants in RSA Data Security
+D/4 reader
+  Version 1.4 was part of the June 3, 1991 initial public release of PKCS.
+D/5 reader
+  Version 1.4 was published as NIST/OSI Implementors' Workshop document
+D/7 reader
+  Version 1.5 incorporated several editorial changes, including updates to
+D/9 reader
+  Version 2.0 incorporates major editorial changes in terms of the document
+D/10 reader
+  This version continues to support the encryption process in version 1.5.
+D/12 reader
+  This document transfers PKCS #5 into the IETF and includes some minor
+D/13 reader
+  o Introduces AES/CBC as an encryption scheme for PBES2 and HMAC with the
+D/14 reader
+  o Changes references for PKCS #5 to RFC 2898 and for PKCS #8 to RFCs 5208
+D/15 reader
+  o Incorporates corrections of two editorial errata reported on PKCS #5
+D/16 reader
+  o Added security considerations for MD2, MD5, and SHA-1.
+E/1 reader
+  The Public-Key Cryptography Standards are specifications produced by RSA
+E/2 reader
+  First published in 1991 as a result of meetings with a small group of
+E/3 reader
+  Contributions from the PKCS series have become part of many formal and de
+E/4 reader
+  Further development of most PKCS documents occurs through the IETF.
+E/5 reader
+  Suggestions for improvement are welcome.

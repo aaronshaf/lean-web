@@ -1,0 +1,156 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+Abstract/1 reader
+  This document specifies the conventions for using the Advanced Encryption
+Abstract/2 reader
+  Conventions used in this document
+Abstract/3 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+1/1 reader
+  This document specifies the conventions for using Advanced Encryption
+1/2 reader
+  CMS values are generated using ASN.1 [X.208-88], using the Basic Encoding
+1.1/1 reader
+  The Advanced Encryption Standard (AES) [AES] was developed to replace DES
+1.1/2 reader
+  The AES Federal Information Processing Standard (FIPS) Publication
+1.1/3 reader
+  Government organizations.
+1.1/4 reader
+  However, the AES will also be widely used by organizations, institutions,
+1.1/5 reader
+  Government.
+1.1/6 reader
+  Two researchers who developed and submitted the Rijndael algorithm for
+1.1/7 reader
+  The National Institute of Standards and technology (NIST) selected the
+1.1/8 reader
+  Specifically, Rijndael appears to be consistently a very good performer
+1.1/9 reader
+  Its key setup time is excellent, and its key agility is good.
+1.1/10 reader
+  The very low memory requirements of the Rijndael algorithm make it very
+1.1/11 reader
+  The Rijndael algorithm operations are among the easiest to defend against
+1.1/12 reader
+  Additionally, it appears that some defense can be provided against such
+1.1/13 reader
+  Finally, the algorithm's internal round structure appears to have good
+2/1 reader
+  The CMS enveloped-data content type consists of encrypted content and
+2/2 reader
+  The AES algorithm is used to encrypt the content.
+2/4 out it asks something of authors, and nothing of who reads what they make
+  The AES content-encryption key MUST be randomly generated for each
+2/5 reader
+  The content-encryption key (CEK) is used to encrypt the content.
+2/6 reader
+  AES can be used with the enveloped-data content type using any of the
+2/7 reader
+  1) Key Transport: The AES CEK is uniquely wrapped for each recipient
+2/8 reader
+  Section 2.2 provides additional details.
+2/9 reader
+  2) Key Agreement: The AES CEK is uniquely wrapped for each recipient
+2/10 reader
+  Section 2.3 provides additional details.
+2/11 reader
+  3) Previously Distributed Symmetric KEK: The AES CEK is wrapped using a
+2/12 reader
+  The methods by which the symmetric KEK is generated and distributed are
+2/13 reader
+  Section 2.4 provides additional details.
+2/14 reader
+  4) Password Encryption: The AES CEK is wrapped using a KEK derived from a
+2/15 reader
+  Section 2.5 provides additional details.
+2/16 reader
+  Documents defining the use of the Other Recipient Info structure will
+2.1/1 reader
+  The enveloped-data content type is ASN.1 encoded using the EnvelopedData
+2.1/4 reader
+  See [CMS] section 6.1 for the algorithm to determine this value.
+2.1/5 reader
+  The EnvelopedData recipientInfos CHOICE is dependent on the key
+2.1/6 reader
+  Section 2.2, 2.3, 2.4 and 2.5 provide additional information.
+2.2/1 reader
+  The enveloped-data content type is ASN.1 encoded using the EnvelopedData
+2.3/1 reader
+  This section describes the conventions for using ES-DH or SS-DH and AES
+2.3.2/3 reader
+  The algorithm uses 6*n AES encryption/decryption operations where n is
+2.3.2/4 reader
+  Full details of the AES key wrap algorithm are available at [AES-WRAP].
+2.3.2/5 head
+  NIST has assigned the following OIDs to define the AES key wrap
+2.4/1 reader
+  This section describes the conventions for using AES with the CMS
+2.4/3 reader
+  The methods used to generate and distribute the symmetric KEK are beyond
+2.4/4 reader
+  One possible method of distributing keys is documented in [SYMKEYDIST].
+2.5/1 reader
+  This section describes the conventions for using AES with the CMS
+3/1 reader
+  The CMS encrypted-data content type consists of encrypted content with
+3/2 reader
+  The AES algorithm is used to encrypt the content.
+3/4 reader
+  The encrypted-data content type is ASN.1 encoded using the
+3/7 reader
+  See [CMS] section 9.1 for the algorithm to determine this value.
+4/1 reader
+  This section specified algorithm identifiers for the AES encryption
+4.1/1 reader
+  The AES algorithm is defined in [AES].
+4.1/4 head
+  The AES content-encryption algorithm, in Cipher Block Chaining (CBC)
+5/1 out it asks something of authors, and nothing of who reads what they make
+  An S/MIME client SHOULD announce the set of cryptographic functions it
+5/2 out it asks something of authors, and nothing of who reads what they make
+  This attribute provides a partial list of object identifiers of
+5/3 out it asks something of authors, and nothing of who reads what they make
+  The algorithm OIDs SHOULD be logically separated in functional categories
+5/4 reader
+  RFC 2633 [MSG], Section 2.5.2 defines the SMIMECapabilities signed
+5.1/1 out it asks something of authors, and nothing of who reads what they make
+  If an S/MIME client is required to support symmetric encryption with AES,
+5.1/2 out it asks something of authors, and nothing of who reads what they make
+  The parameter with this encoding MUST be absent.
+5.1/3 reader
+  The encodings for the mandatory key sizes are:
+5.1/4 reader
+  Key Size Capability 128 30 0B 06 09 60 86 48 01 65 03 04 01 02 196 30 0B
+5.1/5 reader
+  When a sending agent creates an encrypted message, it has to decide which
+5.1/6 reader
+  In general the decision process involves information obtained from the
+5.1/7 out it asks something of authors, and nothing of who reads what they make
+  If users require AES for symmetric encryption, the S/MIME clients on both
+6/1 reader
+  If RSA-OAEP [PKCS#1v2.0] and RSA PKCS #1 v1.5 [PKCS#1v1.5] are both used
+6/2 reader
+  It is generally unadvisable to mix both RSA-OAEP and RSA PKCS#1 v1.5 in
+6/3 out it says what others may consider
+  Implementations must protect the RSA private key and the CEK.
+6/4 reader
+  Compromise of the RSA private key may result in the disclosure of all
+6/5 reader
+  Compromise of the CEK may result in disclosure of the associated
+6/6 reader
+  The generation of AES CEKs relies on random numbers.
+6/7 reader
+  The use of inadequate pseudo-random number generators (PRNGs) to generate
+6/8 reader
+  An attacker may find it much easier to reproduce the PRNG environment
+6/9 reader
+  The generation of quality random numbers is difficult.
+6/10 reader
+  RFC 1750 [RANDOM] offers important guidance in this area.
+6/11 out it says what others may consider
+  When wrapping a CEK with a KEK, the KEK MUST always be at least the same
+6/12 reader
+  An attacker will generally work at the weakest point in an encryption
+6/13 reader
+  This would be the smaller of the two key sizes for a brute force attack.

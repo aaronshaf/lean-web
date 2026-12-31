@@ -1,0 +1,344 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  This document represents a republication of PKCS #12 v1.1 from RSA
+1/2 reader
+  By publishing this RFC, change control is transferred to the IETF.
+1/3 reader
+  RSA and its parent company EMC reserve the right to continue publishing
+1/4 reader
+  The body of this document, except for the Security Considerations
+1/5 reader
+  The list of references and the in-line cites have been updated or added
+1/6 reader
+  This standard describes a transfer syntax for personal identity
+1/7 reader
+  Machines, applications, browsers, Internet kiosks, and so on, that
+1/8 reader
+  This standard supports direct transfer of personal information under
+1/9 reader
+  The most secure of the privacy and integrity modes require the source and
+1/10 reader
+  The standard also supports lower- security, password-based privacy and
+1/12 reader
+  Hardware implementations offer physical security in tamper-resistant
+1/13 reader
+  This standard can be viewed as building on PKCS #8 [15] [24] by including
+1.1/1 reader
+  This document transfers PKCS #12 [16] into the IETF and includes some
+1.1/2 reader
+  o Addition of hash algorithms.
+1.1/3 reader
+  o Incorporation of Technical Corrigendum #1, which makes some minor
+1.1/4 reader
+  o Removed (from the ASN.1 syntax) 1024 as an example of the iteration
+1.1/5 reader
+  o Addition of a recommendation that the technique in Appendix B no longer
+1.1/6 reader
+  o Addition of comments and minor corrections to the ASN.1 module in
+1.1/7 reader
+  o Removal of the export regulations discussion in the former Appendix D.
+1.1/8 reader
+  o Replacement of RSA with EMC in the "Intellectual Property
+1.1/9 reader
+  o Many changes and additions to the references.
+1.1/10 reader
+  o A reference was added to NIST SP 800-132 for its recommendations on
+1.1/11 reader
+  o Comment included on acronym expansion of PFX: The acronym is sometimes
+2/1 reader
+  AlgorithmIdentifier: An ASN.1 type that identifies an algorithm (by an
+2/2 reader
+  This type is defined in [8].
+2/3 reader
+  ASN.1: Abstract Syntax Notation One, as defined in [2], [3], [4], and
+2/4 reader
+  Attribute: An ASN.1 type that identifies an attribute type (by an object
+2/5 reader
+  The ASN.1 type Attribute is defined in [7].
+2/6 reader
+  Certificate: A digitally signed data unit binding a public key to
+2/7 reader
+  A specific format for identity certificates is defined in [8].
+2/8 reader
+  Another format is described in [17].
+2/9 reader
+  Certificate Revocation List (CRL): A digitally signed list of
+2/10 reader
+  One format for CRLs is defined in [8].
+2/11 reader
+  ContentInfo: An ASN.1 type used to hold data that may have been
+2/12 reader
+  This type is defined in [21] and [14].
+2/13 reader
+  DER: Distinguished Encoding Rules, as defined in [6].
+2/14 reader
+  Destination platform: The ultimate, final target platform for the
+2/15 reader
+  Even though certain information may be transported from the destination
+2/16 reader
+  DigestInfo: An ASN.1 type used to hold a message digest.
+2/17 reader
+  This type is defined in [21] and [14].
+2/18 reader
+  Encryption Key Pair (DestEncK): A public/private key pair used for the
+2/19 reader
+  The public half is called PDestEncK (TPDestEncK when emphasizing that the
+2/20 reader
+  Export time: The time that a user reads personal information from a
+2/21 reader
+  Import time: The time that a user writes personal information from a Safe
+2/22 reader
+  Message Authentication Code (MAC): A type of collision-resistant,
+2/23 reader
+  MACs are used for data authentication and are akin to secret-key digital
+2/24 reader
+  Object Identifier: A sequence of integers that uniquely identifies an
+2/25 reader
+  This is a primitive data type in ASN.1.
+2/26 reader
+  PFX: The top-level exchange PDU defined in this standard.
+2/27 reader
+  The acronym is sometimes expanded as Personal Information Exchange.
+2/28 reader
+  Platform: A combination of machine, operating system, and applications
+2/29 reader
+  An application, in this context, is software that uses personal
+2/30 reader
+  Two platforms differ if their machine types differ or if their
+2/31 reader
+  There is at least one platform per user in multi-user systems.
+2/32 reader
+  Protocol Data Unit (PDU): A sequence of bits in machine-independent
+2/33 reader
+  Shrouding: Encryption as applied to private keys, possibly in concert
+2/34 reader
+  Signature Key Pair (SrcSigK): A platform-specific signature key pair used
+2/35 reader
+  The public half is called PSrcSigK (TPSrcSigK when emphasizing that the
+2/36 reader
+  Source platform: The origin platform of the personal information
+2/37 reader
+  Even though certain information may be transported from the destination
+3.1/1 reader
+  There are four combinations of privacy modes and integrity modes.
+3.1/2 reader
+  The privacy modes use encryption to protect personal information from
+3.1/3 reader
+  Without protection from tampering, an adversary could conceivably
+3.1/4 reader
+  The following are the privacy modes:
+3.1/5 reader
+  o Public-key privacy mode: Personal information is enveloped on the
+3.1/6 reader
+  The envelope is opened with the corresponding private key.
+3.1/7 reader
+  o Password privacy mode: Personal information is encrypted with a
+3.1/8 reader
+  If password integrity mode is used as well, the privacy password and the
+3.1/9 reader
+  The following are the integrity modes:
+3.1/10 reader
+  o Public-key integrity mode: Integrity is guaranteed through a digital
+3.1/11 reader
+  The signature is verified on the destination platform by using the
+3.1/12 reader
+  o Password integrity mode: Integrity is guaranteed through a Message
+3.1/13 reader
+  If password privacy mode is used as well, the privacy password and the
+3.2/1 reader
+  All combinations of the privacy and integrity modes are permitted in this
+3.2/2 reader
+  Of course, good security policy suggests that certain practices be
+3.2/3 reader
+  In general, the public-key modes for both privacy and integrity are
+3.2/4 reader
+  However, it is not always possible to use the public-key modes.
+3.2/5 reader
+  For example, it may not be known at export time what the destination
+3.3/1 reader
+  Asymmetric key pairs may be used in this standard in two ways: public-key
+3.3/2 reader
+  For public- key privacy mode, an encryption key pair is required; for
+3.3/3 reader
+  It may be appropriate for the keys discussed in this section to be
+3.3/4 reader
+  Whether or not that is the case, though, the keys discussed here should
+3.3/5 reader
+  (These latter keys are stored within the PDU.)
+3.3/6 reader
+  For public-key privacy mode, the private key from the encryption key pair
+3.3/7 reader
+  The corresponding trusted public key is called TPDestEncK.
+3.3/8 reader
+  For public-key integrity mode, the private key from the signature pair is
+3.3/9 reader
+  The corresponding trusted public key is called TPSrcSigK.
+3.3/10 out it says what others may consider
+  For both uses of public/private key pairs, the public key from the key
+3.3/11 out it says what others may consider
+  Judging whether or not a public key is trusted in this sense must
+3.3/12 reader
+  There are a variety of methods for ensuring that a public key is trusted.
+3.3/13 reader
+  The processes of imbuing keys with trust and of verifying trustworthiness
+3.3/14 reader
+  Whenever asymmetric keys are discussed in what follows, the public keys
+3.4/2 reader
+  For integrity, the AuthenticatedSafe is either signed (if public-key
+3.4/3 reader
+  If the AuthenticatedSafe is signed, then it is accompanied by a digital
+3.4/5 reader
+  If the AuthenticatedSafe is MACed, then it is accompanied by a MAC
+3.4/6 reader
+  The AuthenticatedSafe itself consists of a sequence of ContentInfo
+3.4/7 reader
+  If the contents are enveloped, then they are encrypted with a symmetric
+3.4/8 reader
+  The RSA public key used to encrypt the symmetric key is called TPDestEncK
+3.4/9 reader
+  TPDestEncK needs to be trusted by the user when it is used at export
+3.4/10 reader
+  If the contents are encrypted, then they are encrypted with a symmetric
+3.4/11 reader
+  Each ContentInfo contains an arbitrary collection of private keys, PKCS
+3.4/12 reader
+  The raison d'etre for the unencrypted option is that some governments
+3.4/13 reader
+  Having several parts in an AuthenticatedSafe keeps implementers' options
+3.4/15 reader
+  The multi-part AuthenticatedSafe design permits this possibility.
+3.4/16 reader
+  Around the AuthenticatedSafe is the integrity-mode wrapper, which
+3.4/17 reader
+  This is the reverse of the wrapping order in many protocols, in which
+3.4/18 reader
+  This latter, more-common wrapping order avoids signatures on encrypted
+4/1 reader
+  This format corresponds to the data model presented above, with wrappers
+4/2 reader
+  This section makes free reference to PKCS #7 [14] [21] and assumes the
+4/3 reader
+  All modes of direct exchange use the same PDU format.
+4/4 reader
+  ASN.1 and BER- encoding ensure platform independence.
+4/5 reader
+  This standard has one ASN.1 export: PFX.
+4/6 reader
+  This is the outer integrity wrapper.
+4/7 head
+  Instances of PFX contain:
+4.1/7 reader
+  Section 5.1 of this document describes the construction of values of type
+4.2/1 reader
+  The SafeContents type is made up of SafeBags.
+4.2/2 reader
+  Each SafeBag holds one piece of information -- a key, a certificate, etc.
+4.2/7 reader
+  The optional bagAttributes field allows users to assign nicknames and
+4.2/8 head
+  Six types of SafeBags are defined in this version of this document:
+4.2/13 reader
+  As new bag types become recognized in future versions of this standard,
+4.2.1/2 reader
+  Note that a KeyBag contains only one private key.
+4.2.2/2 reader
+  Note that a PKCS8ShroudedKeyBag holds only one shrouded private key.
+4.2.3/2 reader
+  Object identifiers are used to distinguish between different certificate
+4.2.4/1 reader
+  A CRLBag contains a Certificate Revocation List (CRL) of a certain type.
+4.2.4/2 reader
+  Object identifiers are used to distinguish between different CRL types.
+4.2.5/1 reader
+  Each of the user's miscellaneous personal secrets is contained in an
+4.2.5/2 reader
+  Note that a SecretBag contains only one secret.
+4.2.5/5 reader
+  Implementers can add values to this set at their own discretion.
+5/1 reader
+  This section describes the creation and usage of PFX PDUs.
+5.2/3 reader
+  At times, it may be appropriate to alert the user to the presence of such
+5.2/4 reader
+  Special care may be taken by the application when importing an item in
+6/1 reader
+  When using passwords in privacy or integrity mode, it needs to be
+6/2 reader
+  While the use of salt and iteration count can increase the complexity of
+6/3 reader
+  It is also important that passwords be protected well if stored.
+6/5 reader
+  Ideally, the salt is as long as the output of the hash function being
+A/1 reader
+  A MAC is a special type of function of a message (data bits) and an
+A/2 reader
+  It can be computed or checked only by someone possessing both the message
+A/3 reader
+  Its security follows from the secrecy of the integrity key.
+A/4 reader
+  In this standard, MACing is used in password integrity mode.
+A/5 reader
+  This document uses a particular type of MAC called HMAC [11] [20], which
+A/6 reader
+  Note that the specifications in [20] and [11] differ somewhat from the
+B/4 reader
+  The method presented here is still used to generate the key in password
+B/5 reader
+  We present here a general method for using a hash function to produce
+B/6 reader
+  This method is used for password privacy mode and password integrity mode
+B.1/1 reader
+  The underlying password-based encryption methods in PKCS #5 v2.1 view
+B.1/2 reader
+  The underlying password-based encryption methods and the underlying
+B.1/3 reader
+  What's left unspecified in the above paragraph is precisely where the
+B.1/4 reader
+  (This is not an issue with salt strings, since they are supplied as a
+B.1/5 reader
+  PKCS #5 v2.1 says: "[...] a password is considered to be an octet string
+B.1/7 reader
+  ASCII and UTF-8 are two possibilities."
+B.2/1 head
+  Let H be a hash function built around a compression function f:
+B.2/3 reader
+  (that is, H has a chaining variable and output of length u bits, and the
+B.2/4 head
+  The values for u and v are as follows:
+B.2/6 reader
+  Furthermore, let r be the iteration count.
+B.2/7 reader
+  We assume here that u and v are both multiples of 8, as are the lengths
+B.2/8 reader
+  In addition, u and v are of course non-zero.
+B.2/9 reader
+  For information on security considerations for MD5 [19], see [25] and
+B.2/11 reader
+  The meaning of this ID byte will be discussed later.
+B.3/1 reader
+  This standard specifies 3 different values for the ID byte mentioned
+B.4/7 reader
+  See Appendix A for more information on MACing.
+C/5 reader
+  This standard does not prescribe a length for the password.
+C/8 reader
+  This standard does not prescribe a length for the salt either.
+C/11 reader
+  (See [22] and [13] for more information.)
+C/15 head
+  Each of the six PBE object identifiers above has the following ASN.1 type
+C/18 reader
+  Note that the first two algorithm identifiers above (the algorithm
+C/19 reader
+  This section is here for two reasons: first, to enable backwards
+D/1 reader
+  This appendix documents all ASN.1 types, values, and object sets defined
+E/1 reader
+  EMC Corporation makes no patent claims on the general constructions
+E/2 reader
+  RC2 and RC4 are trademarks of EMC Corporation.
+E/3 reader
+  EMC Corporation makes no representations regarding intellectual property
+E/4 reader
+  Such determination is the responsibility of the user.

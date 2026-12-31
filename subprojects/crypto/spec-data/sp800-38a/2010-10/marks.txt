@@ -1,0 +1,746 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+Addendum,_1/1 reader
+  A limitation to Cipher Block Chaining (CBC) mode, as specified in NIST SP
+Addendum,_1/2 reader
+  [1], is that the plaintext input must consist of a sequence of blocks.
+Addendum,_1/3 reader
+  (In the rest of this publication, a block is called a “complete
+Addendum,_1/4 reader
+  Although Appendix A of Ref.
+Addendum,_1/5 reader
+  [1] describes how padding methods can be used to meet this requirement,
+Addendum,_1/6 reader
+  This addendum to Ref.
+Addendum,_1/7 reader
+  [1] specifies three variants of CBC mode that accept any plaintext input
+Addendum,_1/8 reader
+  Unlike the padding methods discussed in Ref.
+Addendum,_1/9 reader
+  [1], these variants avoid ciphertext expansion.
+Addendum,_1/10 reader
+  These variants are denoted CBC-CS1, CBC-CS2, and CBC-CS3, where “CS”
+Addendum,_1/11 reader
+  The variants differ only in the ordering of the ciphertext bits.
+Addendum,_1/12 reader
+  CBC-CS1 was specified as a suggestion on the NIST Computer Security
+Addendum,_1/13 reader
+  CBC-CS2 is specified, for example, in Ref.
+Addendum,_1/15 reader
+  CBC-CS3 is the variant specified for Kerberos 5 in Ref.
+Addendum,_1/17 reader
+  Below are the specifications for encryption and decryption using CBC-CS1,
+Addendum,_1/19 reader
+  Diagrams are given for CBC-CS1 encryption and decryption.
+Addendum,_1/20 reader
+  Each variant inherits the relevant requirements of Ref.
+Addendum,_1/21 reader
+  [1], e.g., on the underlying block cipher, the key, and the
+Addendum,_1/22 reader
+  The following notational conventions apply to the specifications below:
+Addendum,_1/23 reader
+  • Bit strings are denoted with upper case letters; integers with lower
+Addendum,_1/24 reader
+  • The block size of the underlying block cipher is denoted b.
+Addendum,_1/25 reader
+  • For a bit string X, the bit length of X is denoted len(X).
+Addendum,_1/26 reader
+  • For a bit string X and a positive integer r that does not exceed
+Addendum,_1/27 reader
+  • For an input block B and key K, the output block of the cipher
+Addendum,_1/28 reader
+  In principle, the input strings to encryption and decryption for each of
+Addendum,_1/29 reader
+  For example, the set of lengths may be restricted to multiples of 8, so
+Addendum,_1/30 reader
+  The input lengths that an implementation allows are called the valid
+Addendum,_2/17 reader
+  When P_n^* is a complete block, CBC-CS1-Encrypt is equivalent to CBC
+Addendum,_2/18 reader
+  Diagram: Figure 1 below illustrates the CBC-CS1-Encrypt algorithm for the
+Addendum,_2/19 reader
+  The bolded rectangles contain the inputs and outputs.
+Addendum,_2/20 reader
+  The dotted rectangles provide alternate representations of two blocks in
+Addendum,_2/21 reader
+  In particular, the string of the b-d rightmost bits of C_{n-1}, denoted
+Addendum,_2/22 reader
+  The ciphertext that is returned in Step 5 above omits C_{n-1}^{**},
+Addendum,_2/45 head
+  Figure 2 below illustrates the CBC-CS1-Decrypt algorithm for the case
+Addendum,_2/46 reader
+  As in the previous diagram, the bolded rectangles contain the inputs and
+Addendum,_3/13 reader
+  When P_n^* is a complete block, then CBC-CS2-Encrypt, like
+Addendum,_3/14 reader
+  When P_n^* is a partial block, then CBC-CS2-Encrypt and CBC-CS1-Encrypt
+Addendum,_3/31 reader
+  Note that in Step 3, C_n^* precedes C_{n-1} in order to undo the
+Addendum,_4/8 reader
+  Note that in Step 2, C_{n-1}^* and C_n are unconditionally swapped, i.e.,
+Addendum,_4/9 reader
+  In the other case, i.e., when C_{n-1}^* is a nonempty partial block,
+Addendum,_4/22 reader
+  Note that in Step 2, C_n^* precedes C_{n-1} in order to undo the
+Addendum,_4/24 reader
+  [1] Dworkin, M., NIST Special Publication 800-38A, 2001 Edition:
+Addendum,_4/25 reader
+  Inst.
+Addendum,_4/26 reader
+  Stand.
+Addendum,_4/27 reader
+  Technol.
+Addendum,_4/28 reader
+  [Web page], http://www.csrc.nist.gov/publications/
+Addendum,_4/29 reader
+  [2] Raeburn, K., Request for Comments 3962: Advanced Encryption Standard
+Addendum,_4/30 reader
+  [3] Schneier, B., Applied Cryptography, Second Edition: protocols,
+1/1 reader
+  This publication provides recommendations regarding modes of operation to
+2/1 reader
+  This document has been developed by the National Institute of Standards
+2/2 reader
+  278 g-3(a)(5).
+2/3 reader
+  This is not a guideline within the meaning of 15 U.S.C.
+2/4 reader
+  278 g-3 (a)(5).
+2/5 reader
+  This recommendation is neither a standard nor a guideline, and as such,
+2/6 reader
+  Federal agencies and non-government organizations may use this
+2/7 reader
+  It is not subject to copyright.
+2/8 reader
+  Nothing in this recommendation should be taken to contradict standards
+2/9 reader
+  Nor should this recommendation be interpreted as altering or superseding
+2/10 reader
+  Conformance testing for implementations of the modes of operation that
+2/11 reader
+  An implementation of a mode of operation must adhere to the requirements
+3/1 reader
+  This recommendation specifies five confidentiality modes of operation for
+3/2 reader
+  197, the Advanced Encryption Standard (AES) [2].
+3/3 reader
+  The modes may be used in conjunction with any symmetric key block cipher
+3/4 reader
+  The five modes—the Electronic Codebook (ECB), Cipher Block Chaining
+3/5 reader
+  Two FIPS publications already approve confidentiality modes of operation
+3/6 reader
+  FIPS Pub.
+3/7 reader
+  81 [4] specifies the ECB, CBC, CFB, and OFB modes of the Data Encryption
+3/8 reader
+  FIPS Pub.
+3/9 reader
+  46-3 [3] approves the seven modes that are specified in ANSI X9.52 [1].
+3/10 reader
+  Four of these modes are equivalent to the ECB, CBC, CFB, and OFB modes
+3/11 reader
+  Thus, there are three new elements in this recommendation: 1) the
+4.1/1 reader
+  Bit A binary digit: 0 or 1.
+4.1/2 reader
+  Bit Error The substitution of a ‘0’ bit for a ‘1’ bit, or vice
+4.1/3 reader
+  Bit String An ordered sequence of 0’s and 1’s.
+4.1/4 reader
+  Block Cipher A family of functions and their inverse functions that is
+4.1/5 reader
+  Block Size The number of bits in an input (or output) block of the block
+4.1/6 reader
+  CBC Cipher Block Chaining.
+4.1/7 reader
+  CFB Cipher Feedback.
+4.1/8 reader
+  Ciphertext Encrypted data.
+4.1/9 reader
+  Confidentiality Mode A mode that is used to encipher plaintext and
+4.1/10 reader
+  The confidentiality modes in this recommendation are the ECB, CBC, CFB,
+4.1/11 reader
+  CTR Counter.
+4.1/12 reader
+  Cryptographic Key A parameter used in the block cipher algorithm that
+4.1/13 reader
+  Data Block (Block) A sequence of bits whose length is the block size of
+4.1/14 reader
+  Data Segment In the CFB mode, a sequence of bits whose length is a
+4.1/15 reader
+  Decryption The process of a confidentiality mode that transforms
+4.1/16 reader
+  ECB Electronic Codebook.
+4.1/17 reader
+  Encryption The process of a confidentiality mode that transforms usable
+4.1/18 reader
+  Exclusive-OR The bitwise addition, modulo 2, of two bit strings of equal
+4.1/19 reader
+  FIPS Federal Information Processing Standard.
+4.1/20 reader
+  Forward Cipher One of the two functions of the block cipher algorithm
+4.1/21 reader
+  Cipher Operation)
+4.1/22 reader
+  Initialization Vector A data block that some modes of operation require
+4.1/23 reader
+  Input Block A data block that is an input to either the forward cipher
+4.1/24 reader
+  Inverse Cipher The function that reverses the transformation of the
+4.1/25 reader
+  Cipher Operation)
+4.1/26 reader
+  Least Significant The right-most bit(s) of a bit string.
+4.1/27 reader
+  Bit(s)
+4.1/28 reader
+  Mode of Operation An algorithm for the cryptographic transformation of
+4.1/29 reader
+  Most Significant Bit(s) The left-most bit(s) of a bit string.
+4.1/30 reader
+  Nonce A value that is used only once.
+4.1/31 reader
+  Octet A group of eight binary digits.
+4.1/32 reader
+  OFB Output Feedback.
+4.1/33 reader
+  Output Block A data block that is an output of either the forward cipher
+4.1/34 reader
+  Plaintext Usable data that is formatted as input to a mode.
+4.2.1/1 reader
+  b The block size, in bits.
+4.2.1/2 reader
+  j The index to a sequence of data blocks or data segments ordered from
+4.2.1/3 reader
+  to right.
+4.2.1/4 reader
+  n The number of data blocks or data segments in the plaintext.
+4.2.1/5 reader
+  s The number of bits in a data segment.
+4.2.1/6 reader
+  u The number of bits in the last plaintext or ciphertext block.
+4.2.1/7 reader
+  C_j The j^{th} ciphertext block.
+4.2.1/8 reader
+  C_j^# The j^{th} ciphertext segment.
+4.2.1/9 reader
+  C_n^* The last block of the ciphertext, which may be a partial block.
+4.2.1/10 reader
+  I_j The j^{th} input block.
+4.2.1/11 reader
+  IV The initialization vector.
+4.2.1/12 reader
+  K The secret key.
+4.2.1/13 reader
+  O_j The j^{th} output block.
+4.2.1/14 reader
+  P_j The j^{th} plaintext block.
+4.2.1/15 reader
+  P_j^# The j^{th} plaintext segment.
+4.2.1/16 reader
+  P_n^* The last block of the plaintext, which may be a partial block.
+4.2.1/17 reader
+  T_j The j^{th} counter block.
+4.2.2/2 reader
+  X ⊕ Y The bitwise exclusive-OR of two bit strings X and Y of the same
+4.2.2/3 reader
+  CIPH_K(X) The forward cipher function of the block cipher algorithm under
+4.2.2/4 reader
+  CIPH_K^{-1}(X) The inverse cipher function of the block cipher algorithm
+4.2.2/5 reader
+  LSB_m(X) The bit string consisting of the m least significant bits of the
+4.2.2/6 reader
+  MSB_m(X) The bit string consisting of the m most significant bits of the
+5.1/1 reader
+  This recommendation assumes that a FIPS-approved symmetric key block
+5.1/2 reader
+  The cryptographic key regulates the functioning of the block cipher
+5.1/3 reader
+  The specifications of the block cipher and algorithms and the modes are
+5.1/4 reader
+  A confidentiality mode of operation of the block cipher algorithm
+5.1/5 reader
+  Encryption is the transformation of a usable message, called the
+5.1/6 reader
+  For any given key, the underlying block cipher algorithm of the mode also
+5.1/7 reader
+  These two functions are often called encryption and decryption, but in
+5.1/8 reader
+  Instead, as part of the choice of the block cipher algorithm, one of the
+5.1/9 reader
+  The inputs and outputs of both functions are called input blocks and
+5.1/10 reader
+  The input and output blocks of the block cipher algorithm have the same
+5.2/1 reader
+  For all of the modes in this recommendation, the plaintext must be
+5.2/2 Crypto.Cbc.encrypt
+  For the ECB and CBC modes, the total number of bits in the plaintext must
+5.2/3 reader
+  The plaintext consists of a sequence of n bit strings, each with bit
+5.2/5 reader
+  The plaintext consists of a sequence of n bit strings, each with bit
+5.2/6 reader
+  For the OFB and CTR modes, the plaintext need not be a multiple of the
+5.2/7 Crypto.Ctr.applyBits
+  Let n and u denote the unique pair of positive integers such that the
+5.2/8 reader
+  For each mode, the encryption process transforms every plaintext data
+5.2/9 reader
+  The ciphertext is denoted as follows: for the ECB and CBC modes, C_1,
+5.2/10 reader
+  The formatting of the plaintext, including in some cases the appending of
+5.2/11 reader
+  Padding is discussed in Appendix A.
+5.3/1 reader
+  The input to the encryption processes of the CBC, CFB, and OFB modes
+5.3/2 reader
+  The IV is used in an initial step in the encryption of a message and in
+5.3/3 out it says what others may consider
+  The IV need not be secret; however, for the CBC and CFB modes, the IV for
+5.3/4 reader
+  The generation of IVs is discussed in Appendix C.
+6/1 reader
+  The mathematical specifications of the five modes are given in Sections
+6.1/2 head
+  The Electronic Codebook (ECB) mode is defined as follows:
+6.1/9 reader
+  ECB Encryption ECB Decryption
+6.1/10 reader
+  PLAINTEXT CIPHERTEXT
+6.1/11 reader
+  INPUT BLOCK INPUT BLOCK
+6.1/12 reader
+  CIPH_K CIPH_K^{-1}
+6.1/13 reader
+  OUTPUT BLOCK OUTPUT BLOCK
+6.1/14 reader
+  CIPHERTEXT PLAINTEXT
+6.1/15 reader
+  Figure 1: The ECB Mode
+6.1/16 reader
+  In ECB encryption and ECB decryption, multiple forward cipher functions
+6.1/17 reader
+  In the ECB mode, under a given key, any given plaintext block always gets
+6.1/18 out it says what others may consider
+  If this property is undesirable in a particular application, the ECB mode
+6.1/19 reader
+  The ECB mode is illustrated in Figure 1.
+6.2/1 reader
+  The Cipher Block Chaining (CBC) mode is a confidentiality mode whose
+6.2/2 reader
+  The CBC mode requires an IV to combine with the first plaintext block.
+6.2/3 out it says what others may consider
+  The IV need not be secret, but it must be unpredictable; the generation
+6.2/19 head
+  Figure 2: The CBC Mode
+6.2/20 Crypto.Cbc.encryptBlocks
+  In CBC encryption, the first input block is formed by exclusive-ORing the
+6.2/21 Crypto.Cbc.encryptBlocks
+  The forward cipher function is applied to the first input block, and the
+6.2/22 Crypto.Cbc.encryptBlocks
+  D E C R Y P T E N C R Y P T
+6.2/23 Crypto.Cbc.encryptBlocks
+  ⊕ ⊕ ⊕
+6.2/24 Crypto.Cbc.encryptBlocks
+  resulting output block is the first block of the ciphertext.
+6.2/25 Crypto.Cbc.encryptBlocks
+  This output block is also exclusive-ORed with the second plaintext data
+6.2/26 Crypto.Cbc.encryptBlocks
+  This output block, which is the second ciphertext block, is
+6.2/27 Crypto.Cbc.encryptBlocks
+  Each successive plaintext block is exclusive-ORed with the previous
+6.2/28 Crypto.Cbc.encryptBlocks
+  The forward cipher function is applied to each input block to produce the
+6.2/29 Crypto.Cbc.decryptBlocks
+  In CBC decryption, the inverse cipher function is applied to the first
+6.2/30 Crypto.Cbc.decryptBlocks
+  The inverse cipher function is also applied to the second ciphertext
+6.2/31 Crypto.Cbc.decryptBlocks
+  In general, to recover any plaintext block (except the first), the
+6.2/32 reader
+  In CBC encryption, the input block to each forward cipher operation
+6.2/33 reader
+  In CBC decryption, however, the input blocks for the inverse cipher
+6.2/34 reader
+  The CBC mode is illustrated in Figure 2.
+6.3/1 reader
+  The Cipher Feedback (CFB) mode is a confidentiality mode that features
+6.3/2 reader
+  The CFB mode requires an IV as the initial input block.
+6.3/3 out it says what others may consider
+  The IV need not be secret, but it must be unpredictable; the generation
+6.3/4 reader
+  The CFB mode also requires an integer parameter, denoted s, such that 1
+6.3/5 reader
+  The value of s is sometimes incorporated into the name of the mode, e.g.,
+6.3/6 head
+  The CFB mode is defined as follows:
+6.3/12 reader
+  (The remaining b-s bits of the first output block are discarded.)
+6.3/14 reader
+  An alternative description of the formation of the second input block is
+6.3/15 reader
+  The process is repeated with the successive input blocks until a
+6.3/18 reader
+  Each ciphertext segment (except the last one) is “fed back” into the
+6.3/19 reader
+  The feedback can be described in terms of the individual bits in the
+6.3/20 reader
+  INITIALIZATION VECTOR
+6.3/21 reader
+  INPUT BLOCK 2 INPUT BLOCK n INPUT BLOCK 1 (b-s) Bits s Bits (b-s) Bits s
+6.3/22 reader
+  CIPH_K CIPH_K CIPH_K
+6.3/23 reader
+  OUTPUT BLOCK 1 OUTPUT BLOCK 2 OUTPUT BLOCK n Select Discard Select
+6.3/24 reader
+  PLAINTEXT 1 PLAINTEXT 2 PLAINTEXT n
+6.3/25 reader
+  ⊕ ⊕ ⊕
+6.3/26 reader
+  s Bits s Bits s Bits
+6.3/27 reader
+  CIPHERTEXT 1 CIPHERTEXT 2 CIPHERTEXT n s Bits s Bits s Bits
+6.3/28 reader
+  INITIALIZATION VECTOR
+6.3/29 reader
+  INPUT BLOCK 2 INPUT BLOCK n INPUT BLOCK 1 (b-s) Bits s Bits (b-s) Bits s
+6.3/30 reader
+  CIPH_K CIPH_K CIPH_K
+6.3/31 reader
+  OUTPUT BLOCK 1 OUTPUT BLOCK 2 OUTPUT BLOCK n Select Discard Select
+6.3/32 reader
+  CIPHERTEXT 1 CIPHERTEXT 2 CIPHERTEXT n
+6.3/33 reader
+  ⊕ ⊕ ⊕
+6.3/34 reader
+  s Bits s Bits s Bits
+6.3/35 reader
+  PLAINTEXT 1 PLAINTEXT 2 PLAINTEXT n s Bits s Bits s Bits
+6.3/36 reader
+  Figure 3: The CFB Mode
+6.3/37 reader
+  In CFB decryption, the IV is the first input block, and each successive
+6.3/38 reader
+  D E C R YP T E N C R YP T
+6.3/39 reader
+  the s most significant bits of the previous ciphertext.
+6.3/42 reader
+  In CFB encryption, like CBC encryption, the input block to each forward
+6.3/43 reader
+  In CFB decryption, the required forward cipher operations can be
+6.3/44 reader
+  The CFB mode is illustrated in Figure 3.
+6.4/1 reader
+  The Output Feedback (OFB) mode is a confidentiality mode that features
+6.4/2 out it says what others may consider
+  The OFB mode requires that the IV is a nonce, i.e., the IV must be unique
+6.4/31 head
+  Figure 4: The OFB Mode
+6.4/32 reader
+  In both OFB encryption and OFB decryption, each forward cipher function
+6.4/33 reader
+  However, if the IV is known, the output blocks can be generated prior to
+6.4/34 reader
+  The OFB mode requires a unique IV for every message that is ever
+6.4/35 reader
+  If, contrary to this requirement, the same IV is used for the encryption
+6.4/36 reader
+  In particular, if a plaintext block of any of these messages is known,
+6.4/37 reader
+  This information allows the jth plaintext block of any other message that
+6.4/38 reader
+  D E C R YP T E N C R YP T
+6.4/39 reader
+  using the same IV to be easily recovered from the jth ciphertext block of
+6.4/40 reader
+  Confidentiality may similarly be compromised if any of the input blocks
+6.4/41 reader
+  The OFB mode is illustrated in Figure 4.
+6.5/1 reader
+  The Counter (CTR) mode is a confidentiality mode that features the
+6.5/2 Crypto.Ctr.apply
+  The sequence of counters must have the property that each block in the
+6.5/3 out it says what others may consider
+  This condition is not restricted to a single message: across all of the
+6.5/4 reader
+  In this recommendation, the counters for a given message are denoted T_1,
+6.5/5 head
+  Methods for generating counters are discussed in Appendix B. Given a
+6.5/8 Crypto.Ctr.applyBits
+  In CTR encryption, the forward cipher function is invoked on each counter
+6.5/9 Crypto.Ctr.applyBits
+  For the last block, which may be a partial block of u bits, the most
+6.5/10 Crypto.Ctr.applyBits_applyBits
+  In CTR decryption, the forward cipher function is invoked on each counter
+6.5/11 Crypto.Ctr.applyBits_applyBits
+  For the last block, which may be a partial block of u bits, the most
+6.5/12 reader
+  In both CTR encryption and CTR decryption, the forward cipher functions
+6.5/13 reader
+  Moreover, the forward cipher functions can be applied to the counters
+6.5/14 reader
+  COUNTER 1 COUNTER 2 COUNTER n
+6.5/15 reader
+  INPUT BLOCK 1 INPUT BLOCK 2 INPUT BLOCK n
+6.5/16 reader
+  . . . . .
+6.5/17 reader
+  CIPH_K CIPH_K CIPH_K
+6.5/18 reader
+  OUTPUT BLOCK 1 OUTPUT BLOCK 2 OUTPUT BLOCK n
+6.5/19 reader
+  ^{PLAINTEXT 1} ⊕ PLAINTEXT 2 ⊕ PLAINTEXT n ⊕
+6.5/20 reader
+  CIPHERTEXT 1 CIPHERTEXT 2 CIPHERTEXT n
+6.5/21 reader
+  COUNTER 1 COUNTER 2 COUNTER n
+6.5/22 reader
+  INPUT BLOCK 1 INPUT BLOCK 2 INPUT BLOCK n
+6.5/23 reader
+  CIPH_K . . . . .
+6.5/24 reader
+  CIPH_K CIPH_K
+6.5/25 reader
+  OUTPUT BLOCK 1 OUTPUT BLOCK 2 OUTPUT BLOCK n
+6.5/26 reader
+  CIPHERTEXT 1 CIPHERTEXT 2 CIPHERTEXT n
+6.5/27 reader
+  ⊕ ⊕ ⊕
+6.5/28 reader
+  PLAINTEXT 1 PLAINTEXT 2 PLAINTEXT n
+6.5/29 reader
+  Figure 5: The CTR Mode
+6.5/30 reader
+  The CTR mode is illustrated in Figure 5.
+6.5/31 reader
+  16
+6.5/32 reader
+  D E C R YP T E N C R YP T
+A/1 Crypto.Cbc.encrypt
+  For the ECB, CBC, and CFB modes, the plaintext must be a sequence of one
+A/2 Crypto.Cbc.encrypt
+  In other words, for these three modes, the total number of bits in the
+A/3 Crypto.Cbc.encrypt
+  If the data string to be encrypted does not initially satisfy this
+A/4 reader
+  A common way to achieve the necessary increase is to append some extra
+A/5 reader
+  An example of a padding method is to append a single ‘1’ bit to the
+A/6 reader
+  Other methods may be used; in general, the formatting of the plaintext is
+A/7 reader
+  For the above padding method, the padding bits can be removed
+A/8 reader
+  One way to ensure that the receiver does not mistakenly remove bits from
+A/9 reader
+  For such messages, an entire block (segment) of padding is appended.
+A/10 reader
+  Alternatively, such messages can be sent without padding if, for every
+B/1 reader
+  The specification of the CTR mode requires a unique counter block for
+B/2 reader
+  If, contrary to this requirement, a counter block is used repeatedly,
+B/3 reader
+  In particular, if any plaintext block that is encrypted using a given
+B/4 reader
+  This output allows any other plaintext blocks that are encrypted using
+B/5 reader
+  There are two aspects to satisfying the uniqueness requirement.
+B/6 reader
+  First, an incrementing function for generating the counter blocks from
+B/7 out it says what others may consider
+  Second, the initial counter blocks, T_1, must be chosen to ensure that
+B.1/1 reader
+  In general, given the initial counter block for a message, the successive
+B.1/2 reader
+  As in the above specifications of the modes, n is the number of blocks in
+B.1/3 Crypto.Block.increment
+  The standard incrementing function can apply either to an entire block or
+B.1/4 Crypto.Block.increment
+  Let m be the number of bits in the specific part of the block to be
+B.1/5 Crypto.Block.increment
+  The standard incrementing function takes [x]_m and returns [x+1 mod
+B.1/6 reader
+  For example, let the standard incrementing function apply to the five
+B.1/7 head
+  The following sequence of blocks results from four applications of the
+B.1/13 reader
+  Counter blocks in which a given set of m bits are incremented by the
+B.1/14 reader
+  Whether the uniqueness requirement for counter blocks is satisfied across
+B.1/15 reader
+  This recommendation permits the use of any other incrementing function
+B.1/16 reader
+  For example, if the initial string of m bits is not the “zero”
+B.1/17 reader
+  [5] for information about linear feedback shift registers.
+B.2/1 out it says what others may consider
+  The initial counter blocks, T_1, for each message that is encrypted under
+B.2/2 reader
+  Two examples of approaches to choosing the initial counter blocks are
+B.2/3 reader
+  In the first approach, for a given key, all plaintext messages are
+B.2/4 reader
+  Within the messages, the same fixed set of m bits of the counter block is
+B.2/5 reader
+  The initial counter block for the initial plaintext message may be any
+B.2/6 reader
+  The initial counter block for any subsequent message can be obtained by
+B.2/7 out it says what others may consider
+  In effect, all of the plaintext messages that are ever encrypted under
+B.2/8 out it says what others may consider
+  Procedures should be established to ensure the maintenance of the state
+B.2/9 reader
+  A second approach to satisfying the uniqueness property across messages
+B.2/10 reader
+  The leading b/2 bits (rounding up, if b is odd) of each counter block
+B.2/11 reader
+  Thus, if N is the message nonce for a given message, then the jth counter
+B.2/12 Crypto.Ctr.apply
+  The number of blocks, n, in any message must satisfy n < 2^m.
+B.2/13 out it says what others may consider
+  A procedure should be established to ensure the uniqueness of the message
+B.2/14 reader
+  This recommendation allows other methods and approaches for achieving the
+B.2/15 reader
+  Validation that an implementation of the CTR mode conforms to this
+C/1 reader
+  The CBC, CFB, and OFB modes require an initialization vector as input, in
+C/2 out it says what others may consider
+  An IV must be generated for each execution of the encryption operation,
+C/3 out it says what others may consider
+  Therefore, the IV, or information that is sufficient to calculate the IV,
+C/4 reader
+  The IV need not be secret, so the IV, or information sufficient to
+C/5 out it says what others may consider
+  For the CBC and CFB modes, the IVs must be unpredictable.
+C/6 out it says what others may consider
+  In particular, for any given plaintext, it must not be possible to
+C/7 reader
+  There are two recommended methods for generating unpredictable IVs.
+C/8 reader
+  The first method is to apply the forward cipher function, under the same
+C/9 out it says what others may consider
+  The nonce must be a data block that is unique to each execution of the
+C/10 reader
+  For example, the nonce may be a counter, as described in Appendix B, or a
+C/11 reader
+  The second method is to generate a random data block using a
+C/12 out it says what others may consider
+  For the OFB mode, the IV need not be unpredictable, but it must be a
+C/13 reader
+  For example, the nonce may be a counter, as described in Appendix B, or a
+C/14 reader
+  If, contrary to this requirement, the same IV is used for the OFB
+C/15 reader
+  In particular, if a plaintext block of any of these messages is known,
+C/16 reader
+  This information allows the jth plaintext block of any other message that
+C/17 reader
+  Confidentiality may similarly be compromised if any of the input blocks
+C/18 out it says what others may consider
+  One consequence of this observation is that IVs for the OFB mode should
+C/19 reader
+  Validation that an implementation of the CBC, CFB, or OFB mode conforms
+D/1 reader
+  A bit error is the substitution of a ‘0’ bit for a ‘1’ bit, or
+D/2 reader
+  This appendix contains a discussion of the effects of bit errors in
+D/3 reader
+  Insertion or deletion of bits into ciphertext blocks (or segments) is
+D/4 reader
+  For any confidentiality mode, if there are any bit errors in a single
+D/5 reader
+  In the CFB, OFB, and CTR modes, the bit error(s) in the decrypted
+D/6 reader
+  In the ECB and CBC modes, a bit error may occur, independently, in any
+D/7 reader
+  For the ECB, OFB, and CTR modes, bit errors within a ciphertext block do
+D/8 reader
+  In the CBC mode, any bit positions that contain bit errors in a
+D/9 reader
+  In the CFB mode, bit errors in a ciphertext segment affect the decryption
+D/10 reader
+  A bit error may occur, independently, in any bit position in these
+D/11 reader
+  Similarly, for the CTR mode, if there is a bit error in a counter block,
+D/12 reader
+  Bit errors in IVs also affect the decryption process.
+D/13 reader
+  In the OFB mode, bit errors in the IV affect the decryption of every
+D/14 reader
+  In the CFB mode, bit errors in the IV affect, at a minimum, the
+D/15 reader
+  (In general, a bit error in the ith most significant bit position affects
+D/16 reader
+  For both the OFB and CFB modes, a bit error may occur, independently, in
+D/17 reader
+  In the CBC mode, if bit errors occur in the IV, then the first ciphertext
+D/18 reader
+  Consequently, for the CBC mode, the decryption of the first ciphertext
+D/19 reader
+  Similarly, for the OFB and CTR modes, the decryption of any ciphertext
+D/20 reader
+  The same property also holds for the ciphertext segments in the CFB mode;
+D/21 reader
+  Table D.1 summarizes the effects of bit errors in a ciphertext block or
+D/22 reader
+  Table D.1e five confidentiality modes.
+D/23 reader
+  Table D.2: Summary of Effect of Bit Errors on Decryption
+D/24 reader
+  Mode Effect of Bit Errors in C_j Effect of Bit Errors in the IV
+D/25 reader
+  ECB RBE in the decryption of C_j Not applicable
+D/26 reader
+  RBE in the decryption of C_j
+D/27 reader
+  CBC SBE in the decryption of C_1
+D/28 reader
+  SBE in the decryption of C_{j+1} SBE in the decryption of C_j RBE in the
+D/29 reader
+  CFB
+D/30 reader
+  RBE in the decryption of C_{j+1},…,C_{j+b/s} for some j between 1 and
+D/31 reader
+  OFB SBE in the decryption of C_j RBE in the decryption of C_1, C_2, …,
+D/32 reader
+  CTR SBE in the decryption of C_j Not applicable *
+D/33 reader
+  RBE: random bit errors, i.e., bit errors occur independently in any bit
+D/34 reader
+  SBE: specific bit errors, i.e., bit errors occur in the same bit
+D/35 reader
+  * Bit errors in the jth counter block, T_j, result in RBE in the
+D/36 reader
+  The deletion or insertion of bits into a ciphertext block (or segment)
+D/37 reader
+  Therefore, the decryptions of the subsequent ciphertext blocks (or
+D/38 reader
+  When the 1-bit CFB mode is used, then the synchronization is
+D/39 reader
+  For other values of s in the CFB mode, and for the other confidentiality
+E/1 reader
+  FIPS Pub 46-3 [FIPS 46-3] specifies the Data Encryption Standard (DES)
+E/2 reader
+  Essentially, the TDEA consists of the application of the forward DES
+E/3 reader
+  The TDEA is often called Triple DES.
+E/4 reader
+  FIPS Pub 46-3 also approves the seven modes of operation of Triple DES
+E/5 reader
+  Four of those modes are equivalent to modes in this recommendation with
+E/6 reader
+  In particular, the TECB, TCBC, and TOFB modes in ANSI X9.52 are
+E/7 reader
+  The remaining three modes in ANSI X9.52 are TCBC-I, TCFB-P, and TOFB-I;
+E/8 reader
+  The Triple DES modes in ANSI X9.52 should not be used as the underlying
+E/9 reader
+  However, the Triple DES algorithm, i.e., TDEA, as described above, may be
+E/10 reader
+  One of the resulting modes of Triple DES is new, i.e., not specified in

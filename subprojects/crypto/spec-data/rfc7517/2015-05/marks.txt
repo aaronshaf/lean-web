@@ -1,0 +1,616 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  A JSON Web Key (JWK) is a JavaScript Object Notation (JSON) [RFC7159]
+1/2 reader
+  This specification also defines a JWK Set JSON data structure that
+1/3 reader
+  Cryptographic algorithms and identifiers for use with this specification
+1/4 reader
+  Goals for this specification do not include representing new kinds of
+1/5 reader
+  JWKs and JWK Sets are used in the JSON Web Signature [JWS] and JSON Web
+1/6 reader
+  Names defined by this specification are short because a core goal is for
+1.1/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+1.1/2 reader
+  The interpretation should only be applied when the terms appear in all
+1.1/3 reader
+  BASE64URL(OCTETS) denotes the base64url encoding of OCTETS, per Section 2
+1.1/4 reader
+  UTF8(STRING) denotes the octets of the UTF-8 [RFC3629] representation of
+1.1/5 reader
+  ASCII(STRING) denotes the octets of the ASCII [RFC20] representation of
+1.1/6 reader
+  The concatenation of two values A and B is denoted as A || B.
+2/1 reader
+  The terms "JSON Web Signature (JWS)", "Base64url Encoding",
+2/2 reader
+  The terms "JSON Web Encryption (JWE)", "Additional Authenticated Data
+2/3 reader
+  The terms "Ciphertext", "Digital Signature", "Message Authentication Code
+2/4 reader
+  These terms are defined by this specification:
+2/5 reader
+  JSON Web Key (JWK) A JSON object that represents a cryptographic key.
+2/6 reader
+  The members of the object represent properties of the key, including its
+2/7 reader
+  JWK Set A JSON object that represents a set of JWKs.
+2/8 reader
+  The JSON object MUST have a "keys" member, which is an array of JWKs.
+4/1 reader
+  A JWK is a JSON object that represents a cryptographic key.
+4/2 reader
+  The members of the object represent properties of the key, including its
+4/4 reader
+  This document defines the key parameters that are not algorithm specific
+4/5 reader
+  In addition to the common parameters, each JWK will have members that are
+4/6 reader
+  These members represent the parameters of the key.
+4/7 reader
+  Section 6 of the JSON Web Algorithms (JWA) [JWA] specification defines
+4/10 reader
+  Member names used for representing key parameters for different keys
+4/11 out it says how standards are to be written
+  Any new member name should either be registered in the IANA "JSON Web Key
+4.1/2 out it says how standards are to be written
+  "kty" values should either be registered in the IANA "JSON Web Key Types"
+4.1/5 reader
+  A list of defined "kty" values can be found in the IANA "JSON Web Key
+4.1/6 reader
+  The key type definitions include specification of the members to be used
+4.1/7 reader
+  Members used with specific "kty" values can be found in the IANA "JSON
+4.2/3 head
+  Values defined by this specification are:
+4.2/8 out it asks something of authors, and nothing of who reads what they make
+  Use of the "use" member is OPTIONAL, unless the application requires its
+4.2/9 reader
+  When a key is used to wrap another key and a public key use designation
+4.2/10 reader
+  The "enc" value is also to be used for public keys used for key agreement
+4.2/11 reader
+  Additional "use" (public key use) values can be registered in the IANA
+4.2/12 out it says how standards are to be written
+  Registering any extension values used is highly recommended when this
+4.2/13 reader
+  However, unregistered extension values can be used in closed
+4.3/2 reader
+  The "key_ops" parameter is intended for use cases in which public,
+4.3/4 head
+  Values defined by this specification are:
+4.3/13 reader
+  (Note that the "key_ops" values intentionally match the "KeyUsage" values
+4.3/17 out it asks something of authors, and nothing of who reads what they make
+  Use of the "key_ops" member is OPTIONAL, unless the application requires
+4.3/18 out it asks something of authors, and nothing of who reads what they make
+  Multiple unrelated key operations SHOULD NOT be specified for a key
+4.3/19 out it asks something of authors, and nothing of who reads what they make
+  Thus, the combinations "sign" with "verify", "encrypt" with "decrypt",
+4.3/20 reader
+  Additional "key_ops" (key operations) values can be registered in the
+4.3/21 reader
+  The same considerations about registering extension values apply to the
+4.3/23 out it says how standards are to be written
+  Applications should specify which of these members they use, if either is
+4.4/2 out it says how standards are to be written
+  The values used should either be registered in the IANA "JSON Web
+4.4/4 out it asks something of authors, and nothing of who reads what they make
+  Use of this member is OPTIONAL.
+4.5/2 reader
+  This is used, for instance, to choose among a set of keys within a JWK
+4.5/3 reader
+  The structure of the "kid" value is unspecified.
+4.5/4 out it asks something of authors, and nothing of who reads what they make
+  When "kid" values are used within a JWK Set, different keys within the
+4.5/5 reader
+  (One example in which different keys might use the same "kid" value is if
+4.5/7 out it asks something of authors, and nothing of who reads what they make
+  Use of this member is OPTIONAL.
+4.6/2 out it asks something of authors, and nothing of who reads what they make
+  The identified resource MUST provide a representation of the certificate
+4.6/4 out it asks something of authors, and nothing of who reads what they make
+  The protocol used to acquire the resource MUST provide integrity
+4.6/5 out it asks something of authors, and nothing of who reads what they make
+  Use of this member is OPTIONAL.
+4.6/6 reader
+  While there is no requirement that optional JWK members providing key
+4.6/7 out it asks something of authors, and nothing of who reads what they make
+  If other members are present, the contents of those members MUST be
+4.7/7 out it asks something of authors, and nothing of who reads what they make
+  Use of this member is OPTIONAL.
+4.7/8 out it asks something of authors, and nothing of who reads what they make
+  As with the "x5u" member, optional JWK members providing key usage,
+4.7/10 reader
+  See the last paragraph of Section 4.6 for additional guidance on this.
+4.8/2 reader
+  Note that certificate thumbprints are also sometimes known as certificate
+4.8/4 out it asks something of authors, and nothing of who reads what they make
+  Use of this member is OPTIONAL.
+4.8/5 out it asks something of authors, and nothing of who reads what they make
+  As with the "x5u" member, optional JWK members providing key usage,
+4.8/7 reader
+  See the last paragraph of Section 4.6 for additional guidance on this.
+4.9/2 reader
+  Note that certificate thumbprints are also sometimes known as certificate
+4.9/4 out it asks something of authors, and nothing of who reads what they make
+  Use of this member is OPTIONAL.
+4.9/5 out it asks something of authors, and nothing of who reads what they make
+  As with the "x5u" member, optional JWK members providing key usage,
+4.9/7 reader
+  See the last paragraph of Section 4.6 for additional guidance on this.
+5/1 reader
+  A JWK Set is a JSON object that represents a set of JWKs.
+5/6 out it says how standards are to be written
+  Parameters for representing additional properties of JWK Sets should
+5.1/2 reader
+  By default, the order of the JWK values within the array does not imply
+6/1 text rfc7515#5.3
+  The string comparison rules for this specification are the same as those
+8/1 reader
+  The following registration procedure is used for all the registries
+8/2 reader
+  The registration procedure for values is Specification Required [RFC5226]
+8/3 reader
+  However, to allow for the allocation of values prior to publication, the
+8/4 reader
+  Registration requests sent to the mailing list for review should use an
+8/5 reader
+  Within the review period, the Designated Experts will either approve or
+8/6 reader
+  Denials should include an explanation and, if applicable, suggestions as
+8/7 reader
+  Registration requests that are undetermined for a period longer than 21
+8/8 reader
+  Criteria that should be applied by the Designated Experts include
+8/9 reader
+  IANA must only accept registry updates from the Designated Experts and
+8/10 reader
+  It is suggested that multiple Designated Experts be appointed who are
+8/11 reader
+  In cases where a registration decision could be perceived as creating a
+8.1/1 reader
+  This section establishes the IANA "JSON Web Key Parameters" registry for
+8.1/2 reader
+  The registry records the parameter name, the key type(s) that the
+8.1/3 reader
+  It also records whether the parameter conveys public or private
+8.1/4 reader
+  This section registers the parameter names defined in Section 4.
+8.1/5 reader
+  The same JWK parameter name may be registered multiple times, provided
+8.1.1/1 reader
+  Parameter Name: The name requested (e.g., "kid").
+8.1.1/2 reader
+  Because a core goal of this specification is for the resulting
+8.1.1/3 reader
+  This name is case sensitive.
+8.1.1/4 reader
+  Names may not match other registered names in a case-insensitive manner
+8.1.1/5 reader
+  However, matching names may be registered, provided that the accompanying
+8.1.1/6 reader
+  Parameter Description: Brief description of the parameter (e.g., "Key
+8.1.1/7 reader
+  Used with "kty" Value(s): The key type parameter value(s) that the
+8.1.1/8 reader
+  Values may not match other registered "kty" values in a case-insensitive
+8.1.1/9 reader
+  Parameter Information Class: Registers whether the parameter conveys
+8.1.1/10 reader
+  Its value must be either Public or Private.
+8.1.1/11 reader
+  Change Controller: For Standards Track RFCs, list the "IESG".
+8.1.1/12 reader
+  For others, give the name of the responsible party.
+8.1.1/13 reader
+  Other details (e.g., postal address, email address, home page URI) may
+8.1.1/14 reader
+  Specification Document(s): Reference to the document or documents that
+8.1.1/15 reader
+  An indication of the relevant sections may also be included but is not
+8.1.2/1 reader
+  o Parameter Name: "kty"
+8.1.2/2 reader
+  o Parameter Description: Key Type
+8.1.2/3 reader
+  o Used with "kty" Value(s): *
+8.1.2/4 reader
+  o Parameter Information Class: Public
+8.1.2/5 reader
+  o Change Controller: IESG
+8.1.2/6 reader
+  o Specification Document(s): Section 4.1 of RFC 7517
+8.1.2/7 reader
+  o Parameter Name: "use"
+8.1.2/8 reader
+  o Parameter Description: Public Key Use
+8.1.2/9 reader
+  o Used with "kty" Value(s): *
+8.1.2/10 reader
+  o Parameter Information Class: Public
+8.1.2/11 reader
+  o Change Controller: IESG
+8.1.2/12 reader
+  o Specification Document(s): Section 4.2 of RFC 7517
+8.1.2/13 reader
+  o Parameter Name: "key_ops"
+8.1.2/14 reader
+  o Parameter Description: Key Operations
+8.1.2/15 reader
+  o Used with "kty" Value(s): *
+8.1.2/16 reader
+  o Parameter Information Class: Public
+8.1.2/17 reader
+  o Change Controller: IESG
+8.1.2/18 reader
+  o Specification Document(s): Section 4.3 of RFC 7517
+8.1.2/19 reader
+  o Parameter Name: "alg"
+8.1.2/20 reader
+  o Parameter Description: Algorithm
+8.1.2/21 reader
+  o Used with "kty" Value(s): *
+8.1.2/22 reader
+  o Parameter Information Class: Public
+8.1.2/23 reader
+  o Change Controller: IESG
+8.1.2/24 reader
+  o Specification Document(s): Section 4.4 of RFC 7517
+8.1.2/25 reader
+  o Parameter Name: "kid"
+8.1.2/26 reader
+  o Parameter Description: Key ID
+8.1.2/27 reader
+  o Used with "kty" Value(s): *
+8.1.2/28 reader
+  o Parameter Information Class: Public
+8.1.2/29 reader
+  o Change Controller: IESG
+8.1.2/30 reader
+  o Specification Document(s): Section 4.5 of RFC 7517
+8.1.2/31 reader
+  o Parameter Name: "x5u"
+8.1.2/32 reader
+  o Parameter Description: X.509 URL
+8.1.2/33 reader
+  o Used with "kty" Value(s): *
+8.1.2/34 reader
+  o Parameter Information Class: Public
+8.1.2/35 reader
+  o Change Controller: IESG
+8.1.2/36 reader
+  o Specification Document(s): Section 4.6 of RFC 7517
+8.1.2/37 reader
+  o Parameter Name: "x5c"
+8.1.2/38 reader
+  o Parameter Description: X.509 Certificate Chain
+8.1.2/39 reader
+  o Used with "kty" Value(s): *
+8.1.2/40 reader
+  o Parameter Information Class: Public
+8.1.2/41 reader
+  o Change Controller: IESG
+8.1.2/42 reader
+  o Specification Document(s): Section 4.7 of RFC 7517
+8.1.2/43 reader
+  o Parameter Name: "x5t"
+8.1.2/44 reader
+  o Parameter Description: X.509 Certificate SHA-1 Thumbprint
+8.1.2/45 reader
+  o Used with "kty" Value(s): *
+8.1.2/46 reader
+  o Parameter Information Class: Public
+8.1.2/47 reader
+  o Change Controller: IESG
+8.1.2/48 reader
+  o Specification Document(s): Section 4.8 of RFC 7517
+8.1.2/50 reader
+  o Parameter Description: X.509 Certificate SHA-256 Thumbprint
+8.1.2/51 reader
+  o Used with "kty" Value(s): *
+8.1.2/52 reader
+  o Parameter Information Class: Public
+8.1.2/53 reader
+  o Change Controller: IESG
+8.1.2/54 reader
+  o Specification Document(s): Section 4.9 of RFC 7517
+8.2/1 reader
+  This section establishes the IANA "JSON Web Key Use" registry for JWK
+8.2/2 reader
+  The registry records the public key use value and a reference to the
+8.2/3 reader
+  This section registers the parameter names defined in Section 4.2.
+8.2.1/1 reader
+  Use Member Value: The name requested (e.g., "sig").
+8.2.1/2 reader
+  Because a core goal of this specification is for the resulting
+8.2.1/3 reader
+  This name is case sensitive.
+8.2.1/4 reader
+  Names may not match other registered names in a case-insensitive manner
+8.2.1/5 reader
+  Use Description: Brief description of the use (e.g., "Digital Signature
+8.2.1/6 reader
+  Change Controller: For Standards Track RFCs, list the "IESG".
+8.2.1/7 reader
+  For others, give the name of the responsible party.
+8.2.1/8 reader
+  Other details (e.g., postal address, email address, home page URI) may
+8.2.1/9 reader
+  Specification Document(s): Reference to the document or documents that
+8.2.1/10 reader
+  An indication of the relevant sections may also be included but is not
+8.2.2/1 reader
+  o Use Member Value: "sig"
+8.2.2/2 reader
+  o Use Description: Digital Signature or MAC
+8.2.2/3 reader
+  o Change Controller: IESG
+8.2.2/4 reader
+  o Specification Document(s): Section 4.2 of RFC 7517
+8.2.2/5 reader
+  o Use Member Value: "enc"
+8.2.2/6 reader
+  o Use Description: Encryption
+8.2.2/7 reader
+  o Change Controller: IESG
+8.2.2/8 reader
+  o Specification Document(s): Section 4.2 of RFC 7517
+8.3/1 reader
+  This section establishes the IANA "JSON Web Key Operations" registry for
+8.3/2 reader
+  The registry records the key operation value and a reference to the
+8.3/3 reader
+  This section registers the parameter names defined in Section 4.3.
+8.3.1/1 reader
+  Key Operation Value: The name requested (e.g., "sign").
+8.3.1/2 reader
+  Because a core goal of this specification is for the resulting
+8.3.1/3 reader
+  This name is case sensitive.
+8.3.1/4 reader
+  Names may not match other registered names in a case-insensitive manner
+8.3.1/5 reader
+  Key Operation Description: Brief description of the key operation (e.g.,
+8.3.1/6 reader
+  Change Controller: For Standards Track RFCs, list the "IESG".
+8.3.1/7 reader
+  For others, give the name of the responsible party.
+8.3.1/8 reader
+  Other details (e.g., postal address, email address, home page URI) may
+8.3.1/9 reader
+  Specification Document(s): Reference to the document or documents that
+8.3.1/10 reader
+  An indication of the relevant sections may also be included but is not
+8.3.2/1 reader
+  o Key Operation Value: "sign"
+8.3.2/2 reader
+  o Key Operation Description: Compute digital signature or MAC
+8.3.2/3 reader
+  o Change Controller: IESG
+8.3.2/4 reader
+  o Specification Document(s): Section 4.3 of RFC 7517
+8.3.2/5 reader
+  o Key Operation Value: "verify"
+8.3.2/6 reader
+  o Key Operation Description: Verify digital signature or MAC
+8.3.2/7 reader
+  o Change Controller: IESG
+8.3.2/8 reader
+  o Specification Document(s): Section 4.3 of RFC 7517
+8.3.2/9 reader
+  o Key Operation Value: "encrypt"
+8.3.2/10 reader
+  o Key Operation Description: Encrypt content
+8.3.2/11 reader
+  o Change Controller: IESG
+8.3.2/12 reader
+  o Specification Document(s): Section 4.3 of RFC 7517
+8.3.2/13 reader
+  o Key Operation Value: "decrypt"
+8.3.2/14 reader
+  o Key Operation Description: Decrypt content and validate decryption, if
+8.3.2/15 reader
+  o Change Controller: IESG
+8.3.2/16 reader
+  o Specification Document(s): Section 4.3 of RFC 7517
+8.3.2/17 reader
+  o Key Operation Value: "wrapKey"
+8.3.2/18 reader
+  o Key Operation Description: Encrypt key
+8.3.2/19 reader
+  o Change Controller: IESG
+8.3.2/20 reader
+  o Specification Document(s): Section 4.3 of RFC 7517
+8.3.2/21 reader
+  o Key Operation Value: "unwrapKey"
+8.3.2/22 reader
+  o Key Operation Description: Decrypt key and validate decryption, if
+8.3.2/23 reader
+  o Change Controller: IESG
+8.3.2/24 reader
+  o Specification Document(s): Section 4.3 of RFC 7517
+8.3.2/25 reader
+  o Key Operation Value: "deriveKey"
+8.3.2/26 reader
+  o Key Operation Description: Derive key
+8.3.2/27 reader
+  o Change Controller: IESG
+8.3.2/28 reader
+  o Specification Document(s): Section 4.3 of RFC 7517
+8.3.2/29 reader
+  o Key Operation Value: "deriveBits"
+8.3.2/30 reader
+  o Key Operation Description: Derive bits not to be used as a key
+8.3.2/31 reader
+  o Change Controller: IESG
+8.3.2/32 reader
+  o Specification Document(s): Section 4.3 of RFC 7517
+8.4/1 reader
+  This section establishes the IANA "JSON Web Key Set Parameters" registry
+8.4/2 reader
+  The registry records the parameter name and a reference to the
+8.4/3 reader
+  This section registers the parameter names defined in Section 5.
+8.4.1/1 reader
+  Parameter Name: The name requested (e.g., "keys").
+8.4.1/2 reader
+  Because a core goal of this specification is for the resulting
+8.4.1/3 reader
+  This name is case sensitive.
+8.4.1/4 reader
+  Names may not match other registered names in a case-insensitive manner
+8.4.1/5 reader
+  Parameter Description: Brief description of the parameter (e.g., "Array
+8.4.1/6 reader
+  Change Controller: For Standards Track RFCs, list the "IESG".
+8.4.1/7 reader
+  For others, give the name of the responsible party.
+8.4.1/8 reader
+  Other details (e.g., postal address, email address, home page URI) may
+8.4.1/9 reader
+  Specification Document(s): Reference to the document or documents that
+8.4.1/10 reader
+  An indication of the relevant sections may also be included but is not
+8.4.2/1 reader
+  o Parameter Name: "keys"
+8.4.2/2 reader
+  o Parameter Description: Array of JWK Values
+8.4.2/3 reader
+  o Change Controller: IESG
+8.4.2/4 reader
+  o Specification Document(s): Section 5.1 of RFC 7517
+8.5.1/1 reader
+  This section registers the "application/jwk+json" and "application/
+8.5.1/2 reader
+  o Type Name: application
+8.5.1/3 reader
+  o Subtype Name: jwk+json
+8.5.1/4 reader
+  o Required Parameters: n/a
+8.5.1/5 reader
+  o Optional Parameters: n/a
+8.5.1/6 reader
+  o Encoding considerations: 8bit; application/jwk+json values are
+8.5.1/7 reader
+  o Security Considerations: See the Security Considerations section of RFC
+8.5.1/8 reader
+  o Interoperability Considerations: n/a
+8.5.1/9 reader
+  o Published Specification: RFC 7517
+8.5.1/10 reader
+  o Applications that use this media type: OpenID Connect, Salesforce,
+8.5.1/11 reader
+  o Fragment identifier considerations: n/a
+8.5.1/12 reader
+  o Additional Information:
+8.5.1/13 reader
+  Magic number(s): n/a File extension(s): n/a Macintosh file type code(s):
+8.5.1/14 reader
+  o Person & email address to contact for further information: Michael B.
+8.5.1/15 reader
+  o Intended Usage: COMMON
+8.5.1/16 reader
+  o Restrictions on Usage: none
+8.5.1/17 reader
+  o Author: Michael B. Jones, mbj@microsoft.com
+8.5.1/18 reader
+  o Change Controller: IESG
+8.5.1/19 reader
+  o Provisional registration?
+8.5.1/20 reader
+  No
+8.5.1/21 reader
+  o Type Name: application
+8.5.1/22 reader
+  o Subtype Name: jwk-set+json
+8.5.1/23 reader
+  o Required Parameters: n/a
+8.5.1/24 reader
+  o Optional Parameters: n/a
+8.5.1/25 reader
+  o Encoding considerations: 8bit; application/jwk-set+json values are
+8.5.1/26 reader
+  o Security Considerations: See the Security Considerations section of RFC
+8.5.1/27 reader
+  o Interoperability Considerations: n/a
+8.5.1/28 reader
+  o Published Specification: RFC 7517
+8.5.1/29 reader
+  o Applications that use this media type: OpenID Connect, Salesforce,
+8.5.1/30 reader
+  o Fragment identifier considerations: n/a
+8.5.1/31 reader
+  o Additional Information:
+8.5.1/32 reader
+  Magic number(s): n/a File extension(s): n/a Macintosh file type code(s):
+8.5.1/33 reader
+  o Person & email address to contact for further information: Michael B.
+8.5.1/34 reader
+  o Intended Usage: COMMON
+8.5.1/35 reader
+  o Restrictions on Usage: none
+8.5.1/36 reader
+  o Author: Michael B. Jones, mbj@microsoft.com
+8.5.1/37 reader
+  o Change Controller: IESG
+8.5.1/38 reader
+  o Provisional registration?
+8.5.1/39 reader
+  No
+9/1 out it says what others may consider
+  All of the security issues that are pertinent to any cryptographic
+9/2 reader
+  Among these issues are protecting the user's asymmetric private and
+9.1/1 out it says what others may consider
+  One should place no more trust in the data cryptographically secured by a
+9.1/2 out it says what others may consider
+  Any data associated with a key that is obtained in an untrusted manner
+9.1/3 reader
+  See Section 10.3 of [JWS] for security considerations on key origin
+9.1/4 reader
+  In almost all cases, applications make decisions about whether to trust a
+9.1/5 reader
+  When an application is deciding whether to trust a key, there are several
+9.1/6 reader
+  Two example mechanisms are PKIX [RFC5280] and JSON Web Token (JWT) [JWT].
+9.1/7 reader
+  For instance, the creator of a JWK can include a PKIX certificate in the
+9.1/8 reader
+  If the application validates the certificate and verifies that the JWK
+9.1/9 reader
+  As another example, a JWT can be used to associate attributes with a JWK
+9.1/10 reader
+  The JWK can be included directly as a claim value or the JWT can include
+9.1/11 reader
+  Either way, an application that gets a JWK via a JWT claim can associate
+9.1/12 reader
+  The security considerations in Section 12.3 of XML DSIG 2.0
+9.1/13 reader
+  The TLS Requirements in Section 8 of [JWS] also apply to this
+9.2/1 out it says what others may consider
+  Private and symmetric keys MUST be protected from disclosure to
+9.2/2 reader
+  One recommended means of doing so is to encrypt JWKs or JWK Sets
+9.2/3 reader
+  Of course, this requires that there be a secure way to obtain the key
+9.2/4 reader
+  The security considerations in RFC 3447 [RFC3447] and RFC 6030 [RFC6030]
+9.3/1 reader
+  The RSA Key blinding operation [Kocher], which is a defense against some
+9.3/2 reader
+  However, some RSA private key representations do not include the public
+9.3/3 reader
+  This is true, for instance, of the Java RSAPrivateKeySpec API, which does
+9.3/4 out it says what others may consider
+  So as to enable RSA key blinding, such representations should be avoided.
+9.3/5 reader
+  For Java, the RSAPrivateCrtKeySpec API can be used instead.
+9.3/6 reader
+  Section 8.2.2(i) of the "Handbook of Applied Cryptography" [HAC]
+9.4/1 reader
+  See Section 10.1 of [JWS] for security considerations on key entropy and

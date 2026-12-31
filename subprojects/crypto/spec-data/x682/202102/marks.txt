@@ -1,0 +1,252 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+Introduction/1 reader
+Introduction/2 reader
+Introduction/3 reader
+Introduction/4 reader
+Introduction/5 reader
+Introduction/6 reader
+Introduction/7 reader
+Introduction/8 reader
+Introduction/9 reader
+Introduction/10 reader
+Introduction/11 reader
+Introduction/12 reader
+Introduction/13 reader
+Introduction/14 reader
+Introduction/15 reader
+Introduction/16 reader
+Introduction/17 reader
+Introduction/18 reader
+Introduction/19 reader
+Introduction/20 reader
+Introduction/21 reader
+Introduction/22 reader
+Introduction/23 reader
+Introduction/24 reader
+Introduction/25 reader
+Introduction/26 reader
+Introduction/27 reader
+Introduction/28 reader
+Introduction/29 reader
+Introduction/30 reader
+Introduction/31 reader
+Introduction/32 reader
+Introduction/33 reader
+Introduction/34 reader
+Introduction/35 reader
+1/1 reader
+3/1 head
+3.1/1 text x680#3
+3.2/1 text x681#3
+3.3/1 head
+3.3/2 text x683#3.4.3
+3.4.1/1 Crypto.Asn1.ConstraintSpec, Crypto.Asn1.inTable
+3.4.2/1 Crypto.Asn1.Around.start?
+3.4.3/1 Crypto.Asn1.inTable
+3.4.4/1 Crypto.Asn1.inTable, Crypto.Asn1.rowsOf
+3.4.5/1 Crypto.Asn1.valueAt, Crypto.Asn1.inTable
+3.4.6/1 Crypto.Asn1.inTable
+3.4.7/1 Crypto.Asn1.inTable
+3.4.8/1 Crypto.Asn1.inTable
+3.4.9/1 Crypto.Asn1.ConstraintSpec
+4/1 head
+4/2 reader
+5/1 Crypto.Asn1.Symbol, Crypto.Asn1.Production
+6/1 reader
+6.1/1 Crypto.Asn1.Gen.X680.ConstraintSpec, Crypto.Asn1.productions
+6.1/2 Crypto.Asn1.Gen.X680.ConstraintSpec, Crypto.Asn1.productions
+7/1 Crypto.Asn1.item, Crypto.Asn1.Item
+7/2 Crypto.Asn1.item, Crypto.Asn1.Item
+7/3 Crypto.Asn1.item, Crypto.Asn1.Item
+7.1/1 Crypto.Asn1.Gen.reservedWords
+8.1/1 Crypto.Asn1.Gen.X682.GeneralConstraint
+8.1/2 Crypto.Asn1.Gen.X682.GeneralConstraint
+8.2/1 Crypto.Asn1.constraintOf, Crypto.Asn1.ConstraintSpec
+8.2/2 Crypto.Asn1.constraintOf, Crypto.Asn1.ConstraintSpec
+8.2/3 Crypto.Asn1.constraintOf, Crypto.Asn1.ConstraintSpec
+8.2/4 Crypto.Asn1.constraintOf, Crypto.Asn1.ConstraintSpec
+9/1 reader
+9/2 reader
+9/3 reader
+9.1/1 Crypto.Asn1.Gen.X682.UserDefinedConstraint
+9.1/2 Crypto.Asn1.Gen.X682.UserDefinedConstraint
+9.2/1 out it says how standards are to be written
+9.2/2 out it says how standards are to be written
+9.2/3 reader
+9.3/1 Crypto.Asn1.wrongConstraint, Crypto.Asn1.ConstraintSpec
+9.3/2 Crypto.Asn1.wrongConstraint, Crypto.Asn1.ConstraintSpec
+9.3/3 Crypto.Asn1.wrongConstraint, Crypto.Asn1.ConstraintSpec
+9.3/4 reader
+9.3/5 Crypto.Asn1.Gen.X682.UserDefinedConstraintParameter
+9.3/6 Crypto.Asn1.wrongConstraint
+9.3/7 Crypto.Asn1.wrongConstraint
+9.3/8 Crypto.Asn1.wrongConstraint
+9.4/1 reader
+9.4/2 reader
+9.4/3 reader
+9.4/4 reader
+9.4/5 reader
+9.4/6 reader
+9.4/7 reader
+9.4/8 reader
+9.4/9 reader
+9.4/10 reader
+9.4/11 reader
+10/1 reader
+10/2 reader
+10/3 reader
+10/4 reader
+10/5 reader
+10/6 reader
+10/7 reader
+10/8 reader
+10/9 reader
+10/10 reader
+10/11 reader
+10/12 reader
+10/13 reader
+10/14 reader
+10/15 reader
+10/16 reader
+10/17 reader
+10/18 reader
+10/19 reader
+10.1/1 Crypto.Asn1.wrongConstraint, Crypto.Asn1.Form.field?
+10.1/2 Crypto.Asn1.wrongConstraint, Crypto.Asn1.Form.field?
+10.2/1 Crypto.Asn1.Form.field?, Crypto.Asn1.inTable
+10.2/2 Crypto.Asn1.Form.field?, Crypto.Asn1.inTable
+10.3/1 Crypto.Asn1.Gen.X682.TableConstraint
+10.3/2 Crypto.Asn1.Gen.X682.TableConstraint
+10.3/3 Crypto.Asn1.Gen.X682.SimpleTableConstraint
+10.4/1 Crypto.Asn1.inTable
+10.5/1 Crypto.Asn1.inTable, Crypto.Asn1.cellHas
+10.6/1 Crypto.Asn1.inTable, Crypto.Asn1.cellHas
+10.6/2 Crypto.Asn1.inTable, Crypto.Asn1.cellHas
+10.6/3 Crypto.Asn1.inTable, Crypto.Asn1.cellHas
+10.6/4 Crypto.Asn1.inTable, Crypto.Asn1.cellHas
+10.6/5 reader
+10.6/6 reader
+10.6/7 reader
+10.6/8 reader
+10.6/9 reader
+10.7/1 Crypto.Asn1.inTable
+10.7/2 Crypto.Asn1.Gen.X682.ComponentRelationConstraint
+10.7/3 Crypto.Asn1.Gen.X682.AtNotation
+10.7/4 Crypto.Asn1.Gen.X682.Level
+10.7/5 Crypto.Asn1.Gen.X682.ComponentIdList
+10.8/1 Crypto.Asn1.wrongAt
+10.9/1 Crypto.Asn1.wrongAt, Crypto.Asn1.Ty.components
+10.9/2 Crypto.Asn1.wrongAt, Crypto.Asn1.Ty.components
+10.10/1 Crypto.Asn1.inTable, Crypto.Asn1.Around
+10.10/2 Crypto.Asn1.inTable, Crypto.Asn1.Around
+10.10/3 Crypto.Asn1.inTable, Crypto.Asn1.Around
+10.10/4 Crypto.Asn1.inTable, Crypto.Asn1.Around
+10.10/5 Crypto.Asn1.wrongAt
+10.10/6 Crypto.Asn1.wrongAt
+10.10/7 reader
+10.10/8 reader
+10.10/9 reader
+10.11/1 Crypto.Asn1.inTable
+10.12/1 Crypto.Asn1.inTable, Crypto.Asn1.rowsOf
+10.13/1 Crypto.Asn1.wrongAt, Crypto.Asn1.Around.start?
+10.13/2 Crypto.Asn1.wrongAt, Crypto.Asn1.Around.start?
+10.13/3 reader
+10.13/4 reader
+10.13/5 reader
+10.13/6 reader
+10.13/7 reader
+10.13/8 reader
+10.13/9 reader
+10.14/1 Crypto.Asn1.wrongAt
+10.15/1 Crypto.Asn1.wrongAt, Crypto.Asn1.classOfField
+10.15/2 Crypto.Asn1.wrongAt, Crypto.Asn1.classOfField
+10.15/3 Crypto.Asn1.wrongAt, Crypto.Asn1.classOfField
+10.15/4 reader
+10.15/5 reader
+10.16/1 Crypto.Asn1.inTable
+10.17/1 Crypto.Asn1.belongs
+10.17/2 reader
+10.17/3 reader
+10.18/1 Crypto.Asn1.inTable
+10.19/1 Crypto.Asn1.inTable, Crypto.Asn1.cellHas
+10.19/2 Crypto.Asn1.inTable, Crypto.Asn1.cellHas
+10.19/3 Crypto.Asn1.inTable, Crypto.Asn1.cellHas
+10.20/1 Crypto.Asn1.inTable
+10.20/2 reader
+10.20/3 reader
+10.21/1 Crypto.Asn1.inTable, Crypto.Asn1.chosenRows
+10.21/2 reader
+10.21/3 reader
+11.1/1 Crypto.Asn1.Gen.X682.ContentsConstraint
+11.1/2 Crypto.Asn1.Gen.X682.ContentsConstraint
+11.2/1 Crypto.Asn1.wrongConstraint
+11.3/1 Crypto.Asn1.wrongConstraint, Crypto.Asn1.wrongConstraints
+11.3/2 Crypto.Asn1.wrongConstraint, Crypto.Asn1.wrongConstraints
+11.3/3 reader
+11.3/4 reader
+11.4/1 Crypto.Ber.rulesInside, Crypto.Ber.encode, Crypto.Ber.decode
+11.4/2 Crypto.Ber.decode, Crypto.Ber.encode
+11.4/3 Crypto.Ber.decode, Crypto.Ber.encode
+11.4/4 Crypto.Ber.checkRoom
+11.6/1 Crypto.Ber.rulesInside, Crypto.Ber.encode, Crypto.Ber.decode
+11.6/2 Crypto.Ber.decode, Crypto.Ber.encode
+11.6/3 Crypto.Ber.decode, Crypto.Ber.encode
+11.6/4 Crypto.Ber.checkRoom
+A/1 reader
+A.1/1 Crypto.Asn1.form
+A.2/1 Crypto.Asn1.wrongConstraint
+A.2/6 Crypto.Asn1.form
+A.3/1 Crypto.Asn1.form
+A.4/1 reader
+A.4/2 reader
+A.4/3 reader
+A.4/4 reader
+A.4/5 reader
+A.4/6 reader
+A.4/7 reader
+B/1 reader
+B/2 reader
+B/3 reader
+B/4 reader
+B/5 reader
+B/6 reader
+B/7 reader
+B/8 reader
+B/9 reader
+B/10 reader
+B/11 reader
+B/12 reader
+B/13 reader
+B/14 reader
+B/15 reader
+B/16 reader
+B/17 reader
+B/18 reader
+B/19 reader
+B/20 reader
+B/21 reader
+B/22 reader
+B/23 reader
+B/24 reader
+B/25 reader
+B/26 reader
+B/27 reader
+B/28 reader
+B/29 reader
+B/30 reader
+B/31 reader
+B/32 reader
+B/33 reader
+B/34 reader
+B/35 reader
+B/36 reader
+B/37 reader
+B/38 reader
+B/39 reader
+B/40 reader
+B/41 reader
+B/42 reader
+B/43 reader
+B/44 reader
+B/45 reader

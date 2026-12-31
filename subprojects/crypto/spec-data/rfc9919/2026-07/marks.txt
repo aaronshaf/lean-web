@@ -1,0 +1,182 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  The Online Certificate Status Protocol [RFC6960] specifies a mechanism
+1/2 reader
+  Since its definition in 1999, it has been deployed in a variety of
+1/3 reader
+  (For brevity, the term "OCSP" is used herein to denote the verification
+1/4 reader
+  To date, numerous OCSP deployments have been implemented to provide
+1/5 reader
+  Therefore, the requirement for an OCSP responder to respond in "real
+1/6 reader
+  In addition, these deployments have operated in environments where
+1/7 reader
+  As the use of PKI continues to grow and move into diverse environments,
+1/8 reader
+  Although OCSP as currently defined and deployed meets the need of small
+1/9 reader
+  Mobile environments, where network bandwidth may be at a premium and
+1/10 reader
+  PKI continues to be deployed into environments where millions if not
+1/11 reader
+  In many of these environments, an even larger number of users (also known
+1/12 reader
+  As such, it is important that OCSP is used in such a way that ensures the
+1/13 head
+  This document addresses the scalability issues inherent when using OCSP
+1/20 reader
+  It is intended that the normative requirements defined in this profile
+1/21 reader
+  OCSP does not have the means to signal responder capabilities within the
+1/22 reader
+  Thus, clients may need to use out-of-band mechanisms (e.g., agreed upon
+1/23 reader
+  Regardless of the availability of such out-of-band mechanisms, this
+2/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 reader
+  This section defines a subset of OCSPRequest and OCSPResponse
+3.1.1/1 head
+  A partial extract of the ASN.1 structure corresponding to the OCSPRequest
+3.1.1/9 reader
+  Older OCSP clients that provide backward compatibility with [RFC5019] use
+3.1.1/14 reader
+  See Section 5 for issues concerning the use of a nonce in high-volume
+3.2.1/1 head
+  A partial extract of the ASN.1 structure corresponding to the
+3.2.1/14 reader
+  Operators of OCSP responders may consider logging the hash algorithm used
+3.2.1/15 reader
+  See Section 8.7 for more information on the security considerations for
+3.2.1/21 reader
+  See Section 5 for details on validating responses that do not contain a
+3.2.1/22 reader
+  See also Section 8 for relevant security considerations.
+3.2.3/1 reader
+  As long as the OCSP infrastructure has authoritative records for a
+3.2.3/3 reader
+  For example, OCSP responders that do not have access to authoritative
+3.2.3/5 out what a server does is a choice
+  Requests from clients for certificates whose record has been removed will
+3.2.3/6 reader
+  Security considerations regarding the use of unsigned responses are
+3.2.4/4 reader
+  As described in Section 2.4 of [RFC6960], this field is optional.
+3.2.4/6 reader
+  See Section 7 for additional information on caching.
+3.2.4/8 reader
+  | Note: The values of thisUpdate, nextUpdate, and producedAt are | set as
+4.1/2 reader
+  This enables CAs to inform clients how they can contact the OCSP service.
+5/2 reader
+  In general, two mechanisms are available to clients to ensure a response
+5/3 reader
+  The first uses nonces, and the second is based on time.
+5/13 out it says what others may consider
+  This tolerance period should be chosen based on the accuracy and
+5/14 reader
+  For example, Internet peers with low latency connections typically expect
+5/15 reader
+  See the security considerations in Section 8 for additional details on
+6/1 reader
+  OCSP clients can send HTTP-based OCSP requests using either the GET or
+6/10 reader
+  For example:
+6/12 reader
+  In response to properly formatted OCSPRequests that are cachable (i.e.,
+6/13 reader
+  Content-type: application/ocsp-response Content-length: < OCSP response
+6/14 reader
+  See Section 7.2 for details on the use of these HTTP header fields.
+7/1 reader
+  The ability to cache OCSP responses throughout the network is an
+7/2 reader
+  This section discusses the recommended caching behavior of OCSP clients
+7/3 reader
+  In addition, the concept of including OCSP responses in protocol
+7.1/2 reader
+  Most OCSP clients will send OCSPRequests at or near the nextUpdate time
+7.2/2 reader
+  See [RFC9110] and [RFC9111] for the full definition of these HTTP header
+7.2/4 reader
+  Table 1: HTTP Header Fields
+7.2/7 reader
+  For example, assume that an OCSP response has the following timestamp
+7.2/9 reader
+  and that an OCSP client requests the response on March 20, 2023 01:00:00
+7.2/10 head
+  In this scenario, the HTTP response may look like this:
+7.3/1 reader
+  In some scenarios, it is advantageous to include OCSP response
+7.3/2 reader
+  Including OCSP responses in this manner has a few attractive effects.
+7.3/3 reader
+  First, it allows for the caching of OCSP responses on the OCSP responder,
+7.3/4 reader
+  Second, it enables certificate validation in the event the client is not
+7.3/5 reader
+  Third, it reduces the number of round trips the client needs to make in
+7.3/6 reader
+  Fourth, it simplifies the client-side OCSP implementation by enabling a
+7.3/7 reader
+  This functionality has been specified as an extension to the TLS protocol
+7.3/9 reader
+  Further information regarding caching issues can be obtained from
+8/1 reader
+  The following considerations apply in addition to the security
+8.1/1 reader
+  Because the use of nonces in this profile is optional, there is a
+8.1/3 reader
+  Clients that do not have an accurate source of date and time are
+8.1/4 reader
+  For example, a client with a sufficiently fast clock may reject a fresh
+8.1/5 reader
+  Similarly, a client with a sufficiently slow clock may incorrectly accept
+8.1/6 reader
+  Future versions of OCSP may provide a way for the client to know whether
+8.2/2 reader
+  The use of signed responses in OCSP serves to authenticate the identity
+8.3/1 reader
+  The use of signed responses in OCSP serves to authenticate the identity
+8.4/2 reader
+  As this profile specifies the use of unsigned OCSPRequests, access to the
+8.4/3 reader
+  For example, a responder could limit the rate of incoming requests from a
+8.5/1 reader
+  Values included in HTTP header fields, as described in Sections 6 and 7,
+8.6/1 reader
+  The suggested use of unsigned requests in this environment removes an
+8.6/2 reader
+  Thus, access to the responder may be implicitly given to everyone who can
+8.6/3 reader
+  Environments where explicit authorization to access the OCSP responder is
+8.7/1 reader
+  Although the use of SHA-1 for the calculation of CertID field values is
+8.7/2 reader
+  This increases implementation complexity and potential attack surface for
+8.7/3 reader
+  Thus, the continued use of SHA-1 in an ecosystem to maintain
+9/1 reader
+  This document has no IANA actions.
+A/1 reader
+  This document obsoletes [RFC5019].
+A/2 reader
+  [RFC5019] defines a lightweight profile for OCSP that makes the protocol
+A/3 reader
+  The lightweight profile specifies the mandatory use of SHA-1 when
+A/4 reader
+  In recent years, weaknesses have been demonstrated with the SHA-1
+A/5 reader
+  As a result, SHA-1 is increasingly falling out of use even for
+A/6 reader
+  This document obsoletes the lightweight profile as specified in [RFC5019]
+A/7 reader
+  An OCSP client compliant with [RFC5019] is still able to use SHA-1, but
+A/8 head
+  Substantive changes to RFC 5019:
+A/9 reader
+  * Section 3.1.1 requires new OCSP clients to use SHA-256 to support
+A/10 reader
+  * Section 3.2.2 requires new OCSP responders to use the byKey field and

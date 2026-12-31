@@ -1,0 +1,146 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  The Web Push protocol [RFC8030] is an intermediated protocol by
+1/2 reader
+  Messages from an application server are delivered to a user agent (UA)
+1/5 reader
+  This document describes how messages sent using this protocol can be
+1/6 reader
+  Web Push messages are the payload of an HTTP message [RFC7230].
+1/7 reader
+  These messages are encrypted using an encrypted content encoding
+1/8 reader
+  This document describes how this content encoding is applied and
+1/9 reader
+  Multiple users of Web Push at the same user agent often share a central
+1/10 reader
+  This agent can enforce the use of this encryption scheme by applications
+1/11 reader
+  An agent that only delivers messages that are properly encrypted strongly
+1/12 reader
+  A web browser that implements the Push API [API] can enforce the use of
+1.1/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+1.1/2 reader
+  This document uses the terminology from [RFC8030], primarily "user
+2/1 reader
+  Encrypting a push message uses Elliptic Curve Diffie-Hellman (ECDH)
+2/2 reader
+  A user agent generates an ECDH key pair and authentication secret that it
+2/3 reader
+  The ECDH public key and the authentication secret are sent to the
+2/4 reader
+  When sending a message, an application server generates an ECDH key pair
+2/5 reader
+  The ECDH public key is encoded into the "keyid" parameter of the
+2/6 reader
+  The ECDH key pair can be discarded after encrypting the message.
+2/7 reader
+  The content of the push message is encrypted or decrypted using a content
+2/8 reader
+  These values are derived by taking the "keyid" and "salt" as input to the
+2.1/1 reader
+  The application using the subscription distributes the subscription
+2.1/2 reader
+  This could be sent along with other subscription information that is
+2.1/3 out it asks something of authors, and nothing of who reads what they make
+  An application MUST use an authenticated, confidentiality-protected
+2.1/4 reader
+  In addition to the reasons described in [RFC8030], this use ensures that
+2.1/5 reader
+  Most applications that use push messaging have a preexisting relationship
+2.1/6 reader
+  An authenticated communication mechanism that provides adequate
+3/1 reader
+  Push message encryption happens in four phases:
+3/2 reader
+  o A shared secret is derived using ECDH [ECDH] (see Section 3.1 of this
+3/3 reader
+  o The shared secret is then combined with the authentication secret to
+3/4 reader
+  o A content encryption key and nonce are derived using the process in
+3/5 reader
+  o Encryption or decryption follows according to [RFC8188].
+3/6 reader
+  The key derivation process is summarized in Section 3.4.
+3/7 reader
+  Restrictions on the use of the encrypted content coding are described in
+3.2/1 reader
+  To ensure that push messages are correctly authenticated, a symmetric
+3.2/2 reader
+  The authentication secret is mixed into the key derivation process
+3.3/3 head
+  The HKDF function uses the SHA-256 hash algorithm [FIPS180-4] with the
+3.3/6 head
+  That is:
+3.4/1 head
+  This results in a final content encryption key and nonce generation using
+3.4/7 reader
+  Note that this omits the exclusive-OR of the final nonce with the record
+4/2 reader
+  This allows for a minimal receiver implementation that handles a single
+4/6 reader
+  Note that this means that the "keyid" parameter will not be valid UTF-8
+4/8 reader
+  Absent header (86 octets), padding (minimum 1 octet), and expansion for
+4/10 reader
+  In particular, content encodings that compress could result in leaking of
+6/1 reader
+  This document does not require any IANA actions.
+7/1 reader
+  The privacy and security considerations of [RFC8030] all apply to the use
+7/2 reader
+  The Security Considerations section of [RFC8188] describes the
+7/3 reader
+  In particular, no HTTP header fields are protected by the content
+7/4 out it asks something of authors, and nothing of who reads what they make
+  A user agent MUST consider HTTP header fields to have come from the push
+7/5 reader
+  Though header fields might be necessary for processing an HTTP response
+7/6 reader
+  An application on the user agent that uses information from header fields
+7/7 reader
+  The timing and length of communication cannot be hidden from the push
+7/8 reader
+  While an outside observer might see individual messages intermixed with
+7/9 reader
+  Additionally, the length of messages could be revealed unless the padding
+7/11 reader
+  Failure to validate a public key can allow an attacker to extract a
+7/12 reader
+  The appropriate validation procedures are defined in Section 4.3.7 of
+7/13 head
+  This process consists of three steps:
+7/15 Crypto.Point.isValid
+  Verify that Y is not the point at infinity (O),
+7/17 Crypto.Point.isValid
+  Verify that for Y = (x, y), both integers are in the correct interval,
+7/19 Crypto.Point.isValid
+  Ensure that (x, y) is a correct solution to the elliptic curve equation.
+7/20 reader
+  For these curves, implementers do not need to verify membership in the
+7/21 reader
+  In the event that this encryption scheme would need to be replaced, a new
+7/22 reader
+  In order to manage progressive deployment of the new scheme, the user
+7/23 reader
+  The "supportedContentEncodings" parameter of the Push API [API] is an
+A/2 reader
+  The base64url values in these examples include whitespace that can be
+A/3 head
+  The following are inputs to the calculation:
+A/11 reader
+  Note that knowledge of just one of the private keys is necessary.
+A/12 reader
+  The application server randomly generates the salt value, whereas salt is
+A/13 head
+  This produces the following intermediate values:
+A/23 head
+  The salt, record size of 4096, and application server public key produce
+A/25 head
+  The push message plaintext has the padding delimiter octet (0x02)
+A/27 head
+  The plaintext is then encrypted with AES-GCM, which emits ciphertext of:
+A/29 reader
+  The header and ciphertext are concatenated and produce the result shown

@@ -1,0 +1,104 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  This standard describes a method for implementing Diffie-Hellman key
+1/2 reader
+  This secret key can then be used, for example, to encrypt further
+1/3 reader
+  The intended application of this standard is in protocols for
+1/4 reader
+  Details on the interpretation of the agreed-upon secret key are outside
+3/1 reader
+  For the purposes of this standard, the following definitions apply.
+3/2 reader
+  AlgorithmIdentifier: A type that identifies an algorithm (by object
+3/3 reader
+  This type is defined in X.509.
+3/4 reader
+  ASN.1: Abstract Syntax Notation One, as defined in X.208.
+3/5 reader
+  Diffie-Hellman parameters: Prime and base.
+3/6 reader
+  Diffie-Hellman: The Diffie-Hellman key-agreement protocol, elsewhere
+4/1 reader
+  Upper-case italic symbols (e.g., PV) denote octet strings; lower-case
+4/2 reader
+  g) denote integers.
+4/3 reader
+  PV public value p prime PV' other's public value x private value SK
+5/1 reader
+  The next four sections specify parameter generation, two phases of
+5/2 out it asks something of authors, and nothing of who reads what they make
+  A central authority shall generate Diffie-Hellman parameters, and the two
+5/3 reader
+  It is possible that more than one instance of parameters may be generated
+5/4 reader
+  Indeed, each entity may be its own central authority, with different
+5/5 reader
+  The algorithm identifier for Diffie-Hellman key agreement specifies which
+5/6 out it asks something of authors, and nothing of who reads what they make
+  Two entities intending to agree on a secret key shall employ the first
+5/7 out it asks something of authors, and nothing of who reads what they make
+  The entities shall exchange the outputs.
+5/8 out it asks something of authors, and nothing of who reads what they make
+  The entities shall then employ the second phase independently with the
+5/9 reader
+  The mathematics of Diffie-Hellman key agreement ensure that the outputs
+6/1 reader
+  This section describes Diffie-Hellman parameter generation.
+Notes./2 reader
+  The cost of some methods for computing discrete logarithms depends on the
+Notes./3 reader
+  The intention of selecting a private-value length is to reduce the
+Notes./4 reader
+  A similar optimization is suggested by Schnorr [Sch90].
+Notes./6 reader
+  Some additional conditions on the choice of prime, base, and
+Notes./7 reader
+  These security conditions fall outside the scope of this standard.
+7/1 reader
+  This section describes the first phase of Diffie-Hellman key agreement.
+7/2 reader
+  The first phase consists of three steps: private-value generation,
+7/5 reader
+  This phase is performed independently by the two parties intending to
+7.2/3 reader
+  This is the classic discrete-exponentiation computation.
+7.3/5 reader
+  In other words, the first octet of PV has the most significance in the
+8/1 reader
+  This section describes the second phase of Diffie-Hellman key agreement.
+8/2 reader
+  The second phase consists of three steps: octet-string-to-integer
+8/4 reader
+  This phase is performed independently by the two parties intending to
+8.1/5 reader
+  In other words, the first octet of PV' has the most significance in the
+8.2/3 reader
+  This is the classic discrete-exponentiation computation.
+8.2/4 reader
+  Note.
+8.2/8 reader
+  This mathematical relationship is the reason the two entities arrive at
+8.3/4 reader
+  In other words, the first octet of SK has the most significance in the
+9/1 reader
+  This standard defines two object identifiers: pkcs-3 and dhKeyAgreement.
+9/9 head
+  The fields of type DHParameter have the following meanings:
+Versions_1.0–1.2/1 reader
+  Versions 1.0–1.2 were distributed to participants in RSA Data Security,
+Version_1.3/1 reader
+  Version 1.3 is part of the June 3, 1991 initial public release of PKCS.
+Version_1.3/2 reader
+  Version 1.3 was published as NIST/OSI Implementors' Workshop document
+Version_1.4/1 reader
+  Version 1.4 incorporates several editorial changes, including updates to
+Version_1.4/2 reader
+  The following substantive changes were made:
+Version_1.4/3 reader
+  • Section 6: Parameter generation is modified to allow central
+Version_1.4/4 reader
+  • Section 7.1: Private-value generation is modified to handle
+Version_1.4/5 reader
+  • Section 9: Optional privateValueLength field is added to DHParameter

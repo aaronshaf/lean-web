@@ -1,0 +1,460 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+Foreword/1 reader
+  This Recommendation provides a description of a mathematical algorithm
+Foreword/2 reader
+  The algorithm described in this Recommendation specifies cryptographic
+Foreword/3 reader
+  Authorized users of computer data cryptographically protected using TDEA
+Foreword/4 reader
+  The cryptographic algorithm specified in this Recommendation is assumed
+Foreword/5 reader
+  The cryptographic security of the data depends on the security provided
+Foreword/6 reader
+  Data that is determined by a responsible authority to be sensitive, data
+Foreword/7 reader
+  A risk analysis should be performed under the direction of a responsible
+Foreword/8 reader
+  The costs of providing cryptographic protection using this
+Foreword/9 reader
+  A responsible authority then should make a decision, based on these
+Foreword/10 reader
+  DEA was originally specified in FIPS 46, The Data Encryption Standard,
+Foreword/11 reader
+  It was reaffirmed in 1983, 1988, 1993, and 1999.
+Foreword/12 reader
+  The DEA has now been withdrawn.
+Foreword/13 reader
+  The use of DEA is permitted only as a component function of TDEA.
+Foreword/14 reader
+  This Recommendation applies to all federal agencies, contractors of
+Foreword/15 reader
+  Each federal agency or department may issue internal directives for the
+Foreword/16 reader
+  With the withdrawal of the FIPS 46-3 standard (i.e., the final revision
+Foreword/17 reader
+  This publication specifies an alternative to DEA, based on the DEA
+Foreword/18 reader
+  Implementations of the TDEA algorithm specified in this Recommendation
+Foreword/19 reader
+  Certain cryptographic devices and technical data regarding them are
+Foreword/20 reader
+  Exports of cryptographic modules implementing this algorithm and
+Foreword/21 reader
+  Department of Commerce.
+Foreword/22 reader
+  Information about export regulations is available:
+1/1 reader
+  This Recommendation specifies the Triple Data Encryption Algorithm (TDEA)
+1/2 reader
+  The TDEA block cipher includes a Data Encryption Algorithm (DEA)
+1/3 reader
+  TDEA functions incorporating the DEA cryptographic engine shall be
+1/4 reader
+  The method of implementation will depend on the application and
+1/5 reader
+  TDEA implementations shall be subject to being tested and validated as
+1.1/1 reader
+  Cryptography is utilized in various applications and environments.
+1.1/2 reader
+  The specific utilization of encryption and the implementation of TDEA^3
+1.1/3 reader
+  In general, cryptography is used to protect data while it is being
+1.1/4 out it says what others may consider
+  In the first case, the TDEA key must be available by the sender and
+1.1/5 out it says what others may consider
+  In the second case, the TDEA key must be maintained and accessible for
+1.1/6 reader
+  NIST Special Publications (SP) 800-133^4 provides approved methods for
+1.2/1 reader
+  SP 800-38 describes modes of operation for using block cipher algorithms.
+1.2/2 reader
+  Modes of operation for using TDEA are specified in SP 800-38A,^7 SP
+1.2/3 reader
+  ^1 SP 800-38: Recommendation for Block Cipher Modes of Operation, a
+1.2/4 reader
+  ^2 SP 800-90A: Recommendation for Random Number Generation Using
+1.2/5 reader
+  ^3 And the cryptographic engine that forms the basis for TDEA.
+1.2/6 reader
+  ^4 SP 800-133, Recommendation for Cryptographic Key Generation.
+1.2/7 reader
+  ^5 Ibid.
+1.2/8 reader
+  ^6 SP 800-57, Part 1: Recommendation for Key Management: General.
+1.2/9 reader
+  ^7 SP 800-38A: Recommendation for Block Cipher Modes of Operation:
+1.2/10 reader
+  ^8 SP 800-38B: Recommendation for Block Cipher Modes of Operation: the
+1.2/11 reader
+  ^9 SP 800-38F: Recommendation for Block Cipher Modes of Operation:
+1.2/12 reader
+  TDEA may also be used for the generation of random numbers, as specified
+1.3/1 reader
+  Section 2 of this Recommendation describes the DEA cryptographic engine
+1.3/2 reader
+  Section 3 of this Recommendation describes the basic TDEA algorithm.
+1.3/3 reader
+  Appendices are included that define the DEA primitives, indicate where
+2/1 reader
+  The DEA cryptographic engine is used by TDEA to cryptographically protect
+2/3 reader
+  The other eight bits, which are not used by the algorithm, may be used
+2/4 reader
+  The eight error-detecting bits are set to make the parity of each 8-bit
+2/5 reader
+  That is, there is an odd number of "1"s in each 8-bit byte.^{11}
+2/8 reader
+  The DEA engine can be run in two directions - as a forward
+2/9 reader
+  Descriptions of the forward and inverse transformations are provided
+2/10 reader
+  The following notation is convenient: Given two blocks L and R of bits,
+2.1/1 reader
+  A sketch of the forward transformation is given in Figure 1.
+2.1/2 reader
+  ^{10} Blocks are composed of bits numbered from left to right, i.e., the
+2.1/3 reader
+  ^{11} Sometimes keys are generated in an encrypted form.
+2.1/4 reader
+  A random 64-bit number is generated and defined to be the cipher formed
+2.1/5 reader
+  In this case, the parity bits of the encrypted key cannot be set until
+2.1/9 head
+  Figure 1.
+2.1/10 reader
+  Forward Transformation of the DEA Cryptographic Engine
+2.1/11 head
+  The 64 bits of the input block for the forward transformation are first
+2.1/21 reader
+  That is, the permuted input has bit 58 of the input as its first bit, bit
+2.1/23 head
+  The output of that computation, called the pre-output, is then subjected
+2.1/33 reader
+  That is, the output of the algorithm has bit 40 of the pre-output block
+2.1/37 head
+  Then the output L'R' of an iteration with input LR is defined by:
+2.1/41 reader
+  As remarked before, the input of the first iteration of the calculation
+2.1/47 head
+  That is:
+2.1/50 reader
+  KS is called the key schedule because the block K used in the n^{'th}
+2.1/51 reader
+  As before, let the permuted input block be LR.
+2.1/56 reader
+  The key schedule KS of the algorithm is described in detail in Appendix
+2.2/5 head
+  Using the notation of the previous section, this can be expressed by the
+2.2/9 reader
+  That is, for the inverse transformation with R16L16 as the permuted
+2.3/2 head
+  Let E be the function that maps 32 bits to 48 bits as specified in Table
+2.3/4 head
+  Figure 2.
+2.3/5 reader
+  Calculation of f(R, K)
+2.3/6 head
+  Table 1: E BIT-SELECTION TABLE
+2.3/30 reader
+  The number 5 appears in row 1, column 13, so the output is 0101.
+2.3/31 reader
+  Selection functions S1, S2, ..., S8 of the algorithm appear in Appendix
+2.3/33 head
+  Such a function is defined by Table 3:
+2.3/44 reader
+  The permutation function P of the algorithm is repeated in Appendix A.
+3.1/4 reader
+  A second option for the selection of the keys (commonly known as two-key
+3.1/7 head
+  The following operations are used:
+3.1/9 head
+  TDEA forward cipher operation: the transformation of a 64-bit block d
+3.1/12 head
+  TDEA inverse cipher operation: the transformation of a 64-bit block d
+3.2/1 out it says what others may consider
+  TDEA shall be implemented using one or more of the modes of operation
+3.3/1 out it says what others may consider
+  The TDEA keys shall be managed in accordance with SP 800-57, Part 1.
+3.3/2 reader
+  SP 800-57, Part 1 and SP 800-131A specify time frames during which TDEA
+3.3.1/1 reader
+  For all TDEA modes of operation, three cryptographic keys (Key_1, Key_2,
+3.3.1/2 head
+  The bundle and the individual keys shall:
+3.3.1/3 reader
+  a. Be kept secret;
+3.3.1/4 reader
+  ^{14} SP 800-131A, Transitions: Recommendation for Transitioning the Use
+3.3.1/5 out it says what others may consider
+  b. Be generated using an approved method^{15} that is based on the output
+3.3.1/6 out it says what others may consider
+  c. Be independent of other key bundles;
+3.3.1/7 out it says what others may consider
+  d. Have integrity whereby each key in the bundle has not been altered in
+3.3.1/8 out it says what others may consider
+  e. Be used in the appropriate order as specified by the particular mode;
+3.3.1/9 out it says what others may consider
+  f. Be considered a fixed quantity in which an individual key cannot be
+3.3.2/1 reader
+  There are a few keys that are considered weak for the DEA cryptographic
+3.3.2/2 reader
+  The use of weak keys can reduce the effective security afforded by TDEA
+3.3.2/3 reader
+  Keys that are considered weak are (in hexadecimal format):
+3.3.2/4 reader
+  • 01010101 01010101
+3.3.2/5 reader
+  • FEFEFEFE FEFEFEFE
+3.3.2/6 reader
+  • E0E0E0E0 F1F1F1F1
+3.3.2/7 reader
+  • 1F1F1F1F 0E0E0E0E
+3.3.2/8 reader
+  Note that the weak keys listed above and the semi-weak keys and the
+3.3.2/9 reader
+  Some pairs of keys encrypt plaintext to identical ciphertext and also
+3.3.2/10 reader
+  These semi-weak keys are (in hexadecimal format):
+3.3.2/11 reader
+  • 011F011F010E010E and 1F011F010E010E01
+3.3.2/12 reader
+  • 01E001E001F101F1 and E001E001F101F101
+3.3.2/13 reader
+  • 01FE01FE01FE01FE and FE01FE01FE01FE01
+3.3.2/14 reader
+  • 1FE01FE00EF10EF1 and E01FE01FF10EF10E
+3.3.2/15 reader
+  • 1FFE1FFE0EFE0EFE and FE1FFE1FFE0EFE0E
+3.3.2/16 reader
+  • E0FEE0FEF1FEF1FE and FEE0FEE0FEF1FEF1
+3.3.2/17 reader
+  There are also 48 keys that produce only four distinct subkeys (instead
+3.3.2/18 reader
+  These possibly weak keys are (in hex):
+3.3.2/19 reader
+  01011F1F01010E0E 1F1F01010E0E0101 E0E01F1FF1F10E0E
+3.3.2/20 reader
+  ^{15} See SP 800-133.
+3.3.2/21 reader
+  ^{16} See SP 800-90A and FIPS 140-2, Annex C.
+3.3.2/22 reader
+  0101E0E00101F1F1 1F1FE0E00E0EF1F1 E0E0FEFEF1F1FEFE
+3.3.2/23 reader
+  0101FEFE0101FEFE 1F1FFEFE0E0EFEFE E0FE011FF1FE010E
+3.3.2/24 reader
+  011F1F01010E0E01 1FE001FE0EF101FE E0FE1F01F1FE0E01
+3.3.2/25 reader
+  011FE0FE010EF1FE 1FE0E01F0EF1F10E E0FEFEE0F1FEFEF1
+3.3.2/26 reader
+  011FFEE0010EFEF1 1FE0FE010EF1FE01 FE0101FEFE0101FE
+3.3.2/27 reader
+  01E01FFE01F10EFE 1FFE01E00EFE01F1 FE011FE0FE010EF1
+3.3.2/28 reader
+  FE01E01FFE01F10E 1FFEE0010EFEF101 FE1F01E0FE0E01F1
+3.3.2/29 reader
+  01E0E00101F1F101 1FFEFE1F0EFEFE0E FE1FE001FE0EF101
+3.3.2/30 reader
+  01E0FE1F01F1FE0E E00101E0F10101F1 FE1F1FFEFE0E0EFE
+3.3.2/31 reader
+  01FE1FE001FE0EF1 E0011FFEF1010EFE FEE0011FFEF1010E
+3.3.2/32 reader
+  01FEE01F01FEF10E E001FE1FF101FE0E FEE01F01FEF10E01
+3.3.2/33 reader
+  01FEFE0101FEFE01 E01F01FEF10E01FE FEE0E0FEFEF1F1FE
+3.3.2/34 reader
+  1F01011F0E01010E E01F1FE0F10E0EF1 FEFE0101FEFE0101
+3.3.2/35 reader
+  1F01E0FE0E01F1FE E01FFE01F10EFE01 FEFE1F1FFEFE0E0E
+3.3.2/36 reader
+  1F01FEE00E01FEF1 E0E00101F1F10101 FEFEE0E0FEFEF1F1
+3.4/1 reader
+  The security of TDEA is affected by the number of blocks processed with
+3.4/2 out it says what others may consider
+  One key bundle shall not be used to apply cryptographic protection (e.g.,
+3.4/3 out it says what others may consider
+  Note that this limitation applies to a key bundle with three unique keys
+3.4/4 reader
+  Also, note that in the previous version of SP 800-67 (dated January
+3.4/5 reader
+  These prior limitations should be considered when processing information
+A/1 reader
+  The choice of the primitive functions KS, S1, ...,S8 and P is critical to
+A/4 head
+  The primitive functions S1, ..., S8 are:
+A/45 head
+  The primitive function P is:
+A/54 reader
+  Recall that Kn, for 1 ≤ n ≤ 16, is the block of 48 bits of the
+A/55 reader
+  Hence, to describe KS, it is sufficient to describe the calculation of Kn
+A/57 reader
+  That calculation is illustrated in Figure 3.
+A/58 reader
+  To complete the definition of KS, it is therefore sufficient to describe
+A/60 reader
+  Bits 8, 16, ..., 64 are used for assuring that each byte is of odd
+A/61 reader
+  (Note that these eight parity bits have no effect on the operation of the
+A/63 head
+  Figure 3: Key Schedule Calculation
+A/64 head
+  Permuted choice 1 is determined by the following table:
+A/77 head
+  With C( ) and D( ) defined, the blocks Cn and Dn are obtained from the
+A/94 reader
+  For example, C3 and D3 are obtained from C2 and D2, respectively, by two
+A/96 head
+  Permuted choice 2 is determined by the following table:
+C.1/1 reader
+  Approved FIPS-approved or NIST-recommended: an algorithm or technique
+C.1/2 reader
+  Authentication Provides assurance of the authenticity and, therefore, the
+C.1/3 reader
+  Bit A binary digit having a value of zero or one.
+C.1/4 reader
+  Block In this Recommendation, a binary string, for example, a plaintext
+C.1/5 reader
+  Each segment is called a block.
+C.1/6 reader
+  Data is processed block by block, from left to right.
+C.1/7 reader
+  Block Cipher Algorithm A family of functions and their inverses that is
+C.1/8 reader
+  Byte A group of eight bits that is treated either as a single entity or
+C.1/9 reader
+  Ciphertext Encrypted (enciphered) data.
+C.1/10 reader
+  Cryptographic Key A parameter that determines the transformation using
+C.1/11 reader
+  Data Encryption Algorithm The DEA cryptographic engine that is used by
+C.1/12 reader
+  Decryption The process of transforming ciphertext into plaintext.
+C.1/13 reader
+  Encryption The process of transforming plaintext into ciphertext.
+C.1/14 reader
+  Exclusive-OR The bit-by-bit modulo 2 addition of binary vectors of equal
+C.1/15 reader
+  Forward Cipher One of the two functions of the block cipher algorithm
+C.1/16 reader
+  The term Transformation “forward cipher operation” is used for TDEA,
+C.1/17 reader
+  Inverse Cipher The block cipher algorithm function that is the inverse of
+C.1/18 reader
+  The term “inverse cipher Transformation operation” is used for TDEA,
+C.1/19 reader
+  Key See cryptographic key.
+C.1/20 reader
+  Key Bundle The three DEA cryptographic keys (Key_1, Key_2, Key_3) that
+C.1/21 reader
+  Plaintext Intelligible data that has meaning and can be read or acted
+C.1/22 reader
+  Also known as cleartext.
+C.2/1 reader
+  2TDEA Two-key TDEA.
+C.2/2 reader
+  3TDEA Three-key TDEA.
+C.2/3 reader
+  CAVP Cryptographic Algorithm Validation Program.
+C.2/4 reader
+  CMVP Cryptographic Module Validation Program.
+C.2/5 reader
+  DEA Data Encryption Algorithm, previously specified in FIPS 46 (now
+C.2/6 reader
+  withdrawn).
+C.2/7 reader
+  FIPS Federal Information Processing Standard.
+C.2/8 reader
+  NIST National Institute of Standards and Technology.
+C.2/9 reader
+  SP (NIST) Special Publication.
+C.2/10 reader
+  TDEA Triple Data Encryption Algorithm.
+E/1 reader
+  Version 1.1 modified the list of weak keys, correcting the third and
+E/2 reader
+  In addition, a note was inserted that the actual values of the parity
+E/3 reader
+  In version 1.2, the following non-editorial modifications were made:
+E/5 reader
+  The authority section was updated, primarily to include a paragraph about
+E/7 reader
+  References to American National Standard X9.52, Triple Data Encryption
+E/9 reader
+  Various parts of SP 800-38 were referenced: SP 800-90 and FIPS 140-2,
+E/11 reader
+  The previous Section 1.1, Basis, was removed, since the information is
+E/13 reader
+  The previous Section 1.2, Applicability, was removed.
+E/15 reader
+  In Table 3 of Section 2.3, the third entry in the first row was corrected
+E/17 reader
+  In Section 3.1, the relationship of the acceptable keys used for TDEA was
+E/19 reader
+  In Section 3.5, the “should not” in the statement “One key bundle
+E/21 reader
+  In Section 3.4.1, line 2, the “must” was changed to “shall.”
+E/23 reader
+  In Section 3.5, guidance for the use of Keying Options 1 and 2 was
+E/24 reader
+  In addition, the “should not” in the statement “One key bundle
+E/26 reader
+  In Appendix D, additional references were provided for SP 800-131A and SP
+E/28 reader
+  Appendix E was added to identify requirements that are the responsibility
+E/29 reader
+  SP 800-67 Revision 2 (November 2017) includes the following revisions:
+E/31 reader
+  Any text indicating that TDEA is approved for use by the Federal
+E/32 reader
+  Approval for TDEA use will be indicated in SP 800-131A.
+E/34 reader
+  Forward, paragraph 2: Text was added to say that security also depends on
+E/35 reader
+  Also, a paragraph was removed that indicated that TDEA could be used
+E/36 reader
+  This issue will be addressed in SP 800-57, Part 1 and SP 800-131A.
+E/38 reader
+  Section 1, last line: SP 800-90A was included as a use for TDEA.
+E/40 reader
+  Section 1.2: The title was changed to allow a statement about using TDEA
+E/41 reader
+  Para.
+E/42 reader
+  1: The SP 800-38 series of modes of operation that may use TDEA were
+E/43 reader
+  A statement about the approval of TDEA and its associated modes was
+E/44 reader
+  Approval for the use of TDEA and its modes will be addressed in SP
+E/45 reader
+  Para.
+E/46 reader
+  2: A statement about using TDEA in the CTR_DRBG was added.
+E/48 reader
+  Section 1.3, paragraph 3 was modified to reflect changes to the
+E/49 reader
+  Changes to appendix numbers were reflected later in the document.
+E/51 reader
+  Section 3.1, paragraph 2: The wording was modified to allow the use of
+E/52 reader
+  Also, the use of two-key TDEA was allowed for legacy use only.
+E/54 reader
+  Old Section 3.2 (TDEA Keying Options) was removed, since the information
+E/56 reader
+  New Section 3.2 (Old Section 3.3, TDEA Modes of Operation): The title was
+E/57 reader
+  The documents that use TDEA were explicitly identified.
+E/59 reader
+  New Section 3.4 (Old Section 3.5): Rewritten to further limit the number
+E/60 reader
+  Warnings about processing (e.g., decrypting) information protected using
+E/62 reader
+  Appendix B was modified to point to examples on the NIST web site, rather
+E/64 reader
+  Appendix C: A list of acronyms was added in Appendix C.2.
+E/66 reader
+  Appendix D: The references were updated, including adding a reference to
+E/68 reader
+  Old Appendix E was removed.
+E/69 reader
+  This information is specific to the Cryptographic Algorithm Validation

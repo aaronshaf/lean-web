@@ -1,0 +1,252 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  [RFC5280] defines a suite of extensions for determining the policies that
+1/2 reader
+  A policy is described by an object identifier (OID) and a set of optional
+1/3 reader
+  Policy validation in [RFC5280] is complex.
+1/4 reader
+  As an overview, the certificate policies extension (Section 4.2.1.4 of
+1/5 reader
+  The policy mappings extension (Section 4.2.1.5 of [RFC5280]) allows a CA
+1/6 reader
+  Subject to these mappings and other extensions, the certification path's
+1/7 reader
+  The procedure in Section 6.1 of [RFC5280] determines this set in the
+1/8 reader
+  It does so by building a policy tree containing policies asserted by each
+1/9 reader
+  This tree can grow exponentially in the depth of the certification path,
+1/10 reader
+  This cost asymmetry can lead to a denial- of-service vulnerability in
+1/11 reader
+  Section 3 describes this vulnerability.
+1/12 reader
+  Section 4.1 describes the primary mitigation for this vulnerability, a
+1/13 reader
+  Section 5 provides updates to [RFC5280] that implement this change.
+1/14 reader
+  Finally, Section 6 discusses alternative mitigation strategies for X.509
+1.1/1 reader
+  The algorithm for processing certificate policies and policy mappings is
+1.1/2 reader
+  This new algorithm does not change the validity status of any
+2/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 reader
+  This section discusses how the path validation algorithm defined in
+3.1/1 reader
+  Section 6.1.2 of [RFC5280] constructs the valid_policy_tree, a tree of
+3.1/2 reader
+  The nodes at any given depth in the tree correspond to policies asserted
+3.1/3 reader
+  A node's parent policy is the policy in the issuer certificate that was
+3.1/4 reader
+  For example, suppose a certification path contains:
+3.1/5 reader
+  * An intermediate certificate that asserts the following policy OIDs:
+3.1/6 reader
+  It contains mappings from OID1 to OID3 and from OID1 to OID4.
+3.1/7 reader
+  * An end-entity certificate that asserts the following policy OIDs: OID2,
+3.1/8 reader
+  This would result in the tree shown below.
+3.1/9 reader
+  Note that OID5 and OID6 are not included or mapped across the whole path,
+3.1/10 reader
+  +-----------+ Root: | anyPolicy | +-----------+ |{anyPolicy}|
+3.1/11 reader
+  The complete algorithm for building this structure is described in steps
+3.1/12 reader
+  (g) in Section 6.1.5 of [RFC5280].
+3.2/1 reader
+  The valid_policy_tree grows exponentially in the worst case.
+3.2/2 reader
+  In step (d.1) in Section 6.1.3 of [RFC5280], a single policy P can
+3.2/3 reader
+  In particular, consider a certificate chain where every intermediate
+3.2/4 reader
+  * OID1 maps to OID1
+3.2/5 reader
+  * OID1 maps to OID2
+3.2/6 reader
+  * OID2 maps to OID1
+3.2/7 reader
+  * OID2 maps to OID2
+3.2/8 reader
+  At each depth, the tree would double in size.
+3.2/9 reader
+  For example, if there are two intermediate certificates and one
+3.2/10 reader
+  +-----------------------+ | anyPolicy | +-----------------------+ |
+3.2/11 reader
+  Figure 1: An Example X.509 Policy Tree with Exponential Growth
+3.3/1 reader
+  An attacker can use the exponential growth to mount a denial-of- service
+3.3/2 reader
+  The attacker sends a certificate chain as described in Section 3.2 and
+3.3/3 reader
+  For example, the target application may be a TLS server [RFC8446] that
+3.3/4 reader
+  The target application will consume far more resources processing the
+4/1 reader
+  This document mitigates the denial-of-service vulnerability described in
+4/2 reader
+  The policy graph grows linearly instead of exponentially.
+4/3 reader
+  This removes the asymmetric cost in policy validation.
+4/5 reader
+  This replacement procedure computes the same policies as in [RFC5280],
+4/6 reader
+  See Section 4.2 for details.
+4/7 reader
+  Section 6 describes alternative mitigations for implementations that
+4.1/1 reader
+  The tree structure in [RFC5280] is an unnecessarily inefficient
+4.1/2 reader
+  When multiple issuer policies map to a single subject policy, the subject
+4.1/3 reader
+  Children of the subject policy are then duplicated recursively.
+4.1/4 reader
+  This duplication is the source of the exponential growth described in
+4.1/5 reader
+  A policy graph represents the same information with a directed acyclic
+4.1/6 reader
+  It eliminates this duplication by using a single node with multiple
+4.1/7 reader
+  See Section 5 for the procedure for building this structure.
+4.1/8 reader
+  Figure 2 shows the updated representation of the example in Figure 1.
+4.1/9 reader
+  +-----------+ | anyPolicy | +-----------+ |{anyPolicy}| +-----------+ / \
+4.1/10 reader
+  Figure 2: A More Efficient Representation of an X.509 Policy Tree
+4.1/11 reader
+  This graph's size is bounded linearly by the total number of certificate
+4.1/12 reader
+  The policy tree in [RFC5280] is the tree of all paths from the root to a
+4.2/1 reader
+  Section 6.1.6 of [RFC5280] describes the entire valid_policy_tree
+4.2/2 reader
+  However, Section 12.2 of [X.509] only describes the following as outputs:
+4.2/3 reader
+  As the valid_policy_tree is the exponential structure, computing it
+4.2/5 reader
+  Sections 5.6 and 6 discuss other mitigations for applications where this
+4.2/6 reader
+  X.509 implementations MAY omit policy qualifiers from the output to
+4.2/7 reader
+  Note that Section 4.2.1.4 of [RFC5280] already recommends that
+5/1 reader
+  This section provides updates to [RFC5280].
+5/2 reader
+  These updates implement the changes described in Section 4.
+5.1/1 head
+  Section 6.1 of [RFC5280] is updated as follows:
+5.1/2 head
+  OLD:
+5.1/3 reader
+  | A particular certification path may not, however, be appropriate | for
+5.1/4 out it says what others may consider
+  Therefore, an application MAY augment this | algorithm to further limit
+5.1/5 reader
+  The path | validation process also determines the set of certificate
+5.1/6 reader
+  To achieve this, the | path validation algorithm constructs a valid
+5.1/7 reader
+  If the | set of certificate policies that are valid for this path is not
+5.1/8 head
+  NEW:
+5.1/9 reader
+  | A particular certification path may not, however, be appropriate | for
+5.1/10 out it says what others may consider
+  Therefore, an application MAY augment this | algorithm to further limit
+5.1/11 reader
+  The path | validation process also determines the set of certificate
+5.1/12 reader
+  To achieve this, the | path validation algorithm constructs a valid
+5.2/1 head
+  The following replaces entry (a) in Section 6.1.2 of [RFC5280]:
+5.3/1 head
+  The following replaces steps (d), (e), and (f) in Section 6.1.3 of
+5.3/3 reader
+  The text following step (f) in Section 6.1.3 of [RFC5280], beginning with
+5.4/1 head
+  The following replaces step (b) in Section 6.1.4 of [RFC5280]:
+5.5/1 head
+  The following replaces step (g) in Section 6.1.5 of [RFC5280]:
+5.5/14 head
+  In addition, the final paragraph in Section 6.1.5 of [RFC5280] is updated
+5.5/16 reader
+  | If either (1) the value of explicit_policy variable is greater | than
+5.6/1 head
+  The following replaces Section 6.1.6 of [RFC5280]:
+5.6/3 reader
+  | | Note that the original procedure described in [RFC5280] included a |
+5.6/4 reader
+  This structure | grows exponentially in the size of the input, so
+5.6/5 reader
+  | Accordingly, this output is deprecated.
+5.6/6 out it says what others may consider
+  Computing this structure | is NOT RECOMMENDED.
+5.6/7 reader
+  | | An implementation that requires valid_policy_tree for | compatibility
+5.6/8 reader
+  This may be done on-demand when the calling application | first requests
+5.6/9 reader
+  However, this computation may consume | exponential time and memory, so
+6/1 out it says what others may consider
+  X.509 implementations that are unable to switch to the policy graph
+6/2 reader
+  This section describes alternate mitigation and partial mitigation
+6.1/2 reader
+  This limits the attack to entities in control of CA certificates.
+6.1/3 reader
+  For some applications, this may be sufficient to mitigate the attack.
+6.1/4 reader
+  However, other applications may still be impacted, for example:
+6.1/5 reader
+  * Any application that evaluates an untrusted PKI, such as a hosting
+6.1/6 reader
+  * Any application that evaluates an otherwise trusted PKI that includes
+6.1/7 reader
+  If the intermediates do not constrain policy mapping or path length,
+6.2/1 reader
+  The policy tree grows exponentially in the depth of a certification path,
+6.2/2 reader
+  However, this option may not be viable for all applications.
+6.2/3 reader
+  Too low of a limit may reject existing paths that the application wishes
+6.2/4 reader
+  Too high of a limit may still admit a denial-of-service attack for the
+6.2/5 reader
+  By modifying the example in Section 3.2 to increase the number of
+6.3/1 reader
+  The attack can be mitigated by limiting the number of nodes in the policy
+6.3/2 out it says what others may consider
+  This limit should be set high enough to still admit existing valid
+6.4/1 reader
+  If policy mapping is disabled via the initial-policy-mapping-inhibit
+6.4/2 reader
+  This also significantly simplifies the X.509 implementation, which
+6.4/3 reader
+  However, this will break compatibility with any existing certification
+6.4/4 out it asks something of authors, and nothing of who reads what they make
+  To facilitate this mitigation, certificate authorities SHOULD NOT issue
+6.4/5 out it says what others may consider
+  Applications maintaining policies for accepted trust anchors are
+6.5/1 reader
+  An X.509 validator can mitigate this attack by disabling policy
+6.5/2 reader
+  This may be viable for applications that do not require policy
+7/1 reader
+  Section 3 discusses how the policy tree algorithm in [RFC5280] can lead
+7/2 reader
+  Section 5 replaces this algorithm to avoid this issue.
+7/3 reader
+  As discussed in Section 4.1, the new structure scales linearly with the
+7/4 reader
+  This means input limits in X.509 validators will more naturally bound
+8/1 reader
+  This document has no IANA actions.

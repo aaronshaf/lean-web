@@ -1,0 +1,740 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  JSON Web Signature (JWS) represents content secured with digital
+1/2 reader
+  The JWS cryptographic mechanisms provide integrity protection for an
+1/3 reader
+  See Section 10.5 for a discussion on the differences between digital
+1/4 reader
+  Two closely related serializations for JWSs are defined.
+1/5 reader
+  The JWS Compact Serialization is a compact, URL-safe representation
+1/6 reader
+  The JWS JSON Serialization represents JWSs as JSON objects and enables
+1/7 reader
+  Both share the same cryptographic underpinnings.
+1/8 reader
+  Cryptographic algorithms and identifiers for use with this specification
+1/9 reader
+  Related encryption capabilities are described in the separate JSON Web
+1/10 reader
+  Names defined by this specification are short because a core goal is for
+1.1/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+1.1/2 reader
+  The interpretation should only be applied when the terms appear in all
+1.1/3 reader
+  BASE64URL(OCTETS) denotes the base64url encoding of OCTETS, per Section
+1.1/4 reader
+  UTF8(STRING) denotes the octets of the UTF-8 [RFC3629] representation of
+1.1/5 reader
+  ASCII(STRING) denotes the octets of the ASCII [RFC20] representation of
+1.1/6 reader
+  The concatenation of two values A and B is denoted as A || B.
+2/1 head
+  These terms are defined by this specification:
+2/2 reader
+  JSON Web Signature (JWS) A data structure representing a digitally signed
+2/3 reader
+  JOSE Header JSON object containing the parameters describing the
+2/4 reader
+  The JOSE (JSON Object Signing and Encryption) Header is comprised of a
+2/5 reader
+  JWS Payload The sequence of octets to be secured -- a.k.a. the message.
+2/6 reader
+  The payload can contain an arbitrary sequence of octets.
+2/8 reader
+  Header Parameter A name/value pair that is member of the JOSE Header.
+2/13 reader
+  This can only be present when using the JWS JSON Serialization.
+2/15 reader
+  Note that the base64url encoding of the empty octet sequence is the empty
+2/16 reader
+  (See Appendix C for notes on implementing base64url encoding without
+2/20 reader
+  JWS Compact Serialization A representation of the JWS as a compact,
+2/21 reader
+  JWS JSON Serialization A representation of the JWS as a JSON object.
+2/22 reader
+  Unlike the JWS Compact Serialization, the JWS JSON Serialization enables
+2/23 reader
+  This representation is neither optimized for compactness nor URL- safe.
+2/26 reader
+  Collision-Resistant Name A name in a namespace that enables names to be
+2/27 reader
+  Examples of collision-resistant namespaces include: Domain Names, Object
+2/28 reader
+  When using an administratively delegated namespace, the definer of a name
+2/31 reader
+  The terms "JSON Web Encryption (JWE)", "JWE Compact Serialization", and
+2/32 reader
+  The terms "Digital Signature" and "Message Authentication Code (MAC)" are
+3/1 reader
+  JWS represents digitally signed or MACed content using JSON data
+3/3 head
+  A JWS represents these logical values (each of which is defined in
+3/7 head
+  For a JWS, the JOSE Header members are the union of the members of these
+3/8 reader
+  o JWS Protected Header
+3/9 reader
+  o JWS Unprotected Header
+3/10 reader
+  This document defines two serializations for JWSs: a compact, URL- safe
+3.1/3 head
+  In the JWS Compact Serialization, a JWS is represented as the
+3.1/5 reader
+  See Section 7.1 for more information about the JWS Compact Serialization.
+3.2/3 head
+  In the JWS JSON Serialization, a JWS is represented as a JSON object
+3.2/8 reader
+  The three base64url-encoded result strings and the JWS Unprotected Header
+3.2/9 reader
+  The inclusion of some of these values is OPTIONAL.
+3.2/10 reader
+  The JWS JSON Serialization can also represent multiple signature and/or
+3.2/11 reader
+  See Section 7.2 for more information about the JWS JSON Serialization.
+4/1 reader
+  For a JWS, the members of the JSON object(s) representing the JOSE Header
+4/4 reader
+  All other Header Parameters defined by this specification that are not so
+4/6 reader
+  There are three classes of Header Parameter names: Registered Header
+4.1/1 reader
+  The following Header Parameter names for use in JWSs are registered in
+4.1/2 out it says how standards are to be written
+  As indicated by the common registry, JWSs and JWEs share a common Header
+4.1.1/3 out it says how standards are to be written
+  "alg" values should either be registered in the IANA "JSON Web Signature
+4.1.1/6 reader
+  A list of defined "alg" values for this use can be found in the IANA
+4.1.2/2 out it asks something of authors, and nothing of who reads what they make
+  The keys MUST be encoded as a JWK Set [JWK].
+4.1.2/3 out it asks something of authors, and nothing of who reads what they make
+  The protocol used to acquire the resource MUST provide integrity
+4.1.2/4 reader
+  Also, see Section 8 on TLS requirements.
+4.1.2/5 out it asks something of authors, and nothing of who reads what they make
+  Use of this Header Parameter is OPTIONAL.
+4.1.3/3 out it asks something of authors, and nothing of who reads what they make
+  Use of this Header Parameter is OPTIONAL.
+4.1.4/2 reader
+  This parameter allows originators to explicitly signal a change of key to
+4.1.4/3 reader
+  The structure of the "kid" value is unspecified.
+4.1.4/5 out it asks something of authors, and nothing of who reads what they make
+  Use of this Header Parameter is OPTIONAL.
+4.1.5/2 out it asks something of authors, and nothing of who reads what they make
+  The identified resource MUST provide a representation of the certificate
+4.1.5/3 out it asks something of authors, and nothing of who reads what they make
+  The certificate containing the public key corresponding to the key used
+4.1.5/4 out it asks something of authors, and nothing of who reads what they make
+  This MAY be followed by additional certificates, with each subsequent
+4.1.5/5 out it asks something of authors, and nothing of who reads what they make
+  The protocol used to acquire the resource MUST provide integrity
+4.1.5/6 reader
+  Also, see Section 8 on TLS requirements.
+4.1.5/7 out it asks something of authors, and nothing of who reads what they make
+  Use of this Header Parameter is OPTIONAL.
+4.1.6/5 out it says what others may consider
+  This MAY be followed by additional certificates, with each subsequent
+4.1.6/7 out it asks something of authors, and nothing of who reads what they make
+  Use of this Header Parameter is OPTIONAL.
+4.1.6/8 reader
+  See Appendix B for an example "x5c" value.
+4.1.7/2 reader
+  Note that certificate thumbprints are also sometimes known as certificate
+4.1.7/3 out it asks something of authors, and nothing of who reads what they make
+  Use of this Header Parameter is OPTIONAL.
+4.1.8/3 reader
+  Note that certificate thumbprints are also sometimes known as certificate
+4.1.8/4 out it asks something of authors, and nothing of who reads what they make
+  Use of this Header Parameter is OPTIONAL.
+4.1.9/2 reader
+  This is intended for use by the application when more than one kind of
+4.1.9/3 reader
+  It will typically not be used by applications when the kind of object is
+4.1.9/4 reader
+  This parameter is ignored by JWS implementations; any processing of this
+4.1.9/5 out it asks something of authors, and nothing of who reads what they make
+  Use of this Header Parameter is OPTIONAL.
+4.1.9/7 reader
+  However, parameter values are case sensitive unless otherwise specified
+4.1.9/8 out it asks something of authors, and nothing of who reads what they make
+  To keep messages compact in common situations, it is RECOMMENDED that
+4.1.9/11 reader
+  The "typ" value "JOSE" can be used by applications to indicate that this
+4.1.9/12 reader
+  The "typ" value "JOSE+JSON" can be used by applications to indicate that
+4.1.9/13 reader
+  Other type values can also be used by applications.
+4.1.10/2 reader
+  This is intended for use by the application when more than one kind of
+4.1.10/3 reader
+  It will typically not be used by applications when the kind of object is
+4.1.10/5 out it asks something of authors, and nothing of who reads what they make
+  Use of this Header Parameter is OPTIONAL.
+4.1.10/7 reader
+  However, parameter values are case sensitive unless otherwise specified
+4.1.10/8 out it asks something of authors, and nothing of who reads what they make
+  To keep messages compact in common situations, it is RECOMMENDED that
+4.1.11/8 out it asks something of authors, and nothing of who reads what they make
+  Use of this Header Parameter is OPTIONAL.
+4.1.11/10 reader
+  An example use, along with a hypothetical "exp" (expiration time) field
+4.2/1 reader
+  Additional Header Parameter names can be defined by those using JWSs.
+4.2/2 out it says how standards are to be written
+  However, in order to prevent collisions, any new Header Parameter name
+4.2/3 reader
+  In each case, the definer of the name or value needs to take reasonable
+4.2/4 out it says how standards are to be written
+  New Header Parameters should be introduced sparingly, as they can result
+4.3/1 reader
+  A producer and consumer of a JWS may agree to use Header Parameter names
+4.3/2 out it says how standards are to be written
+  Unlike Public Header Parameter names, Private Header Parameter names are
+5.1/1 reader
+  To create a JWS, the following steps are performed.
+5.1/2 reader
+  The order of the steps is not significant in cases where there are no
+5.2/1 reader
+  When validating a JWS, the following steps are performed.
+5.2/2 reader
+  The order of the steps is not significant in cases where there are no
+5.3/2 reader
+  For example, in checking what the algorithm is, the Unicode string "alg"
+5.3/4 reader
+  The JSON rules for doing member name comparison are described in Section
+5.3/7 reader
+  Only the "typ" and "cty" member values defined in this specification do
+5.3/8 reader
+  Some applications may include case-insensitive information in a case-
+5.3/9 reader
+  In those cases, the application may need to define a convention for the
+5.3/10 reader
+  (However, if all other parties consume whatever value the producing party
+5.3/11 reader
+  Also, see the JSON security considerations in Section 10.12 and the
+6/2 reader
+  The key employed can be identified using the Header Parameter methods
+6/5 out it says what others may consider
+  The producer SHOULD include sufficient information in the Header
+6/7 reader
+  The means of exchanging any shared symmetric keys used is outside the
+6/8 reader
+  Also, see Appendix D for notes on possible key selection algorithms.
+7/1 reader
+  JWSs use one of two serializations: the JWS Compact Serialization or the
+7/2 reader
+  Applications using this specification need to specify what serialization
+7/3 reader
+  For instance, applications might specify that only the JWS JSON
+7/4 reader
+  JWS implementations only need to implement the features needed for the
+7.1/1 reader
+  The JWS Compact Serialization represents digitally signed or MACed
+7.1/2 head
+  This string is:
+7.2/1 reader
+  The JWS JSON Serialization represents digitally signed or MACed content
+7.2/2 reader
+  This representation is neither optimized for compactness nor URL-safe.
+7.2/3 reader
+  Two closely related syntaxes are defined for the JWS JSON Serialization:
+7.2.1/1 head
+  The following members are defined for use in top-level JSON objects used
+7.2.1/5 head
+  The following members are defined for use in the JSON objects that are
+7.2.1/19 head
+  In summary, the syntax of a JWS using the general JWS JSON Serialization
+7.2.1/21 reader
+  See Appendix A.6 for an example JWS using the general JWS JSON
+7.2.2/5 head
+  In summary, the syntax of a JWS using the flattened JWS JSON
+7.2.2/7 reader
+  See Appendix A.7 for an example JWS using the flattened JWS JSON
+8/1 out it says what others may consider
+  Implementations supporting the "jku" and/or "x5u" Header Parameters MUST
+8/2 reader
+  Which TLS version(s) ought to be implemented will vary over time and
+8/3 reader
+  At the time of this writing, TLS version 1.2 [RFC5246] is the most recent
+8/4 out it says what others may consider
+  To protect against information disclosure and tampering, confidentiality
+8/5 reader
+  See current publications by the IETF TLS working group, including RFC
+8/6 reader
+  Also, see "Recommendations for Secure Use of Transport Layer Security
+8/7 out it says what others may consider
+  Whenever TLS is used, the identity of the service provider encoded in the
+9/1 reader
+  The following registration procedure is used for all the registries
+9/2 reader
+  Values are registered on a Specification Required [RFC5226] basis after a
+9/3 reader
+  However, to allow for the allocation of values prior to publication, the
+9/4 reader
+  Registration requests sent to the mailing list for review should use an
+9/5 reader
+  Within the review period, the Designated Experts will either approve or
+9/6 reader
+  Denials should include an explanation and, if applicable, suggestions as
+9/7 reader
+  Registration requests that are undetermined for a period longer than 21
+9/8 reader
+  Criteria that should be applied by the Designated Experts includes
+9/9 reader
+  IANA must only accept registry updates from the Designated Experts and
+9/10 reader
+  It is suggested that multiple Designated Experts be appointed who are
+9/11 reader
+  In cases where a registration decision could be perceived as creating a
+9.1/1 reader
+  This specification establishes the IANA "JSON Web Signature and
+9.1/2 reader
+  The registry records the Header Parameter name and a reference to the
+9.1/3 reader
+  The same Header Parameter name can be registered multiple times, provided
+9.1/4 reader
+  Different registrations of the same Header Parameter name will typically
+9.1.1/1 reader
+  Header Parameter Name: The name requested (e.g., "kid").
+9.1.1/2 reader
+  Because a core goal of this specification is for the resulting
+9.1.1/3 reader
+  This name is case sensitive.
+9.1.1/4 reader
+  Names may not match other registered names in a case-insensitive manner
+9.1.1/5 reader
+  Header Parameter Description: Brief description of the Header Parameter
+9.1.1/6 reader
+  Header Parameter Usage Location(s): The Header Parameter usage locations,
+9.1.1/7 reader
+  Change Controller: For Standards Track RFCs, list the "IESG".
+9.1.1/8 reader
+  For others, give the name of the responsible party.
+9.1.1/9 reader
+  Other details (e.g., postal address, email address, home page URI) may
+9.1.1/10 reader
+  Specification Document(s): Reference to the document or documents that
+9.1.1/11 reader
+  An indication of the relevant sections may also be included but is not
+9.1.2/1 reader
+  This section registers the Header Parameter names defined in Section 4.1
+9.1.2/2 reader
+  o Header Parameter Name: "alg"
+9.1.2/3 reader
+  o Header Parameter Description: Algorithm
+9.1.2/4 reader
+  o Header Parameter Usage Location(s): JWS
+9.1.2/5 reader
+  o Change Controller: IESG
+9.1.2/6 reader
+  o Specification Document(s): Section 4.1.1 of RFC 7515
+9.1.2/7 reader
+  o Header Parameter Name: "jku"
+9.1.2/8 reader
+  o Header Parameter Description: JWK Set URL
+9.1.2/9 reader
+  o Header Parameter Usage Location(s): JWS
+9.1.2/10 reader
+  o Change Controller: IESG
+9.1.2/11 reader
+  o Specification Document(s): Section 4.1.2 of RFC 7515
+9.1.2/12 reader
+  o Header Parameter Name: "jwk"
+9.1.2/13 reader
+  o Header Parameter Description: JSON Web Key
+9.1.2/14 reader
+  o Header Parameter Usage Location(s): JWS
+9.1.2/15 reader
+  o Change Controller: IESG
+9.1.2/16 reader
+  o Specification Document(s): Section 4.1.3 of RFC 7515
+9.1.2/17 reader
+  o Header Parameter Name: "kid"
+9.1.2/18 reader
+  o Header Parameter Description: Key ID
+9.1.2/19 reader
+  o Header Parameter Usage Location(s): JWS
+9.1.2/20 reader
+  o Change Controller: IESG
+9.1.2/21 reader
+  o Specification Document(s): Section 4.1.4 of RFC 7515
+9.1.2/22 reader
+  o Header Parameter Name: "x5u"
+9.1.2/23 reader
+  o Header Parameter Description: X.509 URL
+9.1.2/24 reader
+  o Header Parameter Usage Location(s): JWS
+9.1.2/25 reader
+  o Change Controller: IESG
+9.1.2/26 reader
+  o Specification Document(s): Section 4.1.5 of RFC 7515
+9.1.2/27 reader
+  o Header Parameter Name: "x5c"
+9.1.2/28 reader
+  o Header Parameter Description: X.509 Certificate Chain
+9.1.2/29 reader
+  o Header Parameter Usage Location(s): JWS
+9.1.2/30 reader
+  o Change Controller: IESG
+9.1.2/31 reader
+  o Specification Document(s): Section 4.1.6 of RFC 7515
+9.1.2/32 reader
+  o Header Parameter Name: "x5t"
+9.1.2/33 reader
+  o Header Parameter Description: X.509 Certificate SHA-1 Thumbprint
+9.1.2/34 reader
+  o Header Parameter Usage Location(s): JWS
+9.1.2/35 reader
+  o Change Controller: IESG
+9.1.2/36 reader
+  o Specification Document(s): Section 4.1.7 of RFC 7515
+9.1.2/37 reader
+  o Header Parameter Name: "x5t#S256"
+9.1.2/38 reader
+  o Header Parameter Description: X.509 Certificate SHA-256 Thumbprint
+9.1.2/39 reader
+  o Header Parameter Usage Location(s): JWS
+9.1.2/40 reader
+  o Change Controller: IESG
+9.1.2/41 reader
+  o Specification Document(s): Section 4.1.8 of RFC 7515
+9.1.2/42 reader
+  o Header Parameter Name: "typ"
+9.1.2/43 reader
+  o Header Parameter Description: Type
+9.1.2/44 reader
+  o Header Parameter Usage Location(s): JWS
+9.1.2/45 reader
+  o Change Controller: IESG
+9.1.2/46 reader
+  o Specification Document(s): Section 4.1.9 of RFC 7515
+9.1.2/47 reader
+  o Header Parameter Name: "cty"
+9.1.2/48 reader
+  o Header Parameter Description: Content Type
+9.1.2/49 reader
+  o Header Parameter Usage Location(s): JWS
+9.1.2/50 reader
+  o Change Controller: IESG
+9.1.2/51 reader
+  o Specification Document(s): Section 4.1.10 of RFC 7515
+9.1.2/52 reader
+  o Header Parameter Name: "crit"
+9.1.2/53 reader
+  o Header Parameter Description: Critical
+9.1.2/54 reader
+  o Header Parameter Usage Location(s): JWS
+9.1.2/55 reader
+  o Change Controller: IESG
+9.1.2/56 reader
+  o Specification Document(s): Section 4.1.11 of RFC 7515
+9.2.1/1 reader
+  This section registers the "application/jose" media type [RFC2046] in the
+9.2.1/2 reader
+  This section also registers the "application/ jose+json" media type in
+9.2.1/3 reader
+  o Type name: application
+9.2.1/4 reader
+  o Subtype name: jose
+9.2.1/5 reader
+  o Required parameters: n/a
+9.2.1/6 reader
+  o Optional parameters: n/a
+9.2.1/7 reader
+  o Encoding considerations: 8bit; application/jose values are encoded as a
+9.2.1/8 reader
+  o Security considerations: See the Security Considerations section of RFC
+9.2.1/9 reader
+  o Interoperability considerations: n/a
+9.2.1/10 reader
+  o Published specification: RFC 7515
+9.2.1/11 reader
+  o Applications that use this media type: OpenID Connect, Mozilla Persona,
+9.2.1/12 reader
+  o Fragment identifier considerations: n/a
+9.2.1/13 reader
+  o Additional information:
+9.2.1/14 reader
+  Magic number(s): n/a File extension(s): n/a Macintosh file type code(s):
+9.2.1/15 reader
+  o Person & email address to contact for further information: Michael B.
+9.2.1/16 reader
+  o Intended usage: COMMON
+9.2.1/17 reader
+  o Restrictions on usage: none
+9.2.1/18 reader
+  o Author: Michael B. Jones, mbj@microsoft.com
+9.2.1/19 reader
+  o Change Controller: IESG
+9.2.1/20 reader
+  o Provisional registration?
+9.2.1/21 reader
+  No
+9.2.1/22 reader
+  o Type name: application
+9.2.1/23 reader
+  o Subtype name: jose+json
+9.2.1/24 reader
+  o Required parameters: n/a
+9.2.1/25 reader
+  o Optional parameters: n/a
+9.2.1/26 reader
+  o Encoding considerations: 8bit; application/jose+json values are
+9.2.1/27 reader
+  o Security considerations: See the Security Considerations section of RFC
+9.2.1/28 reader
+  o Interoperability considerations: n/a
+9.2.1/29 reader
+  o Published specification: RFC 7515
+9.2.1/30 reader
+  o Applications that use this media type: Nimbus JOSE + JWT library
+9.2.1/31 reader
+  o Fragment identifier considerations: n/a
+9.2.1/32 reader
+  o Additional information:
+9.2.1/33 reader
+  Magic number(s): n/a File extension(s): n/a Macintosh file type code(s):
+9.2.1/34 reader
+  o Person & email address to contact for further information: Michael B.
+9.2.1/35 reader
+  o Intended usage: COMMON
+9.2.1/36 reader
+  o Restrictions on usage: none
+9.2.1/37 reader
+  o Author: Michael B. Jones, mbj@microsoft.com
+9.2.1/38 reader
+  o Change Controller: IESG
+9.2.1/39 reader
+  o Provisional registration?
+9.2.1/40 reader
+  No
+10/1 out it says what others may consider
+  All of the security issues that are pertinent to any cryptographic
+10/2 reader
+  Among these issues are protecting the user's asymmetric private and
+10/3 reader
+  All the security considerations in "XML Signature Syntax and Processing
+10/4 reader
+  Likewise, many of the best practices documented in "XML Signature Best
+10.1/1 reader
+  Keys are only as strong as the amount of entropy used to generate them.
+10.1/2 out it says what others may consider
+  A minimum of 128 bits of entropy should be used for all keys, and
+10.1/3 out it says what others may consider
+  Implementations must randomly generate public/private key pairs, MAC
+10.1/4 reader
+  The use of inadequate pseudorandom number generators (PRNGs) to generate
+10.1/5 reader
+  An attacker may find it much easier to reproduce the PRNG environment
+10.1/6 reader
+  The generation of quality random numbers is difficult.
+10.1/7 reader
+  RFC 4086 [RFC4086] offers important guidance in this area.
+10.2/1 out it says what others may consider
+  Implementations must protect the signer's private key.
+10.2/2 reader
+  Compromise of the signer's private key permits an attacker to masquerade
+10.2/3 out it says what others may consider
+  Implementations must protect the MAC key.
+10.2/4 reader
+  Compromise of the MAC key may result in undetectable modification of the
+10.3/1 out it says what others may consider
+  The key management technique employed to obtain public keys must
+10.3/2 out it says what others may consider
+  Likewise, the key management technique employed to distribute MAC keys
+10.4/1 reader
+  See Section 8.1 of [JWA] for security considerations on cryptographic
+10.5/1 reader
+  While MACs and digital signatures can both be used for integrity
+10.5/2 reader
+  These need to be taken into consideration when designing protocols and
+10.5/3 reader
+  Both signatures and MACs provide for integrity checking -- verifying that
+10.5/4 reader
+  However, MACs provide for origination identification only under specific
+10.5/5 reader
+  It can normally be assumed that a private key used for a signature is
+10.5/6 reader
+  Validation of a MAC only provides corroboration that the message was
+10.5/7 reader
+  This means that origination can only be determined if a MAC key is known
+10.5/8 reader
+  MAC validation cannot be used to prove origination to a third party.
+10.6/1 reader
+  The digital signature representations for some algorithms include
+10.6/2 reader
+  For instance, signatures produced with RSASSA-PKCS1-v1_5 [RFC3447] encode
+10.6/3 Crypto.Rsa.pkcs1Verify
+  When using such libraries, as part of the algorithm validation performed,
+10.6/4 reader
+  If this is not done, an attacker could claim to have used a strong hash
+10.7/1 reader
+  In some usages of JWS, there is a risk of algorithm substitution attacks,
+10.7/2 reader
+  These attacks have been discussed in detail in the context of
+10.7/3 reader
+  This risk arises when all of the following are true:
+10.7/4 reader
+  o Verifiers of a signature support multiple algorithms.
+10.7/5 reader
+  o Given an existing signature, an attacker can find another payload that
+10.7/6 reader
+  o The payload crafted by the attacker is valid in the application
+10.7/7 reader
+  There are several ways for an application to mitigate algorithm
+10.7/8 reader
+  o Use only digital signature algorithms that are not vulnerable to
+10.7/9 reader
+  Substitution attacks are only feasible if an attacker can compute
+10.7/10 reader
+  All JWA-defined signature algorithms use SHA-2 hashes, for which there
+10.7/11 reader
+  o Require that the "alg" Header Parameter be carried in the JWS Protected
+10.7/12 reader
+  (This is always the case when using the JWS Compact Serialization and is
+10.7/13 reader
+  o Include a field containing the algorithm in the application payload,
+10.7/14 reader
+  (This is the approach taken by PKIX [RFC5280].)
+10.8/1 out it says what others may consider
+  Creators of JWSs should not allow third parties to insert arbitrary
+10.9/1 reader
+  When cryptographic algorithms are implemented in such a way that
+10.9/2 out it says what others may consider
+  Therefore, such timing differences must be avoided.
+10.10/1 reader
+  While not directly in scope for this specification, note that
+10.11/1 reader
+  A SHA-1 hash is used when computing "x5t" (X.509 certificate SHA-1
+10.11/2 out it says what others may consider
+  Should an effective means of producing SHA-1 hash collisions be developed
+10.11/3 reader
+  A prerequisite to this attack succeeding is the attacker having write
+10.11/4 reader
+  Alternatively, the "x5t#S256" (X.509 certificate SHA-256 thumbprint)
+10.11/5 reader
+  However, at the time of this writing, no development platform is known to
+10.12/1 reader
+  Strict JSON [RFC7159] validation is a security requirement.
+10.12/2 reader
+  If malformed JSON is received, then the intent of the producer is
+10.12/3 reader
+  Ambiguous and potentially exploitable situations could arise if the JSON
+10.12/8 reader
+  Ambiguous and potentially exploitable situations could arise if the JSON
+10.12/9 reader
+  Some JSON parsers might not reject input that contains extra significant
+10.12/10 reader
+  For instance, the input "{"tag":"value"}ABCD" contains a valid JSON-text
+10.13/1 reader
+  Header Parameter names and algorithm names are Unicode strings.
+10.13/4 reader
+  JSON strings can contain characters outside the Unicode Basic
+10.13/5 reader
+  For instance, the G clef character (U+1D11E) may be represented in a JSON
+10.13/6 out it says what others may consider
+  Ideally, JWS implementations SHOULD ensure that characters outside the
+C/1 reader
+  This appendix describes how to implement base64url encoding and decoding
+C/2 reader
+  To be concrete, example C# code implementing these functions is shown
+C/3 reader
+  Similar code could be used in other languages.
+C/4 reader
+  static string base64urlencode(byte [] arg) { string s =
+C/5 reader
+  static byte [] base64urldecode(string arg) { string s = arg; s =
+C/6 reader
+  As per the example code above, the number of '=' padding characters that
+C/7 reader
+  Specifically, if the length mod 4 is 0, no padding is added; if the
+C/8 reader
+  An example correspondence between unencoded and encoded values follows.
+C/9 reader
+  The octet sequence below encodes into the string below, which when
+C/10 reader
+  3 236 255 224 193 A-z_4ME
+D/1 reader
+  This appendix describes a set of possible algorithms for selecting the
+D/2 reader
+  This guidance describes a family of possible algorithms rather than a
+D/3 reader
+  The steps below are described for illustration purposes only; specific
+D/4 reader
+  Specific applications will frequently have a much simpler method of
+D/5 reader
+  This appendix supplements the normative information on key location in
+D/6 reader
+  These algorithms include the following steps.
+D/7 reader
+  Note that the steps can be performed in any order and do not need to be
+D/8 reader
+  For example, keys can be tried as soon as they are found, rather than
+D/10 reader
+  Collect the set of potentially applicable keys.
+D/11 reader
+  Sources of keys may include:
+D/12 reader
+  * Keys supplied by the application protocol being used.
+D/13 reader
+  * Keys referenced by the "jku" (JWK Set URL) Header Parameter.
+D/14 reader
+  * The key provided by the "jwk" (JSON Web Key) Header Parameter.
+D/15 reader
+  * The key referenced by the "x5u" (X.509 URL) Header Parameter.
+D/16 reader
+  * The key provided by the "x5c" (X.509 certificate chain) Header
+D/17 reader
+  * Other applicable keys available to the application.
+D/18 reader
+  The order for collecting and trying keys from different key sources is
+D/19 reader
+  For example, frequently, all keys from a one set of locations, such as
+D/21 reader
+  Filter the set of collected keys.
+D/22 reader
+  For instance, some applications will use only keys referenced by "kid"
+D/23 reader
+  If the application uses the JWK "alg" (algorithm), "use" (public key
+D/24 reader
+  Additionally, keys might be filtered to include or exclude keys with
+D/25 reader
+  For some applications, no filtering will be applied.
+D/27 reader
+  Order the set of collected keys.
+D/28 reader
+  For instance, keys referenced by "kid" (key ID) or "x5t" (X.509
+D/29 reader
+  Likewise, keys with certain member values might be ordered before keys
+D/30 reader
+  For some applications, no ordering will be applied.
+D/32 reader
+  Make trust decisions about the keys.
+D/33 reader
+  Signatures made with keys not meeting the application's trust criteria
+D/34 reader
+  Such criteria might include, but is not limited to, the source of the
+D/36 reader
+  Attempt signature or MAC validation for a JWS or decryption of a JWE with
+D/37 reader
+  A limit on the number of keys to be tried might be applied.
+D/38 reader
+  This process will normally terminate following a successful validation or
+D/39 reader
+  Note that it is reasonable for some applications to perform signature or
+F/1 reader
+  In some contexts, it is useful to integrity-protect content that is not
+F/2 reader
+  One way to do this is to create a JWS in the normal fashion using a
+F/3 reader
+  When using the JWS Compact Serialization, the deletion is accomplished by
+F/4 reader
+  This method assumes that the recipient can reconstruct the exact payload
+F/6 reader
+  Note that this method needs no support from JWS libraries, as

@@ -1,0 +1,90 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  Some developers would like the IETF to use the latest version of ASN.1 in
+1/2 reader
+  Most of the RFCs that relate to security protocols still use ASN.1 from
+1/3 reader
+  This is particularly true for the standards that relate to PKIX,
+1/4 reader
+  This document updates the following RFCs to use ASN.1 modules that
+1/5 reader
+  Note that not all the modules are updated; some are included to simply
+1/6 reader
+  o RFC 2560, PKIX Online Certificate Status Protocol (OCSP) [RFC2560]
+1/8 reader
+  o RFC 3279, PKIX algorithms and identifier [RFC3279]
+1/9 reader
+  o RFC 3852, contains PKIX attribute certificates, version 1 [RFC3852]
+1/10 reader
+  o RFC 4055, Additional Algorithms and Identifiers for RSA Cryptography
+1/11 reader
+  o RFC 4210, PKIX CMP (Certificate Management Protocol) [RFC4210]
+1/12 reader
+  o RFC 4211, PKIX CRMF (Certificate Request Message Format) [RFC4211]
+1/13 reader
+  o RFC 5055, PKIX SCVP (Server-based Certificate Validation Protocol)
+1/14 reader
+  o RFC 5272, Certificate Management over CMS (CMC) [RFC5272]
+1/15 reader
+  o RFC 5280, PKIX certificate and Certificate Revocation List (CRL)
+1/16 reader
+  o RFC 5755, PKIX attribute certificates, version 2 [RFC5755]
+1/17 reader
+  Note that some of the modules in this document get some of their
+1/18 reader
+  The idea is that these modules, when combined with the modules in
+1/19 reader
+  Also note that the ASN.1 modules in this document have references in
+1/20 reader
+  The document also includes a module of common definitions called
+1/21 reader
+  These definitions are used here and in [RFC5911].
+1/22 reader
+  The document also includes a module of common definitions called
+1/23 reader
+  These definitions are used here and in [RFC5911].
+1.1/1 reader
+  The modules in this document use the object model available in the 2002
+1.1/2 reader
+  Objects for each of the different algorithm types are defined.
+1.1/3 reader
+  Also, all of the places where the 1988 ASN.1 syntax had ANY holes to
+1.1/4 reader
+  Much like the way that the PKIX and S/MIME working groups use the prefix
+1.1/5 reader
+  This allows, for example, the same back half of the name to be used for
+1.1/6 reader
+  Thus, "id-sha1" is the object identifier, while "mda-sha1" is the message
+1.1/7 reader
+  One or more object sets for the different types of algorithms are
+1.1/8 reader
+  A single consistent name for each different algorithm type is used.
+1.1/9 reader
+  For example, an object set named PublicKeys contains the public keys
+1.1/10 reader
+  If no public keys are defined, then the object set is not created.
+1.1/11 reader
+  When importing these object sets into an ASN.1 module, one needs to be
+1.1/12 reader
+  This is done by using both the module name (as specified in the IMPORT
+1.1/13 reader
+  For example, in the module for RFC 5280:
+2/1 reader
+  This section contains a module that is imported by many other modules in
+2/2 reader
+  This module does not come from any existing RFC.
+3/1 reader
+  This section contains a module that is imported by many other modules in
+3/2 reader
+  Note that this module is also given in [RFC5911].
+3/3 reader
+  This module does not come from any existing RFC.
+6/1 reader
+  Note that this module also contains information from RFC 5480 [RFC5480].
+14/1 reader
+  Note that many of the changes in this module are similar or the same as
+15/1 reader
+  Even though all the RFCs in this document are security-related, the
+15/2 reader
+  The ASN.1 modules keep the same bits-on-the-wire as the modules that they

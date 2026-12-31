@@ -63,6 +63,7 @@ rfc9052 only 1, 7, 9, 11, C.7: nothing that a browser or Node does reaches it: m
 rfc9053 without 3, 4, 5, 6: nothing that a browser or Node does reaches it: messages of COSE
 
 # What several specs share
+html51 only the-keygen-element: nothing that a browser or Node does reaches it: controls of forms; Node's `Certificate` reads the SignedPublicKeyAndChallenge that `keygen` made
 rfc5054 only -: refused by node 26.15.1: SRP: Node lists four suites, and nothing gives them a name and a password
 rfc4346 only 4.7/6-9, 7.4.3/24-27: spec 063 DEC-3: TLS 1.1; the 36 bytes are what `md5-sha1` gives in Node's `createHash` and `sign`
 rfc4279 only 6: spec 063 DEC-3: keys that both sides know in TLS 1.2; its suites have their numbers

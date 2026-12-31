@@ -1,0 +1,733 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+Introduction/1 reader
+Introduction/2 reader
+Introduction/3 reader
+Introduction/4 reader
+Introduction/5 reader
+Introduction/6 reader
+Introduction/7 reader
+Introduction/8 reader
+Introduction/9 reader
+Introduction/10 reader
+Introduction/11 reader
+Introduction/12 reader
+Introduction/13 reader
+Introduction/14 reader
+Introduction/15 reader
+Introduction/16 reader
+Introduction/17 reader
+Introduction/18 reader
+Introduction/19 reader
+Introduction/20 reader
+Introduction/21 reader
+Introduction/22 reader
+Introduction/23 reader
+Introduction/24 reader
+Introduction/25 reader
+Introduction/26 reader
+Introduction/27 reader
+Introduction/28 reader
+Introduction/29 reader
+Introduction/30 reader
+Introduction/31 reader
+Introduction/32 reader
+Introduction/33 reader
+Introduction/34 reader
+Introduction/35 reader
+Introduction/36 reader
+Introduction/37 reader
+Introduction/38 reader
+Introduction/39 reader
+Introduction/40 reader
+Introduction/41 reader
+Introduction/42 reader
+Introduction/43 reader
+Introduction/44 reader
+Introduction/45 reader
+Introduction/46 reader
+Introduction/47 reader
+Introduction/48 reader
+Introduction/49 reader
+Introduction/50 reader
+Introduction/51 reader
+Introduction/52 reader
+1/1 reader
+3/1 head
+3.1/1 text x680#3
+3.2/1 head
+3.2/2 text x682#3.4.8
+3.3/1 head
+3.3/2 text x683#3.4.3
+3.3/3 text x683#3.4.4
+3.4.1/1 Crypto.Asn1.Row, Crypto.Asn1.rowsOf
+3.4.1/2 reader
+3.4.2/1 Crypto.Asn1.defaultSettings
+3.4.3/1 Crypto.Asn1.SyntaxToken, Crypto.Asn1.matchSyntax
+3.4.3/2 reader
+3.4.4/1 Crypto.Asn1.Objects, Crypto.Asn1.objectsIn
+3.4.5/1 Crypto.Asn1.ClassField
+3.4.5/2 Crypto.Asn1.ClassField
+3.4.6/1 Crypto.Asn1.fieldAt
+3.4.7/1 Crypto.Asn1.classNamed
+3.4.8/1 Crypto.Asn1.ClassField
+3.4.8/2 Crypto.Asn1.wrongObjects
+3.4.8/3 reader
+3.4.8/4 reader
+3.4.8/5 reader
+3.4.8/6 reader
+3.4.9/1 Crypto.Asn1.Object
+3.4.9/2 reader
+3.4.10/1 Crypto.Asn1.ClassDefinition
+3.4.10/2 reader
+3.4.10/3 reader
+3.4.10/4 reader
+3.4.11/1 Crypto.Asn1.ClassField
+3.4.12/1 Crypto.Asn1.Objects
+3.4.12/2 reader
+3.4.13/1 Crypto.Asn1.ClassField
+3.4.14/1 Crypto.Asn1.Ty
+3.4.15/1 Crypto.Asn1.fieldAt, Crypto.Asn1.ClassField
+3.4.16/1 Crypto.Asn1.Ty, Crypto.Asn1.form
+3.4.16/2 Crypto.Asn1.inTable
+3.4.17/1 Crypto.Asn1.fieldAt
+3.4.18/1 Crypto.Asn1.needsItself
+3.4.18/2 reader
+3.4.18/3 reader
+3.4.19/1 Crypto.Asn1.wrongCircles
+3.4.19/2 reader
+3.4.19/3 reader
+3.4.20/1 Crypto.Asn1.ClassField
+3.4.21/1 Crypto.Asn1.ClassField
+3.4.21/2 Crypto.Asn1.ClassField
+3.4.21/3 Crypto.Asn1.ClassField
+3.4.21/4 Crypto.Asn1.ClassField
+3.4.22/1 Crypto.Asn1.ClassField
+3.4.22/2 Crypto.Asn1.ClassField
+3.4.22/3 Crypto.Asn1.ClassField
+3.4.22/4 Crypto.Asn1.ClassField
+3.4.22/5 reader
+4/1 head
+4/2 reader
+5/1 Crypto.Asn1.Symbol, Crypto.Asn1.Production
+6/1 reader
+6.1/1 Crypto.Asn1.Gen.X680.Assignment, Crypto.Asn1.productions
+6.1/2 Crypto.Asn1.Gen.X680.Assignment, Crypto.Asn1.productions
+6.1/3 Crypto.Asn1.Gen.X680.Assignment, Crypto.Asn1.productions
+6.1/4 Crypto.Asn1.Gen.X680.Assignment, Crypto.Asn1.productions
+6.2.1/1 Crypto.Asn1.Gen.X680.BuiltinType, Crypto.Asn1.productions
+6.2.1/2 Crypto.Asn1.Gen.X680.BuiltinType, Crypto.Asn1.productions
+6.2.1/3 Crypto.Asn1.Gen.X680.BuiltinType, Crypto.Asn1.productions
+6.2.2/1 Crypto.Asn1.Gen.X680.ReferencedType, Crypto.Asn1.productions
+6.2.2/2 Crypto.Asn1.Gen.X680.ReferencedType, Crypto.Asn1.productions
+6.2.2/3 Crypto.Asn1.Gen.X680.ReferencedType, Crypto.Asn1.productions
+6.3.1/1 Crypto.Asn1.Gen.X680.Value, Crypto.Asn1.productions
+6.3.1/2 Crypto.Asn1.Gen.X680.Value, Crypto.Asn1.productions
+6.3.2/1 Crypto.Asn1.Gen.X680.BuiltinValue, Crypto.Asn1.productions
+6.3.2/2 Crypto.Asn1.Gen.X680.BuiltinValue, Crypto.Asn1.productions
+6.3.3/1 Crypto.Asn1.Gen.X680.ReferencedValue, Crypto.Asn1.productions
+6.3.3/2 Crypto.Asn1.Gen.X680.ReferencedValue, Crypto.Asn1.productions
+6.4.1/1 Crypto.Asn1.Gen.X680.Elements, Crypto.Asn1.productions
+6.4.1/2 Crypto.Asn1.Gen.X680.Elements, Crypto.Asn1.productions
+7/1 Crypto.Asn1.item, Crypto.Asn1.Item
+7/2 Crypto.Asn1.item, Crypto.Asn1.Item
+7/3 Crypto.Asn1.item, Crypto.Asn1.Item
+7/4 reader
+7.1/1 Crypto.Asn1.isClassReference
+7.1/2 Crypto.Asn1.isClassReference
+7.2/1 Crypto.Asn1.isIdentifier, Crypto.Asn1.Item.isA
+7.2/2 Crypto.Asn1.isIdentifier, Crypto.Asn1.Item.isA
+7.3/1 Crypto.Asn1.isTypeReference, Crypto.Asn1.Item.isA
+7.3/2 Crypto.Asn1.isTypeReference, Crypto.Asn1.Item.isA
+7.4/1 Crypto.Asn1.item, Crypto.Asn1.Item.isA
+7.4/2 Crypto.Asn1.item, Crypto.Asn1.Item.isA
+7.5/1 Crypto.Asn1.item, Crypto.Asn1.Item.isA
+7.6/1 Crypto.Asn1.item, Crypto.Asn1.Item.isA
+7.6/2 Crypto.Asn1.item, Crypto.Asn1.Item.isA
+7.7/1 Crypto.Asn1.item, Crypto.Asn1.Item.isA
+7.7/2 Crypto.Asn1.item, Crypto.Asn1.Item.isA
+7.8/1 Crypto.Asn1.item, Crypto.Asn1.Item.isA
+7.8/2 Crypto.Asn1.item, Crypto.Asn1.Item.isA
+7.9/1 Crypto.Asn1.Item.isA
+7.9/2 Crypto.Asn1.Item.isA
+7.10/1 Crypto.Asn1.Gen.reservedWords
+8.1/1 Crypto.Asn1.Spec.find?, Crypto.Asn1.classNamed, Crypto.Asn1.objectOf, Crypto.Asn1.objectsOf
+8.1/2 Crypto.Asn1.Gen.X681.DefinedObjectClass
+8.1/3 Crypto.Asn1.Gen.X681.DefinedObject
+8.1/4 Crypto.Asn1.Gen.X681.DefinedObjectSet
+8.1/5 Crypto.Asn1.classNamed, Crypto.Asn1.objectOf, Crypto.Asn1.objectsOf
+8.2/1 Crypto.Asn1.objectOf, Crypto.Asn1.objectsOf, Crypto.Asn1.Class
+8.2/2 Crypto.Asn1.objectOf, Crypto.Asn1.objectsOf, Crypto.Asn1.Class
+8.2/3 Crypto.Asn1.objectOf, Crypto.Asn1.objectsOf, Crypto.Asn1.Class
+8.2/4 Crypto.Asn1.objectOf, Crypto.Asn1.objectsOf, Crypto.Asn1.Class
+8.3/1 Crypto.Asn1.Spec.find?
+8.3/2 Crypto.Asn1.Gen.X681.ExternalObjectClassReference, Crypto.Asn1.Gen.X681.ExternalObjectReference, Crypto.Asn1.Gen.X681.ExternalObjectSetReference
+8.3/3 Crypto.Asn1.Gen.X681.ExternalObjectClassReference
+8.3/4 Crypto.Asn1.Gen.X681.ExternalObjectReference
+8.3/5 Crypto.Asn1.Gen.X681.ExternalObjectSetReference
+8.3/6 Crypto.Asn1.Spec.find?, Crypto.Asn1.Spec.external?, Crypto.Asn1.classNamed
+8.3/7 Crypto.Asn1.Spec.find?, Crypto.Asn1.Spec.external?, Crypto.Asn1.classNamed
+8.4/1 Crypto.Asn1.Gen.X681.UsefulObjectClassReference
+8.4/2 Crypto.Asn1.Gen.X681.UsefulObjectClassReference
+8.4/3 Crypto.Asn1.usefulClasses
+8.4/4 reader
+9.1/1 Crypto.Asn1.Meaning, Crypto.Asn1.assignmentOf
+9.1/2 Crypto.Asn1.Meaning, Crypto.Asn1.assignmentOf
+9.1/3 Crypto.Asn1.Gen.X681.ObjectClassAssignment
+9.2/1 Crypto.Asn1.ClassNotation
+9.2/2 Crypto.Asn1.Gen.X681.ObjectClass
+9.2/3 Crypto.Asn1.classFor, Crypto.Asn1.classNamed, Crypto.Asn1.bind?
+9.2/4 Crypto.Asn1.classFor, Crypto.Asn1.classNamed, Crypto.Asn1.bind?
+9.2/5 Crypto.Asn1.classFor, Crypto.Asn1.classNamed, Crypto.Asn1.bind?
+9.2/6 Crypto.Asn1.classFor, Crypto.Asn1.classNamed, Crypto.Asn1.bind?
+9.3/1 Crypto.Asn1.classFor
+9.3/2 Crypto.Asn1.Gen.X681.ObjectClassDefn
+9.3/3 Crypto.Asn1.Gen.X681.ObjectClassDefn
+9.3/4 Crypto.Asn1.Gen.X681.ObjectClassDefn
+9.3/5 Crypto.Asn1.Gen.X681.WithSyntaxSpec
+9.3/6 Crypto.Asn1.ClassDefinition, Crypto.Asn1.classOf
+9.3/7 Crypto.Asn1.ClassDefinition, Crypto.Asn1.classOf
+9.3/8 reader
+9.4/1 Crypto.Asn1.ClassField
+9.4/2 Crypto.Asn1.Gen.X681.FieldSpec
+9.4/3 Crypto.Asn1.classFieldOf
+9.5/1 Crypto.Asn1.ClassField, Crypto.Asn1.classFieldOf
+9.5/2 Crypto.Asn1.Gen.X681.TypeFieldSpec
+9.5/3 Crypto.Asn1.Gen.X681.TypeOptionalitySpec
+9.5/4 Crypto.Asn1.ClassField
+9.5/5 Crypto.Asn1.ClassField.isMandatory, Crypto.Asn1.objectOf
+9.5/6 Crypto.Asn1.Given, Crypto.Asn1.Class.default?
+9.5/7 Crypto.Asn1.Given, Crypto.Asn1.Class.default?
+9.6/1 Crypto.Asn1.ClassField, Crypto.Asn1.classFieldOf
+9.6/2 Crypto.Asn1.Gen.X681.FixedTypeValueFieldSpec
+9.6/3 Crypto.Asn1.Gen.X681.ValueOptionalitySpec
+9.6/4 Crypto.Asn1.ClassField
+9.6/5 Crypto.Asn1.ClassField
+9.6/6 Crypto.Asn1.Given, Crypto.Asn1.Class.default?, Crypto.Asn1.wrongObject
+9.6/7 Crypto.Asn1.ClassField, Crypto.Asn1.wrongObjects
+9.6/8 Crypto.Asn1.wrongClass
+9.7/1 Crypto.Asn1.wrongObjects
+9.8/1 Crypto.Asn1.ClassField, Crypto.Asn1.classFieldOf
+9.8/2 Crypto.Asn1.Gen.X681.VariableTypeValueFieldSpec
+9.8/3 Crypto.Asn1.ClassField
+9.8/4 Crypto.Asn1.cellHas, Crypto.Asn1.wrongObject, Crypto.Asn1.fieldAt
+9.8/5 Crypto.Asn1.fieldAt, Crypto.Asn1.settingAt
+9.8/6 Crypto.Asn1.Given, Crypto.Asn1.Class.default?
+9.8/7 Crypto.Asn1.wrongClass
+9.8/8 Crypto.Asn1.wrongClass
+9.8/9 Crypto.Asn1.wrongClass
+9.9/1 Crypto.Asn1.ClassField, Crypto.Asn1.classFieldOf
+9.9/2 Crypto.Asn1.Gen.X681.FixedTypeValueSetFieldSpec
+9.9/3 Crypto.Asn1.Gen.X681.ValueSetOptionalitySpec
+9.9/4 reader
+9.9/5 Crypto.Asn1.ClassField
+9.9/6 Crypto.Asn1.ClassField
+9.9/7 Crypto.Asn1.Given, Crypto.Asn1.Class.default?
+9.10/1 Crypto.Asn1.ClassField, Crypto.Asn1.classFieldOf
+9.10/2 Crypto.Asn1.Gen.X681.VariableTypeValueSetFieldSpec
+9.10/3 Crypto.Asn1.ClassField
+9.10/4 Crypto.Asn1.cellHas, Crypto.Asn1.fieldAt
+9.10/5 Crypto.Asn1.fieldAt, Crypto.Asn1.settingAt
+9.10/6 Crypto.Asn1.Given, Crypto.Asn1.Class.default?
+9.10/7 Crypto.Asn1.wrongClass
+9.10/8 Crypto.Asn1.wrongClass
+9.10/9 Crypto.Asn1.wrongClass
+9.11/1 Crypto.Asn1.ClassField, Crypto.Asn1.classFieldOf
+9.11/2 Crypto.Asn1.Gen.X681.ObjectFieldSpec
+9.11/3 Crypto.Asn1.Gen.X681.ObjectOptionalitySpec
+9.11/4 Crypto.Asn1.ClassField
+9.11/5 Crypto.Asn1.ClassField
+9.11/6 Crypto.Asn1.Given, Crypto.Asn1.Class.default?, Crypto.Asn1.objectOf
+9.12/1 Crypto.Asn1.ClassField, Crypto.Asn1.classFieldOf
+9.12/2 Crypto.Asn1.Gen.X681.ObjectSetFieldSpec
+9.12/3 Crypto.Asn1.Gen.X681.ObjectSetOptionalitySpec
+9.12/4 Crypto.Asn1.ClassField
+9.12/5 Crypto.Asn1.ClassField
+9.12/6 Crypto.Asn1.Given, Crypto.Asn1.Class.default?, Crypto.Asn1.objectsOf
+9.13/1 Crypto.Asn1.ClassField.name, Crypto.Asn1.Class.field?
+9.13/2 Crypto.Asn1.Gen.X681.PrimitiveFieldName
+9.13/3 Crypto.Asn1.wrongClass
+9.14/1 Crypto.Asn1.fieldAt, Crypto.Asn1.pathOf
+9.14/2 Crypto.Asn1.fieldAt, Crypto.Asn1.pathOf
+9.14/3 Crypto.Asn1.Gen.X681.FieldName
+9.15/1 Crypto.Asn1.needsItsClass, Crypto.Asn1.wrongClass
+9.15/2 Crypto.Asn1.needsItsClass, Crypto.Asn1.wrongClass
+9.15/3 Crypto.Asn1.needsItsClass, Crypto.Asn1.wrongClass
+9.15/4 Crypto.Asn1.needsItsClass, Crypto.Asn1.wrongClass
+9.15/5 Crypto.Asn1.needsItsClass, Crypto.Asn1.wrongClass
+9.15/6 reader
+9.16/1 reader
+9.16/2 reader
+9.16/3 reader
+9.16/4 reader
+9.16/5 reader
+9.16/6 reader
+9.16/7 reader
+9.16/8 reader
+9.16/9 reader
+9.16/10 reader
+9.16/11 reader
+9.16/12 reader
+10.1/1 reader
+10.1/2 reader
+10.2/1 Crypto.Asn1.SyntaxToken
+10.3/1 Crypto.Asn1.classOf, Crypto.Asn1.syntaxTokensOf
+10.4/1 Crypto.Asn1.matchSyntax
+10.4/2 Crypto.Asn1.matchSyntax
+10.4/3 reader
+10.4/4 reader
+10.4/5 reader
+10.4/6 reader
+10.5/1 Crypto.Asn1.matchSyntax, Crypto.Asn1.syntaxTokensOf
+10.5/2 Crypto.Asn1.Gen.X681.SyntaxList
+10.5/3 Crypto.Asn1.Gen.X681.TokenOrGroupSpec
+10.5/4 Crypto.Asn1.Gen.X681.OptionalGroup
+10.5/5 Crypto.Asn1.Gen.X681.RequiredToken
+10.5/6 reader
+10.5/7 reader
+10.5/8 reader
+10.5/9 Crypto.Asn1.splitBrackets
+10.6/1 Crypto.Asn1.Gen.wordsThatBegin
+10.6/2 Crypto.Asn1.Gen.wordsThatBegin
+10.6/3 reader
+10.6/4 reader
+10.6/5 Crypto.Asn1.matchTokens
+10.7/1 Crypto.Asn1.matchTokens, Crypto.Asn1.SyntaxToken
+10.7/2 Crypto.Asn1.Gen.X681.Literal
+10.8/1 Crypto.Asn1.matchTokens
+10.9/1 Crypto.Asn1.wrongClass, Crypto.Asn1.wrongSyntax
+10.10/1 Crypto.Asn1.matchTokens, Crypto.Asn1.beginsWith
+10.10/2 Crypto.Asn1.matchTokens, Crypto.Asn1.beginsWith
+10.10/3 out it says how standards are to be written
+10.11/1 Crypto.Asn1.objectOf
+10.12/1 Crypto.Asn1.wrongSyntax
+10.12/2 Crypto.Asn1.wrongSyntax
+10.12/3 reader
+10.12/4 Crypto.Asn1.wrongSyntax
+10.12/5 Crypto.Asn1.wrongSyntax
+10.12/6 Crypto.Asn1.matchTokens
+10.12/7 Crypto.Asn1.matchTokens
+10.12/8 reader
+10.12/9 reader
+10.12/10 reader
+10.13/1 reader
+10.13/2 reader
+10.13/3 reader
+11.1/1 Crypto.Asn1.Meaning, Crypto.Asn1.assignmentOf
+11.1/2 Crypto.Asn1.Meaning, Crypto.Asn1.assignmentOf
+11.1/3 Crypto.Asn1.Gen.X681.ObjectAssignment
+11.2/1 Crypto.Asn1.needsItself, Crypto.Asn1.wrongAssignment
+11.3/1 Crypto.Asn1.objectOf
+11.3/2 Crypto.Asn1.Gen.X681.Object
+11.3/3 Crypto.Asn1.objectOf, Crypto.Asn1.settingOf, Crypto.Asn1.bind?
+11.3/4 Crypto.Asn1.objectOf, Crypto.Asn1.settingOf, Crypto.Asn1.bind?
+11.3/5 Crypto.Asn1.objectOf, Crypto.Asn1.settingOf, Crypto.Asn1.bind?
+11.3/6 Crypto.Asn1.objectOf, Crypto.Asn1.settingOf, Crypto.Asn1.bind?
+11.3/7 Crypto.Asn1.objectOf, Crypto.Asn1.settingOf, Crypto.Asn1.bind?
+11.4/1 Crypto.Asn1.objectOf
+11.4/2 Crypto.Asn1.Gen.X681.ObjectDefn
+11.4/3 Crypto.Asn1.objectOf
+11.5/1 Crypto.Asn1.Gen.X681.DefaultSyntax
+11.5/2 Crypto.Asn1.Gen.X681.DefaultSyntax
+11.5/3 Crypto.Asn1.Gen.X681.FieldSetting
+11.5/4 Crypto.Asn1.objectOf, Crypto.Asn1.defaultSettings
+11.5/5 Crypto.Asn1.objectOf, Crypto.Asn1.defaultSettings
+11.5/6 Crypto.Asn1.objectOf, Crypto.Asn1.defaultSettings
+11.5/7 Crypto.Asn1.ClassField.production
+11.6/1 Crypto.Asn1.Gen.X681.DefinedSyntax
+11.6/2 Crypto.Asn1.Gen.X681.DefinedSyntax
+11.6/3 Crypto.Asn1.Gen.X681.DefinedSyntaxToken
+11.6/4 Crypto.Asn1.matchSyntax, Crypto.Asn1.matchTokens
+11.6/5 Crypto.Asn1.matchSyntax, Crypto.Asn1.matchTokens
+11.6/6 Crypto.Asn1.matchSyntax, Crypto.Asn1.matchTokens
+11.7/1 Crypto.Asn1.Setting
+11.7/2 Crypto.Asn1.Gen.X681.Setting
+11.7/3 Crypto.Asn1.ClassField.production, Crypto.Asn1.wrongObject
+11.7/4 Crypto.Asn1.ClassField.production, Crypto.Asn1.wrongObject
+11.7/5 Crypto.Asn1.ClassField.production, Crypto.Asn1.wrongObject
+11.7/6 Crypto.Asn1.ClassField.production, Crypto.Asn1.wrongObject
+11.7/7 Crypto.Asn1.ClassField.production, Crypto.Asn1.wrongObject
+11.7/8 Crypto.Asn1.ClassField.production, Crypto.Asn1.wrongObject
+11.7/9 Crypto.Asn1.ClassField.production, Crypto.Asn1.wrongObject
+11.7/10 reader
+11.8/1 Crypto.Asn1.wrongObject, Crypto.Asn1.cellHas
+11.9/1 Crypto.Asn1.wrongObject
+11.10/1 reader
+11.10/2 reader
+11.10/3 reader
+11.10/4 reader
+11.11/1 reader
+11.11/2 reader
+11.11/3 reader
+11.11/4 reader
+12.1/1 Crypto.Asn1.Meaning, Crypto.Asn1.assignmentOf
+12.1/2 Crypto.Asn1.Meaning, Crypto.Asn1.assignmentOf
+12.1/3 Crypto.Asn1.Gen.X681.ObjectSetAssignment
+12.2/1 Crypto.Asn1.needsItself
+12.3/1 Crypto.Asn1.Gen.X681.ObjectSet
+12.3/2 Crypto.Asn1.Gen.X681.ObjectSet
+12.3/3 Crypto.Asn1.Gen.X681.ObjectSetSpec
+12.3/4 Crypto.Asn1.objectsOf, Crypto.Asn1.objectsIn
+12.3/5 Crypto.Asn1.wrongObjects, Crypto.Asn1.Objects
+12.3/6 Crypto.Asn1.wrongObjects, Crypto.Asn1.Objects
+12.3/7 reader
+12.3/8 reader
+12.3/9 reader
+12.4/1 Crypto.Asn1.objectsIn
+12.5/1 Crypto.Asn1.objectsOf
+12.6/1 Crypto.Asn1.form, Crypto.Asn1.permits
+12.7/1 Crypto.Asn1.permits
+12.7/2 Crypto.Asn1.permits
+12.8/1 Crypto.Asn1.inTable
+12.9/1 Crypto.Asn1.inTable
+12.9/2 Crypto.Asn1.inTable
+12.9/3 out it says what others may consider
+12.10/1 Crypto.Asn1.Gen.X681.ObjectSetElements
+12.10/2 Crypto.Asn1.Gen.X681.ObjectSetElements
+12.10/3 Crypto.Asn1.Gen.X681.ObjectSetElements
+12.10/4 Crypto.Asn1.objectsIn, Crypto.Asn1.objectsOf
+12.10/5 Crypto.Asn1.objectsIn, Crypto.Asn1.objectsOf
+12.10/6 Crypto.Asn1.objectsIn, Crypto.Asn1.objectsOf
+12.10/7 Crypto.Asn1.objectsIn, Crypto.Asn1.objectsOf
+12.10/8 Crypto.Asn1.objectsIn, Crypto.Asn1.objectsOf
+12.10/9 Crypto.Asn1.objectsIn, Crypto.Asn1.objectsOf
+12.10/10 Crypto.Asn1.objectsIn, Crypto.Asn1.objectsOf
+12.10/11 Crypto.Asn1.objectsIn, Crypto.Asn1.objectsOf
+12.11/1 reader
+12.11/2 reader
+13.1/1 Crypto.Asn1.Row, Crypto.Asn1.rowsOf
+13.1/2 Crypto.Asn1.Row, Crypto.Asn1.rowsOf
+13.1/3 Crypto.Asn1.Row, Crypto.Asn1.rowsOf
+13.2/1 Crypto.Asn1.fieldAt
+13.2/2 Crypto.Asn1.fieldAt
+13.2/3 Crypto.Asn1.fieldAt
+13.2/4 Crypto.Asn1.fieldAt
+13.2/5 Crypto.Asn1.fieldAt
+13.2/6 reader
+13.2/7 reader
+13.3/1 Crypto.Asn1.rowsOf
+13.4/1 Crypto.Asn1.rowsOf
+13.4/2 Crypto.Asn1.rowsOf
+13.4/3 Crypto.Asn1.rowsOf
+13.4/4 Crypto.Asn1.rowsOf
+13.4/5 Crypto.Asn1.rowsOf
+13.4/6 Crypto.Asn1.rowsOf
+13.4/7 Crypto.Asn1.rowsOf
+13.4/8 reader
+13.4/9 reader
+13.4/10 reader
+13.5/1 reader
+13.5/2 reader
+13.5/3 reader
+14/1 Crypto.Asn1.form
+14/2 Crypto.Asn1.form
+14.1/1 Crypto.Asn1.Gen.X681.ObjectClassFieldType
+14.1/2 Crypto.Asn1.Gen.X681.ObjectClassFieldType
+14.1/3 Crypto.Asn1.form, Crypto.Asn1.fieldAt
+14.2/1 Crypto.Asn1.form, Crypto.Asn1.Kind
+14.2/2 Crypto.Asn1.inTable
+14.2/3 Crypto.Asn1.wrongClass
+14.2/4 Crypto.Asn1.wrongClass
+14.2/5 Crypto.Asn1.startsOf
+14.2/6 reader
+14.2/7 Crypto.Asn1.meet, Crypto.Asn1.startsOf
+14.2/8 Crypto.Asn1.form
+14.2/9 reader
+14.2/10 reader
+14.2/11 reader
+14.2/12 out it says how standards are to be written
+14.3/1 Crypto.Asn1.form
+14.3/2 Crypto.Asn1.permits, Crypto.Asn1.inTable
+14.3/3 Crypto.Asn1.permits, Crypto.Asn1.inTable
+14.4/1 Crypto.Asn1.form
+14.4/2 Crypto.Asn1.form
+14.5/1 Crypto.Asn1.form
+14.6/1 Crypto.Asn1.Gen.X681.ObjectClassFieldValue, Crypto.Asn1.Gen.X681.XMLObjectClassFieldValue
+14.6/2 Crypto.Asn1.Gen.X681.ObjectClassFieldValue
+14.6/3 Crypto.Asn1.Gen.X681.OpenTypeFieldVal
+14.6/4 Crypto.Asn1.Gen.X681.FixedTypeFieldVal
+14.6/5 Crypto.Asn1.Gen.X681.XMLObjectClassFieldValue
+14.6/6 Crypto.Asn1.Gen.X681.XMLOpenTypeFieldVal
+14.6/7 Crypto.Asn1.Gen.X681.XMLFixedTypeFieldVal
+14.7/1 Crypto.Asn1.valueOf, Crypto.Asn1.xmlValueOf
+14.8/1 Crypto.Asn1.valueOf
+14.8/2 Crypto.Asn1.valueOf
+14.9/1 Crypto.Asn1.xmlValueOf
+14.9.1/1 Crypto.Asn1.xmlValueOf, Crypto.Asn1.typeOfTag
+14.9.1/2 reader
+14.9.2/1 Crypto.Asn1.xmlValueOf
+14.9.2/2 reader
+14.10/1 Crypto.Asn1.tagNameOf, Crypto.Asn1.Kind.isDelimited?
+14.10/2 Crypto.Asn1.tagNameOf, Crypto.Asn1.Kind.isDelimited?
+14.11/1 Crypto.Asn1.tagNameOf, Crypto.Asn1.Kind.isDelimited?
+14.11/2 Crypto.Asn1.tagNameOf, Crypto.Asn1.Kind.isDelimited?
+14.12/1 Crypto.Asn1.tagNameOf
+14.13/1 reader
+14.13/2 reader
+14.13/3 reader
+14.13/4 reader
+14.13/5 reader
+14.13/6 reader
+14.13/7 reader
+14.13/8 reader
+14.13/9 reader
+14.13/10 reader
+14.13/11 reader
+14.13/12 reader
+14.13/13 reader
+14.13/14 reader
+14.13/15 reader
+15.1/1 Crypto.Asn1.settingOf, Crypto.Asn1.objectsNamed
+15.1/2 Crypto.Asn1.Gen.X681.InformationFromObjects
+15.1/3 Crypto.Asn1.Gen.X681.ValueFromObject
+15.1/4 Crypto.Asn1.Gen.X681.ValueSetFromObjects
+15.1/5 Crypto.Asn1.Gen.X681.TypeFromObject
+15.1/6 Crypto.Asn1.Gen.X681.ObjectFromObject
+15.1/7 Crypto.Asn1.Gen.X681.ObjectSetFromObjects
+15.1/8 Crypto.Asn1.Gen.X681.ReferencedObjects
+15.1/9 reader
+15.1/10 reader
+15.2/1 Crypto.Asn1.settingAt, Crypto.Asn1.objectsOf
+15.3/1 Crypto.Asn1.form, Crypto.Asn1.objectsOf, Crypto.Asn1.valueOfReference
+15.3/2 Crypto.Asn1.form, Crypto.Asn1.objectsOf, Crypto.Asn1.valueOfReference
+15.3/3 Crypto.Asn1.form, Crypto.Asn1.objectsOf, Crypto.Asn1.valueOfReference
+15.4/1 Crypto.Asn1.splitFields, Crypto.Asn1.settingOf, Crypto.Asn1.objectsNamed
+15.4/2 Crypto.Asn1.splitFields, Crypto.Asn1.settingOf, Crypto.Asn1.objectsNamed
+15.4/3 Crypto.Asn1.splitFields, Crypto.Asn1.settingOf, Crypto.Asn1.objectsNamed
+15.4/4 Crypto.Asn1.splitFields, Crypto.Asn1.settingOf, Crypto.Asn1.objectsNamed
+15.4/5 Crypto.Asn1.splitFields, Crypto.Asn1.settingOf, Crypto.Asn1.objectsNamed
+15.4/6 reader
+15.4/7 reader
+15.4/8 reader
+15.5/1 Crypto.Asn1.Gen.fromObjects, Crypto.Asn1.caseOfField?
+15.5/2 Crypto.Asn1.Gen.fromObjects, Crypto.Asn1.caseOfField?
+15.5/3 Crypto.Asn1.Gen.fromObjects, Crypto.Asn1.caseOfField?
+15.5/4 Crypto.Asn1.Gen.fromObjects, Crypto.Asn1.caseOfField?
+15.5/5 Crypto.Asn1.Gen.fromObjects, Crypto.Asn1.caseOfField?
+15.5/6 Crypto.Asn1.Gen.fromObjects, Crypto.Asn1.caseOfField?
+15.5/7 Crypto.Asn1.Gen.fromObjects, Crypto.Asn1.caseOfField?
+15.5/8 Crypto.Asn1.Gen.fromObjects, Crypto.Asn1.caseOfField?
+15.5/9 Crypto.Asn1.Gen.fromObjects, Crypto.Asn1.caseOfField?
+15.5/10 Crypto.Asn1.Gen.fromObjects, Crypto.Asn1.caseOfField?
+15.5/11 Crypto.Asn1.Gen.fromObjects, Crypto.Asn1.caseOfField?
+15.5/12 Crypto.Asn1.Gen.fromObjects, Crypto.Asn1.caseOfField?
+15.5/13 Crypto.Asn1.Gen.fromObjects, Crypto.Asn1.caseOfField?
+15.5/14 Crypto.Asn1.Gen.fromObjects, Crypto.Asn1.caseOfField?
+15.5/15 Crypto.Asn1.Gen.fromObjects, Crypto.Asn1.caseOfField?
+15.5/16 Crypto.Asn1.Gen.fromObjects, Crypto.Asn1.caseOfField?
+15.5/17 Crypto.Asn1.Gen.fromObjects, Crypto.Asn1.caseOfField?
+15.5/18 Crypto.Asn1.Gen.fromObjects, Crypto.Asn1.caseOfField?
+15.5/19 Crypto.Asn1.Gen.fromObjects, Crypto.Asn1.caseOfField?
+15.6/1 Crypto.Asn1.tagNameOf
+15.7/1 Crypto.Asn1.form
+15.7/2 Crypto.Asn1.form
+15.7/3 Crypto.Asn1.form
+15.7/4 Crypto.Asn1.form
+15.8/1 Crypto.Asn1.form
+15.8/2 Crypto.Asn1.form
+15.8/3 Crypto.Asn1.form
+15.9/1 Crypto.Asn1.form, Crypto.Asn1.Objects
+15.9/2 Crypto.Asn1.chosenRows, Crypto.Asn1.inTable
+15.9/3 Crypto.Asn1.chosenRows, Crypto.Asn1.inTable
+15.10/1 Crypto.Asn1.objectsOf
+15.11/1 Crypto.Asn1.Gen.fromObjects, Crypto.Asn1.caseOfField?
+15.12/1 Crypto.Asn1.objectsOf, Crypto.Asn1.inTable
+15.12/2 Crypto.Asn1.objectsOf, Crypto.Asn1.inTable
+15.12/3 reader
+15.13/1 Crypto.Asn1.settingAt, Crypto.Asn1.objectOf
+15.14/1 reader
+15.14/2 reader
+15.14/3 reader
+15.14/4 reader
+15.14/5 reader
+15.14/6 reader
+15.14/7 reader
+15.14/8 reader
+15.14/9 reader
+15.14/10 reader
+15.14/11 reader
+15.14/12 reader
+A.1/1 Crypto.Asn1.Gen.typeIdentifier
+A.1/2 reader
+A.1/3 reader
+A.2/1 Crypto.Asn1.Gen.typeIdentifier
+A.2/2 Crypto.Asn1.Gen.typeIdentifier
+A.3/1 Crypto.Asn1.usefulClasses, Crypto.Asn1.classNamed
+A.4/1 reader
+A.4/2 reader
+A.4/3 reader
+A.4/4 reader
+B.1/1 Crypto.Asn1.Gen.abstractSyntax
+B.1/2 out it says how standards are to be written
+B.2/1 Crypto.Asn1.Gen.abstractSyntax
+B.2/2 Crypto.Asn1.Gen.abstractSyntax
+B.2/3 Crypto.Asn1.Gen.abstractSyntax, Crypto.Asn1.usefulClasses
+B.3/1 Crypto.Asn1.usefulClasses, Crypto.Asn1.classNamed
+B.4/1 reader
+B.4/2 reader
+B.4/3 reader
+C.1/1 Crypto.Asn1.Ty, Crypto.Asn1.form
+C.1/2 Crypto.Asn1.Ty, Crypto.Asn1.form
+C.2/1 Crypto.Asn1.Gen.X681.InstanceOfType
+C.2/2 Crypto.Asn1.Gen.X681.InstanceOfType
+C.2/3 reader
+C.3/1 Crypto.Asn1.form
+C.3/2 reader
+C.4/1 Crypto.Asn1.form
+C.4/2 reader
+C.5/1 Crypto.Asn1.form
+C.5/2 reader
+C.5/3 reader
+C.6/1 Crypto.Asn1.form
+C.7/5 Crypto.Asn1.form
+C.8/1 Crypto.Asn1.valueOf, Crypto.Asn1.xmlValueOf
+C.8/2 Crypto.Asn1.Gen.X681.InstanceOfValue
+C.8/3 Crypto.Asn1.Gen.X681.XMLInstanceOfValue
+C.9/1 Crypto.Asn1.Gen.xmlLists, Crypto.Asn1.Kind.isDelimited?
+C.10/1 reader
+C.10/2 reader
+C.10/3 reader
+C.10/4 reader
+C.10/5 reader
+C.10/6 reader
+D.1/1 reader
+D.1/2 reader
+D.1/3 reader
+D.1/4 reader
+D.1/5 reader
+D.1/6 reader
+D.1/7 reader
+D.1/8 reader
+D.1/9 reader
+D.1/10 reader
+D.1/11 reader
+D.1/12 reader
+D.1/13 reader
+D.1/14 reader
+D.1/15 reader
+D.1/16 reader
+D.1/17 reader
+D.2/1 reader
+D.2/2 reader
+D.2/3 reader
+D.2/4 reader
+D.2/5 reader
+D.2/6 reader
+D.2/7 reader
+D.2/8 reader
+D.2/9 reader
+D.3/1 reader
+D.3/2 reader
+D.3/3 reader
+D.3/4 reader
+D.3/5 reader
+D.3/6 reader
+D.3/7 reader
+D.3/8 reader
+D.3/9 reader
+D.3/10 reader
+D.3/11 reader
+D.3/12 reader
+D.3/13 reader
+D.3/14 reader
+D.3/15 reader
+D.3/16 reader
+E.1/1 reader
+E.1/2 reader
+E.2/1 reader
+E.2/2 reader
+F/1 reader
+F/2 reader
+F/3 reader
+F/4 reader
+F/5 reader
+F/6 reader
+F/7 reader
+F/8 reader
+F/9 reader
+F/10 reader
+F/11 reader
+F/12 reader
+F/13 reader
+F/14 reader
+F/15 reader
+F/16 reader
+F/17 reader
+F/18 reader
+F/19 reader
+F/20 reader
+F/21 reader
+F/22 reader
+F/23 reader
+F/24 reader
+F/25 reader
+F/26 reader
+F/27 reader
+F/28 reader
+F/29 reader
+F/30 reader
+F/31 reader
+F/32 reader
+F/33 reader
+F/34 reader
+F/35 reader
+F/36 reader
+F/37 reader
+F/38 reader
+F/39 reader
+F/40 reader
+F/41 reader
+F/42 reader
+F/43 reader
+F/44 reader
+F/45 reader
+F/46 reader
+F/47 reader
+F/48 reader
+F/49 reader
+F/50 reader
+F/51 reader
+F/52 reader
+F/53 reader
+F/54 reader
+F/55 reader
+F/56 reader
+F/57 reader
+F/58 reader
+F/59 reader
+F/60 reader
+F/61 reader
+F/62 reader
+F/63 reader
+F/64 reader
+F/65 reader
+F/66 reader
+F/67 reader
+F/68 reader
+F/69 reader
+F/70 reader
+F/71 reader
+F/72 reader
+F/73 reader
+F/74 reader
+F/75 reader
+F/76 reader
+F/77 reader
+F/78 reader
+F/79 reader
+F/80 reader
+F/81 reader
+F/82 reader
+F/83 reader
+F/84 reader
+F/85 reader
+F/86 reader
+F/87 reader
+F/88 reader
+F/89 reader
+F/90 reader
+F/91 reader
+F/92 reader
+F/93 reader
+F/94 reader
+F/95 reader

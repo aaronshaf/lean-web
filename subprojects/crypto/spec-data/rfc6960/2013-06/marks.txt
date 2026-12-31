@@ -1,0 +1,370 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  This document specifies a protocol useful in determining the current
+1/2 reader
+  Additional mechanisms addressing PKIX operational requirements are
+1/3 reader
+  This specification obsoletes [RFC2560] and [RFC6277].
+1/4 reader
+  The primary reason for the publication of this document is to address
+1/5 head
+  This document differs from RFC 2560 in only a few areas:
+1/6 reader
+  o Section 2.2 extends the use of the "revoked" response to allow this
+1/7 reader
+  o Section 2.3 extends the use of the "unauthorized" error response, as
+1/8 reader
+  o Sections 4.2.1 and 4.2.2.3 state that a response may include revocation
+1/9 reader
+  o Section 4.2.2.2 clarifies when a responder is considered an Authorized
+1/10 reader
+  o Section 4.2.2.3 clarifies that the ResponderID field corresponds to the
+1/12 reader
+  o Section 4.4.1 specifies, for the nonce extension, ASN.1 syntax that was
+1/13 reader
+  o Section 4.4.7 specifies a new extension that may be included in a
+1/14 reader
+  o Section 4.4.8 specifies a new extension that indicates that the
+1/15 reader
+  o Appendix B.2 provides an ASN.1 module using the 2008 syntax of ASN.1,
+1/16 reader
+  An overview of the protocol is provided in Section 2.
+1/17 reader
+  Functional requirements are specified in Section 3.
+1/18 reader
+  Details of the protocol are discussed in Section 4.
+1/19 reader
+  We cover security issues with the protocol in Section 5.
+1/20 reader
+  Appendix A defines OCSP over HTTP, Appendix B provides ASN.1 syntactic
+1.1/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2/1 reader
+  In lieu of, or as a supplement to, checking against a periodic CRL, it
+2/2 reader
+  Examples include high-value funds transfers or large stock trades.
+2/3 reader
+  The Online Certificate Status Protocol (OCSP) enables applications to
+2/4 reader
+  OCSP may be used to satisfy some of the operational requirements of
+2/5 reader
+  An OCSP client issues a status request to an OCSP responder and suspends
+2/6 reader
+  This protocol specifies the data that needs to be exchanged between an
+2.1/1 head
+  An OCSP request contains the following data:
+2.1/9 out what a server does is a choice
+  If any one of these conditions is not met, the OCSP responder produces an
+2.2/1 reader
+  OCSP responses can be of various types.
+2.2/4 reader
+  The rest of this section pertains only to this basic response type.
+2.2/10 head
+  A definitive response message is composed of:
+2.2/17 head
+  - signature computed across a hash of the response The response for each
+2.2/22 reader
+  This specification defines the following definitive response indicators
+2.2/29 reader
+  Response extensions may be used to convey additional information on
+2.2/34 reader
+  This makes the "revoked" response suitable for non-issued certificates
+2.2/35 reader
+  The "revoked" status is still optional for non-issued certificates in
+2.2/36 reader
+  For example, the responder may not have any knowledge about whether a
+2.2/38 head
+  In addition, the SingleResponse related to this non-issued certificate:
+2.3/1 reader
+  In case of errors, the OCSP responder may return an error message.
+2.3/3 head
+  Errors can be of the following types:
+2.3/9 out what a server does is a choice
+  A server produces the "malformedRequest" response if the request received
+2.3/10 out what a server does is a choice
+  The response "internalError" indicates that the OCSP responder reached an
+2.3/12 out what a server does is a choice
+  In the event that the OCSP responder is operational but unable to return
+2.3/13 out what a server does is a choice
+  The response "sigRequired" is returned in cases where the server requires
+2.3/14 out what a server does is a choice
+  The response "unauthorized" is returned in cases where the client is not
+2.4/1 reader
+  Responses defined in this document can contain four times -- thisUpdate,
+2.4/2 head
+  The semantics of these fields are:
+2.5/3 reader
+  The time at or before which newer information will be available is
+2.6/1 reader
+  The key that signs a certificate's status information need not be the
+2.6/4 reader
+  See Section 4.2.2.2 for details.
+3.1/2 reader
+  Alternatively, the accessLocation for the OCSP provider may be configured
+3.1/4 reader
+  The value of the accessLocation field in the subject certificate defines
+4/1 reader
+  The ASN.1 syntax imports terms defined in [RFC5280].
+4/3 reader
+  ASN.1 EXPLICIT tagging is used as a default unless specified otherwise.
+4/4 reader
+  The terms imported from elsewhere are Extensions,
+4.1/1 reader
+  This section specifies the ASN.1 specification for a confirmation
+4.1/2 reader
+  The actual formatting of the message could vary, depending on the
+4.1.1/1 head
+  The ASN.1 structure corresponding to the OCSPRequest is:
+4.1.1/8 head
+  The fields in OCSPRequest have the following meanings:
+4.1.1/11 head
+  The contents of TBSRequest include the following fields:
+4.1.1/16 reader
+  See Section 4.4.
+4.1.1/17 head
+  The contents of Request include the following fields:
+4.1.1/20 reader
+  See Section 4.4.
+4.1.1/21 head
+  The contents of CertID include the following fields:
+4.1.2/1 reader
+  The primary reason to use the hash of the CA's public key in addition to
+4.1.2/2 reader
+  Two CAs will never, however, have the same public key unless the CAs
+4.1.2/5 reader
+  Section 4.4 suggests several useful extensions.
+4.2/1 reader
+  This section specifies the ASN.1 specification for a confirmation
+4.2/2 reader
+  The actual formatting of the message could vary, depending on the
+4.2.2.1/1 reader
+  Responses can contain four times -- thisUpdate, nextUpdate, producedAt,
+4.2.2.1/2 reader
+  The semantics of these fields are defined in Section 2.4.
+4.2.2.1/4 reader
+  The thisUpdate and nextUpdate fields define a recommended validity
+4.2.2.1/5 reader
+  This interval corresponds to the {thisUpdate, nextUpdate} interval in
+4.2.2.2/1 reader
+  The key that signs a certificate's status information need not be the
+4.2.2.2/2 reader
+  It is necessary, however, to ensure that the entity signing this
+4.2.2.2/22 reader
+  Additional acceptance or rejection criteria may apply to either the
+4.2.2.2.1/1 reader
+  Since an authorized OCSP responder provides status information for one or
+4.2.2.2.1/2 head
+  CAs may choose to deal with this problem in one of three ways:
+4.2.2.2.1/8 reader
+  CAs may choose to issue this type of certificate with a very short
+4.2.2.2.1/10 reader
+  - A CA may specify how the responder's certificate is to be checked for
+4.2.2.2.1/12 reader
+  Details for specifying either of these two mechanisms are available in
+4.2.2.3/1 head
+  The basic response type contains:
+4.2.2.3/9 reader
+  The purpose of the ResponderID information is to allow clients to find
+4.2.2.3/12 head
+  The response for each of the certificates in a request consists of:
+4.4/1 reader
+  This section defines some standard extensions, based on the extension
+4.4/2 reader
+  Support for all extensions is optional for both clients and responders.
+4.4/3 reader
+  For each extension, the definition indicates its syntax, processing
+4.4.1/1 reader
+  The nonce cryptographically binds a request and a response to prevent
+4.4.2/1 reader
+  It may be desirable for the OCSP responder to indicate the CRL on which a
+4.4.2/2 reader
+  This can be useful where OCSP is used between repositories, and also as
+4.4.4/3 reader
+  OCSP-enabled applications would use an OCSP archive cutoff date to
+4.4.4/8 reader
+  To illustrate, if a server is operated with a 7-year retention interval
+4.4.6/1 reader
+  An OCSP server may be operated in a mode whereby the server receives a
+4.4.6/2 reader
+  The serviceLocator request extension is defined for this purpose.
+4.4.6/6 reader
+  Values for these fields are obtained from the corresponding fields in the
+4.4.7/1 reader
+  Since algorithms other than the mandatory-to-implement algorithms are
+4.4.7/2 reader
+  While an OCSP responder may apply rules for algorithm selection, e.g.,
+4.4.7/3 reader
+  o The algorithm used to sign the CRLs and certificates may not be
+4.4.7/4 reader
+  o A request for an unknown certificate provides no basis for a responder
+4.4.7/5 reader
+  The last criterion cannot be resolved through the information available
+4.4.7/6 reader
+  In addition, an OCSP responder may wish to employ different signature
+4.4.7/7 reader
+  o The responder may employ an algorithm for certificate status response
+4.4.7/8 reader
+  o An implementation may wish to guard against the possibility of a
+4.4.7/9 reader
+  This section describes:
+4.4.7/10 reader
+  o An extension that allows a client to indicate the set of preferred
+4.4.7/11 reader
+  o Rules for signature algorithm selection that maximize the probability
+4.4.7.1/5 reader
+  The syntax of AlgorithmIdentifier is defined in Section 4.1.1.2 of RFC
+4.4.7.1/6 reader
+  The syntax of SMIMECapability is defined in RFC 5751 [RFC5751].
+4.4.7.1/12 reader
+  Section 4.4.7.2 of this document describes how a server selects an
+4.4.7.2/1 reader
+  RFC 2560 [RFC2560] did not specify a mechanism for deciding the signature
+4.4.7.2/2 reader
+  This does not provide a sufficient degree of certainty as to the
+4.4.7.2.2/1 reader
+  For purposes of efficiency, an OCSP responder is permitted to generate
+4.4.8/2 reader
+  One of its main purposes is to allow audits to determine the responder's
+4.4.8/3 reader
+  Clients do not have to parse this extension in order to determine the
+5/1 out it says what others may consider
+  For this service to be effective, certificate-using systems must connect
+5/2 reader
+  In the event such a connection cannot be obtained, certificate-using
+5/3 reader
+  A vulnerability to denial of service is evident with respect to a flood
+5/4 reader
+  The production of a cryptographic signature significantly affects
+5/5 reader
+  Unsigned error responses open up the protocol to another
+5/6 reader
+  The use of precomputed responses allows replay attacks in which an old
+5/7 out it says what others may consider
+  Deployments of OCSP should carefully evaluate the benefit of precomputed
+5/8 reader
+  Requests do not contain the responder they are directed to.
+5/9 reader
+  This allows an attacker to replay a request to any number of OCSP
+5/10 reader
+  The reliance of HTTP caching in some deployment scenarios may result in
+5/11 reader
+  Implementors are advised to take the reliability of HTTP cache mechanisms
+5/12 reader
+  Responding with a "revoked" state to a certificate that has never been
+5/13 reader
+  Such a prediction is easy for a CA that issues certificates using
+5/14 reader
+  This risk is handled in the specification by requiring compliant
+5/15 reader
+  For CAs that support "revoked" responses to status requests for
+5.1/1 out it asks something of authors, and nothing of who reads what they make
+  The mechanism used to choose the response signing algorithm MUST be
+5.1/2 reader
+  In most applications, it is sufficient for the signing algorithm to be at
+5.1/3 reader
+  However, this criterion may not hold in long-term archival applications,
+5.1.1/1 reader
+  It is not always possible for a responder to generate a response that the
+5.1.1/2 out what a server does is a choice
+  In such cases, an OCSP responder operator MUST balance the risk of
+5.1.1/3 reader
+  In archival applications, it is quite possible that an OCSP responder
+5.1.1/4 reader
+  Such a certificate might employ a signing method that is no longer
+5.1.1/5 out what a server does is a choice
+  In such circumstances, the responder MUST NOT generate a signature using
+5.1.2/1 reader
+  The mechanism to support client indication of preferred signature
+5.1.2/2 out what a server does is a choice
+  This constraint is not considered to be a significant security concern,
+5.1.2/3 reader
+  In addition, the client can reject OCSP responses that do not meet its
+5.1.3/1 reader
+  Algorithm agility mechanisms defined in this document introduce a
+5.1.3/2 reader
+  Denial-of-service considerations as discussed in RFC 4732 [RFC4732] are
+6/1 reader
+  This document includes media type registrations (in Appendix C) for
+6/2 reader
+  Because this document obsoletes RFC 2560, IANA has updated the references
+A/1 reader
+  This section describes the formatting that will be done to the request
+A.1/1 reader
+  HTTP-based OCSP requests can use either the GET or the POST method to
+A.1/5 head
+  An OCSP request using the GET method is constructed as follows:
+B/1 reader
+  This appendix includes the ASN.1 modules for OCSP.
+B/2 reader
+  Appendix B.1 includes an ASN.1 module that conforms to the 1998 version
+B/3 reader
+  This module replaces the modules in Appendix B of [RFC2560] and Appendix
+B/4 reader
+  Appendix B.2 includes an ASN.1 module, corresponding to the module
+B/5 reader
+  This module replaces the modules in Section 12 of [RFC5912] and Appendix
+B/6 reader
+  Although a 2008 ASN.1 module is provided, the module in Appendix B.1
+C.1/1 reader
+  To: ietf-types@iana.org Subject: Registration of MIME media type
+C.1/2 reader
+  MIME media type name: application
+C.1/3 reader
+  MIME subtype name: ocsp-request
+C.1/4 reader
+  Required parameters: None
+C.1/5 reader
+  Optional parameters: None
+C.1/6 reader
+  Encoding considerations: binary
+C.1/7 reader
+  Security considerations: Carries a request for information.
+C.1/8 reader
+  This request may optionally be cryptographically signed.
+C.1/9 reader
+  Interoperability considerations: None
+C.1/10 reader
+  Published specification: IETF PKIX Working Group document on the Online
+C.1/11 reader
+  Applications which use this media type: OCSP clients
+C.1/12 reader
+  Additional information:
+C.1/13 reader
+  Magic number(s): None File extension(s): .ORQ Macintosh File Type
+C.1/14 reader
+  Person & email address to contact for further information: Stefan
+C.1/15 reader
+  Intended usage: COMMON
+C.1/16 reader
+  Author/Change controller: IETF
+C.2/1 reader
+  To: ietf-types@iana.org Subject: Registration of MIME media type
+C.2/2 reader
+  MIME media type name: application
+C.2/3 reader
+  MIME subtype name: ocsp-response
+C.2/4 reader
+  Required parameters: None
+C.2/5 reader
+  Optional parameters: None
+C.2/6 reader
+  Encoding considerations: binary
+C.2/7 reader
+  Security considerations: Carries a cryptographically signed response.
+C.2/8 reader
+  Interoperability considerations: None
+C.2/9 reader
+  Published specification: IETF PKIX Working Group document on the Online
+C.2/10 reader
+  Applications which use this media type: OCSP servers
+C.2/11 reader
+  Additional information:
+C.2/12 reader
+  Magic number(s): None File extension(s): .ORS Macintosh File Type
+C.2/13 reader
+  Person & email address to contact for further information: Stefan
+C.2/14 reader
+  Intended usage: COMMON
+C.2/15 reader
+  Author/Change controller: IETF

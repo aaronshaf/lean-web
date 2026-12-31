@@ -1,0 +1,226 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  It is sometimes desirable to encrypt the contents of an HTTP message
+1/2 reader
+  For example, it might be necessary to store a file on a server without
+1/3 reader
+  Furthermore, that same file could be replicated to other servers (to make
+1/4 reader
+  These uses are not met by the use of Transport Layer Security (TLS)
+1/5 reader
+  This document specifies a content coding (see Section 3.1.2 of [RFC7231])
+1/6 reader
+  This content coding is not a direct adaptation of message-based
+1/7 reader
+  Those formats are not suited to stream processing, which is necessary for
+1/8 reader
+  The format described here follows more closely to the lower-level
+1/9 reader
+  To the extent that message-based encryption formats use the same
+1/10 reader
+  For instance, Appendix A explains how the format is congruent with a
+1/11 reader
+  This mechanism is likely only a small part of a larger design that uses
+1/12 reader
+  How clients and servers acquire and identify keys will depend on the use
+1/13 reader
+  In particular, a key management system is not described.
+1.1/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2/1 reader
+  The "aes128gcm" HTTP content coding indicates that a payload has been
+2/3 reader
+  Using this content coding requires knowledge of a key.
+2/4 reader
+  How this key is acquired is not defined in this document.
+2/5 reader
+  The "aes128gcm" content coding uses a single fixed set of encryption
+2/6 reader
+  Cipher agility is achieved by defining a new content- coding scheme.
+2/7 reader
+  This ensures that only the HTTP Accept-Encoding header field is necessary
+2/24 reader
+  A consequence of this record structure is that range requests [RFC7233]
+2/26 reader
+  Thus, it is best if range requests start and end on record boundaries.
+2/27 reader
+  However, note that random access to specific parts of encrypted data
+2/28 reader
+  Selecting the record size most appropriate for a given situation requires
+2/29 reader
+  A smaller record size allows decrypted octets to be released more
+2/30 reader
+  Smaller records also reduce the additional data required if random access
+2/31 reader
+  Applications that don't depend on streaming, random access, or arbitrary
+2/32 reader
+  A larger record size reduces processing and data overheads.
+2.1/1 reader
+  The content coding uses a header block that includes all parameters
+2.1/5 out it says what others may consider
+  The same "salt" parameter value MUST NOT be reused for two different
+2.1/7 reader
+  Note that it is, therefore, impossible to exceed the 2^36-31 limit on
+2.1/12 reader
+  Recipients that receive a message are expected to know how to retrieve
+2.1/13 out it says what others may consider
+  A "keyid" parameter SHOULD be a UTF-8-encoded [RFC3629] string,
+2.2/1 reader
+  In order to allow the reuse of keying material for multiple different
+2.2/5 reader
+  Input-keying material is expected to be provided to recipients
+2.2/6 head
+  The extract phase of HKDF, therefore, produces a pseudorandom key (PRK)
+2.2/8 head
+  The info parameter to HKDF is set to the ASCII-encoded string
+2.2/10 reader
+  Note(1): Concatenation of octet sequences is represented by the "||"
+2.2/13 head
+  The second step of HKDF can, therefore, be simplified to the first 16
+2.3/5 head
+  The info parameter for the nonce is the ASCII-encoded string
+2.3/9 head
+  Thus, the final nonce for each record is a 12-octet value:
+2.3/11 reader
+  This nonce construction prevents removal or reordering of records.
+4/1 reader
+  This mechanism assumes the presence of a key management framework that is
+4/2 reader
+  Defining key management is part of composing this mechanism into a larger
+4/3 reader
+  Implementation of cryptography -- and key management in particular -- can
+4/4 reader
+  For instance, implementations need to account for the potential for
+4/5 reader
+  The requirements for a good implementation of cryptographic algorithms
+4.1/1 reader
+  As a content coding, a "aes128gcm" content coding might be automatically
+4.1/2 out it says what others may consider
+  Recipients that depend on content-origin authentication using this
+4.2/1 reader
+  This content encoding is designed to permit the incremental processing of
+4.2/2 reader
+  It also permits random access to plaintext in a limited fashion.
+4.2/3 reader
+  The content encoding permits a receiver to detect when a message is
+4.2/5 reader
+  For instance, a partially delivered message cannot be cached as though it
+4.2/6 reader
+  An attacker might exploit willingness to process partial messages to
+4.3/1 reader
+  Encrypting different plaintext with the same content-encryption key and
+4.3/2 reader
+  The scheme defined here uses a fixed progression of nonce values.
+4.3/3 reader
+  Thus, a new content- encryption key is needed for every application of
+4.3/4 reader
+  Since input-keying material can be reused, a unique "salt" parameter is
+4.3/5 reader
+  If a content-encryption key is reused -- that is, if input-keying
+4.3/6 out it says what others may consider
+  Thus, if the same input-keying material is reused, then the "salt"
+4.3/7 reader
+  This ensures that the content-encryption key is not reused.
+4.3/8 out it says what others may consider
+  An implementation SHOULD generate a random "salt" parameter for every
+4.4/1 reader
+  There are limits to the data that AEAD_AES_128_GCM can encipher.
+4.4/2 reader
+  The maximum value for the record size is limited by the size of the "rs"
+4.4/3 out it says what others may consider
+  In order to preserve a 2^-40 probability of indistinguishability under
+4.4/4 reader
+  If the record size is a multiple of 16 octets, this means that 398
+4.4/5 reader
+  However, if the record size is not a multiple of 16 octets, the total
+4.4/6 reader
+  The worst case is a record size of 18 octets, for which at most 74
+4.5/1 reader
+  This mechanism only provides content-origin authentication.
+4.5/2 reader
+  The authentication tag only ensures that an entity with access to the
+4.5/3 reader
+  Any entity with the content-encryption key can, therefore, produce
+4.5/4 reader
+  This includes all recipients of the same HTTP message.
+4.5/5 reader
+  Furthermore, any entity that is able to modify both the Content- Encoding
+4.5/6 reader
+  Without the content-encryption key or the input-keying material,
+4.6/1 reader
+  Because only the payload body is encrypted, information exposed in header
+4.6/2 reader
+  This could expose side-channel information.
+4.6/3 reader
+  For example, the Content-Type header field can leak information about the
+4.6/4 reader
+  There are a number of strategies available to mitigate this threat,
+4.6/6 reader
+  Determine that it is not an issue.
+4.6/7 reader
+  For example, if it is expected that all content stored will be
+4.6/9 reader
+  If it is considered sensitive information and it is possible to determine
+4.6/10 reader
+  In the case of Content-Type, this could be accomplished by always sending
+4.6/12 reader
+  If it is considered sensitive information and it is not possible to
+4.7/1 reader
+  This mechanism only offers data-origin authentication; it does not
+4.7/2 reader
+  This is especially relevant when an HTTP PUT request is accepted by a
+4.8/1 reader
+  Applications using this mechanism need to be aware that the size of
+4.8/2 reader
+  See, for example, [NETFLIX] or [CLINIC].
+4.8/3 reader
+  This risk can be mitigated through the use of the padding that this
+4.8/4 reader
+  Alternatively, splitting up content into segments and storing them
+4.8/5 reader
+  HTTP/2 [RFC7540] combined with TLS [RFC5246] might be used to hide the
+4.8/6 reader
+  Developing a padding strategy is difficult.
+4.8/7 reader
+  A good padding strategy can depend on context.
+4.8/8 reader
+  Common strategies include padding to a small set of fixed lengths,
+4.8/9 reader
+  Even a good strategy can still cause size information to leak if
+4.8/10 reader
+  This is especially true if the trailing records of a message contain only
+4.8/11 reader
+  Distributing non-padding data across records is recommended to avoid
+5.1/1 reader
+  This memo registers the "aes128gcm" HTTP content coding in the "HTTP
+5.1/3 reader
+  o Description: AES-GCM encryption with a 128-bit content-encryption key
+5.1/4 reader
+  o Reference: this specification
+A/1 reader
+  The "aes128gcm" content coding can be considered as a sequence of JSON
+A/2 reader
+  The following transformations are applied to a JWE object that might be
+A/3 reader
+  o The JWE Protected Header is fixed to the value { "alg": "dir", "enc":
+A/4 reader
+  This header is not transmitted, it is instead implied by the value of the
+A/5 reader
+  o The JWE Encrypted Key is empty, as stipulated by the direct encryption
+A/6 reader
+  o The JWE Initialization Vector ("iv") for each record is set to the
+A/7 reader
+  This value is also not transmitted.
+A/8 reader
+  o The final value is the concatenated header, JWE Ciphertext, and JWE
+A/9 reader
+  The "." separator is omitted, since the length of these fields is known.
+A/10 reader
+  Thus, the example in Section 3.1 can be rendered using the JWE Compact
+A/11 reader
+  eyAiYWxnIjogImRpciIsICJlbmMiOiAiQTEyOEdDTSIgfQ..Bcs8gkIRKLI8GeI8.
+A/12 reader
+  Where the first line represents the fixed JWE Protected Header, an empty
+A/13 reader
+  The second line contains the encoded body, split into JWE Ciphertext and

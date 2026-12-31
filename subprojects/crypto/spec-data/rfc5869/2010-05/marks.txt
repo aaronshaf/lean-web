@@ -1,0 +1,164 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+Abstract/1 reader
+  This document specifies a simple Hashed Message Authentication Code
+Abstract/2 reader
+  The key derivation function (KDF) is intended to support a wide range of
+1/1 reader
+  A key derivation function (KDF) is a basic and essential component of
+1/2 reader
+  Its goal is to take some source of initial keying material and derive
+1/3 reader
+  This document specifies a simple HMAC-based [HMAC] KDF, named HKDF, which
+1/4 reader
+  The purpose is to document this KDF in a general way to facilitate
+1/5 reader
+  It is not intended as a call to change existing protocols and does not
+1/6 reader
+  HKDF follows the "extract-then-expand" paradigm, where the KDF logically
+1/7 reader
+  The first stage takes the input keying material and "extracts" from it a
+1/8 reader
+  In many applications, the input keying material is not necessarily
+1/9 reader
+  Thus, the goal of the "extract" stage is to "concentrate" the possibly
+1/10 reader
+  In some applications, the input may already be a good pseudorandom key;
+1/11 reader
+  The second stage "expands" the pseudorandom key to the desired length;
+1/12 reader
+  Note that some existing KDF specifications, such as NIST Special
+1/13 reader
+  The goal of this specification is to accommodate a wide range of KDF
+1/14 reader
+  The "extract-then- expand" paradigm supports well this goal (see
+2.1/1 Crypto.Hkdf.extract
+  HMAC-Hash denotes the HMAC function [HMAC] instantiated with hash
+2.1/2 Crypto.Hkdf.extract
+  HMAC always has two arguments: the first is a key and the second an input
+2.1/3 Crypto.Hkdf.extract
+  (Note that in the extract step, 'IKM' is used as the HMAC input, not as
+2.1/4 Crypto.Hkdf.extract
+  When the message is composed of several elements we use concatenation
+2.1/5 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2.2/2 Crypto.Hkdf.extract
+  Options: Hash a hash function; HashLen denotes the length of the hash
+2.2/4 Crypto.Hkdf.extract
+  Output: PRK a pseudorandom key (of HashLen octets)
+2.2/5 head
+  The output PRK is calculated as follows:
+2.3/1 Crypto.Hkdf.expand
+  HKDF-Expand(PRK, info, L) -> OKM
+2.3/2 Crypto.Hkdf.expand
+  Options: Hash a hash function; HashLen denotes the length of the hash
+2.3/3 Crypto.Hkdf.expand
+  Inputs: PRK a pseudorandom key of at least HashLen octets (usually, the
+2.3/4 Crypto.Hkdf.expand
+  Output: OKM output keying material (of L octets)
+2.3/5 head
+  The output OKM is calculated as follows:
+2.3/8 Crypto.Hkdf.expand
+  (where the constant concatenated to the end of each T(n) is a single
+3/1 reader
+  This section contains a set of guiding principles regarding the use of
+3/2 reader
+  A much more extensive account of such principles and design rationale can
+3.1/1 reader
+  HKDF is defined to operate with and without random salt.
+3.1/2 reader
+  This is done to accommodate applications where a salt value is not
+3.1/3 reader
+  We stress, however, that the use of salt adds significantly to the
+3.1/4 reader
+  Random salt differs fundamentally from the initial keying material in two
+3.1/5 reader
+  As such, salt values are available to many applications.
+3.1/6 reader
+  For example, a pseudorandom number generator (PRNG) that continuously
+3.1/7 reader
+  In a different application domain, a key agreement protocol deriving
+3.1/8 reader
+  Ideally, the salt value is a random (or pseudorandom) string of the
+3.1/9 out it says what others may consider
+  Yet, even a salt value of less quality (shorter in size or with limited
+3.1/10 reader
+  It is worth noting that, while not the typical case, some applications
+3.1/11 reader
+  An example of such application is IKEv1 in its "public-key encryption
+3.2/1 reader
+  While the 'info' value is optional in the definition of HKDF, it is often
+3.2/2 reader
+  Its main objective is to bind the derived key material to application-
+3.2/3 reader
+  For example, 'info' may contain a protocol number, algorithm identifiers,
+3.2/4 reader
+  It may also accommodate additional inputs to the key expansion part, if
+3.2/5 out it says what others may consider
+  There is one technical requirement from 'info': it should be independent
+3.3/1 reader
+  In some applications, the input key material IKM may already be present
+3.3/2 reader
+  In this case, one can skip the extract part and use IKM directly to key
+3.3/3 reader
+  On the other hand, applications may still use the extract part for the
+3.3/4 reader
+  In particular, if IKM is random (or pseudorandom) but longer than an HMAC
+3.3/5 out it says what others may consider
+  Note, however, that if the IKM is a Diffie-Hellman value, as in the case
+3.3/6 reader
+  Doing so would result in using the Diffie-Hellman value g^{xy} itself
+3.3/7 out it says what others may consider
+  Instead, HKDF should apply the extract step to g^{xy} (preferably with a
+3.3/8 reader
+  In the case where the amount of required key bits, L, is no more than
+3.3/9 out it says what others may consider
+  This, however, is NOT RECOMMENDED, especially because it would omit the
+3.4/1 reader
+  The analysis of key derivation functions assumes that the input keying
+3.4/2 reader
+  A major goal of key derivation functions is to ensure that, when applying
+3.4/3 reader
+  To achieve this goal, it is important that inputs to KDF are selected
+3.4/4 reader
+  Independence is also an important aspect of the salt value provided to a
+3.4/5 reader
+  While there is no need to keep the salt secret, and the same salt value
+3.4/6 reader
+  In particular, an application needs to make sure that salt values are not
+3.4/7 reader
+  As an example, consider the case (as in IKE) where the salt is derived
+3.4/8 reader
+  Before the protocol can use such salt to derive keys, it needs to make
+4/1 reader
+  HKDF is intended for use in a wide variety of KDF applications.
+4/2 reader
+  These include the building of pseudorandom generators from imperfect
+4/3 reader
+  All of these applications can benefit from the simplicity and
+4/4 reader
+  On the other hand, it is anticipated that some applications will not be
+4/5 reader
+  One significant example is the derivation of cryptographic keys from a
+4/6 reader
+  The extract step in HKDF can concentrate existing entropy but cannot
+4/7 reader
+  In the case of password-based KDFs, a main goal is to slow down
+4/8 reader
+  HKDF naturally accommodates the use of salt; however, a slowing down
+4/9 out it says what others may consider
+  Applications interested in a password-based KDF should consider whether,
+5/1 reader
+  In spite of the simplicity of HKDF, there are many security
+5/2 reader
+  An exposition of all of these aspects is beyond the scope of this
+5/3 reader
+  Please refer to [HKDF-paper] for detailed information, including
+5/4 reader
+  A major effort has been made in the above paper [HKDF-paper] to provide a
+5/5 reader
+  This is particularly important due to the limited confidence we have in
+5/6 reader
+  This analysis, however, does not imply the absolute security of any
+5/7 reader
+  Yet, it serves as a strong indication of the correct structure of the

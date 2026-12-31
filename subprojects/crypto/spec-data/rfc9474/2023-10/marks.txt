@@ -1,0 +1,400 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  Originally introduced in the context of digital cash systems by Chaum for
+1/2 reader
+  Recently, interest in blind signatures has grown to address operational
+1/3 reader
+  Specifically, VOPRFs are not necessarily publicly verifiable, meaning
+1/4 reader
+  This limitation complicates deployments where it is not desirable to
+1/5 reader
+  Additionally, if the private key is kept in a Hardware Security Module,
+1/6 reader
+  In contrast, digital signatures provide a primitive that is publicly
+1/7 reader
+  Moreover, [JKK14] shows that one can realize a VOPRF in the random oracle
+1/8 reader
+  This document specifies (1) a protocol for computing RSA blind signatures
+1/9 reader
+  In order to facilitate deployment, it is defined in such a way that the
+1/10 reader
+  This document represents the consensus of the Crypto Forum Research Group
+1/11 reader
+  It is not an IETF product and is not a standard.
+2/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 head
+  The following terms, which describe different protocol operations, are
+3/2 Crypto.Rsa.i2osp, Crypto.Rsa.os2ip
+  bytes_to_int and int_to_bytes: Convert a byte string to and from a
+3/3 reader
+  Note that these functions operate on byte strings in big-endian byte
+3/4 reader
+  random_integer_uniform(M, N): Generate a random, uniformly distributed
+3/5 Crypto.Rsa.modBits
+  bit_len(n): Compute the minimum number of bits needed to represent the
+3/6 Crypto.Rsa.inverse?
+  inverse_mod(x, n): Compute the multiplicative inverse of x mod n or fail
+3/7 reader
+  is_coprime(x, n): Return true if x and n are co-prime, and false
+3/8 reader
+  len(s): The length of a byte string, in bytes.
+3/9 reader
+  random(n): Generate n random bytes using a cryptographically secure
+3/10 reader
+  concat(x0, ..., xN): Concatenation of byte strings.
+3/11 reader
+  For example, concat(0x01, 0x0203, 0x040506) = 0x010203040506.
+3/12 reader
+  slice(x, i, j): Return bytes in the byte string x starting from offset i
+3/13 reader
+  For example, slice(0x010203040506, 1, 5) = 0x0203040506.
+4/1 reader
+  The RSA Blind Signature Protocol is a two-party protocol between a client
+4/2 reader
+  See Section 6.2 for details on how sk is generated and used in this
+4/3 reader
+  Upon completion of this protocol, the server learns nothing, whereas the
+4/4 reader
+  In particular, this means the server learns nothing of msg or input_msg
+4/5 reader
+  The protocol consists of four functions -- Prepare, Blind, BlindSign, and
+4/6 reader
+  Let msg be the client's private input message, and let (sk, pk) be the
+4/7 head
+  The protocol begins by the client preparing the message to be signed by
+4/9 head
+  The client then initiates the blind signature protocol by computing:
+4/10 reader
+  blinded_msg, inv = Blind(pk, input_msg)
+4/11 head
+  The client then sends blinded_msg to the server, which then processes the
+4/13 head
+  The server then sends blind_sig to the client, which then finalizes the
+4/15 reader
+  The output of the protocol is input_msg and sig.
+4/16 reader
+  Upon completion, correctness requires that clients can verify signature
+4/18 reader
+  See Section 4.5 for more details about verifying signatures produced
+4/19 head
+  Shown graphically, the protocol runs as follows:
+4/25 reader
+  In the remainder of this section, we specify the Prepare, Blind,
+4.1/1 reader
+  Message preparation, denoted by the Prepare function, is the process by
+4.1/2 reader
+  There are two types of preparation functions: an identity preparation
+4.1/5 reader
+  We denote this process by the function PrepareRandomize(msg), which takes
+4.1/6 reader
+  Its implementation is shown below.
+4.1/7 reader
+  PrepareRandomize(msg)
+4.1/8 reader
+  Inputs:
+4.1/9 reader
+  - msg, message to be signed, a byte string
+4.1/10 reader
+  Outputs:
+4.1/11 reader
+  - input_msg, a byte string that is 32 bytes longer than msg
+4.2/1 reader
+  The Blind function encodes an input message and blinds it with the
+4.2/2 reader
+  It outputs the blinded message to be sent to the server, encoded as a
+4.2/3 reader
+  RSAVP1 and EMSA-PSS-ENCODE are as defined in Sections 5.2.2 and 9.1.1 of
+4.2/4 out it says what others may consider
+  If this function fails with a "blinding error" error, implementations
+4.2/5 reader
+  The probability of one or more such errors in sequence is negligible.
+4.2/6 reader
+  This function can also fail with an "invalid input" error, which
+4.2/7 out it says what others may consider
+  Implementations SHOULD update the public key before calling this function
+4.2/8 reader
+  See Section 6.1 for more information about dealing with such errors.
+4.2/9 reader
+  Note that this function invokes RSAVP1, which is defined to throw an
+4.2/10 reader
+  However, this error cannot occur based on how RSAVP1 is invoked, so this
+4.2/11 reader
+  Blind(pk, msg)
+4.2/12 reader
+  Parameters:
+4.2/13 reader
+  - modulus_len, the length in bytes of the RSA modulus n
+4.2/14 reader
+  - Hash, the hash function used to hash the message
+4.2/15 reader
+  - MGF, the mask generation function
+4.2/16 reader
+  - salt_len, the length in bytes of the salt (denoted sLen in RFC 8017)
+4.2/17 reader
+  Inputs:
+4.2/18 reader
+  - pk, server public key (n, e)
+4.2/19 reader
+  - msg, message to be signed, a byte string
+4.2/20 reader
+  Outputs:
+4.2/21 reader
+  - blinded_msg, a byte string of length modulus_len
+4.2/22 reader
+  - inv, an integer used to unblind the signature in Finalize
+4.2/23 reader
+  Errors:
+4.2/24 reader
+  - "message too long": Raised when the input message is too long (raised
+4.2/25 reader
+  - "encoding error": Raised when the input message fails encoding (raised
+4.2/26 reader
+  - "blinding error": Raised when the inverse of r cannot be found
+4.2/27 reader
+  - "invalid input": Raised when the message is not co-prime with n
+4.2/45 reader
+  This is typically done via rejection sampling.
+4.3/1 reader
+  BlindSign performs the RSA private key operation on the client's blinded
+4.3/2 reader
+  RSASP1 is as defined in Section 5.2.1 of [RFC8017].
+4.3/3 reader
+  BlindSign(sk, blinded_msg)
+4.3/4 reader
+  Parameters:
+4.3/5 reader
+  - modulus_len, the length in bytes of the RSA modulus n
+4.3/6 reader
+  Inputs:
+4.3/7 reader
+  - sk, server private key
+4.3/8 reader
+  - blinded_msg, encoded and blinded message to be signed, a byte string
+4.3/9 reader
+  Outputs:
+4.3/10 reader
+  - blind_sig, a byte string of length modulus_len
+4.3/11 reader
+  Errors:
+4.3/12 reader
+  - "signing failure": Raised when the signing operation fails
+4.3/13 reader
+  - "message representative out of range": Raised when the message
+4.4/1 reader
+  Finalize validates the server's response, unblinds the message to produce
+4.4/2 reader
+  Note that this function will internally hash the input message as is done
+4.4/3 reader
+  Finalize(pk, msg, blind_sig, inv)
+4.4/4 reader
+  Parameters:
+4.4/5 reader
+  - modulus_len, the length in bytes of the RSA modulus n
+4.4/6 reader
+  - Hash, the hash function used to hash the message
+4.4/7 reader
+  - MGF, the mask generation function
+4.4/8 reader
+  - salt_len, the length in bytes of the salt (denoted sLen in RFC 8017)
+4.4/9 reader
+  Inputs:
+4.4/10 reader
+  - pk, server public key (n, e)
+4.4/11 reader
+  - msg, message to be signed, a byte string
+4.4/12 reader
+  - blind_sig, signed and blinded element, a byte string of length
+4.4/13 reader
+  - inv, inverse of the blind, an integer
+4.4/14 reader
+  Outputs:
+4.4/15 reader
+  - sig, a byte string of length modulus_len
+4.4/16 reader
+  Errors:
+4.4/17 reader
+  - "invalid signature": Raised when the signature is invalid
+4.4/18 reader
+  - "unexpected input size": Raised when a byte string input doesn't have
+4.5/1 reader
+  As described in Section 4, the output of the protocol is the prepared
+4.5/2 reader
+  The message that applications consume is msg, from which input_msg is
+4.5/4 reader
+  Verification and the message that applications consume therefore depend
+4.5/5 reader
+  In particular, if the PrepareIdentity function is used, then the
+4.5/6 reader
+  In contrast, if the PrepareRandomize function is used, then the
+5/1 reader
+  In this section, we define different named variants of RSABSSA.
+5/2 reader
+  Each variant specifies EMSA-PSS options Hash, MGF, and sLen as defined in
+5/3 reader
+  Each variant uses the mask generation function 1 (MGF1) defined in
+5/4 reader
+  Future specifications can introduce other variants as desired.
+5/5 head
+  The named variants are as follows:
+5/10 reader
+  This is the only variant that produces deterministic signatures over the
+5/11 out it says what others may consider
+  The RECOMMENDED variants are RSABSSA-SHA384-PSS-Randomized or
+5/12 reader
+  Not all named variants can be used interchangeably.
+5/13 reader
+  In particular, applications that provide high-entropy input messages can
+5/14 reader
+  See [Lys22] and Section 7.3 for more information.
+5/15 reader
+  For all other applications, the variants that use the randomized
+5/17 reader
+  Applications that require deterministic signatures can use the
+5/18 out it says what others may consider
+  Applications that use RSABSSA-SHA384- PSSZERO-Deterministic SHOULD
+5/19 out it says what others may consider
+  When it is not clear whether an application requires deterministic or
+6/1 reader
+  This section documents considerations for interfaces to implementations
+6/2 reader
+  This includes error handling and API considerations.
+6.1/1 reader
+  The high-level functions specified in Section 4 are all fallible.
+6.1/2 reader
+  The explicit errors generated throughout this specification, along with
+6.1/3 reader
+  These errors are meant as a guide for implementors.
+6.1/4 reader
+  They are not an exhaustive list of all the errors an implementation might
+6.1/5 reader
+  For example, implementations might run out of memory.
+6.1/6 reader
+  Moreover, implementations can handle errors as needed or desired.
+6.1/7 reader
+  Where applicable, this document provides guidance for how to deal with
+6.1/8 reader
+  For example, a "blinding error" error is generated in Blind when the
+6.1/9 out it says what others may consider
+  Section 4.2 indicates that implementations SHOULD retry the Blind
+6.2/1 out it says what others may consider
+  The RECOMMENDED method for generating the server signing key pair is as
+6.2/2 out it says what others may consider
+  A server signing key MUST NOT be reused for any other protocol beyond
+6.2/3 out it says what others may consider
+  Moreover, a server signing key MUST NOT be reused for different RSABSSA
+6.2/4 out it says what others may consider
+  That is, if a server supports two different encoding options, then it
+6.2/5 out it says what others may consider
+  If the server public key is carried in an X.509 certificate, it MUST use
+6.2/6 out it says what others may consider
+  It MUST NOT use the rsaEncryption OID [RFC5280].
+7/1 reader
+  Lysyanskaya proved one-more-forgery polynomial security of RSABSSA
+7/2 reader
+  This means the adversary cannot output n+1 valid message and signature
+7/3 reader
+  Lysyanskaya also proved that the RSABSSA variants, which use the
+7/4 reader
+  Blindness means that the malicious signer learns nothing about the client
+7/5 reader
+  However, additional assumptions on the message inputs are required for
+7.1/1 reader
+  BlindSign is functionally a remote procedure call for applying the RSA
+7.1/2 reader
+  As such, side-channel resistance is paramount to protect the private key
+7.1/3 out it says what others may consider
+  Implementations SHOULD implement some form of side-channel attack
+7.1/4 reader
+  Failure to apply such mitigations can lead to side-channel attacks that
+7.1/5 reader
+  Moreover, we assume that the server does not initiate the protocol and
+7.1/6 reader
+  If this were not the case, additional side- channel mitigations might be
+7.1/7 reader
+  Beyond timing side channels, [FAULTS] describes the importance of
+7.1/9 reader
+  Applying this (or an equivalent) safeguard is necessary to mitigate fault
+7.2/1 reader
+  An essential property of blind signature protocols is that the signer
+7.2/2 reader
+  In some circumstances, this may raise concerns regarding arbitrary
+7.2/3 out it says what others may consider
+  Applications using blind signature protocols should take precautions to
+7.2/4 reader
+  Ensuring that the signing key used for RSABSSA is distinct from other
+7.2/5 reader
+  An alternative solution to this problem of message blindness is to give
+7.2/6 reader
+  Depending on the application, zero-knowledge proofs could be useful for
+7.2/7 reader
+  Defining such proofs is out of scope for this document.
+7.2/8 out it says what others may consider
+  Verifiers should check that, in addition to signature validity, the
+7.2/9 out it says what others may consider
+  For example, if an application of this protocol requires messages to be
+7.3/1 reader
+  As discussed in [Lys22], a malicious signer can construct an invalid
+7.3/2 reader
+  Note that some invalid public keys may not yield valid signatures when
+7.3/3 reader
+  However, if an attacker can coerce the client to use these invalid public
+7.3/4 head
+  A client that uses this protocol might be vulnerable to attack from a
+7.3/5 reader
+  (1) The client has proof that the signer's public key is honestly
+7.3/6 reader
+  [GRSB19] presents some (non-interactive) honest- verifier zero-knowledge
+7.3/7 reader
+  (2) The input message has a value that the signer is unable to guess.
+7.3/8 reader
+  That is, the client has added a high-entropy component that was not
+7.3/9 reader
+  The named variants that use the PrepareRandomize function -- RSABSSA-
+7.3/10 reader
+  As such, these variants are safe for all application use cases.
+7.3/11 reader
+  In contrast, the named variants that use the PrepareIdentity function do
+7.3/12 reader
+  Note that these variants effectively mean that the resulting signature is
+7.3/13 reader
+  As such, this interface is not suitable for applications that require
+7.4/1 out it says what others may consider
+  All random values in the protocol, including the salt, message randomizer
+7.4/2 reader
+  If these values are not generated randomly or are otherwise constructed
+7.4/3 reader
+  For example, the PSS salt might be maliciously constructed to encode the
+7.4/4 out it says what others may consider
+  As a result, implementations SHOULD NOT allow clients to provide these
+7.4/5 reader
+  Note that malicious implementations could also encode client information
+7.5/1 reader
+  RSA is well known for permitting key substitution attacks, wherein an
+7.5/2 reader
+  This means it may be possible for an attacker to use a (message,
+7.5/3 out it says what others may consider
+  Entities that verify signatures must take care to ensure that a (message,
+7.6/1 reader
+  This document uses PSS encoding as specified in [RFC8017] for a number of
+7.6/2 reader
+  First, it is recommended in recent standards, including TLS 1.3
+7.6/3 reader
+  According to [RFC8017], "Although no attacks are known against
+7.6/4 reader
+  While RSA-PSS is more complex than RSASSA-PKCS1-v1_5 encoding, ubiquity
+7.6/5 reader
+  Full Domain Hash (FDH) encoding [RSA-FDH] is also possible.
+7.6/6 reader
+  This variant provides security equivalent to that of PSS [KK18].
+7.6/7 reader
+  However, FDH is less standard and is not used widely in related
+7.6/8 reader
+  Moreover, FDH is deterministic, whereas PSS supports deterministic and
+7.7/1 reader
+  The blind signature protocol specified in this document is not post-
+7.7/2 reader
+  Shor's polynomial-time factorization algorithm readily applies.
+8/1 reader
+  This document has no IANA actions.
