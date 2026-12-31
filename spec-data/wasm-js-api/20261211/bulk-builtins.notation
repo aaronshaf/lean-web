@@ -1,0 +1,69 @@
+clause get-the-builtins-for-a-builtin-set: To get the builtins for a builtin set with _builtinSetName_, perform the following steps:
+
+  operation GetTheBuiltinsForABuiltinSet(builtinSetName)
+    return TheBuiltinsOfTheSet(builtinSetName)
+
+clause find-a-builtin: To find a builtin with _import_ and enabled builtins _builtinSetNames_, perform the following steps:
+
+  operation FindABuiltin(import, builtinSetNames)
+    assert ValidateBuiltinSetNames(builtinSetNames) is true
+    let importModuleName = import[0]
+    let importName = import[1]
+    for each builtinSetName in builtinSetNames
+      if RefersToABuiltinSet(builtinSetName) is false then continue
+      let builtinSetQualifiedName = #stringConcat("wasm:", builtinSetName)
+      if importModuleName is builtinSetQualifiedName then
+        let builtins = GetTheBuiltinsForABuiltinSet(builtinSetName)
+        for each builtin in builtins
+          let builtinName = builtin[0]
+          if importName is builtinName then return « builtinSetName, builtin »
+    return null
+
+clause validate-builtin-set-names: To validate builtin set names with _builtinSetNames_, perform the following steps:
+
+  operation ValidateBuiltinSetNames(builtinSetNames)
+    if #hasDuplicates(builtinSetNames) then return false
+    return true
+
+clause create-a-builtin-function: To create a builtin function from type _funcType_ and execution steps _steps_, perform the following steps:
+
+  operation CreateABuiltinFunction(funcType, steps)
+    let (parameters, results) = TheExpansionOf(funcType)
+    let hostfunc = closure(store, arguments)
+      perform SetTheAssociatedStore(store)
+      let jsArguments = « »
+      for each arg in arguments
+        #append(ToJSValue(arg), jsArguments)
+      let result = Completion(PerformTheStepsOfABuiltin(steps, jsArguments))
+      assert result is a (throw | normal)
+      let store = TheAssociatedStore()
+      if result is a throw then return « store, ~trap~ »
+      return « store, « ! ToWebAssemblyValue(result.[[Value]], results[0]) » »
+    let store = TheAssociatedStore()
+    let (store, funcaddr) = func_alloc(store, funcType, hostfunc)
+    perform SetTheAssociatedStore(store)
+    return funcaddr
+
+clause instantiate-a-builtin-set: To instantiate a builtin set with name _builtinSetName_, perform the following steps:
+
+  operation InstantiateABuiltinSet(builtinSetName)
+    let builtins = GetTheBuiltinsForABuiltinSet(builtinSetName)
+    let exportsObject = OrdinaryObjectCreate(null)
+    for each (name, funcType, steps) in builtins
+      let funcaddr = CreateABuiltinFunction(funcType, steps)
+      let func = ANewExportedFunction(funcaddr)
+      let value = func
+      let status = ! CreateDataProperty(exportsObject, name, value)
+      assert status is true
+    return exportsObject
+
+clause validate-an-import-for-builtins: To validate an import for builtins with _import_, enabled builtins _builtinSetNames_, perform the following steps:
+
+  operation ValidateAnImportForBuiltins(import, builtinSetNames)
+    assert ValidateBuiltinSetNames(builtinSetNames) is true
+    let maybeBuiltin = FindABuiltin(import, builtinSetNames)
+    if maybeBuiltin is null then return true
+    let importExternType = import[2]
+    let builtinFuncType = maybeBuiltin[1][1]
+    let builtinExternType = « ~func~, builtinFuncType »
+    return match_externtype(builtinExternType, importExternType)

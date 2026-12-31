@@ -11,8 +11,10 @@ Overview:_Example/3 Wasm.Examples.lock
 Overview:_Example/4 Wasm.Examples.lock
 Overview:_Example/5 Wasm.Examples.lock
 Overview:_Example/6 reader
+Overview:_Example/7 Wasm.Examples.lock; text wasm-js-api#dom-memory-memory; issue wasm-js-shared-memories
 Overview:_Agents_and_Agent_Clusters/1 Wasm.Threads.Thread
 Overview:_Agents_and_Agent_Clusters/2 text wasm-js-api#associated-store
+Overview:_Agents_and_Agent_Clusters/3 Web.Assembly
 Overview:_Agents_and_Agent_Clusters/4 reader
 Overview:_Agents_and_Agent_Clusters/5 Wasm.Threads.Config
 Overview:_Agents_and_Agent_Clusters/6 text ecma262#sec-agent-clusters
@@ -545,15 +547,27 @@ core/valid/instructions:_Instructions,_Atomic_Memory_Instructions,_MEMORYATOMICF
 core/valid/instructions:_Instructions,_Atomic_Memory_Instructions,_MEMORYATOMICFENCE/2 Wasm.Spec.Instr_ok.atomic_fence
 core/valid/instructions:_Instructions,_Atomic_Memory_Instructions,_MEMORYATOMICFENCE/3 Wasm.Spec.Instr_ok.atomic_fence
 core/valid/types:_Types,_Memory_Types,_limits/1 Wasm.Spec.Memtype_ok
+js-api/index:_Internal_storage,_Interaction_of_the_WebAssembly_Store_with_JavaScript/1 Web.Assembly; text wasm-js-api#associated-store
+js-api/index:_Internal_storage,_Interaction_of_the_WebAssembly_Store_with_JavaScript/2 Web.Assembly; text wasm-js-api#associated-store
+js-api/index:_Internal_storage,_Interaction_of_the_WebAssembly_Store_with_JavaScript/3 Web.Assembly; text wasm-js-api#associated-store
+js-api/index:_Internal_storage,_Interaction_of_the_WebAssembly_Store_with_JavaScript/4 Web.Assembly; text wasm-js-api#associated-store
 js-api/index:_The_WebAssembly_Namespace/1 text wasm-js-api#dom-instance-instance-moduleobject-importobject
 js-api/index:_The_WebAssembly_Namespace,_Memories/2 text wasm-js-api#memories
+js-api/index:_The_WebAssembly_Namespace,_Memories/3 text wasm-js-api#create-a-fixed-length-memory-buffer; issue wasm-js-shared-memories
 js-api/index:_The_WebAssembly_Namespace,_Memories/4 reader
+js-api/index:_The_WebAssembly_Namespace,_Memories/5 text wasm-js-api#create-a-resizable-memory-buffer; issue wasm-js-shared-memories
+js-api/index:_The_WebAssembly_Namespace,_Memories/6 text wasm-js-api#create-a-resizable-memory-buffer; Web.Assembly.lengthBlock; issue wasm-js-shared-memories
 js-api/index:_The_WebAssembly_Namespace,_Memories/7 text wasm-js-api#dom-memory-memory
+js-api/index:_The_WebAssembly_Namespace,_Memories/8 text wasm-js-api#refresh-the-memory-buffer; issue wasm-js-shared-memories
 js-api/index:_The_WebAssembly_Namespace,_Memories/9 text wasm-js-api#grow-the-memory-buffer
 js-api/index:_The_WebAssembly_Namespace,_Memories/10 text wasm-js-api#dom-memory-grow
 js-api/index:_The_WebAssembly_Namespace,_Memories/11 text wasm-js-api#memories
+js-api/index:_The_WebAssembly_Namespace,_Memories/12 text wasm-js-api#dom-memory-tofixedlengthbuffer; issue wasm-js-shared-memories
 js-api/index:_The_WebAssembly_Namespace,_Memories/13 text wasm-js-api#dom-memory-toresizablebuffer
 js-api/index:_The_WebAssembly_Namespace,_Memories/14 text wasm-js-api#HostResizeArrayBuffer
 js-api/index:_The_WebAssembly_Namespace,_Memories/15 head
 js-api/index:_The_WebAssembly_Namespace,_Memories/16 text wasm-js-api#HostResizeArrayBuffer
+js-api/index:_The_WebAssembly_Namespace,_Memories/17 text wasm-js-api#HostResizeArrayBuffer; Web.Assembly.memoryOf; issue wasm-js-shared-memories
 js-api/index:_The_WebAssembly_Namespace,_Memories/18 reader
+js-api/index:_The_WebAssembly_Namespace,_Memories/19 text wasm-js-api#dom-memory-buffer; issue wasm-js-shared-memories
+js-api/index:_The_WebAssembly_Namespace,_Memories/20 text wasm-js-api#dom-memory-buffer; issue wasm-js-shared-memories

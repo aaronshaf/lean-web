@@ -1,4 +1,5 @@
 import Ecma.Machine.Eval
+import Web.Assembly.Ops
 import Web.Domains
 import Web.State
 
@@ -22,46 +23,9 @@ def act (v : Value M) (f : State M → State M) : Op M (State M) := fun _ σ s =
 /-- A call that has no meaning: an error in what calls the operation, or here. -/
 def wrong (op why : Name) : Op M (State M) := fun _ _ _ => .stop (.stuck op 0 why)
 
-/-- A String of the algorithms, from Lean's. -/
-def str (s : String) : Value M := .str (M.strOfUnits (Utf16.unitsOfString s))
-
-/-- A String of the algorithms, packed. -/
-def packed (s : M.Str) : Utf16 := .ofUnits (M.strUnits s)
-
-/-- The characters of a sequence of code units; a lone surrogate is U+FFFD, as in a scalar value string: “replace any surrogates in
-input with U+FFFD” (Infra §4.7). -/
-def characters : List Nat → List Char
-  | [] => []
-  | u :: us => match Nat.ble 0xD800 u && Nat.ble u 0xDFFF with
-    | false => Char.ofNat u :: characters us
-    | true => match us with
-      | v :: vs => match Nat.ble u 0xDBFF && Nat.ble 0xDC00 v && Nat.ble v 0xDFFF with
-        | true => Char.ofNat (0x10000 + (u - 0xD800) * 0x400 + (v - 0xDC00)) :: characters vs
-        | false => Char.ofNat 0xFFFD :: characters (v :: vs)
-      | [] => [Char.ofNat 0xFFFD]
-
-/-- A String as text, for the effects log and reports. -/
-def text (s : M.Str) : String := .ofList (characters (M.strUnits s))
-
 /-! ## Byte sequences
 
-A byte sequence (Infra §4.5) is a source text whose code points are its bytes. So two with the same bytes are the same value, which the
-standards ask with “is” and “contains”, and none is a String. -/
-
-/-- A new List. -/
-def newList (vs : List (Value M)) (σ : M.Store) : Value M × M.Store :=
-  match M.alloc σ n%"List" [] with
-  | (r, σ) => (.list r, M.setElems σ r vs)
-
-/-- The byte sequence with these bytes. -/
-def bytes (bs : ByteArray) : Value M := .text (M.strOfUnits (bs.data.toList.map (·.toNat)))
-
-/-- The bytes of a byte sequence; `none` for anything else. -/
-def bytesOf : Value M → Option (List Nat)
-  | .text s => match (M.strUnits s).all fun b => Nat.blt b 256 with
-    | true => some (M.strUnits s)
-    | false => none
-  | _ => none
+A byte sequence (Infra §4.5) is a source text whose code points are its bytes (`Web.Values`). -/
 
 /-- The bytes that some values are: a byte, or a byte sequence. -/
 def bytesOfParts : List (Value M) → Option (List Nat)
@@ -460,9 +424,9 @@ def logAnError (kind : Name) (thrown : Value M) (string : M.Str) : Op M (State M
 “At any time, if a set of objects and/or symbols S is not live, an ECMAScript implementation may perform the following steps
 atomically” (ECMA-262 §9.9.3), so a page may lose what only WeakRefs refer to whenever it is asked for. -/
 
-/-- Every value that the host of the page refers to: the work that waits, and the document. -/
+/-- Every value that the host of the page refers to: the work that waits, the document, and what WebAssembly calls. -/
 def State.values (s : State M) : List (Value M) :=
-  s.tasks.map (·.item) ++ s.microtasks.map (·.item) ++ s.parallel.map (·.item) ++ (s.document.map Val.obj).toList
+  s.tasks.map (·.item) ++ s.microtasks.map (·.item) ++ s.parallel.map (·.item) ++ (s.document.map Val.obj).toList ++ s.assembly.values
 
 /-- `#registersForCleanup ( )`: the page registers an object with a FinalizationRegistry, so from now on a collection may run a
 callback of the page. -/
@@ -536,6 +500,13 @@ def thePageToOpen : Op M (State M) := fun _ σ s => match nodeRecords s.page.nod
 
 /-- `KeepTheDocument ( document )`: this is the document of the page. -/
 def keepTheDocument (document : Ref) : Op M (State M) := act Host.unused fun s => { s with document := some document }
+
+/-! ## WebAssembly -/
+
+/-- An operation on what the page's agent has of WebAssembly, as one of the page (`Web.Assembly.own`). -/
+def onAssembly (f : AssemblyOp M) : Op M (State M) := fun _ σ s => match f σ s.assembly with
+  | .ok (v, σ, assembly) => .value v σ { s with assembly }
+  | .error why => .stop why
 
 /-! ## By name -/
 
@@ -643,14 +614,19 @@ def onStore (f : StoreOp M) : Op M (State M) := fun _ σ s => match f σ with
 /-- The operations on the store that a page's program calls besides those of `own`, by their names and arguments. -/
 abbrev StoreOps (M : Model) := AlgId → List (Value M) → Option (StoreOp M)
 
+/-- The operations on what an agent has of WebAssembly, by their names and arguments: `Assembly.own`, for a page that has WebAssembly. The kernel does not compute with these, and it does with a page without them. -/
+abbrev AssemblyOps (M : Model) := AlgId → List (Value M) → Option (AssemblyOp M)
+
 /-- The host of a page (spec 020). The DOM at the end of a run is text by HTML's own algorithm, which is one of the program's, so
 it is not here. -/
-def environment (M : Model) (more : StoreOps M := fun _ _ => none) : Environment M where
+def environment (M : Model) (more : StoreOps M := fun _ _ => none) (assembly : AssemblyOps M := fun _ _ => none) : Environment M where
   State := State M
   hooks := hooks
   own alg args := match own alg args with
     | some f => some f
-    | none => (more alg args).map onStore
+    | none => match assembly alg args with
+      | some f => some (onAssembly f)
+      | none => (more alg args).map onStore
   ledger := State.ledger
   jobs := State.jobs
   final _ _ := ""

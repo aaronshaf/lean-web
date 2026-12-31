@@ -50,6 +50,18 @@ pub fn member_of(entry: &Entry) -> Option<(&str, &str, &Term)> {
     Some((&members.of, name.parts().first()?.text(), kind))
 }
 
+/// Everything that an entry says that something has, each with whose it is. One of our own can have several, where a text lists them: “Each `Module` object has the following internal slots:”.
+pub fn members_of(entry: &Entry) -> Vec<(&str, &str)> {
+    let mut out = Vec::new();
+    for item in &entry.clause.items {
+        let Item::Members(members) = item else { continue };
+        let names =
+            members.all.iter().filter_map(|member| Some(member.parts().first()?.parts().first()?.text()));
+        out.extend(names.map(|name| (members.of.as_str(), name)));
+    }
+    out
+}
+
 /// The readings of what a sentence says that something holds, the one with the largest phrases first.
 pub fn readings_of(language: Language, rest: &Text) -> Vec<Term> {
     let mut found = read::every(language, "holds", rest).unwrap_or_default();
@@ -398,6 +410,15 @@ mod tests {
                 "thing.[[mark]]: Boolean | (a boolean)."
             ]
         );
+    }
+
+    /// spec 020 FR1: an entry of our own can have several slots, as a text lists them, and its objects have each of them.
+    #[test]
+    fn an_entry_of_our_own_has_all_of_its_slots() {
+        let text = "helper a: “Each `Hat` object has the following internal slots:”\n\n  fields Hat\n    [[top]]: Number\n    [[brim]]: (null | String) default null\n";
+        let entries = parse(text).expect("the entry reads");
+        assert_eq!(members_of(&entries[0]), [("Hat", "top"), ("Hat", "brim")]);
+        assert!(member_of(&entries[0]).is_none());
     }
 
     /// spec 020 FR1: under a list of terms, whose they are stands in what introduces the list.

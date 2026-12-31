@@ -185,6 +185,7 @@ place:dom-textencoder-encodeinto#4 5cd0a9094276d8c5 parser
 place:dom-textencoder-encodeinto#6.1 841f4ec96adf3c49 parser
 place:dom-textencoder-encodeinto#6.2 67526e37656f99ea parser
 place:dom-textencoder-encodeinto#6.3 66436d4edd506e2d parser
+place:dom-textencoder-encodeinto#7 34a2b5f63c78d3f0 wasm
 place:dom-textencoderstream#2 59bfcc659c423b88 parser
 place:dom-textencoderstream#3 c045e46c6f3590b1 parser
 place:dom-textencoderstream#4 807dfa16133432d8 parser
@@ -583,6 +584,7 @@ wording:770d6b968f4f73ec 770d6b968f4f73ec parser
 wording:779864ece3a2984b 779864ece3a2984b parser
 wording:77e74d77419248fc 77e74d77419248fc parser
 wording:786d5c13a8fbc5bc 786d5c13a8fbc5bc parser
+wording:7b09d695f57e95b8 7b09d695f57e95b8 wasm
 wording:7b7f04622c18e45b 7b7f04622c18e45b parser
 wording:7d32bcefa08476a0 7d32bcefa08476a0 parser
 wording:7ef08c68bc28d505 7ef08c68bc28d505 parser

@@ -386,7 +386,7 @@ pub fn missing_slots(
     let mut fields: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for section in in_parallel(&library.webs, Web::sections) {
         for entry in section?.iter().flat_map(|section| &section.entries) {
-            if let Some((of, field, _)) = fields::member_of(entry) {
+            for (of, field) in fields::members_of(entry) {
                 fields.entry(of.to_string()).or_default().insert(field.to_string());
             }
         }

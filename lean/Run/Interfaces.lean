@@ -111,8 +111,9 @@ def ofLater : List Alg := [
 /-- The operations that the shell itself does. -/
 def atoms : List Alg := [Host.Test.atomic n%"HostPrint" [n%"text"], Host.Test.atomic n%"Idl.TheGlobal" []]
 
-/-- The programs of the web's texts; what they leave to HTML is `ofHTML`'s where they have nothing. -/
-def webs : List Program := Web.Gen.Latest.programs
+/-- The programs of the web's texts; what they leave to HTML is `ofHTML`'s where they have nothing. The shell has ES2026 without the texts that came after it, so nobody there declares what Source Phase
+Imports ask a host for, and what WebAssembly's modules define for them is left out. -/
+def webs : List Program := Web.Gen.Latest.programs.map fun p => { p with fills := p.fills.filter fun a => !Nat.beq a.id n%"HostGetModuleSourceModuleRecord" }
 
 def shell : Program where
   algs := .ofEntries (([isNotIsolated, newRealm, newRealmFunction, runScript, callFunction, Host.Test.print] ++ atoms ++
@@ -177,7 +178,7 @@ def host (S : Web.Bindings.Source) (agent : Ref) : HostOps M where
   op alg args step σ s := match alg, args with
     | n%"HostPrint", [text] => .value (.enum n%"unused") σ { s with printed := textOf text :: s.printed }
     | n%"Idl.TheGlobal", [] => .value (.str (M.strLit s.global)) σ s
-    | alg, args => match (Web.environment M (onTheStore S agent)).op alg args step σ s.page with
+    | alg, args => match (Web.environment M (onTheStore S agent) Web.Assembly.own).op alg args step σ s.page with
       | .value v σ page => .value v σ { s with page }
       | .call alg args σ page => .call alg args σ { s with page }
       | .choose answer => .choose fun x => (answer x).map fun (v, σ, page) => (v, σ, { s with page })

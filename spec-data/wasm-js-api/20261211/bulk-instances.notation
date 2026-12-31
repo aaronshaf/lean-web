@@ -1,0 +1,9 @@
+clause dom-instance-instance-moduleobject-importobject: The `Instance`(_moduleObject_, _importObject_) constructor, when invoked, runs the following steps:
+
+  operation new Instance(thisObject, moduleObject, optional importObject)
+    let builtinSetNames = moduleObject.[[BuiltinSets]]
+    let importedStringModule = moduleObject.[[ImportedStringModule]]
+    let module = moduleObject.[[Module]]
+    let imports = ? ReadTheImports(module, importObject, builtinSetNames, importedStringModule)
+    let instance = ? InstantiateTheCoreOfAWebAssemblyModule(module, imports)
+    perform InitializeAnInstanceObject(thisObject, module, instance)

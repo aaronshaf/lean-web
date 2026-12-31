@@ -206,6 +206,82 @@ lean = ["Wasm"]
 [wasm.comparisons]
 "wasm/node" = "modules that a grammar writes, in V8"
 
+[wasm-js-api]
+lean = ["Web.Assembly", "Web.Gen.WasmJsApi"]
+
+[wasm-js-api.suites]
+"wasm/js-api" = "53 files of the specification's own `test/js-api`: 24 are other versions of WPT's, and eight are not there, on 64-bit memories and tables, limits, default values, the tag of JavaScript's exceptions and structured clones of modules with builtins"
+"wpt/wasm/jsapi" = "88 files of WPT: 19 of these are of ES modules and promises, whose entries have them too, and 12 of type reflection and custom descriptors, which are left out (spec 016 DEC-4)"
+"wpt/wasm/core" = "260 pages of WPT: every script of the core, through this interface"
+"wpt/wasm/proposals" = "15 pages of WPT, the script of wide arithmetic through this interface, and 14 of custom descriptors, which are left out (spec 016 DEC-4)"
+"node/wasm" = "30 files of Node: three in `test/parallel` and 27 in `test/es-module`, 24 of which are about modules in a graph"
+
+[wasm-js-api.comparisons]
+"wasm/js-api" = "calls of the interface that a grammar writes, on modules that another one writes, with values of every kind for what a module imports, in V8, SpiderMonkey and JavaScriptCore"
+
+[wasm-js-api.by-lane]
+# check builds what runs the tests of WPT, and node what runs Node's.
+"wpt/wasm/jsapi" = "check"
+"wpt/wasm/core" = "check"
+"wpt/wasm/proposals" = "check"
+"node/wasm" = "node"
+
+[wasm-web-api]
+lean = ["Web.Gen.WasmWebApi"]
+
+[wasm-web-api.suites]
+"wpt/wasm/webapi" = "43 files of WPT, 26 of them on modules in a page, whose entry has them too"
+"wpt/wasm/serialization" = "24 files of WPT; the file `create_multiple_memory.worker.js` beside it belongs to them"
+
+[wasm-web-api.comparisons]
+"web/wasm" = "responses of random types, statuses and origins with a module that comes in random pieces or ends too early, and modules and memories sent to workers and frames, in Chromium, Firefox and WebKit"
+
+[wasm-web-api.by-lane]
+"wpt/wasm/webapi" = "check"
+"wpt/wasm/serialization" = "check"
+
+[wasm-js-promise-integration]
+lean = ["Web.Assembly", "Web.Gen.WasmJsApi"]
+
+[wasm-js-promise-integration.suites]
+"wasm/js-promise-integration" = "1 file of the proposal's repository, another version of WPT's"
+"wpt/wasm/jsapi/jspi" = "3 files of WPT"
+
+[wasm-js-promise-integration.comparisons]
+"wasm/js-promise-integration" = "modules that a grammar writes, which call back and forth between functions that wait and functions that do not, in V8, SpiderMonkey and JavaScriptCore, by the order in which everything happens"
+
+[wasm-js-promise-integration.by-lane]
+"wpt/wasm/jsapi/jspi" = "check"
+
+[wasm-esm-integration]
+lean = ["Web.Assembly", "Web.Gen.WasmJsApi"]
+
+[wasm-esm-integration.suites]
+"wasm/esm-integration" = "16 files of the proposal's repository, 15 of them other versions of WPT's"
+"wpt/wasm/jsapi/esm-integration" = "16 files of WPT"
+"wpt/wasm/webapi/esm-integration" = "26 files of WPT"
+"node/wasm" = "30 files of Node, 24 of which are about modules in a graph"
+
+[wasm-esm-integration.comparisons]
+"wasm/esm-integration" = "graphs of modules of both languages that a program writes, with cycles, exports of exports and names that are not there, in Node and in JavaScriptCore, the two that have them"
+
+[wasm-esm-integration.by-lane]
+"wpt/wasm/jsapi/esm-integration" = "check"
+"wpt/wasm/webapi/esm-integration" = "check"
+"node/wasm" = "node"
+
+[wasm-content-security-policy]
+lean = ["Web.Gen.WasmJsApi"]
+
+[wasm-content-security-policy.suites]
+"wpt/content-security-policy/wasm-unsafe-eval" = "10 files of WPT"
+
+[wasm-content-security-policy.comparisons]
+"web/wasm-policies" = "200 policies, for more say nothing new: every combination of `default-src` and `script-src` with the words that are about code, enforced and only reported, with each function that compiles, in Chromium, Firefox and WebKit"
+
+[wasm-content-security-policy.by-lane]
+"wpt/content-security-policy/wasm-unsafe-eval" = "check"
+
 [wasm-left-out]
 texts = [
     "wasm-acquire-release-atomics", "wasm-compilation-hints", "wasm-custom-descriptors", "wasm-custom-page-sizes", "wasm-js-types", "wasm-stack-switching",

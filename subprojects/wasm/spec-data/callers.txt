@@ -1,10 +1,6 @@
 # What a theorem that is still to be proved ties to what runs (spec 006 FR17): `<relation>: a theorem: spec 016 FRn`. The verification plan of spec 016 has each of these theorems with a `TODO`.
 # The first line that names something counts, and a line for a theorem says nothing of a definition that waits for a caller.
 
-# The JavaScript Interface calls these.
-Wasm.Embedding.mem_replace: a caller: wasm-js-api#create-a-fixed-length-memory-buffer
-Wasm.Embedding.tag_alloc: a caller: wasm-js-api#dom-tag-tag
-
 # The text format: the parser reads of a text what its grammar derives, and refuses the rest (`Wasm.Text.parse_spec`).
 Wasm.IdCtxt: a theorem: spec 016 FR2
 Wasm.Lexeme: a theorem: spec 016 FR2

@@ -1,0 +1,30 @@
+clause initialize-a-tag-object: To initialize a Tag object _tag_ from a tag address _tagAddress_, perform the following steps:
+
+  operation InitializeATagObject(tag, tagAddress)
+    let map = TheObjectCache(~Tag object cache~)
+    assert MapHas(map, tagAddress) is false
+    set tag.[[Address]] = tagAddress
+    set map[tagAddress] = tag
+
+clause create-a-tag-object: To create a Tag object from a tag address _tagAddress_, perform the following steps:
+
+  operation CreateATagObject(tagAddress)
+    let map = TheObjectCache(~Tag object cache~)
+    if Exists(map, tagAddress) is true then
+      return map[tagAddress]
+    let tag = NewObjectImplementing(TheInterface("Tag"), #currentRealm())
+    perform InitializeATagObject(tag, tagAddress)
+    return tag
+
+clause dom-tag-tag: The `new` `Tag`(_type_) constructor steps are:
+
+  operation new Tag(thisObject, type)
+    let parameters = type["parameters"]
+    let wasmParameters = « »
+    for each paramType in parameters
+      #append(ToValueType(paramType), wasmParameters)
+    let tagtype = TheDefinedTypeWithTheExpansion(wasmParameters, « »)
+    let store = TheAssociatedStore()
+    let (store, tagAddress) = tag_alloc(store, tagtype)
+    perform SetTheAssociatedStore(store)
+    perform InitializeATagObject(thisObject, tagAddress)

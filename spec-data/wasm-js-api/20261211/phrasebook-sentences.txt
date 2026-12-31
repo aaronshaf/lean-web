@@ -1,0 +1,545 @@
+# What sentences of `wasm-js-api` say, one by one.
+
+[line]
+let stringExternType = « ~global~, « ~empty~, « ~ref~, ~empty~, ~extern~ » » »
+  Let _stringExternType_ be global ref extern.
+else
+  Else,
+let module = CompileAWebAssemblyModule(stableBytes)
+  Compile _stableBytes_ as a WebAssembly module and store the results as _module_.
+if ValidateBuiltinsAndImportedStringForAWebAssemblyModule(module, builtinSetNames, importedStringModule) is false then return false
+  If validating builtins and imported strings for _module_ with _builtinSetNames_ and _importedStringModule_ returns false, return false.
+let module = CompileAWebAssemblyModule(bytes)
+  Compile the WebAssembly module _bytes_ and store the result as _module_.
+perform QueueATaskOnTheSourceIfProvided(taskSource, closure())
+  Queue a task on _taskSource_, if provided, to perform the following steps:
+if module is ~error~ then perform Reject(promise, #newError(~CompileError~)); return ~unused~
+  If _module_ is error, reject _promise_ with a `CompileError` exception and return.
+if ValidateBuiltinsAndImportedStringForAWebAssemblyModule(module, builtinSetNames, importedStringModule) is false then perform Reject(promise, #newError(~CompileError~))
+  If validating builtins and imported strings for _module_ with _builtinSetNames_ and _importedStringModule_ is false, reject _promise_ with a `CompileError` exception.
+for each (moduleName, componentName, externtype) in module_imports(module)
+  For each (_moduleName_, _componentName_, _externtype_) of module_imports(_module_),
+let builtinOrStringImports = MapOf()
+  Let _builtinOrStringImports_ be the ordered map «[ ]».
+let builtinSetQualifiedName = #stringConcat("wasm:", builtinSetName)
+  Let _builtinSetQualifiedName_ be _builtinSetName_ prefixed with *"wasm:"*.
+assert MapHas(builtinOrStringImports, builtinSetQualifiedName) is false
+  Assert: _builtinOrStringImports_ does not contain _builtinSetQualifiedName_
+if RefersToABuiltinSet(builtinSetName) is false then continue
+  If _builtinSetName_ does not refer to a builtin set, then continue.
+if o is not an Object or ? HasProperty(o, componentName) is false then
+  If _o_ is not an Object or if ? HasProperty(_o_, _componentName_) is false,
+if IsOfTheForm(externtype, ~func~) is true then let functype = externtype[1] and then
+  If _externtype_ is of the form func _functype_,
+if v is an Object and v has slot [[FunctionAddress]] then
+  If _v_ has a [[FunctionAddress]] internal slot, and therefore is an Exported Function,
+let index = #listLength(all one in imports satisfying (IsOfTheForm(one, ~func~) is true))
+  Let _index_ be the number of external functions in _imports_.
+perform KeepTheIndexOfTheHostFunction(funcaddr, index)
+  This value _index_ is known as the index of the host function _funcaddr_.
+let externfunc = « ~func~, funcaddr »
+  Let _externfunc_ be the external value func _funcaddr_.
+if IsOfTheForm(externtype, ~global~) is true then let mut = externtype[1][0]; let valtype = externtype[1][1] and then
+  If _externtype_ is of the form global _mut_ _valtype_,
+if valtype is ~i64~ and v is not a BigInt then
+  If _valtype_ is i64 and _v_ is not a BigInt,
+if valtype is one of (~i32~, ~f32~, ~f64~) and v is not a Number then
+  If _valtype_ is one of i32, f32 or f64 and _v_ is not a Number,
+if valtype is ~v128~ then
+  If _valtype_ is v128,
+if #threw(e) then return ThrowCompletion(ALinkErrorInThePlaceOfATypeError(e))
+  If this operation throws a `TypeError`, catch it, and throw a `LinkError` exception.
+let store = TheAssociatedStore()
+  Let _store_ be the surrounding agent's associated store.
+perform SetTheAssociatedStore(store)
+  Set the surrounding agent's associated store to _store_.
+let externglobal = « ~global~, globaladdr »
+  Let _externglobal_ be global _globaladdr_.
+if IsOfTheForm(externtype, ~mem~) is true then let memtype = externtype[1] and then
+  If _externtype_ is of the form mem _memtype_,
+let externmem = « ~mem~, v.[[Memory]] »
+  Let _externmem_ be the external value mem _v_.[[Memory]].
+if IsOfTheForm(externtype, ~table~) is true then let tabletype = externtype[1] and then
+  If _externtype_ is of the form table _tabletype_,
+let externtable = « ~table~, tableaddr »
+  Let _externtable_ be the external value table _tableaddr_.
+if IsOfTheForm(externtype, ~tag~) is true then let functype = externtype[1] and then
+  If _externtype_ is of the form tag _functype_,
+let externtag = « ~tag~, tagaddr »
+  Let _externtag_ be the external value tag _tagaddr_.
+for each tuple (name, externtype) in module_exports(module)
+  For each (_name_, _externtype_) of module_exports(_module_),
+assert IsOfTheForm(externval, ~func~) is true
+  Assert: _externval_ is of the form func _funcaddr_.
+let funcaddr = externval[1]
+  Let func _funcaddr_ be _externval_.
+let func = ANewExportedFunction(funcaddr)
+  Let _func_ be the result of creating a new Exported Function from _funcaddr_.
+if IsOfTheForm(externtype, ~global~) is true then let mut = externtype[1][0]; let globaltype = externtype[1][1] and then
+  If _externtype_ is of the form global _mut_ _globaltype_,
+assert IsOfTheForm(externval, ~global~) is true
+  Assert: _externval_ is of the form global _globaladdr_.
+let globaladdr = externval[1]
+  Let global _globaladdr_ be _externval_.
+let global = CreateAGlobalObject(globaladdr)
+  Let _global_ be a new Global object created from _globaladdr_.
+assert IsOfTheForm(externval, ~mem~) is true
+  Assert: _externval_ is of the form mem _memaddr_.
+let memaddr = externval[1]
+  Let mem _memaddr_ be _externval_.
+let memory = CreateAMemoryObject(memaddr)
+  Let _memory_ be a new Memory object created from _memaddr_.
+assert IsOfTheForm(externval, ~table~) is true
+  Assert: _externval_ is of the form table _tableaddr_.
+let tableaddr = externval[1]
+  Let table _tableaddr_ be _externval_.
+let table = CreateATableObject(tableaddr)
+  Let _table_ be a new Table object created from _tableaddr_.
+assert IsOfTheForm(externval, ~tag~) is true
+  Assert: _externval_ is of the form tag _tagaddr_.
+let tagaddr = externval[1]
+  Let tag _tagaddr_ be _externval_.
+let tag = CreateATagObject(tagaddr)
+  Let _tag_ be a new Tag object created from _tagaddr_.
+if result is ~error~ then return ThrowCompletion(TheAppropriateExceptionOfAFailedInstantiation())
+  If _result_ is error, throw an appropriate exception type: • A `LinkError` exception for most cases which occur during linking. • If the error came when running the start function, throw a `RuntimeError` for most errors which occur from WebAssembly, or the error object propagated from inner ECMAScript code. • Another error type if appropriate, for example an out-of-memory exception, as documented in the WebAssembly error mapping.
+let imports = ? ReadTheImports(module, importObject, builtinSetNames, importedStringModule)
+  Read the imports of _module_ with imports _importObject_, _builtinSetNames_ and _importedStringModule_, and let _imports_ be the result.
+if #threw(e) then perform Reject(promise, e); return promise
+  If this operation throws an exception, catch it, reject _promise_ with the exception, and return _promise_.
+perform QueueAGlobalTask(TheTaskSourceWhenNoneIsProvided(), #currentRealm().[[GlobalObject]], closure())
+  Queue a task to perform the following steps: Note: Implementation-specific work may be performed here.
+if #threw(e) then perform Reject(promise, e); return ~unused~
+  If this throws an exception, catch it, reject _promise_ with the exception, and terminate these substeps.
+let innerPromise = AsynchronouslyInstantiateAWebAssemblyModule(module, importObject)
+  Instantiate the WebAssembly module _module_ importing _importObject_, and let _innerPromise_ be the result.
+if WasFulfilled(innerPromise) is true then let instance = ? ValueOfTheFulfilledPromise(innerPromise) and then
+  If _innerPromise_ was fulfilled with value _instance_.
+let result = NewDictionary("WebAssemblyInstantiatedSource", MapOf(« "module", module », « "instance", instance »))
+  Let _result_ be the `WebAssemblyInstantiatedSource` value «[ *"module"* → _module_, *"instance"* → _instance_ ]».
+if WasRejected(innerPromise) is true then let reason = ReasonOfTheRejectedPromise(innerPromise) and then
+  If _innerPromise_ was rejected with reason _reason_:
+if WasRejected(promiseOfModule) is true then let reason = ReasonOfTheRejectedPromise(promiseOfModule) and then
+  If _promiseOfModule_ was rejected with reason _reason_:
+return InstantiateAPromiseOfAModule(promiseOfModule, importObject)
+  Instantiate _promiseOfModule_ with imports _importObject_ and return the result.
+for each tuple (name, type) in module_exports(module)
+  For each (_name_, _type_) of module_exports(_module_),
+let kind = StringValueOfTheExternType(type)
+  Let _kind_ be the string value of the extern type _type_.
+for each (moduleName, name, type) in module_imports(module)
+  For each (_moduleName_, _name_, _type_) of module_imports(_module_),
+for each customSection in CustomSectionsOf(bytes)
+  For each custom section _customSection_ of _bytes_, interpreted according to the module grammar,
+let name = UTF8DecodeWithoutBOMOrFail(customSection.[[name]])
+  Let _name_ be the `name` of _customSection_, decoded as UTF-8.
+assert name is not ~failure~
+  Assert: _name_ is not failure (_moduleObject_.[[Module]] is valid).
+if name is sectionName then
+  If _name_ equals _sectionName_ as string values,
+#append(? CreateAnArrayBufferFromAByteSequence(customSection.[[section]], #currentRealm()), customSections)
+  Append a new `ArrayBuffer` containing a copy of the bytes in _bytes_ for the range matched by this customsec production to _customSections_.
+let module = CompileAWebAssemblyModule(stableBytes)
+  Compile the WebAssembly module _stableBytes_ and store the result as _module_.
+if ValidateBuiltinsAndImportedStringForAWebAssemblyModule(module, builtinSetNames, importedStringModule) is false then throw CompileError
+  If validating builtins and imported strings for _module_ with _builtinSetNames_ and _importedStringModule_ returns false, throw a `CompileError` exception.
+let imports = ? ReadTheImports(module, importObject, builtinSetNames, importedStringModule)
+  Read the imports of _module_ with imports _importObject_, _builtinSetNames_, and _importedStringModule_, and let _imports_ be the result.
+let block = TheDataBlockIdentifiedWithTheMemory(memaddr)
+  Let _block_ be a Data Block which is identified with the underlying memory of _memaddr_.
+let buffer = ! OrdinaryCreateFromConstructor(%ArrayBuffer%, "%ArrayBuffer.prototype%", « [[ArrayBufferData]], [[ArrayBufferByteLength]], [[ArrayBufferDetachKey]] »)
+  Let _buffer_ be a new `ArrayBuffer` with the internal slots [[ArrayBufferData]], [[ArrayBufferByteLength]], and [[ArrayBufferDetachKey]].
+let buffer = ! OrdinaryCreateFromConstructor(%ArrayBuffer%, "%ArrayBuffer.prototype%", « [[ArrayBufferData]], [[ArrayBufferByteLength]], [[ArrayBufferMaxByteLength]], [[ArrayBufferDetachKey]] »)
+  Let _buffer_ be a new `ArrayBuffer` with the internal slots [[ArrayBufferData]], [[ArrayBufferByteLength]], [[ArrayBufferMaxByteLength]], and [[ArrayBufferDetachKey]].
+let map = TheObjectCache(~Memory object cache~)
+  Let _map_ be the surrounding agent's associated Memory object cache.
+assert MapHas(map, memaddr) is false
+  Assert: _map_[_memaddr_] doesn't exist.
+if Exists(descriptor, "address") is true then let addrtype = ToValueType(descriptor["address"]) else let addrtype = ~i32~
+  If _descriptor_[*"address"*] exists, let _addrtype_ be ToValueType(_descriptor_[*"address"*]); otherwise, let _addrtype_ be i32.
+if Exists(descriptor, "maximum") is true then let maximum = ? AddressValueToU64(descriptor["maximum"], addrtype) else let maximum = ~empty~
+  If _descriptor_[*"maximum"*] exists, let _maximum_ be ? AddressValueToU64(_descriptor_[*"maximum"*], _addrtype_); otherwise, let _maximum_ be empty.
+let memtype = « addrtype, « initial, maximum » »
+  Let _memtype_ be the memory type _addrtype_ [_initial_.. _maximum_] page.
+if IsAValidMemoryType(memtype) is false then throw RangeError
+  If _memtype_ is not valid, throw a `RangeError` exception.
+if #result() is ~error~ then throw RangeError
+  If allocation fails, throw a `RangeError` exception.
+let ret = ? GrowTheMemoryBuffer(memaddr, delta64)
+  Let _ret_ be the result of growing the memory buffer associated with _memaddr_ by _delta64_.
+if AreTheSame(TheTopOfTheStack(), « ~i32.const~, 2 ^ 32 - 1 ») is false and AreTheSame(TheTopOfTheStack(), « ~i64.const~, 2 ^ 64 - 1 ») is false then
+  If the top of the stack is not i32.const (−1) and the top of the stack is not i64.const (−1),
+let frame = TheCurrentFrame()
+  Let _frame_ be the current frame.
+assert HasTheIndex(frame.[[module]].[[mems]], x) is true
+  Assert: due to validation, _frame_.module.mems[_x_] exists.
+let memaddr = frame.[[module]].[[mems]][x]
+  Let _memaddr_ be the memory address _frame_.module.mems[_x_].
+if memtype[1][1] is ~empty~ then
+  If _memtype_ does not have a max,
+assert memtype[1][1] is not ~empty~
+  Assert: _memtype_ has a max.
+let maxsize = memtype[1][1] * 65536
+  Let _maxsize_ be the max value in _memtype_ * 65536.
+assert exactly one mem in MapValues(map) satisfies (mem.[[BufferObject]] is buffer)
+  Assert: _buffer_ is the [[BufferObject]] of exactly one value in _map_.
+for each (memaddr, mem) in map
+  For each _memaddr_ → _mem_ in _map_,
+perform ? GrowTheMemoryBuffer(memaddr, delta)
+  Grow the memory buffer associated with _memaddr_ by _delta_.
+return ~handled~
+  Return handled.
+else return ~unhandled~
+  Otherwise, return unhandled.
+let map = TheObjectCache(~Table object cache~)
+  Let _map_ be the surrounding agent's associated Table object cache.
+assert MapHas(map, tableaddr) is false
+  Assert: _map_[_tableaddr_] doesn't exist.
+if IsOfTheForm(elementtype, ~ref~) is false then
+  If _elementtype_ is not a reftype,
+let type = « addrtype, « initial, maximum », elementtype »
+  Let _type_ be the table type _addrtype_ [_initial_.. _maximum_] _elementtype_.
+if IsAValidTableType(type) is false then throw RangeError
+  If _type_ is not valid, throw a `RangeError` exception.
+perform SetTheAssociatedStore(result)
+  Set the surrounding agent's associated store to _result_.
+if match_valtype(elementtype, « ~ref~, ~null~, ~exn~ ») is true then
+  If _elementtype_ matches exnref,
+let map = TheObjectCache(~Global object cache~)
+  Let _map_ be the surrounding agent's associated Global object cache.
+assert MapHas(map, globaladdr) is false
+  Assert: _map_[_globaladdr_] doesn't exist.
+if s is "i32" then return ~i32~
+  If _s_ equals *"i32"*, return i32.
+if s is "i64" then return ~i64~
+  If _s_ equals *"i64"*, return i64.
+if s is "f32" then return ~f32~
+  If _s_ equals *"f32"*, return f32.
+if s is "f64" then return ~f64~
+  If _s_ equals *"f64"*, return f64.
+if s is "v128" then return ~v128~
+  If _s_ equals *"v128"*, return v128.
+if s is "anyfunc" then return « ~ref~, ~null~, ~func~ »
+  If _s_ equals *"anyfunc"*, return funcref.
+if s is "externref" then return « ~ref~, ~null~, ~extern~ »
+  If _s_ equals *"externref"*, return externref.
+assert false is true
+  Assert: This step is not reached.
+if AreTheSame(valuetype, « ~ref~, ~null~, ~extern~ ») is true then return ! ToWebAssemblyValue(undefined, valuetype)
+  If _valuetype_ equals externref, return ! ToWebAssemblyValue(undefined, _valuetype_).
+if MatchesV128OrExnref(valuetype) is true then
+  If _valuetype_ matches v128 or exnref,
+if mutable is true then let globaltype = « ~mut~, valuetype » else let globaltype = « ~empty~, valuetype »
+  If _mutable_ is true, let _globaltype_ be mut _valuetype_; otherwise, let _globaltype_ be _valuetype_.
+if MatchesV128OrExnref(globaltype[1]) is true then throw TypeError
+  If _globaltype_ is of the form _mut_ _valuetype_ where _valuetype_ matches v128 or exnref, throw a `TypeError`.
+let (mut, valuetype) = global_type(store, globaladdr)
+  Let _mut_ _valuetype_ be global_type(_store_, _globaladdr_).
+if MatchesV128OrExnref(valuetype) is true then throw TypeError
+  If _valuetype_ matches v128 or exnref, throw a `TypeError`.
+let funcinst = TheFunctionInstance(store, funcaddr)
+  Let _funcinst_ be _store_.funcs[_funcaddr_].
+if funcinst.[[code]] is ~host function~ then
+  If _funcinst_.code is a host function,
+let index = TheIndexOfTheHostFunction(funcaddr)
+  Let _index_ be the index of the host function _funcaddr_.
+let moduleinst = funcinst.[[module]]
+  Let _moduleinst_ be _funcinst_.module.
+assert moduleinst.[[funcs]] contains funcaddr
+  Assert: _funcaddr_ is contained in _moduleinst_.funcs.
+let index = #indexOf(moduleinst.[[funcs]], funcaddr)
+  Let _index_ be the index of _moduleinst_.funcs where _funcaddr_ is found.
+let map = TheObjectCache(~Exported Function cache~)
+  Let _map_ be the surrounding agent's associated Exported Function cache.
+let (paramTypes, resultTypes) = TheExpansionOf(functype)
+  Let func _paramTypes_ → _resultTypes_ be the expansion of _functype_.
+let (parameters, results) = TheExpansionOf(functype)
+  Let func _parameters_ → _results_ be the expansion of _functype_.
+if some one in #listConcat(parameters, results) satisfies (MatchesV128OrExnref(one) is true) then throw TypeError
+  If any type in _parameters_ or _results_ matches v128 or exnref, throw a `TypeError`.
+let (store, ret) = func_invoke(store, funcaddr, args)
+  Let (_store_, _ret_) be the result of func_invoke(_store_, _funcaddr_, _args_).
+if ret is ~error~ then return ThrowCompletion(ARuntimeErrorUnlessTheErrorMappingSaysOtherwise())
+  If _ret_ is error, throw an exception. This exception should be a WebAssembly `RuntimeError` exception, unless otherwise indicated by the WebAssembly error mapping.
+if IsOfTheForm(ret, ~exception~) is true then let exnaddr = ret[1] and then
+  If _ret_ is of the form exception _exnaddr_, then
+let exception = CreateAnExceptionObject(exnaddr)
+  Let _exception_ be a new Exception created from _exnaddr_.
+for each tuple (value, resultType) in Paired(values, results)
+  For each _value_ and _resultType_ in _values_ and _results_, paired linearly,
+assert IsCallable(func) is true
+  Assert: IsCallable(_func_).
+let hostfunc = closure(store, arguments)
+  Let _hostfunc_ be a host function which performs the following steps when called with store _store_ and arguments _arguments_:
+let realm = AssociatedRealm(func, storedSettings)
+  Let _realm_ be _func_'s associated Realm.
+let result = Completion(RunAHostFunction(func, functype, arguments))
+  Let _result_ be the result of running a host function from _func_, _functype_, and _arguments_.
+assert result is a (throw | normal)
+  Assert: _result_.[[Type]] is throw or normal.
+if result is a throw then
+  If _result_.[[Type]] is throw, then:
+let payload = ! ToWebAssemblyValue(v, « ~ref~, ~null~, ~extern~ »)
+  Let _payload_ be ! ToWebAssemblyValue(_v_, externref).
+return « store, « ~exception~, address » »
+  Return (_store_, (ref.exn _address_) (throw_ref)).
+assert IsOfTheForm(w, ~v128.const~) is false
+  Assert: _w_ is not of the form v128.const _v128_.
+assert IsOfTheForm(w, ~ref.exn~) is false
+  Assert: _w_ is not of the form ref.exn _exnaddr_.
+if IsOfTheForm(w, ~i64.const~) is true then let u64 = w[1] and then
+  If _w_ is of the form i64.const _u64_,
+return #toBigInt(i64)
+  Return ℤ(_i64_ interpreted as a mathematical value).
+if IsOfTheForm(w, ~i32.const~) is true then let u32 = w[1] and then
+  If _w_ is of the form i32.const _u32_,
+return #toNumber(i32)
+  Return 𝔽(_i32_ interpreted as a mathematical value).
+if IsOfTheForm(w, ~f32.const~) is true then let f32 = w[1] and then
+  If _w_ is of the form f32.const _f32_,
+if f32 is one of (+∞𝔽, -∞𝔽) then return f32
+  If _f32_ is +∞ or −∞, return +∞<sub>𝔽</sub> or -∞<sub>𝔽</sub>, respectively.
+if IsOfTheForm(f32, ~nan~) is true then return NaN𝔽
+  If _f32_ is nan, return NaN.
+return #toNumber(#toMath(f32))
+  Return 𝔽(_f32_ interpreted as a mathematical value).
+if IsOfTheForm(w, ~f64.const~) is true then let f64 = w[1] and then
+  If _w_ is of the form f64.const _f64_,
+if f64 is one of (+∞𝔽, -∞𝔽) then return f64
+  If _f64_ is +∞ or −∞, return +∞<sub>𝔽</sub> or -∞<sub>𝔽</sub>, respectively.
+if IsOfTheForm(f64, ~nan~) is true then return NaN𝔽
+  If _f64_ is nan, return NaN.
+return #toNumber(#toMath(f64))
+  Return 𝔽(_f64_ interpreted as a mathematical value).
+if IsOfTheForm(w, ~ref.null~) is true then return null
+  If _w_ is of the form ref.null, return null.
+if IsOfTheForm(w, ~ref.i31~) is true then let u31 = w[1] and then
+  If _w_ is of the form ref.i31 _u31_,
+return #toNumber(i31)
+  Return 𝔽(_i31_ interpreted as a mathematical value).
+if IsOfTheForm(w, ~ref.struct~) is true then return ANewExportedGCObject(w[1], "struct")
+  If _w_ is of the form ref.struct _structaddr_, return the result of creating a new Exported GC Object from _structaddr_ and *"struct"*.
+if IsOfTheForm(w, ~ref.array~) is true then return ANewExportedGCObject(w[1], "array")
+  If _w_ is of the form ref.array _arrayaddr_, return the result of creating a new Exported GC Object from _arrayaddr_ and *"array"*.
+if IsOfTheForm(w, ~ref.func~) is true then return ANewExportedFunction(w[1])
+  If _w_ is of the form ref.func _funcaddr_, return the result of creating a new Exported Function from _funcaddr_.
+if IsOfTheForm(w, ~ref.host~) is true then return RetrievingAHostValue(w[1])
+  If _w_ is of the form ref.host _hostaddr_, return the result of retrieving a host value from _hostaddr_.
+if IsOfTheForm(w, ~ref.extern~) is true then return ToJSValue(w[1])
+  If _w_ is of the form ref.extern _ref_, return ToJSValue(_ref_).
+let map = TheObjectCache(~host value cache~)
+  Let _map_ be the surrounding agent's associated host value cache.
+assert type is not ~v128~
+  Assert: _type_ is not v128.
+assert match_valtype(type, « ~ref~, ~null~, ~exn~ ») is false
+  Assert: _type_ does not match exnref.
+if type is ~i64~ then
+  If _type_ is i64,
+let u64 = TheUnsignedIntegerWithTheSignedValue(64, #toMath(i64))
+  Let _u64_ be the unsigned integer such that _i64_ is signed_64(_u64_).
+return « ~i64.const~, u64 »
+  Return i64.const _u64_.
+if type is ~i32~ then
+  If _type_ is i32,
+let u32 = TheUnsignedIntegerWithTheSignedValue(32, #toMath(i32))
+  Let _u32_ be the unsigned integer such that _i32_ is signed_32(_u32_).
+return « ~i32.const~, u32 »
+  Return i32.const _u32_.
+if type is ~f32~ then
+  If _type_ is f32,
+let f32 = AnImplementationDefinedArithmeticNaN(32)
+  Let _f32_ be an implementation-defined arithmetic NaN of size 32.
+let f32 = #convert(number, ~binary32~)
+  Let _f32_ be _number_ rounded to the nearest representable value using IEEE 754-2019 round to nearest, ties to even mode.
+return « ~f32.const~, f32 »
+  Return f32.const _f32_.
+if type is ~f64~ then
+  If _type_ is f64,
+let f64 = AnImplementationDefinedArithmeticNaN(64)
+  Let _f64_ be an implementation-defined arithmetic NaN of size 64.
+return « ~f64.const~, f64 »
+  Return f64.const _f64_.
+if IsOfTheForm(type, ~ref~) is true then let nullValue = type[1]; let heaptype = type[2] and then
+  If _type_ is of the form ref _nullValue_ _heaptype_,
+let r = « ~ref.null~ »
+  Let _r_ be ref.null.
+else if match_valtype(type, « ~ref~, nullValue, ~extern~ ») is true then
+  Else if match_valtype(_type_, ref _nullValue_ extern) is true,
+let ref = ! ToWebAssemblyValue(v, « ~ref~, ~empty~, ~any~ »)
+  Let _ref_ be ! ToWebAssemblyValue(_v_, ref any).
+let r = « ~ref.extern~, ref »
+  Let _r_ be ref.extern _ref_.
+else if IsAnExportedFunction(v) is true and match_valtype(type, « ~ref~, nullValue, ~func~ ») is true then
+  Else if _v_ is an Exported Function and match_valtype(_type_, ref _nullValue_ func) is true,
+let r = « ~ref.func~, funcaddr »
+  Let _r_ be ref.func _funcaddr_.
+else if v is a Number and v is ? ToInt32(v) and #toMath(v) < 2 ^ 30 and #toMath(v) >= - (2 ^ 30) then
+  Else if _v_ is a Number and _v_ is equal to ? ToInt32(_v_) and ℝ(_v_) < 2<sup>30</sup> and ℝ(_v_) ⩾ -2<sup>30</sup>,
+let u31 = TheUnsignedIntegerWithTheSignedValue(31, #toMath(i31))
+  Let _u31_ be the unsigned integer such that _i31_ is signed_31(_u31_).
+let r = « ~ref.i31~, u31 »
+  Let _r_ be ref.i31 _u31_.
+else if IsAnExportedGCObject(v) is true then
+  Else if _v_ is an Exported GC Object,
+let r = « ~ref.array~, objectaddr »
+  Let _r_ be ref.array _objectaddr_.
+else if objectkind is "struct" then
+  Else if _objectkind_ is *"struct"*,
+let r = « ~ref.struct~, objectaddr »
+  Let _r_ be ref.struct _objectaddr_.
+if some hostaddr in MapKeys(map) satisfies (map[hostaddr] is v) then
+  If a host address _hostaddr_ exists such that _map_[_hostaddr_] is the same as _v_,
+let r = « ~ref.host~, hostaddr »
+  Let _r_ be ref.host _hostaddr_.
+let hostaddr = TheSmallestHostAddressWithoutAValue(map)
+  Let _hostaddr_ be the smallest host address such that _map_[_hostaddr_] exists is false.
+let jsValue = ! ConvertAnyToJavaScript(v)
+  Let _jsValue_ be _v_, converted to a JavaScript value.
+if addrtype is ~i32~ then
+  If _addrtype_ is i32,
+let n = ? ConvertToInt(jsValue, 32, "unsigned", Record { [[annotations]]: « "EnforceRange" » })
+  Let _n_ be ? ConvertToInt(_jsValue_, 32, *"unsigned"*), where the destination type is associated with [EnforceRange].
+return n
+  Return ℝ(_n_) as a WebAssembly u64.
+if addrtype is ~i64~ then
+  If _addrtype_ is i64,
+let r = #toMath(n)
+  Let _r_ be ℝ(_n_).
+return r
+  Return _r_ as a WebAssembly u64.
+if addrtype is ~i32~ then return #toNumber(v)
+  If _addrtype_ is i32, return 𝔽(_v_ interpreted as a mathematical value).
+else if addrtype is ~i64~ then return #toBigInt(v)
+  Else if _addrtype_ is i64, return ℤ(_v_ interpreted as a mathematical value).
+let map = TheObjectCache(~Tag object cache~)
+  Let _map_ be the surrounding agent's associated Tag object cache.
+assert MapHas(map, tagAddress) is false
+  Assert: _map_[_tagAddress_] doesn't exist.
+let wasmParameters = « »
+  Let _wasmParameters_ be «».
+let tagtype = TheDefinedTypeWithTheExpansion(wasmParameters, « »)
+  Let _tagtype_ be the defined type such that func _wasmParameters_ → « » is the expansion of _tagtype_.
+if objectkind is "array" then let map = TheObjectCache(~Exported Array cache~) else let map = TheObjectCache(~Exported Struct cache~)
+  If _objectkind_ is *"array"*, let _map_ be the surrounding agent's associated Exported Array cache; otherwise, let _map_ be the surrounding agent's associated Exported Struct cache.
+set object.[[GetPrototypeOf]] = algorithm "GetPrototypeOfInternalMethodOfAnExportedGCObject"
+  Set _object_.[[GetPrototypeOf]] as specified in [[GetPrototypeOf]] internal method of an Exported GC Object.
+set object.[[SetPrototypeOf]] = algorithm "SetPrototypeOfInternalMethodOfAnExportedGCObject"
+  Set _object_.[[SetPrototypeOf]] as specified in [[SetPrototypeOf]] internal method of an Exported GC Object.
+set object.[[IsExtensible]] = algorithm "IsExtensibleInternalMethodOfAnExportedGCObject"
+  Set _object_.[[IsExtensible]] as specified in [[IsExtensible]] internal method of an Exported GC Object.
+set object.[[PreventExtensions]] = algorithm "PreventExtensionsInternalMethodOfAnExportedGCObject"
+  Set _object_.[[PreventExtensions]] as specified in [[PreventExtensions]] internal method of an Exported GC Object.
+set object.[[GetOwnProperty]] = algorithm "GetOwnPropertyInternalMethodOfAnExportedGCObject"
+  Set _object_.[[GetOwnProperty]] as specified in [[GetOwnProperty]] internal method of an Exported GC Object.
+set object.[[DefineOwnProperty]] = algorithm "DefineOwnPropertyInternalMethodOfAnExportedGCObject"
+  Set _object_.[[DefineOwnProperty]] as specified in [[DefineOwnProperty]] internal method of an Exported GC Object.
+set object.[[HasProperty]] = algorithm "HasPropertyInternalMethodOfAnExportedGCObject"
+  Set _object_.[[HasProperty]] as specified in [[HasProperty]] internal method of an Exported GC Object.
+set object.[[Get]] = algorithm "GetInternalMethodOfAnExportedGCObject"
+  Set _object_.[[Get]] as specified in [[Get]] internal method of an Exported GC Object.
+set object.[[Set]] = algorithm "SetInternalMethodOfAnExportedGCObject"
+  Set _object_.[[Set]] as specified in [[Set]] internal method of an Exported GC Object.
+set object.[[Delete]] = algorithm "DeleteInternalMethodOfAnExportedGCObject"
+  Set _object_.[[Delete]] as specified in [[Delete]] internal method of an Exported GC Object.
+set object.[[OwnPropertyKeys]] = algorithm "OwnPropertyKeysInternalMethodOfAnExportedGCObject"
+  Set _object_.[[OwnPropertyKeys]] as specified in [[OwnPropertyKeys]] internal method of an Exported GC Object.
+let map = TheObjectCache(~Exception object cache~)
+  Let _map_ be the surrounding agent's associated Exception object cache.
+assert MapHas(map, exnAddress) is false
+  Assert: _map_[_exnAddress_] doesn't exist.
+let types = TheExpansionOf(tag_type(store, exceptionTag.[[Address]]))[0]
+  Let func _types_ → « » be the expansion of tag_type(_store_, _exceptionTag_.[[Address]]).
+for each tuple (value, resultType) in Paired(payload, types)
+  For each _value_ and _resultType_ of _payload_ and _types_, paired linearly,
+if MatchesV128OrExnref(resultType) is true then
+  If _resultType_ matches v128 or exnref,
+set thisObject.[[Stack]] = undefined
+  Set this.[[Stack]] to either a `DOMString` representation of the current call stack or undefined.
+let types = TheExpansionOf(tag_type(store, tagaddr))[0]
+  Let func _types_ → « » be the expansion of tag_type(_store_, _tagaddr_).
+if MatchesV128OrExnref(types[index]) is true then
+  If _types_[_index_] matches v128 or exnref,
+if #agentRecord() has field [[JavaScript exception tag]] then
+  If the surrounding agent's associated JavaScript exception tag has been initialized,
+return #agentRecord().[[JavaScript exception tag]]
+  Return the surrounding agent's associated JavaScript exception tag.
+let tagtype = TheDefinedTypeWithTheExpansion(« « ~ref~, ~null~, ~extern~ » », « »)
+  Let _tagtype_ be the defined type such that func « externref » → « » is the expansion of _tagtype_.
+set #agentRecord().[[JavaScript exception tag]] = tagAddress
+  Set the surrounding agent's associated JavaScript exception tag to _tagAddress_.
+let namespaceObject = createdObject
+  Let _namespaceObject_ be the namespace object.
+let constructor = ANewNativeErrorConstructor(error)
+  Let _constructor_ be a new object, implementing the NativeError Object Structure, with _NativeError_ set to _error_.
+perform ! DefineMethodProperty(namespaceObject, error, constructor, false)
+  ! DefineMethodProperty(_namespaceObject_, _error_, _constructor_, false).
+return TheBuiltinsOfTheSet(builtinSetName)
+  Return a list of (_name_, _funcType_, _steps_) for the set with name _builtinSetName_ defined within this section.
+if #hasDuplicates(builtinSetNames) then return false
+  If _builtinSetNames_ contains any duplicates, return false.
+let (parameters, results) = TheExpansionOf(funcType)
+  Let func _parameters_ → _results_ be the expansion of _funcType_.
+let result = Completion(PerformTheStepsOfABuiltin(steps, jsArguments))
+  Let _result_ be the result of performing _steps_ given _jsArguments_.
+if result is a throw then return « store, ~trap~ »
+  If _result_.[[Type]] is throw, return (_store_, trap).
+for each (name, funcType, steps) in builtins
+  For each (_name_, _funcType_, _steps_) of _builtins_,
+let builtinExternType = « ~func~, builtinFuncType »
+  Let _builtinExternType_ be `func |builtinFuncType|`.
+return ! Call(%String.fromCharCode%, undefined, « v »)
+  Return ! Call(String.fromCharCode, undefined, « _v_ »).
+return ! Call(%String.prototype.charCodeAt%, string, « #toNumber(index) »)
+  Return ! Call(String.prototype.charCodeAt, _string_, « 𝔽(_index_) »).
+return TheNumberOfFieldsOfTheArray(store, arrayaddr)
+  Return the size of _store_.arrays[_arrayaddr_].fields.
+let charCode = TheFieldOfTheArray(store, arrayaddr, index)
+  Let i32.const _charCode_ be unpack<sub>i16</sub><sup>u</sup>(_store_.arrays[_arrayaddr_].fields[_index_]).
+return #toNumber(charCode)
+  Return 𝔽(_charCode_ interpreted as a mathematical value).
+let value = ! ToWebAssemblyValue(charCode, ~i32~)
+  Let _value_ be ! ToWebAssemblyValue(_charCode_, i32).
+set store = WithTheFieldOfTheArray(store, arrayaddr, index, value[1] modulo 2 ^ 16)
+  Set _store_.arrays[_arrayaddr_].fields[_index_] to pack<sub>i16</sub>(_value_).
+return +0𝔽
+  Return +0<sub>𝔽</sub>.
+return 1𝔽
+  Return 1<sub>𝔽</sub>.
+let startIndex = #toMath(! ToUint32(start))
+  Let _startIndex_ be ℝ(! ToUint32(_start_)).
+let endIndex = #toMath(! ToUint32(end))
+  Let _endIndex_ be ℝ(! ToUint32(_end_)).
+return #toNumber(stringLength)
+  Return 𝔽(_stringLength_).
+let charCode = #toMath(! ToUint32(v))
+  Let _charCode_ be ℝ(! ToUint32(_v_)).
+return FromCharCode(#toNumber(charCode))
+  Return FromCharCode(𝔽(_charCode_)).
+let codePoint = #toMath(! ToUint32(v))
+  Let _codePoint_ be ℝ(! ToUint32(_v_)).
+return ! Call(%String.fromCodePoint%, undefined, « #toNumber(codePoint) »)
+  Return ! Call(String.fromCodePoint, undefined, « 𝔽(_codePoint_) »).
+let index = #toMath(! ToUint32(index))
+  Let _index_ be ℝ(! ToUint32(_index_)).
+if index >= length then
+  If _index_ >= _length_,
+return ! Call(%String.prototype.codePointAt%, string, « #toNumber(index) »)
+  Return ! Call(String.prototype.codePointAt, _string_, « 𝔽(_index_) »).
+return #toNumber(length)
+  Return 𝔽(_length_).
+return ! Call(%String.prototype.concat%, first, « second »)
+  Return ! Call(String.prototype.concat, _first_, « _second_ »).
+return ! Call(%String.prototype.substring%, string, « #toNumber(startIndex), #toNumber(endIndex) »)
+  Return ! Call(String.prototype.substring, _string_, « 𝔽(_startIndex_), 𝔽(_endIndex_) »).
+return - 1𝔽
+  Return -1<sub>𝔽</sub>.
+let steps = steps(given rest passedArguments: return ? CallAnExportedFunction(funcaddr, passedArguments))
+  Let _steps_ be *"call the Exported Function _funcaddr_ with arguments."*.
+let value = ? ToWebAssemblyValue(v, valtype)
+  Let _value_ be ToWebAssemblyValue(_v_, _valtype_).
+let (store, globaladdr) = global_alloc(store, « ~empty~, valtype », value)
+  Let (_store_, _globaladdr_) be global_alloc(_store_, _valtype_, _value_).
+if mut is ~empty~ then throw TypeError
+  If _mut_ is empty, throw a `TypeError`.
+let storedSettings = TheIncumbentSettingsObject()
+  Let _storedSettings_ be the incumbent settings object.

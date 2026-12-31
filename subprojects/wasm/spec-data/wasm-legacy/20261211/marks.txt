@@ -178,8 +178,16 @@ legacy/exceptions/js-api/index:_The_WebAssembly_Namespace/2 text wasm-js-api#cre
   To create an exports object from a WebAssembly module module and instance
 legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Modules/1 text wasm-js-api#modules
   enum ImportExportKind { "function", "table", "memory", "global", "tag" };
+legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Exported_Functions/1 text wasm-js-api#call-an-exported-function; issue wasm-legacy-js-api
+  To call an Exported Function with function address funcaddr and a list of
+legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Exported_Functions/2 text wasm-js-api#create-a-host-function; issue wasm-legacy-js-api
+  To create a host function from the JavaScript object func and type
 legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags/1 Wasm.Embedding.tag_alloc; text wasm-js-api#dom-tag-tag
   The tag_alloc(store, parameters) algorithm creates a new tag address for
+legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags/2 Wasm.Embedding.tag_type; issue wasm-legacy-js-api
+  The tag_parameters(store, tagAddress) algorithm returns the list of types
+legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags,_Exception_types/1 text wasm-js-api#tag-types; issue wasm-legacy-js-api
+  dictionary TagType { required sequence&lt;ValueType> parameters; };
 legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags,_Exception_types/2 reader
   A Tag value represents a type of exception.
 legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags,_Exception_types/3 text wasm-js-api#initialize-a-tag-object
@@ -188,13 +196,27 @@ legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags,_Exception_types
   To create a Tag object from a tag address tagAddress, perform the
 legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags,_Exception_types/5 text wasm-js-api#dom-tag-tag
   The new Tag(type) constructor steps are: 1. Let parameters be
+legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags,_Exception_types/6 text wasm-js-api#tag-types; issue wasm-legacy-js-api
+  The type() method steps are: 1. Let store be the surrounding agent's
 legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags,_Runtime_exceptions/1 text wasm-js-api#exceptions
   dictionary ExceptionOptions { boolean traceStack = false; };
 legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags,_Runtime_exceptions/2 reader
   An Exception value represents an exception.
+legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags,_Runtime_exceptions/3 text wasm-js-api#create-an-exception-object; issue wasm-legacy-js-api
+  To create an Exception object from a tag address tagAddress and a list of
+legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags,_Runtime_exceptions/4 text wasm-js-api#dom-exception-exception; issue wasm-legacy-js-api
+  The new Exception(exceptionTag, payload, options) constructor steps are:
+legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags,_Runtime_exceptions/5 text wasm-js-api#dom-exception-getarg; issue wasm-legacy-js-api
+  The getArg(exceptionTag, index) method steps are: 1. If this.[[Type]] is
+legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags,_Runtime_exceptions/6 text wasm-js-api#dom-exception-is; issue wasm-legacy-js-api
+  The is(exceptionTag) method steps are: 1. If this.[[Type]] is not equal
 legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags,_Runtime_exceptions/7 text wasm-js-api#dom-exception-stack
   The stack getter steps are: 1. Return this.[[Stack]].
 legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags,_JavaScript_exceptions/1 text wasm-js-api#get-the-javascript-exception-tag
   The JavaScript exception tag is a tag address reserved by this
+legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags,_JavaScript_exceptions/2 text wasm-js-api#get-the-javascript-exception-tag; issue wasm-legacy-js-api
+  For any associated store store, the result of tag_parameters(store,
+legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags,_JavaScript_exceptions/3 text wasm-js-api#create-a-host-function; Wasm.Spec.Step_read.throw_ref_legacy_catch; issue wasm-legacy-js-api
+  To throw with a tag address type, a matching list of WebAssembly values
 legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags,_JavaScript_exceptions/4 reader
   Note: This algorithm is expected to be moved into the core specification.

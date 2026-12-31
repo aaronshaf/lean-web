@@ -1,0 +1,116 @@
+# What the steps of the WebAssembly JavaScript Interface ask for in words, and what the text defines in sentences (spec 010 FR2, spec 016 FR5).
+#
+# The core's data is Lists that begin with their form (`phrasebook.txt`), and the store is one for the agent, on which the host's operations work (`lean/Web/Assembly`).
+
+# Forms and types.
+
+helper towebassemblyvalue: “_type_ is of the form ref _nullValue_ _heaptype_”, “_externtype_ is of the form func _functype_”: it is a List that begins with this word
+
+  operation IsOfTheForm(x, form)
+    if x is a List and not #isEmpty(x) and x[0] is form then return true
+    return false
+
+helper dom-global-global: “_valuetype_ matches v128 or exnref”: “externref”, “funcref” and “exnref” are short for “ref null extern”, “ref null func” and “ref null exn” (core, 2.3.4)
+
+  operation MatchesV128OrExnref(type)
+    if match_valtype(type, ~v128~) is true then return true
+    return match_valtype(type, « ~ref~, ~null~, ~exn~ »)
+
+helper tojsvalue: “signed_32(_u32_)”, the core's interpretation of an unsigned integer of _N_ bits as a signed one
+
+  operation Signed(N, u)
+    if u < 2 ^ (N - 1) then return u
+    return u - 2 ^ N
+
+helper towebassemblyvalue: “the unsigned integer such that _i32_ is signed_32(_u32_)”
+
+  operation TheUnsignedIntegerWithTheSignedValue(N, i)
+    if i < 0 then return i + 2 ^ N
+    return i
+
+open towebassemblyvalue#5.2.1: Let _f32_ be an implementation-defined arithmetic NaN of size 32.
+  chosen: the canonical one without a sign, which V8 and SpiderMonkey make of `NaN` too
+
+  operation AnImplementationDefinedArithmeticNaN(N)
+    if N is 32 then return « ~nan~, 0, 2 ^ 22 »
+    return « ~nan~, 0, 2 ^ 51 »
+
+prose string-value-of-the-extern-type: The string value of the extern type _type_ is
+
+  operation StringValueOfTheExternType(type)
+    if IsOfTheForm(type, ~func~) is true then return "function"
+    if IsOfTheForm(type, ~table~) is true then return "table"
+    if IsOfTheForm(type, ~mem~) is true then return "memory"
+    if IsOfTheForm(type, ~global~) is true then return "global"
+    assert IsOfTheForm(type, ~tag~) is true
+    return "tag"
+
+helper run-a-host-function: “For each _value_ and _resultType_ of _values_ and _results_, paired linearly”: a List with a pair for each place
+
+  operation Paired(values, types)
+    let pairs = « »
+    let i = 0
+    for each value in values
+      #append(« value, types[i] », pairs)
+      set i = i + 1
+    return pairs
+
+# What an agent has (4, 5.1). Its Record has a map for each cache, which is empty at first.
+
+prose memory-object-cache: The Memory object cache, mapping memory addresses to `Memory` objects.
+
+  operation TheObjectCache(name)
+    if #agentRecord() has no field [[object caches]] then set #agentRecord().[[object caches]] = MapOf()
+    let caches = #agentRecord().[[object caches]]
+    if MapHas(caches, name) is false then perform MapSet(caches, name, MapOf())
+    return MapGet(caches, name)
+
+helper towebassemblyvalue: “the smallest host address such that _map_[_hostaddr_] exists is false”
+
+  operation TheSmallestHostAddressWithoutAValue(map)
+    let hostaddr = 0
+    while MapHas(map, hostaddr) is true
+      set hostaddr = hostaddr + 1
+    return hostaddr
+
+helper read-the-imports: “This value _index_ is known as the index of the host function _funcaddr_.”
+
+  operation KeepTheIndexOfTheHostFunction(funcaddr, index)
+    perform MapSet(TheObjectCache(~indices of host functions~), funcaddr, index)
+
+helper name-of-the-webassembly-function: “the index of the host function _funcaddr_”. The text gives a builtin none, and here it is the place in its set (docs/open-points.md, §5.6)
+
+  operation TheIndexOfTheHostFunction(funcaddr)
+    let indices = TheObjectCache(~indices of host functions~)
+    if MapHas(indices, funcaddr) is true then return MapGet(indices, funcaddr)
+    return ThePlaceOfTheBuiltinInItsSet(funcaddr)
+
+# Members that a sentence defines.
+
+prose exported-function: A WebAssembly function is made available in JavaScript as an Exported Function. Exported Functions are Built-in Function Objects which are not constructors, and which have a [[FunctionAddress]] internal slot.
+
+  operation IsAnExportedFunction(v)
+    if v is an Object and v has slot [[FunctionAddress]] then return true
+    return false
+
+prose exported-gc-object: A WebAssembly struct or array is made available in JavaScript as an Exported GC Object.
+
+  operation IsAnExportedGCObject(v)
+    if v is an Object and v has slot [[ObjectAddress]] then return true
+    return false
+
+prose dom-webassembly-instantiate-moduleobject-importobject: The `instantiate`(_moduleObject_, _importObject_) method, when invoked, performs the following steps:
+  ignores thisObject: the namespace, which the steps do not name
+
+  operation WebAssembly.instantiateAModuleObject(thisObject, moduleObject, optional importObject)
+    return AsynchronouslyInstantiateAWebAssemblyModule(moduleObject, importObject)
+
+prose dom-instance-exports: The getter of the `exports` attribute of `Instance` returns this.[[Exports]].
+
+  operation get Instance.exports(thisObject)
+    return thisObject.[[Exports]]
+
+prose dom-memory-buffer: The getter of the `buffer` attribute of `Memory` returns this.[[BufferObject]].
+
+  operation get Memory.buffer(thisObject)
+    return thisObject.[[BufferObject]]

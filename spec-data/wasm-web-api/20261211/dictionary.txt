@@ -1,0 +1,89 @@
+# What the words of this text's steps mean here: under each meaning the wordings that say it, with a place for each part ($a) and
+# with the links of the words. The steps are printed back with them, and what is printed is the published text (docs/notation.md,
+# "The dictionary of a text"). `notation web lists` writes this file, and `gen --check` compares it.
+#
+# In a web standard these words of the notation call what the Infra Standard defines (spec-data/infra/): x[i] is ItemAt, set x[i] = v is
+# SetItemAt, x contains i is IsAnItemOf, #isEmpty(x) is HasNoItems, #listLength(x) is SizeOf, #copy(x) is CloneOf, #remove(i, x) is
+# RemoveItem, and for each (k, v) in x goes through PairsOf(x).
+
+[expr]
+#newError(~TypeError~)
+  a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror)
+#result()
+  the result
+$a.[[$b]]
+  $a.[[$b]]
+$a.[[response]]
+  $a's ⟦response⟧(fetch#concept-response-response)
+? ANewPromise(#currentRealm())
+  ⟦a new promise⟧(webidl#a-new-promise)
+? CompileAPotentialWebAssemblyResponse($a, $b)
+  the result of ⟦compiling a potential WebAssembly response⟧(#compile-a-potential-webassembly-response) with $a using $b
+? GetACopyOfTheBytesHeldByTheBufferSource($a)
+  a ⟦copy of the bytes held by the buffer⟧(webidl#dfn-get-buffer-source-copy) $a
+SubDeserialization($a)
+  the ⟦sub-deserialization⟧(html#sub-deserialization) of $a
+SubSerialization($a)
+  the ⟦sub-serialization⟧(html#sub-serialization) of $a
+null
+  null
+true
+  true
+
+[cond]
+$a is $b
+  $a is $b
+
+[step]
+$a; $b
+  $a and $b
+perform CompileAWebAssemblyModule($a)
+  ⟦Compile a WebAssembly module⟧(wasm-js-api#compile-a-webassembly-module) from $a
+perform Reject($a, $b)
+  reject $a with $b
+return ThrowCompletion(NewDOMException("DataCloneError"))
+  throw a ⟦*"DataCloneError"*⟧(webidl#datacloneerror) ⟦`DOMException`⟧(webidl#idl-DOMException)
+return ~unused~
+  abort these substeps
+set $a = $b
+  set $a to $b
+
+[line]
+$a; $b
+  $a and $b.
+if $a then $b
+  If $a, $b.
+if IsAByteCaseInsensitiveMatch($a, `application/wasm`) is false then perform Reject($b, #newError(~TypeError~)); return ~unused~
+  If $a is not a ⟦byte-case-insensitive⟧(infra#byte-case-insensitive) match for ``application/wasm``, reject $b with a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror) and abort these substeps.
+if IsAnOKStatus($a.[[status]]) is false then perform Reject($b, #newError(~TypeError~)); return ~unused~
+  If $a's ⟦status⟧(fetch#concept-response-status) is not an ⟦ok status⟧(fetch#ok-status), ⟦reject⟧(webidl#reject) $b with a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror) and abort these substeps.
+if IsCORSSameOrigin($a) is false then perform Reject($b, #newError(~TypeError~)); return ~unused~
+  If $a is not ⟦CORS-same-origin⟧(html#cors-same-origin), ⟦reject⟧(webidl#reject) $b with a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror) and abort these substeps.
+if TheAgentClusterOf($a) is not $b.[[$c]] then return ThrowCompletion(NewDOMException("DataCloneError"))
+  If $a's corresponding ⟦agent cluster⟧(ecma262#sec-agent-clusters) is not $b.[[$c]], then throw a ⟦*"DataCloneError"*⟧(webidl#datacloneerror) ⟦`DOMException`⟧(webidl#idl-DOMException).
+if WasFulfilled($a) is true then let $b = ? ValueOfTheFulfilledPromise($a) and then
+  If $a was fulfilled with value _$b_:
+if WasRejected($a) is true then let $b = ReasonOfTheRejectedPromise($a) and then
+  If $a was rejected with reason _$b_:
+let $a = ? algorithm "Body.arrayBuffer".(unwrappedSource)
+  ⟦Consume⟧(fetch#concept-body-consume-body) _response_'s body as an ⟦`ArrayBuffer`⟧(ecma262#sec-arraybuffer-objects), and let _$a_ be the result.
+let $b = $a
+  Let _$b_ be $a.
+let $b = GetAHeader(`Content-Type`, $a.[[header list]])
+  Let _$b_ be the result of ⟦getting⟧(fetch#concept-header-list-get) ``Content-Type`` from $a's ⟦header list⟧(fetch#concept-response-header-list).
+perform ? AsynchronouslyCompileAWebAssemblyModule($a, $b, ~networking task source~); perform Resolve($c, #result())
+  ⟦Asynchronously compile the WebAssembly module⟧(wasm-js-api#asynchronously-compile-a-webassembly-module) $a using the ⟦networking task source⟧(html#networking-task-source) and $b and ⟦resolve⟧(webidl#resolve) $c with the result.
+perform ? ReactInEitherCase($a, closure())
+  ⟦React⟧(webidl#dfn-perform-steps-once-promise-is-settled) to $a:
+perform Reject($a, $b)
+  ⟦Reject⟧(webidl#reject) $a with $b.
+return $a
+  Return $a.
+return InstantiateAPromiseOfAModule($a, $b)
+  Return the result of ⟦instantiating the promise of a module⟧(wasm-js-api#instantiate-a-promise-of-a-module) $a with imports $b.
+set $a = $b
+  Set $a to $b.
+set $a = WithoutLeadingAndTrailingBytes($a, « 0x09, 0x20 »)
+  Remove all ⟦HTTP tab or space byte⟧(fetch#http-tab-or-space-byte) from the start and end of $a.
+set $a.[[$b]] = TheAgentClusterOf(#currentRealm())
+  Set $a.[[$b]] to the ⟦current Realm⟧(ecma262#current-realm)'s corresponding ⟦agent cluster⟧(ecma262#sec-agent-clusters).

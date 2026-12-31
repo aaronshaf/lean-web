@@ -1,0 +1,5 @@
+# The words of the WebAssembly Web API. The words that every web standard uses are in the phrasebook of the Infra Standard, and those of WebAssembly's JavaScript Interface are its own.
+
+[definitions]
+serialization: operation TheSerializationStepsOfModule(value, serialized, forStorage): normal(anything) | throw
+serialization/2: operation TheDeserializationStepsOfModule(serialized, value, targetRealm): normal(anything) | throw

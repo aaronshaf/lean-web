@@ -349,6 +349,21 @@ Where a proposal contradicts itself or leaves something out, and no program can 
 | Legacy exceptions, `text.rst`, `try` | There is no folded form. The suite beside the document uses one, and SpiderMonkey 162.0.2 refuses it | The folded forms that the suite uses |
 | Wide arithmetic, `4.3-execution.instructions`, `Step/call_ref-hostfunc-div` | A call of the host that does not come back goes on without its arguments. Release 3.0 has them there | With them, as in release 3.0 |
 
+## WebAssembly JavaScript Interface
+
+What the JavaScript Interface leaves open (Candidate Recommendation Draft of December 11 2026). All that is said of engines was *seen*, on Dec 30 2026 where a row has no other day.
+
+| Section | What it says | `v8` | `spidermonkey` | `javascriptcore` | Here |
+|---|---|---|---|---|---|
+| §5 The WebAssembly Namespace, asynchronous instantiation | “Queue a task to perform the following steps”, on no task source | ? | ? | ? | On the JavaScript engine task source of HTML §8.1.7.4, and so where a source is optional and nobody gives one |
+| §5.6 Exported Functions, ToWebAssemblyValue | *NaN* becomes “an implementation-defined arithmetic NaN” | The canonical one without a sign, `7fc00000` and `7ff8000000000000`; a NaN that came out of a typed array with other bits keeps them | The canonical one for every NaN | The same as SpiderMonkey | The canonical one: there is one *NaN* (§6.1.6.1 of ECMA-262, above) |
+| §5.6 Exported Functions, the name of the WebAssembly function | “Let _index_ be the index of the host function _funcaddr_”, and a builtin (§6) is a function of the host that gets no index ([wasm-js-index-of-a-builtin](spec-issues/wasm-js-index-of-a-builtin.md)) | Its place among the imports of the module | Its place in its set | The empty String, as for every function of the host | Its place in its set: all that is known when its function is made. The profiles of V8 and JavaScriptCore do not do as their engines yet (`tests/profiles/wasm/names-of-functions.js`) |
+| §5.9 Exceptions, [[Stack]] | “either a `DOMString` representation of the current call stack or undefined” | A String with `traceStack: true`, *undefined* else | The same | The same | *undefined*. Each engine writes a stack in its own way |
+| The threads proposal's overview, Example, 7 | An example sends a shared `Memory` to a worker, and no text has the steps that clone one, or says which object an instance exports that has imported a clone | Another object on the same memory, with a growable buffer if the first one has one. An instance exports the object that it imported. One that is not shared is a DataCloneError (seen on Dec 31 2026) | The same | The same, but the buffer of the clone is never growable | Another object on the same memory, with a buffer of fixed length. An instance exports the object that was there first, by the Memory object cache of §4 |
+| §7.1 Stack Overflow | The class of the exception is that for a stack overflow in JavaScript, and implementation-defined | RangeError | InternalError | RangeError | profile, as for JavaScript (“Limits”, above). SpiderMonkey's error is none of the standard's, so there the run stops |
+| §7.2 Out of Memory | The class of the exception when compiling or instantiating runs out of memory; and a failed allocation “may” have “UA-specific OOM behavior” | ? | ? | ? | Nothing runs out of memory. A memory or a table that is too large for the limits of §8 fails as the steps say |
+| §8 Implementation-defined Limits | “an implementation may run out of resources for valid modules below these limits” | ? | ? | ? | Never: a module within the limits is taken, and one beyond them is not |
+
 ## UTS #35, Unicode Locale Data Markup Language
 
 Where UTS #35 leaves something to an implementation, or gives a rule that the data and every implementation leave (spec 017). Its slips have a [page](spec-issues/uts35-slips.md). The engines have all of it from ICU.

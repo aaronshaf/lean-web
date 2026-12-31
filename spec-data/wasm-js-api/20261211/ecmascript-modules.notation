@@ -1,0 +1,297 @@
+# WebAssembly modules as ECMAScript modules (WebAssembly's proposal for their integration, `document/js-api/index.bs`, Integration with ECMAScript modules, and the changes that it makes to the
+# WebAssembly Namespace). The words are quoted from there, and each entry stands beside the definition of the published text that it goes with. Where these steps are not what the proposal says,
+# docs/spec-issues/wasm-modules-in-a-graph.md says why.
+#
+# HTML calls `ParseAWebAssemblyModule` for a module script (“create a WebAssembly module script”), and ECMA-262 the methods.
+
+helper webassembly-namespace: “[[ModuleRecord]] : the WebAssembly Module Record if this WebAssembly module is associated with one.” When an object is made it is none: “Set _moduleObject_.[[ModuleRecord]] to null.”
+
+  fields Module
+    [[ModuleRecord]]: (null | WebAssembly Module Record) default null
+
+helper construct-a-webassembly-module-object: “WebAssembly Module Records are a subclass of Cyclic Module Record which contain WebAssembly code.”
+
+  fields WebAssembly Module Record
+    [[Instance]]: (~empty~ | Object)
+    [[ModuleSource]]: Object
+
+helper dom-module-imports: “To get the external imports of a `Module` _moduleObject_, perform the following steps:”
+
+  operation TheExternalImportsOf(moduleObject)
+    let module = moduleObject.[[Module]]
+    let builtinSetNames = moduleObject.[[BuiltinSets]]
+    let importedStringModule = moduleObject.[[ImportedStringModule]]
+    let imports = « »
+    for each (moduleName, name, type) in module_imports(module)
+      if FindABuiltin(« moduleName, name, type », builtinSetNames) is not null then continue
+      if importedStringModule is not null and moduleName is importedStringModule then continue
+      #append(« moduleName, name, type », imports)
+    return imports
+
+# What a module asks for. ECMA-262 has a ModuleRequest Record for each module that is asked for (§16.2.1.3), with a phase by TC39's proposals, and WebAssembly's proposal has only its name. These steps are
+# linked with ECMA-262 and those proposals, which declare HostGetModuleSourceModuleRecord.
+
+helper construct-a-webassembly-module-object: “Let _importedModule_ be GetImportedModule(_record_, _importedModuleName_).”, with the request that ECMA-262 makes of a specifier without attributes
+
+  operation TheModuleRequestFor(moduleName)
+    return ModuleRequest Record { [[Specifier]]: moduleName, [[Attributes]]: « », [[Phase]]: ~evaluation~ }
+
+helper construct-a-webassembly-module-object: “Append _moduleName_ to _requestedModules_.”, which is a set
+
+  operation AppendTheRequestFor(moduleName, requestedModules)
+    if some one in requestedModules satisfies (one.[[Specifier]] is moduleName) then return ~unused~
+    #append(TheModuleRequestFor(moduleName), requestedModules)
+
+helper construct-a-webassembly-module-object: “Let _moduleRecord_ be { [[Instance]]: ~empty~, [[Realm]]: _realm_, …”, with the fields that ES2026 gives a Cyclic Module Record
+
+  operation ANewWebAssemblyModuleRecord(moduleSource, realm, hostDefined, requestedModules)
+    return WebAssembly Module Record { [[Instance]]: ~empty~, [[Realm]]: realm, [[Environment]]: ~empty~, [[Namespace]]: ~empty~, [[DeferredNamespace]]: ~empty~, [[ModuleSource]]: moduleSource, [[HostDefined]]: hostDefined, [[Status]]: ~new~, [[EvaluationError]]: ~empty~, [[DFSAncestorIndex]]: ~empty~, [[RequestedModules]]: requestedModules, [[LoadedModules]]: « », [[CycleRoot]]: ~empty~, [[HasTLA]]: false, [[AsyncEvaluationOrder]]: ~unset~, [[TopLevelCapability]]: ~empty~, [[AsyncParentModules]]: « », [[PendingAsyncDependencies]]: ~empty~ }
+
+helper construct-a-webassembly-module-object: “If _name_ starts with the prefix "wasm:" or "wasm-js:", Throw a `LinkError` exception.”
+
+  operation IsAReservedName(name)
+    if StartsWith(name, "wasm:") is true or StartsWith(name, "wasm-js:") is true then return true
+    return false
+
+helper construct-a-webassembly-module-object: “To parse a WebAssembly module given a byte sequence _bytes_, a Realm _realm_ and object _hostDefined_, perform the following steps.” Nobody changes the bytes behind it, so that they are their own copy
+
+  operation ParseAWebAssemblyModule(bytes, realm, hostDefined): normal | throw
+    let stableBytes = bytes
+    let compiled = CompileAWebAssemblyModule(stableBytes)
+    if compiled is ~error~ then throw CompileError
+    let builtinSetNames = « "js-string", "js/string" »
+    let importedStringModule = "wasm:js/string-constants"
+    if ValidateBuiltinsAndImportedStringForAWebAssemblyModule(compiled, builtinSetNames, importedStringModule) is false then throw CompileError
+    let module = ConstructAWebAssemblyModuleObject(compiled, bytes, builtinSetNames, importedStringModule)
+    let requestedModules = « »
+    for each (moduleName, name, type) in TheExternalImportsOf(module)
+      if StartsWith(moduleName, "wasm-js:") is true then throw LinkError
+      if IsAReservedName(name) is true then throw LinkError
+      perform AppendTheRequestFor(moduleName, requestedModules)
+    for each tuple (name, type) in module_exports(module.[[Module]])
+      if IsAReservedName(name) is true then throw LinkError
+    let moduleRecord = ANewWebAssemblyModuleRecord(module, realm, hostDefined, requestedModules)
+    set module.[[ModuleRecord]] = moduleRecord
+    return moduleRecord
+
+helper create-an-exports-object: “The export name list of a WebAssembly Module Record _record_ is defined by the following algorithm:”
+
+  operation TheExportNameListOf(record)
+    let module = record.[[ModuleSource]]
+    let exports = « »
+    for each tuple (name, type) in module_exports(module.[[Module]])
+      #append(name, exports)
+    return exports
+
+helper create-an-exports-object: “Return the export name list of _record_.”
+  ignores exportStarSet: “GetExportedNames ( _exportStarSet_ ) Concrete Method”, whose steps do not name it
+
+  method GetExportedNames(optional exportStarSet) for WebAssembly Module Record as record
+    return TheExportNameListOf(record)
+
+helper create-an-exports-object: “If the export name list of _record_ contains _exportName_, return { [[Module]]: _record_, [[BindingName]]: _exportName_ }. Otherwise, return null.”
+  ignores resolveSet: “ResolveExport ( _exportName_, _resolveSet_ ) Concrete Method”, whose steps do not name it
+
+  method ResolveExport(exportName, optional resolveSet) for WebAssembly Module Record as record
+    if TheExportNameListOf(record) contains exportName then return ResolvedBinding Record { [[Module]]: record, [[BindingName]]: exportName }
+    return null
+
+helper module: “GetModuleSourceKind ( ) Concrete Method”: “Return "WebAssembly.Module".”
+
+  method GetModuleSourceKind() for WebAssembly Module Record as record
+    return "WebAssembly.Module"
+
+helper create-an-exports-object: “For each (_importedModuleName_, _name_, _type_) of the external imports of _record_.[[ModuleSource]]”, the steps of “InitializeEnvironment ( ) Concrete Method”
+
+  method InitializeEnvironment(): normal(~unused~) | throw for WebAssembly Module Record as record
+    for each (importedModuleName, name, type) in TheExternalImportsOf(record.[[ModuleSource]])
+      let importedModule = GetImportedModule(record, TheModuleRequestFor(importedModuleName))
+      let resolution = importedModule.ResolveExport(name)
+      if resolution is one of (null, ~ambiguous~) then throw SyntaxError
+    let env = ANewEnvironmentForAWebAssemblyModule()
+    set record.[[Environment]] = env
+    for each name in TheExportNameListOf(record)
+      perform ! env.CreateImmutableBinding(name, true)
+    return ~unused~
+
+# The bindings of a module. That of a mutable global has at each time what the global has, so the environment knows which global it is.
+
+helper dom-global-value: “associate all future mutations of _globaladdr_ with the ECMA-262 binding record for _name_ in _record_.[[Environment]], such that _record_.[[Environment]].GetBindingValue(_name_, true) always returns ToJSValue(global_read(_store_, _globaladdr_))”: a Module Environment Record that has the addresses of these globals by the names of their bindings
+
+  fields WebAssembly Module Environment Record
+    [[Globals]]: Record
+
+helper dom-global-value: “Let _env_ be NewModuleEnvironment(null).”
+
+  operation ANewEnvironmentForAWebAssemblyModule()
+    let env = #newRecord(~WebAssembly Module Environment Record~)
+    set env.[[OuterEnv]] = null
+    set env.[[Globals]] = MapOf()
+    return env
+
+helper dom-global-value: “always returns ToJSValue(global_read(_store_, _globaladdr_)) for the current surrounding agent's associated store _store_.” Any other binding has the steps of ECMA-262 (§9.1.1.5.1), and none of an environment of WebAssembly is indirect
+
+  method GetBindingValue(N, S): normal | throw for WebAssembly Module Environment Record as envRec
+    assert S is true
+    let globals = envRec.[[Globals]]
+    if MapHas(globals, N) is true then return ToJSValue(global_read(TheAssociatedStore(), MapGet(globals, N)))
+    if #isUninitialized(envRec, N) then throw ReferenceError
+    return #boundValue(envRec, N)
+
+# Running a module.
+
+helper read-the-imports: “To instantiate the builtin and string imports of a WebAssembly module _module_ with enabled builtins _builtinSetNames_ and _importedStringModule_, perform the following steps:”
+
+  operation InstantiateTheBuiltinAndStringImports(module, builtinSetNames, importedStringModule)
+    let builtinOrStringImports = MapOf()
+    for each builtinSetName in builtinSetNames
+      let builtinSetQualifiedName = #stringConcat("wasm:", builtinSetName)
+      assert MapHas(builtinOrStringImports, builtinSetQualifiedName) is false
+      if RefersToABuiltinSet(builtinSetName) is false then continue
+      let exportsObject = InstantiateABuiltinSet(builtinSetName)
+      set builtinOrStringImports[builtinSetQualifiedName] = exportsObject
+    if importedStringModule is not null then
+      let exportsObject = InstantiateImportedStrings(module, importedStringModule)
+      set builtinOrStringImports[importedStringModule] = exportsObject
+    return builtinOrStringImports
+
+helper read-the-imports: “To read an import value _v_ of type _externtype_ into imports list _imports_, perform the following steps:”, which are those that the published text has in “read the imports”, with what the proposal for JavaScript Promise Integration adds there
+
+  operation ReadAnImportValue(v, externtype, imports): normal | throw
+    if IsOfTheForm(externtype, ~func~) is true then
+      if IsCallable(v) is false and IsASuspendingObject(v) is false then throw LinkError
+      if v has slot [[FunctionAddress]] then
+        let funcaddr = v.[[FunctionAddress]]
+      else
+        let funcaddr = CreateAFunctionForTheImport(v, externtype[1])
+        let index = #listLength(all one in imports satisfying (IsOfTheForm(one, ~func~) is true))
+        perform KeepTheIndexOfTheHostFunction(funcaddr, index)
+      #append(« ~func~, funcaddr », imports)
+    if IsOfTheForm(externtype, ~global~) is true then
+      let (mut, valtype) = externtype[1]
+      if v is an Object and Implements(v, TheInterface("Global")) is true then
+        let globaladdr = v.[[Global]]
+      else
+        if valtype is ~i64~ and v is not a BigInt then throw LinkError
+        if valtype is one of (~i32~, ~f32~, ~f64~) and v is not a Number then throw LinkError
+        if MatchesV128OrExnref(valtype) is true then throw LinkError
+        let value = Completion(ToWebAssemblyValue(v, valtype))
+        if value is a throw then return ThrowCompletion(ALinkErrorInThePlaceOfATypeError(value.[[Value]]))
+        let (store, globaladdr) = global_alloc(TheAssociatedStore(), « ~empty~, valtype », value.[[Value]])
+        perform SetTheAssociatedStore(store)
+      #append(« ~global~, globaladdr », imports)
+    if IsOfTheForm(externtype, ~mem~) is true then
+      if v is not an Object or Implements(v, TheInterface("Memory")) is false then throw LinkError
+      #append(« ~mem~, v.[[Memory]] », imports)
+    if IsOfTheForm(externtype, ~table~) is true then
+      if v is not an Object or Implements(v, TheInterface("Table")) is false then throw LinkError
+      #append(« ~table~, v.[[Table]] », imports)
+    if IsOfTheForm(externtype, ~tag~) is true then
+      if v is not an Object or Implements(v, TheInterface("Tag")) is false then throw LinkError
+      #append(« ~tag~, v.[[Address]] », imports)
+    return ~unused~
+
+helper dom-memory-grow: “Let _externtype_ be the value of _type_ for the element (_resolvedName_, _type_) in module_exports(_importedCoreModule_).” Here it is the type that what is exported has now: a memory or a table that has grown gives as much as it has, as in V8 and JavaScriptCore, and as the core has it when a module is instantiated
+
+  operation TheExternTypeOf(externval)
+    let store = TheAssociatedStore()
+    let addr = externval[1]
+    if IsOfTheForm(externval, ~func~) is true then return « ~func~, func_type(store, addr) »
+    if IsOfTheForm(externval, ~table~) is true then return « ~table~, table_type(store, addr) »
+    if IsOfTheForm(externval, ~mem~) is true then return « ~mem~, mem_type(store, addr) »
+    if IsOfTheForm(externval, ~global~) is true then return « ~global~, global_type(store, addr) »
+    assert IsOfTheForm(externval, ~tag~) is true
+    return « ~tag~, tag_type(store, addr) »
+
+helper instantiate-the-core-of-a-webassembly-module: “For each (_importedModuleName_, _name_, _importtype_) of module_imports(_module_)”, steps 8 and 9 of “ExecuteModule ( [ _promiseCapability_ ] ) Concrete Method”. What another WebAssembly module exports has to match what is asked for, “If _importtype_ is not an extern subtype of _externtype_, throw a `LinkError` exception.” the other way around
+
+  operation ReadTheImportsFromTheModuleGraph(record, module, builtinOrStringImports): normal | throw
+    let imports = « »
+    for each (importedModuleName, name, importtype) in module_imports(module)
+      if MapHas(builtinOrStringImports, importedModuleName) is true then
+        let o = MapGet(builtinOrStringImports, importedModuleName)
+        if ! HasProperty(o, name) is true then
+          let v = ! Get(o, name)
+          perform ? ReadAnImportValue(v, importtype, imports)
+          continue
+      let importedModule = GetImportedModule(record, TheModuleRequestFor(importedModuleName))
+      let resolution = importedModule.ResolveExport(name)
+      assert resolution is a ResolvedBinding Record
+      let resolvedModule = resolution.[[Module]]
+      let resolvedName = resolution.[[BindingName]]
+      if resolvedName is ~namespace~ then
+        let v = GetModuleNamespace(resolvedModule, ~evaluation~)
+        perform ? ReadAnImportValue(v, importtype, imports)
+        continue
+      if resolvedModule is a WebAssembly Module Record then
+        if resolvedModule.[[Instance]] is ~empty~ then throw LinkError
+        let importedInstance = resolvedModule.[[Instance]]
+        let externval = instance_export(importedInstance.[[Instance]], resolvedName)
+        assert externval is not ~error~
+        if match_externtype(TheExternTypeOf(externval), importtype) is false then throw LinkError
+        #append(externval, imports)
+      else
+        let env = resolvedModule.[[Environment]]
+        let v = ? env.GetBindingValue(resolvedName, true)
+        perform ? ReadAnImportValue(v, importtype, imports)
+    return imports
+
+helper instantiate-the-core-of-a-webassembly-module: “For each (_name_, _externtype_) of module_exports(_module_)”, step 14 of “ExecuteModule ( [ _promiseCapability_ ] ) Concrete Method”. A global of a type that JavaScript has no value for keeps its binding uninitialized, “and therefore as a reference error on access”
+
+  operation InitializeTheBindingsOfTheExports(record, module, coreInstance, instanceObject)
+    let env = record.[[Environment]]
+    for each tuple (name, externtype) in module_exports(module)
+      let externval = instance_export(coreInstance, name)
+      assert externval is not ~error~
+      if IsOfTheForm(externtype, ~global~) is true then
+        let (mut, globaltype) = externtype[1]
+        assert IsOfTheForm(externval, ~global~) is true
+        let globaladdr = externval[1]
+        let globalValue = global_read(TheAssociatedStore(), globaladdr)
+        if MatchesV128OrExnref(globaltype) is false then
+          perform ! env.InitializeBinding(name, ToJSValue(globalValue))
+          if mut is ~mut~ then perform MapSet(env.[[Globals]], name, globaladdr)
+      else
+        perform ! env.InitializeBinding(name, ! Get(instanceObject.[[Exports]], name))
+    return ~unused~
+
+helper instantiate-the-core-of-a-webassembly-module: “Instantiate the core of a WebAssembly module _module_ with _imports_, and let _coreInstance_ be the result.”, the steps of “ExecuteModule ( [ _promiseCapability_ ] ) Concrete Method”
+
+  method ExecuteModule(optional promiseCapability): normal(~unused~) | throw for WebAssembly Module Record as record
+    assert promiseCapability is not present
+    let moduleObject = record.[[ModuleSource]]
+    let module = moduleObject.[[Module]]
+    let builtinSetNames = moduleObject.[[BuiltinSets]]
+    let importedStringModule = moduleObject.[[ImportedStringModule]]
+    let builtinOrStringImports = InstantiateTheBuiltinAndStringImports(module, builtinSetNames, importedStringModule)
+    let imports = ? ReadTheImportsFromTheModuleGraph(record, module, builtinOrStringImports)
+    let coreInstance = ? InstantiateTheCoreOfAWebAssemblyModule(module, imports)
+    let instanceObject = NewObjectImplementing(TheInterface("Instance"), #currentRealm())
+    perform InitializeAnInstanceObject(instanceObject, module, coreInstance)
+    set record.[[Instance]] = instanceObject
+    perform InitializeTheBindingsOfTheExports(record, module, coreInstance, instanceObject)
+    return ~unused~
+
+# What a program can ask of such a module.
+
+helper webassembly-namespace: “The namespaceInstance(_namespace_) method, when invoked, performs the following steps:”
+  ignores thisObject: the namespace `WebAssembly`, which the steps do not name
+
+  operation WebAssembly.namespaceInstance(thisObject, namespace)
+    if namespace is not a Module Namespace Object then throw TypeError
+    if namespace.[[Module]] is not a WebAssembly Module Record then throw TypeError
+    let module = namespace.[[Module]]
+    if module.[[Instance]] is ~empty~ then throw ReferenceError
+    return module.[[Instance]]
+
+helper module: “HostGetModuleSourceModuleRecord ( _specifier_ )”: TC39's proposal for source phase imports declares it as a host operation (`sec-hostgetmodulesourcemodulerecord`), and these are its steps for whoever links that proposal, too. A program without it has nothing that calls this
+
+  definition HostGetModuleSourceModuleRecord(specifier)
+    if specifier is not an Object or Implements(specifier, TheInterface("Module")) is false then return ~not-a-source~
+    if specifier.[[ModuleRecord]] is null then
+      let realm = #currentRealm()
+      let requestedModules = « »
+      for each (moduleName, name, type) in TheExternalImportsOf(specifier)
+        perform AppendTheRequestFor(moduleName, requestedModules)
+      set specifier.[[ModuleRecord]] = ANewWebAssemblyModuleRecord(specifier, realm, ~empty~, requestedModules)
+    return specifier.[[ModuleRecord]]

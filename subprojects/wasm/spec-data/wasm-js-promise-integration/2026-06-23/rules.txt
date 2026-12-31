@@ -1,0 +1,63 @@
+# What wasm-js-promise-integration, version 2026-06-23, says, by its units: for all of a unit, and for each of its sentences that say what must, should or may be
+# by its place among these, how many words it has and a number of them (spec 003 FR14, spec 004 FR25).
+# `cargo xtask coverage --rules wasm-js-promise-integration` writes this file.
+ImplementationGuide: Introduction	all	82	d6db946bd36eb7fa
+ImplementationGuide: Running a promising function	all	148	ec7aac6468d79183
+ImplementationGuide: Running a promising function, Suspending when Promised something	all	245	58973866db8d0b8f
+ImplementationGuide: Running a promising function, Suspending when Promised something, Formalizing with shift/reset	all	354	f42fdd06f5fe37bf
+ImplementationGuide: Stacks	all	222	c4736a2ce8c885dc
+ImplementationGuide: Stacks, Stack Switching	all	218	3763fb4810e1b640
+ImplementationGuide: Stacks, Stack Switching	1	37	aed1c25e67bc5f2e
+ImplementationGuide: Stacks, Stack Switching, Checking for stack overflow	all	228	62c28e864941d474
+ImplementationGuide: Stacks, Stack Switching, Checking for stack overflow	1	22	39ffc2041ae1ff69
+ImplementationGuide: Stacks, Stack Switching, Checking for stack overflow	2	43	ba4eb1939344ae64
+ImplementationGuide: Stacks, Stack Switching, Checking for stack overflow	3	22	9898f11f897b4ec6
+ImplementationGuide: Stacks, Stack Switching, Taking a lock	all	87	56c520744472519a
+ImplementationGuide: Stacks, Stack Allocation Strategies	all	262	94c143a3781be05a
+ImplementationGuide: Stacks, Stack Allocation Strategies	1	22	d06c65b704b2d18f
+ImplementationGuide: Stacks, Stack Allocation Strategies, Growing by switching	all	180	f5ebbb0a25d5921e
+ImplementationGuide: Stacks, Stack Allocation Strategies, Caching stack memories	all	142	1d13616300d6d727
+ImplementationGuide: Integrating with embedder hosts	all	100	788677b200419f37
+ImplementationGuide: Integrating with embedder hosts, Control Flow Integrity	all	298	8e6b3da507f09f72
+ImplementationGuide: Integrating with embedder hosts, Control Flow Integrity	1	18	f158eee5dca2e946
+ImplementationGuide: Integrating with embedder hosts, Control Flow Integrity	2	29	c9448efb55ca3d36
+ImplementationGuide: Integrating with embedder hosts, Integrating with JavaScript	all	76	4bb1970b64d3aca9
+ImplementationGuide: Integrating with embedder hosts, Executing host code	all	203	300f887488459977
+ImplementationGuide: Integrating with embedder hosts, Executing host code	1	32	3d75dcb47ceee323
+ImplementationGuide: Expected Performance	all	129	7a6e946653814853
+Overview: Summary	all	104	7caffd7a26a4790f
+Overview: Motivation	all	276	d6e6af5e1b577562
+Overview: Motivation	1	23	fcf99cb99b22d64a
+Overview: Core concepts	all	502	7981ab4c5fd1a4cc
+Overview: Core concepts, Restriction	all	34	5916a68e04a79ead
+Overview: Examples	all	63	53bd3026fc0d63e5
+Overview: Examples, Supporting Access to Asynchronous Functions	all	457	c6103310b6035dea
+Overview: Examples, Supporting Access to Asynchronous Functions	1	13	a0d647fbe12838eb
+Overview: Examples, Supporting Responsive Applications with Reentrancy	all	250	94a951d2d75743b5
+Overview: Specification, WebIDL Interface	all	77	51192356f277e705
+Overview: Specification, Exporting Promises	all	37	cbae319ce3dc8d0e
+Overview: Specification, Exporting Promises, WebAssembly.promising(wasmFun)	all	253	ab2a36a3c3ac975f
+Overview: Specification, Suspending functions	all	20	412e7a9a74dff99c
+Overview: Specification, Suspending functions	1	20	4488cd1c03ccb9fe
+Overview: Specification, Suspending functions, new WebAssembly.Suspending(jsFun)	all	552	b16bccf1ea8c1cd8
+Overview: Specification, Suspending functions, new WebAssembly.Suspending(jsFun)	1	24	31fdc93cd6d9f940
+Overview: Frequently Asked Questions	all	348	6c42a8bfabbadf96
+js-api/index: Internal storage, Execution Context Status Map	all	52	90e05f229606fe62
+js-api/index: The WebAssembly Namespace	all	493	5c8b40e27400c6f5
+js-api/index: The WebAssembly Namespace, Modules	all	67	0807c2eda02b7fab
+js-api/index: The WebAssembly Namespace, Memories	all	290	01259e3df1b582c7
+js-api/index: The WebAssembly Namespace, Tables	all	406	6ef6ed98624b8ed0
+js-api/index: The WebAssembly Namespace, Globals	all	286	3a357d76b763783e
+js-api/index: The WebAssembly Namespace, Exported Functions	all	1608	2f26f824af6a6ab9
+js-api/index: The WebAssembly Namespace, Exported Functions	1	16	24b8899d468322fd
+js-api/index: The WebAssembly Namespace, JavaScript Promise Integration	all	1082	e2386c2d3aea3845
+js-api/index: The WebAssembly Namespace, JavaScript Promise Integration	1	22	677f827f1ec535ad
+js-api/index: The WebAssembly Namespace, Tags	all	22	51d48a917a876353
+js-api/index: The WebAssembly Namespace, Tags, Tag types	all	57	6d03e1f1b9b8db22
+js-api/index: The WebAssembly Namespace, Garbage Collected Objects	all	227	994fa7b091c88b8f
+js-api/index: The WebAssembly Namespace, Exceptions	all	240	1bf3528447f05dac
+js-api/index: The WebAssembly Namespace, Exceptions, JavaScript exceptions	all	75	be02bab2aeffb79e
+js-api/index: The WebAssembly Namespace, Error Objects	all	153	a3421b90b791de95
+js-api/index: The WebAssembly Namespace, Error Objects	1	17	aac15dcb6e2765d4
+js-api/index: Change History, Release 2.0, Multiple Values	all	14	3c8379fea95d4a8c
+js-api/index: Change History, Release 2.0, Reference types	all	39	06166e7d0f0ffa2f

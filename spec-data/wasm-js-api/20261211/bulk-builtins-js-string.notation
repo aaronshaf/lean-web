@@ -1,0 +1,170 @@
+clause abstract-opdef-unwrapstring: The UnwrapString(_v_) abstract operation, when invoked, performs the following steps:
+
+  operation UnwrapString(v): normal | throw
+    if v is not a String then
+      throw RuntimeError
+    return v
+
+clause abstract-opdef-fromcharcode: The FromCharCode(_v_) abstract operation, when invoked, performs the following steps:
+
+  operation FromCharCode(v)
+    return ! Call(%String.fromCharCode%, undefined, « v »)
+
+clause abstract-opdef-charcodeat: The CharCodeAt(_string_, _index_) abstract operation, when invoked, performs the following steps:
+
+  operation CharCodeAt(string, index)
+    return ! Call(%String.prototype.charCodeAt%, string, « #toNumber(index) »)
+
+clause abstract-opdef-arraylength: The ArrayLength(_array_) abstract operation, when invoked, performs the following steps:
+
+  operation ArrayLength(array)
+    let store = TheAssociatedStore()
+    let arrayaddr = array.[[ObjectAddress]]
+    return TheNumberOfFieldsOfTheArray(store, arrayaddr)
+
+clause abstract-opdef-arraycharcodeat: The ArrayCharCodeAt(_array_, _index_) abstract operation, when invoked, performs the following steps:
+
+  operation ArrayCharCodeAt(array, index)
+    let store = TheAssociatedStore()
+    let arrayaddr = array.[[ObjectAddress]]
+    let charCode = TheFieldOfTheArray(store, arrayaddr, index)
+    return #toNumber(charCode)
+
+clause abstract-opdef-setarraycharcodeat: The SetArrayCharCodeAt(_array_, _index_, _charCode_) abstract operation, when invoked, performs the following steps:
+
+  operation SetArrayCharCodeAt(array, index, charCode)
+    let store = TheAssociatedStore()
+    let arrayaddr = array.[[ObjectAddress]]
+    let value = ! ToWebAssemblyValue(charCode, ~i32~)
+    set store = WithTheFieldOfTheArray(store, arrayaddr, index, value[1] modulo 2 ^ 16)
+    perform SetTheAssociatedStore(store)
+
+clause js-string-cast: When this builtin is invoked with parameter _v_, the following steps must be run:
+
+  operation JSStringCast(v): normal | throw
+    return ? UnwrapString(v)
+
+clause js-string-test: When this builtin is invoked with parameter _v_, the following steps must be run:
+
+  operation JSStringTest(v)
+    if v is not a String then
+      return +0𝔽
+    return 1𝔽
+
+clause js-string-fromCharCodeArray: When this builtin is invoked with parameters _array_, _start_, and _end_, the following steps must be run:
+
+  operation JSStringFromCharCodeArray(array, start, end): normal | throw
+    let startIndex = #toMath(! ToUint32(start))
+    let endIndex = #toMath(! ToUint32(end))
+    if array is null then
+      throw RuntimeError
+    let length = ArrayLength(array)
+    if startIndex > endIndex or endIndex > length then
+      throw RuntimeError
+    let result = ""
+    let i = startIndex
+    while i < endIndex
+      let charCode = ArrayCharCodeAt(array, i)
+      let charCodeString = FromCharCode(charCode)
+      let result = #stringConcat(result, charCodeString)
+      set i = i + 1
+    return result
+
+clause js-string-intoCharCodeArray: When this builtin is invoked with parameters _string_, _array_, and _start_, the following steps must be run:
+
+  operation JSStringIntoCharCodeArray(string, array, start): normal | throw
+    let startIndex = #toMath(! ToUint32(start))
+    if array is null then
+      throw RuntimeError
+    let string = ? UnwrapString(string)
+    let stringLength = StringLength(string)
+    let arrayLength = ArrayLength(array)
+    if startIndex + stringLength > arrayLength then
+      throw RuntimeError
+    let i = 0
+    while i < stringLength
+      let charCode = CharCodeAt(string, i)
+      perform SetArrayCharCodeAt(array, startIndex + i, charCode)
+      set i = i + 1
+    return #toNumber(stringLength)
+
+clause js-string-fromCharCode: When this builtin is invoked with parameter _v_, the following steps must be run:
+
+  operation JSStringFromCharCode(v)
+    let charCode = #toMath(! ToUint32(v))
+    return FromCharCode(#toNumber(charCode))
+
+clause js-string-fromCodePoint: When this builtin is invoked with parameter _v_, the following steps must be run:
+
+  operation JSStringFromCodePoint(v): normal | throw
+    let codePoint = #toMath(! ToUint32(v))
+    if codePoint > 0x10ffff then
+      throw RuntimeError
+    return ! Call(%String.fromCodePoint%, undefined, « #toNumber(codePoint) »)
+
+clause js-string-charCodeAt: When this builtin is invoked with parameters _string_ and _index_, the following steps must be run:
+
+  operation JSStringCharCodeAt(string, index): normal | throw
+    let index = #toMath(! ToUint32(index))
+    let string = ? UnwrapString(string)
+    let length = StringLength(string)
+    if index >= length then
+      throw RuntimeError
+    return CharCodeAt(string, index)
+
+clause js-string-codePointAt: When this builtin is invoked with parameters _string_ and _index_, the following steps must be run:
+
+  operation JSStringCodePointAt(string, index): normal | throw
+    let index = #toMath(! ToUint32(index))
+    let string = ? UnwrapString(string)
+    let length = StringLength(string)
+    if index >= length then
+      throw RuntimeError
+    return ! Call(%String.prototype.codePointAt%, string, « #toNumber(index) »)
+
+clause js-string-length: When this builtin is invoked with parameter _v_, the following steps must be run:
+
+  operation JSStringLength(v): normal | throw
+    let string = ? UnwrapString(v)
+    let length = StringLength(string)
+    return #toNumber(length)
+
+clause js-string-concat: When this builtin is invoked with parameters _first_ and _second_, the following steps must be run:
+
+  operation JSStringConcat(first, second): normal | throw
+    let first = ? UnwrapString(first)
+    let second = ? UnwrapString(second)
+    return ! Call(%String.prototype.concat%, first, « second »)
+
+clause js-string-substring: When this builtin is invoked with parameters _string_, _start_, and _end_, the following steps must be run:
+
+  operation JSStringSubstring(string, start, end): normal | throw
+    let startIndex = #toMath(! ToUint32(start))
+    let endIndex = #toMath(! ToUint32(end))
+    let string = ? UnwrapString(string)
+    let length = StringLength(string)
+    if startIndex > endIndex or startIndex > length then
+      return ""
+    return ! Call(%String.prototype.substring%, string, « #toNumber(startIndex), #toNumber(endIndex) »)
+
+clause js-string-equals: When this builtin is invoked with parameters _first_ and _second_, the following steps must be run:
+
+  operation JSStringEquals(first, second): normal | throw
+    if first is not null and first is not a String then
+      throw RuntimeError
+    if second is not null and second is not a String then
+      throw RuntimeError
+    if IsStrictlyEqual(first, second) is true then
+      return 1𝔽
+    return +0𝔽
+
+clause js-string-compare: When this builtin is invoked with parameters _first_ and _second_, the following steps must be run:
+
+  operation JSStringCompare(first, second): normal | throw
+    let first = ? UnwrapString(first)
+    let second = ? UnwrapString(second)
+    if IsStrictlyEqual(first, second) is true then
+      return +0𝔽
+    if ! IsLessThan(first, second, true) is true then
+      return - 1𝔽
+    return 1𝔽

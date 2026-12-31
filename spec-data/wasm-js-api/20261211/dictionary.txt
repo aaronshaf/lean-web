@@ -1,0 +1,930 @@
+# What the words of this text's steps mean here: under each meaning the wordings that say it, with a place for each part ($a) and
+# with the links of the words. The steps are printed back with them, and what is printed is the published text (docs/notation.md,
+# "The dictionary of a text"). `notation web lists` writes this file, and `gen --check` compares it.
+#
+# In a web standard these words of the notation call what the Infra Standard defines (spec-data/infra/): x[i] is ItemAt, set x[i] = v is
+# SetItemAt, x contains i is IsAnItemOf, #isEmpty(x) is HasNoItems, #listLength(x) is SizeOf, #copy(x) is CloneOf, #remove(i, x) is
+# RemoveItem, and for each (k, v) in x goes through PairsOf(x).
+
+[expr]
+! $a
+  ⟦!⟧(ecma262#sec-returnifabrupt-shorthands) $a
+! ToWebAssemblyValue($a, $b)
+  ⟦!⟧(ecma262#sec-returnifabrupt-shorthands) ⟦ToWebAssemblyValue⟧(#towebassemblyvalue)($a, $b)
+""
+  the empty string
+"kind"
+  ⟦*"kind"*⟧(#dom-moduleexportdescriptor-kind)
+  ⟦*"kind"*⟧(#dom-moduleimportdescriptor-kind)
+"module"
+  ⟦*"module"*⟧(#dom-moduleimportdescriptor-module)
+"name"
+  ⟦*"name"*⟧(#dom-moduleexportdescriptor-name)
+  ⟦*"name"*⟧(#dom-moduleimportdescriptor-name)
+#byteCount($a)
+  the length of $a
+#currentRealm()
+  the ⟦current Realm⟧(ecma262#current-realm)
+#listLength($a)
+  $a's ⟦size⟧(infra#list-size)
+  the ⟦size⟧(infra#list-size) of $a
+#result()
+  the result
+$a + $b
+  $a + $b
+$a - $b
+  $a - $b
+  $a − $b
+$a / $b
+  $a ÷ $b
+$a ^ $b
+  $a<sup>$b</sup>
+$a modulo $b
+  $a modulo $b
+$a.[[$b]]
+  $a.[[$b]]
+  the value of $a's [[$b]] internal slot
+$a.[[HostDefined]]
+  $a's ⟦settings object⟧(html#concept-realm-settings-object)
+$a[$b]
+  $a[$b]
+$a[0]
+  $a[0]
+$a[1]
+  $a[1]
+$a[2]
+  $a[2]
+%Symbol.iterator%
+  ⟦%Symbol.iterator%⟧(ecma262#sec-well-known-symbols)
+? $a
+  ⟦?⟧(ecma262#sec-returnifabrupt-shorthands) $a
+? ANewPromise(#currentRealm())
+  ⟦a new promise⟧(webidl#a-new-promise)
+? AddressValueToU64($a, $b)
+  ⟦?⟧(ecma262#sec-returnifabrupt-shorthands) ⟦AddressValueToU64⟧(#addressvaluetou64)($a, $b)
+? GetACopyOfTheBytesHeldByTheBufferSource($a)
+  a ⟦copy of the bytes held by the buffer⟧(webidl#dfn-get-buffer-source-copy) $a
+? GetGlobalValue($a)
+  ⟦GetGlobalValue⟧(#getglobalvalue)($a)
+? ToWebAssemblyValue($a, $b)
+  ⟦?⟧(ecma262#sec-returnifabrupt-shorthands) ⟦ToWebAssemblyValue⟧(#towebassemblyvalue)($a, $b)
+? UnwrapString($a)
+  ⟦?⟧(ecma262#sec-returnifabrupt-shorthands) ⟦UnwrapString⟧(#abstract-opdef-unwrapstring)($a)
+ArrayCharCodeAt($a, $b)
+  ⟦ArrayCharCodeAt⟧(#abstract-opdef-arraycharcodeat)($a, $b)
+ArrayLength($a)
+  ⟦ArrayLength⟧(#abstract-opdef-arraylength)($a)
+Call($a, $b, $c)
+  ⟦Call⟧(ecma262#sec-call)($a, $b, $c)
+CharCodeAt($a, $b)
+  ⟦CharCodeAt⟧(#abstract-opdef-charcodeat)($a, $b)
+CreateABuiltinFunction($a, $b)
+  the result of ⟦create a builtin function⟧(#create-a-builtin-function) with $a and $b
+CreateAFixedLengthMemoryBuffer($a)
+  the result of ⟦creating a fixed length memory buffer⟧(#create-a-fixed-length-memory-buffer) from $a
+CreateAResizableMemoryBuffer($a, $b)
+  the result of ⟦creating a resizable memory buffer⟧(#create-a-resizable-memory-buffer) from $a and $b
+CreateATagObject($a)
+  the result of ⟦creating a Tag object⟧(#create-a-tag-object) from $a
+CreateArrayFromList($a)
+  ⟦CreateArrayFromList⟧(ecma262#sec-createarrayfromlist)($a)
+CreateBuiltinFunction($a, $b, $c, $d, $e)
+  ⟦CreateBuiltinFunction⟧(ecma262#sec-createbuiltinfunction)($a, $b, $c, $d, $e)
+CreateDataProperty($a, $b, $b)
+  ⟦CreateDataProperty⟧(ecma262#sec-createdataproperty)($a, $b, $b)
+CreateDataProperty($a, $b, $c)
+  ⟦CreateDataProperty⟧(ecma262#sec-createdataproperty)($a, $b, $c)
+DefaultValueOfAValueType($a)
+  ⟦DefaultValue⟧(#defaultvalue)($a)
+DetachArrayBuffer($a, $b)
+  ⟦DetachArrayBuffer⟧(ecma262#sec-detacharraybuffer)($a, $b)
+FindABuiltin($a, $b)
+  the result of ⟦finding a builtin⟧(#find-a-builtin) for $a and $b
+  ⟦find a builtin⟧(#find-a-builtin) for $a and $b
+FromCharCode($a)
+  ⟦FromCharCode⟧(#abstract-opdef-fromcharcode)($a)
+Get($a, $b)
+  ⟦Get⟧(ecma262#sec-get-o-p)($a, $b)
+GetIteratorFromMethod($a, $b)
+  ⟦GetIteratorFromMethod⟧(ecma262#sec-getiteratorfrommethod)($a, $b)
+GetMethod($a, $b)
+  ⟦GetMethod⟧(ecma262#sec-getmethod)($a, $b)
+GetTheBuiltinsForABuiltinSet($a)
+  the result of ⟦get the builtins for a builtin set⟧(#get-the-builtins-for-a-builtin-set) $a
+GetTheJavaScriptExceptionTag()
+  the result of ⟦getting the JavaScript exception tag⟧(#get-the-javascript-exception-tag)
+InstantiateABuiltinSet($a)
+  the result of ⟦instantiate a builtin set⟧(#instantiate-a-builtin-set) with $a
+InstantiateImportedStrings($a, $b)
+  the result of ⟦instantiate imported strings⟧(#instantiate-imported-strings) with $a and $b
+IsCallable($a)
+  ⟦IsCallable⟧(ecma262#sec-iscallable)($a)
+IsFixedLengthArrayBuffer($a)
+  ⟦IsFixedLengthArrayBuffer⟧(https://tc39.es/proposal-resizablearraybuffer/#sec-isfixedarraybuffer)($a)
+IsLessThan($a, $b, $c)
+  ⟦IsLessThan⟧(ecma262#sec-islessthan)($a, $b, $c)
+IsStrictlyEqual($a, $b)
+  ⟦IsStrictlyEqual⟧(ecma262#sec-isstrictlyequal)($a, $b)
+IteratorToList($a)
+  ⟦IteratorToList⟧(ecma262#sec-iteratortolist)($a)
+MakeBasicObject($a)
+  ⟦MakeBasicObject⟧(ecma262#sec-makebasicobject)($a)
+NameOfTheWebAssemblyFunction($a)
+  the ⟦name of the WebAssembly function⟧(#name-of-the-webassembly-function) $a
+NewDictionary("ModuleExportDescriptor", MapOf(« $a, $b », « $c, $d »))
+  «[ $a → $b, $c → $d ]»
+NewDictionary("ModuleImportDescriptor", MapOf(« $a, $b », « $c, $d », « $e, $f »))
+  «[ $a → $b, $c → $d, $e → $f ]»
+NewObjectImplementing(TheInterface("Exception"), #currentRealm())
+  a ⟦new⟧(webidl#new) ⟦`Exception`⟧(#exception)
+NewObjectImplementing(TheInterface("Global"), #currentRealm())
+  a ⟦new⟧(webidl#new) ⟦`Global`⟧(#global)
+NewObjectImplementing(TheInterface("Instance"), #currentRealm())
+  a ⟦new⟧(webidl#new) ⟦`Instance`⟧(#instance)
+NewObjectImplementing(TheInterface("Memory"), #currentRealm())
+  a ⟦new⟧(webidl#new) ⟦`Memory`⟧(#memory)
+NewObjectImplementing(TheInterface("Module"), #currentRealm())
+  a ⟦new⟧(webidl#new) ⟦`Module`⟧(#module)
+NewObjectImplementing(TheInterface("Table"), #currentRealm())
+  a ⟦new⟧(webidl#new) ⟦`Table`⟧(#table)
+NewObjectImplementing(TheInterface("Tag"), #currentRealm())
+  a ⟦new⟧(webidl#new) ⟦`Tag`⟧(#tag)
+OrdinaryObjectCreate($a)
+  ⟦OrdinaryObjectCreate⟧(ecma262#sec-ordinaryobjectcreate)($a)
+SameValue($a, $b)
+  ⟦SameValue⟧(ecma262#sec-samevalue)($a, $b)
+Signed(31, $a)
+  ⟦signed_31⟧(https://webassembly.github.io/spec/core/exec/numerics.html#aux-signed)($a)
+Signed(32, $a)
+  ⟦signed_32⟧(https://webassembly.github.io/spec/core/exec/numerics.html#aux-signed)($a)
+Signed(64, $a)
+  ⟦signed_64⟧(https://webassembly.github.io/spec/core/exec/numerics.html#aux-signed)($a)
+StringLength($a)
+  the ⟦length⟧(infra#string-length) of $a
+ToBigInt($a)
+  ⟦ToBigInt⟧(ecma262#sec-tobigint)($a)
+ToBigInt64($a)
+  ⟦ToBigInt64⟧(ecma262#sec-tobigint64)($a)
+ToInt32($a)
+  ⟦ToInt32⟧(ecma262#sec-toint32)($a)
+ToJSValue($a)
+  ⟦ToJSValue⟧(#tojsvalue)($a)
+ToNumber($a)
+  ⟦ToNumber⟧(ecma262#sec-tonumber)($a)
+ToValueType($a)
+  ⟦ToValueType⟧(#tovaluetype)($a)
+U64ToAddressValue($a, $b)
+  ⟦U64ToAddressValue⟧(#u64toaddressvalue)($a, $b)
+[[$a]]
+  [[$a]]
+exn_alloc($a, $b, $c)
+  ⟦exn_alloc⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-exn-alloc)($a, $b, $c)
+exn_read($a, $b)
+  ⟦exn_read⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-exn-read)($a, $b)
+exn_tag($a, $b)
+  ⟦exn_tag⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-exn-tag)($a, $b)
+false
+  false
+func_alloc($a, $b, $c)
+  ⟦func_alloc⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-func-alloc)($a, $b, $c)
+func_type($a, $b)
+  ⟦func_type⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-func-type)($a, $b)
+givenValue
+  the given value
+global_alloc($a, $b, $c)
+  ⟦global_alloc⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-global-alloc)($a, $b, $c)
+global_read($a, $b)
+  ⟦global_read⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-global-read)($a, $b)
+global_type($a, $b)
+  ⟦global_type⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-global-type)($a, $b)
+global_write($a, $b, $c)
+  ⟦global_write⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-global-write)($a, $b, $c)
+instance_export($a, $b)
+  ⟦instance_export⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-instance-export)($a, $b)
+match_externtype($a, $b)
+  ⟦match_externtype⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-match-externtype)($a, $b)
+match_valtype($a, $b)
+  ⟦match_valtype⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-match-valtype)($a, $b)
+mem_alloc($a, $b)
+  ⟦mem_alloc⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-mem-alloc)($a, $b)
+mem_grow($a, $b, $c)
+  ⟦mem_grow⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-mem-grow)($a, $b, $c)
+mem_size($a, $b)
+  ⟦mem_size⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-mem-size)($a, $b)
+mem_type($a, $b)
+  ⟦mem_type⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-mem-type)($a, $b)
+module_decode($a)
+  ⟦module_decode⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-module-decode)($a)
+module_imports($a)
+  ⟦module_imports⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-module-imports)($a)
+module_instantiate($a, $b, $c)
+  ⟦module_instantiate⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-module-instantiate)($a, $b, $c)
+module_validate($a)
+  ⟦module_validate⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-module-validate)($a)
+null
+  null
+ref_type($a, $b)
+  ⟦ref_type⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-ref-type)($a, $b)
+table_alloc($a, $b, $c)
+  ⟦table_alloc⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-table-alloc)($a, $b, $c)
+table_grow($a, $b, $c, $d)
+  ⟦table_grow⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-table-grow)($a, $b, $c, $d)
+table_read($a, $b, $c)
+  ⟦table_read⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-table-read)($a, $b, $c)
+table_size($a, $b)
+  ⟦table_size⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-table-size)($a, $b)
+table_type($a, $b)
+  ⟦table_type⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-table-type)($a, $b)
+table_write($a, $b, $c, $d)
+  ⟦table_write⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-table-write)($a, $b, $c, $d)
+tag_alloc($a, $b)
+  ⟦tag_alloc⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-tag-alloc)($a, $b)
+thisObject
+  this
+true
+  true
+undefined
+  undefined
+val_default($a)
+  ⟦val_default⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-val-default)($a)
+~error~
+  ⟦error⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-error)
+« $a »
+  « $a »
+« $a, $b »
+  ($a, $b)
+  « $a, $b »
+« $a, $b, $c »
+  ($a, $b, $c)
+  « $a, $b, $c »
+« »
+  a new, empty ⟦list⟧(infra#list)
+  « »
+
+[cond]
+$a < $b
+  $a < $b
+$a > $b
+  $a > $b
+$a >= $b
+  $a ≥ $b
+$a and $b
+  $a and $b
+  $a, and $b
+$a is $b
+  $a equals $b
+  $a is $b
+  $a is equal to $b
+$a is NaN𝔽
+  $a is NaN
+$a is an Object and Implements($a, TheInterface("Exception")) is true
+  $a ⟦implements⟧(webidl#implements) ⟦`Exception`⟧(#exception)
+$a is an Object and Implements($a, TheInterface("Global")) is true
+  $a ⟦implements⟧(webidl#implements) ⟦`Global`⟧(#global)
+$a is not $b
+  $a does not equal $b
+  $a is not $b
+  $a is not equal to $b
+$a is not a $b
+  $a ⟦is not $b⟧(ecma262#sec-ecmascript-language-types-string-type)
+  $a ⟦is not $b⟧(ecma262#sec-object-type)
+$a is not an Object or Implements($a, TheInterface("Memory")) is false
+  $a does not ⟦implement⟧(webidl#implements) ⟦`Memory`⟧(#memory)
+$a is not an Object or Implements($a, TheInterface("Table")) is false
+  $a does not ⟦implement⟧(webidl#implements) ⟦`Table`⟧(#table)
+$a is not an Object or Implements($a, TheInterface("Tag")) is false
+  $a does not ⟦implement⟧(webidl#implements) ⟦`Tag`⟧(#tag)
+$a is not null
+  $a is not null
+$a is not present
+  $a is missing
+$a is one of ($b, $c)
+  $a is either $b or $c
+$a or $b
+  $a or $b
+Exists($a, $b) is true
+  $a[$b] ⟦exists⟧(infra#map-exists)
+ValidateAnImportForBuiltins($a, $b) is false
+  ⟦validating an import for builtins⟧(#validate-an-import-for-builtins) with $a and $b is false
+ValidateBuiltinSetNames($a) is false
+  ⟦validating builtin set names⟧(#validate-builtin-set-names) for $a is false
+ValidateBuiltinSetNames($a) is true
+  ⟦validate builtin set names⟧(#validate-builtin-set-names) $a is true
+not #isEmpty($a)
+  $a ⟦is not empty⟧(infra#list-is-empty)
+
+[type]
+Object
+  an Object
+String
+  a String
+
+[step]
+continue
+  ⟦continue⟧(infra#iteration-continue)
+let $b = $a
+  let _$b_ be $a
+perform ? AsynchronouslyCompileAWebAssemblyModule($a, $b)
+  ⟦Asynchronously compile a WebAssembly module⟧(#asynchronously-compile-a-webassembly-module) from $a using $b
+perform ? InstantiateTheCoreOfAWebAssemblyModule($a, $b)
+  ⟦Instantiate the core of a WebAssembly module⟧(#instantiate-the-core-of-a-webassembly-module) $a with $b
+perform ConstructAWebAssemblyModuleObject($a, $b, $c, $d)
+  ⟦Construct a WebAssembly module object⟧(#construct-a-webassembly-module-object) from $a, $b, $c, $d
+perform CreateAHostFunction($a, $b)
+  ⟦Create a host function⟧(#create-a-host-function) from $a and $b
+perform CreateAnExportsObject($a, $b)
+  ⟦Create an exports object⟧(#create-an-exports-object) from $a and $b
+return $a
+  return $a
+return ~error~
+  return ⟦error⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-error)
+throw CompileError
+  throw a ⟦`CompileError`⟧(#exceptiondef-compileerror) exception
+throw LinkError
+  throw a ⟦`LinkError`⟧(#exceptiondef-linkerror) exception
+throw RangeError
+  throw a ⟦`RangeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-rangeerror) exception
+throw TypeError
+  throw a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror) exception
+  ⟦throw⟧(webidl#dfn-throw) a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror)
+
+[line]
+#append($a, $b)
+  ⟦Append⟧(infra#list-append) $a to $b.
+#append(? CreateAnArrayBufferFromAByteSequence(customSection.[[section]], #currentRealm()), $a)
+  ⟦Append⟧(infra#list-append) a new ⟦`ArrayBuffer`⟧(ecma262#sec-arraybuffer-objects) containing a copy of the bytes in _bytes_ for the range matched by this ⟦customsec⟧(https://webassembly.github.io/spec/core/binary/modules.html#binary-customsec) production to $a.
+$a; $b
+  $a and $b.
+assert $a
+  Assert: $a.
+assert $a is a (throw | normal)
+  Assert: $a.[[Type]] is throw or normal.
+assert $a is not ~failure~
+  Assert: $a is not failure (_moduleObject_.[[Module]] is ⟦valid⟧(https://webassembly.github.io/spec/core/valid/modules.html#valid-module)).
+assert $a is not ~v128~
+  Assert: $a is not ⟦v128⟧(https://webassembly.github.io/spec/core/syntax/types.html#vector-types).
+assert $a[1][1] is not ~empty~
+  Assert: $a has a max.
+assert $b.[[funcs]] contains $a
+  Assert: $a is contained in $b.funcs.
+assert HasTheIndex($a.[[module]].[[mems]], $b) is true
+  Assert: due to validation, $a.⟦module⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-frame).⟦mems⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-moduleinst)[$b] exists.
+assert IsCallable($a) is true
+  Assert: ⟦IsCallable⟧(ecma262#sec-iscallable)($a).
+assert IsOfTheForm($a, ~func~) is true
+  Assert: $a is of the form ⟦func⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-externval) _funcaddr_.
+assert IsOfTheForm($a, ~global~) is true
+  Assert: $a is of the form ⟦global⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-externval) _globaladdr_.
+assert IsOfTheForm($a, ~mem~) is true
+  Assert: $a is of the form ⟦mem⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-externval) _memaddr_.
+assert IsOfTheForm($a, ~ref.exn~) is false
+  Assert: $a is not of the form ⟦ref.exn⟧(https://webassembly.github.io/spec/core/exec/runtime.html#values) _exnaddr_.
+assert IsOfTheForm($a, ~table~) is true
+  Assert: $a is of the form ⟦table⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-externval) _tableaddr_.
+assert IsOfTheForm($a, ~tag~) is true
+  Assert: $a is of the form ⟦tag⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-externval) _tagaddr_.
+assert IsOfTheForm($a, ~v128.const~) is false
+  Assert: $a is not of the form ⟦v128.const⟧(https://webassembly.github.io/spec/core/exec/runtime.html#values) _v128_.
+assert MapHas($a, $b) is false
+  Assert: $a does not contain $b
+  Assert: $a[$b] doesn't ⟦exist⟧(infra#map-exists).
+assert exactly one mem in MapValues($b) satisfies (mem.[[$c]] is $a)
+  Assert: $a is the [[$c]] of exactly one value in $b.
+assert false is true
+  Assert: This step is not reached.
+assert match_valtype($a, « ~ref~, ~null~, ~exn~ ») is false
+  Assert: $a does not ⟦match⟧(https://webassembly.github.io/spec/core/valid/matching.html#match-valtype) ⟦exnref⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-reftype).
+else
+  Else,
+  Otherwise,
+else $a
+  Otherwise, $a.
+else if $a is $b then
+  Else if $a is $b,
+else if $a is a Number and $a is ? ToInt32($a) and #toMath($a) < 2 ^ 30 and #toMath($a) >= - (2 ^ 30) then
+  Else if $a ⟦is a Number⟧(ecma262#sec-ecmascript-language-types-number-type) and $a is equal to ⟦?⟧(ecma262#sec-returnifabrupt-shorthands) ⟦ToInt32⟧(ecma262#sec-toint32)($a) and ⟦ℝ⟧(ecma262#ℝ)($a) < 2<sup>30</sup> and ⟦ℝ⟧(ecma262#ℝ)($a) ⩾ -2<sup>30</sup>,
+else if $a is ~i64~ then return #toBigInt($b)
+  Else if $a is ⟦i64⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-numtype), return ⟦ℤ⟧(ecma262#ℤ)($b interpreted as a ⟦mathematical value⟧(ecma262#mathematical-value)).
+else if $a then $b
+  Otherwise, if $a, $b.
+else if IsAnExportedFunction($a) is true and match_valtype($b, « ~ref~, $c, ~func~ ») is true then
+  Else if $a is an ⟦Exported Function⟧(#exported-function) and ⟦match_valtype⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-match-valtype)($b, ⟦ref⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-reftype) $c ⟦func⟧(https://webassembly.github.io/spec/core/syntax/types.html#heap-types)) is true,
+else if IsAnExportedGCObject($a) is true then
+  Else if $a is an ⟦Exported GC Object⟧(#exported-gc-object),
+else if match_valtype($a, « ~ref~, $b, ~extern~ ») is true then
+  Else if ⟦match_valtype⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-match-valtype)($a, ⟦ref⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-reftype) $b ⟦extern⟧(https://webassembly.github.io/spec/core/syntax/types.html#heap-types)) is true,
+else return ~unhandled~
+  Otherwise, return unhandled.
+for each $b in $a
+  ⟦For each⟧(infra#list-iterate) _$b_ of $a,
+for each $b in CustomSectionsOf($a)
+  ⟦For each⟧(infra#list-iterate) ⟦custom section⟧(https://webassembly.github.io/spec/core/binary/modules.html#custom-section) _$b_ of $a, interpreted according to the ⟦module grammar⟧(https://webassembly.github.io/spec/core/binary/modules.html#binary-module),
+for each ($b, $c) in $a
+  ⟦For each⟧(infra#map-iterate) _$b_ → _$c_ in $a,
+for each ($b, $c, $d) in $a
+  ⟦For each⟧(infra#list-iterate) (_$b_, _$c_, _$d_) of $a,
+for each ($b, $c, $d) in module_imports($a)
+  ⟦For each⟧(infra#list-iterate) (_$b_, _$c_, _$d_) of ⟦module_imports⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-module-imports)($a),
+for each tuple ($b, $c) in module_exports($a)
+  ⟦For each⟧(infra#list-iterate) (_$b_, _$c_) of ⟦module_exports⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-module-exports)($a),
+for each tuple ($c, $d) in Paired($a, $b)
+  For each _$c_ and _$d_ in $a and $b, paired linearly,
+  ⟦For each⟧(infra#list-iterate) _$c_ and _$d_ of $a and $b, paired linearly,
+if #agentRecord() has field [[JavaScript exception tag]] then
+  If the ⟦surrounding agent⟧(ecma262#surrounding-agent)'s associated ⟦JavaScript exception tag⟧(#javascript-exception-tag) has been initialized,
+if #hasDuplicates($a) then return false
+  If $a contains any duplicates, return false.
+if #result() is ~error~ then throw RangeError
+  If allocation fails, throw a ⟦`RangeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-rangeerror) exception.
+if #threw(e) then perform Reject($a, e); return $a
+  If this operation throws an exception, catch it, ⟦reject⟧(webidl#reject) $a with the exception, and return $a.
+if #threw(e) then perform Reject($a, e); return ~unused~
+  If this throws an exception, catch it, ⟦reject⟧(webidl#reject) $a with the exception, and terminate these substeps.
+if #threw(e) then return ThrowCompletion(ALinkErrorInThePlaceOfATypeError(e))
+  If this operation throws a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror), catch it, and throw a ⟦`LinkError`⟧(#exceptiondef-linkerror) exception.
+if $a >= $b then
+  If $a >= $b,
+if $a is $b then
+  If $a equals $b as string values,
+if $a is $b then let $c = TheObjectCache(~Exported Array cache~) else let $c = TheObjectCache(~Exported Struct cache~)
+  If $a is $b, let _$c_ be the ⟦surrounding agent⟧(ecma262#surrounding-agent)'s associated ⟦Exported Array cache⟧(#exported-array-cache); otherwise, let _$c_ be the ⟦surrounding agent⟧(ecma262#surrounding-agent)'s associated ⟦Exported Struct cache⟧(#exported-struct-cache).
+if $a is $b then return ~f32~
+  If $a equals $b, return ⟦f32⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-numtype).
+if $a is $b then return ~f64~
+  If $a equals $b, return ⟦f64⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-numtype).
+if $a is $b then return ~i32~
+  If $a equals $b, return ⟦i32⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-numtype).
+if $a is $b then return ~i64~
+  If $a equals $b, return ⟦i64⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-numtype).
+if $a is $b then return ~v128~
+  If $a equals $b, return ⟦v128⟧(https://webassembly.github.io/spec/core/syntax/types.html#vector-types).
+if $a is $b then return « ~ref~, ~null~, ~extern~ »
+  If $a equals $b, return ⟦externref⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-reftype).
+if $a is $b then return « ~ref~, ~null~, ~func~ »
+  If $a equals $b, return ⟦funcref⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-reftype).
+if $a is a throw then
+  If $a.[[Type]] is throw, then:
+if $a is a throw then return « $b, ~trap~ »
+  If $a.[[Type]] is throw, return ($b, ⟦trap⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-trap)).
+if $a is an Object and $a has slot [[$b]] then
+  If $a has a [[$b]] internal slot, and therefore is an ⟦Exported Function⟧(#exported-function),
+if $a is not an Object or ? HasProperty($a, $b) is false then
+  If $a ⟦is not an Object⟧(ecma262#sec-object-type) or if ⟦?⟧(ecma262#sec-returnifabrupt-shorthands) ⟦HasProperty⟧(ecma262#sec-hasproperty)($a, $b) is false,
+if $a is one of (+∞𝔽, -∞𝔽) then return $a
+  If $a is ⟦+∞⟧(https://webassembly.github.io/spec/core/syntax/values.html#syntax-float) or ⟦−∞⟧(https://webassembly.github.io/spec/core/syntax/values.html#syntax-float), return +∞<sub>𝔽</sub> or -∞<sub>𝔽</sub>, respectively.
+if $a is one of (~i32~, ~f32~, ~f64~) and $b is not a Number then
+  If $a is one of ⟦i32⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-numtype), ⟦f32⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-numtype) or ⟦f64⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-numtype) and $b ⟦is not a Number⟧(ecma262#sec-ecmascript-language-types-number-type),
+if $a is true then let $c = « ~mut~, $b » else let $c = « ~empty~, $b »
+  If $a is true, let _$c_ be ⟦mut⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-mut) $b; otherwise, let _$c_ be $b.
+if $a is ~empty~ then throw TypeError
+  If $a is empty, throw a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror).
+if $a is ~error~ then perform Reject($b, #newError(~CompileError~)); return ~unused~
+  If $a is ⟦error⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-error), ⟦reject⟧(webidl#reject) $b with a ⟦`CompileError`⟧(#exceptiondef-compileerror) exception and return.
+if $a is ~error~ then return ThrowCompletion(ARuntimeErrorUnlessTheErrorMappingSaysOtherwise())
+  If $a is ⟦error⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-error), throw an exception. This exception should be a WebAssembly ⟦`RuntimeError`⟧(#exceptiondef-runtimeerror) exception, unless otherwise indicated by ⟦the WebAssembly error mapping⟧(#errors).
+if $a is ~error~ then return ThrowCompletion(TheAppropriateExceptionOfAFailedInstantiation())
+  If $a is ⟦error⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-error), throw an appropriate exception type: • A ⟦`LinkError`⟧(#exceptiondef-linkerror) exception for most cases which occur during linking. • If the error came when running the start function, throw a ⟦`RuntimeError`⟧(#exceptiondef-runtimeerror) for most errors which occur from WebAssembly, or the error object propagated from inner ECMAScript code. • Another error type if appropriate, for example an out-of-memory exception, as documented in ⟦the WebAssembly error mapping⟧(#errors).
+if $a is ~f32~ then
+  If $a is ⟦f32⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-numtype),
+if $a is ~f64~ then
+  If $a is ⟦f64⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-numtype),
+if $a is ~i32~ then
+  If $a is ⟦i32⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-numtype),
+if $a is ~i32~ then return #toNumber($b)
+  If $a is ⟦i32⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-numtype), return ⟦𝔽⟧(ecma262#𝔽)($b interpreted as a ⟦mathematical value⟧(ecma262#mathematical-value)).
+if $a is ~i64~ and $b is not a BigInt then
+  If $a is ⟦i64⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-numtype) and $b ⟦is not a BigInt⟧(ecma262#sec-ecmascript-language-types-bigint-type),
+if $a is ~i64~ then
+  If $a is ⟦i64⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-numtype),
+if $a is ~v128~ then
+  If $a is ⟦v128⟧(https://webassembly.github.io/spec/core/syntax/types.html#vector-types),
+if $a then
+  If $a,
+if $a then $b
+  If $a, $b
+  If $a, $b.
+  If $a, then $b.
+if $a.[[code]] is ~host function~ then
+  If $a.code is a ⟦host function⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-hostfunc),
+if $a[1][1] is ~empty~ then
+  If $a does not have a max,
+if AreTheSame($a, « ~ref~, ~null~, ~extern~ ») is true then return ! ToWebAssemblyValue(undefined, $a)
+  If $a equals ⟦externref⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-reftype), return ⟦!⟧(ecma262#sec-returnifabrupt-shorthands) ⟦ToWebAssemblyValue⟧(#towebassemblyvalue)(undefined, $a).
+if AreTheSame(TheTopOfTheStack(), « ~i32.const~, 2 ^ 32 - 1 ») is false and AreTheSame(TheTopOfTheStack(), « ~i64.const~, 2 ^ 64 - 1 ») is false then
+  If the top of the stack is not ⟦i32.const⟧(https://webassembly.github.io/spec/core/exec/runtime.html#values) (−1) and the top of the stack is not ⟦i64.const⟧(https://webassembly.github.io/spec/core/exec/runtime.html#values) (−1),
+if Exists($a, $b) is true then let $c = ToValueType($a[$b]) else let $c = ~i32~
+  If $a[$b] ⟦exists⟧(infra#map-exists), let _$c_ be ⟦ToValueType⟧(#tovaluetype)($a[$b]); otherwise, let _$c_ be ⟦i32⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-numtype).
+if Exists($a, $b) is true then let $d = ? AddressValueToU64($a[$b], $c) else let $d = ~empty~
+  If $a[$b] ⟦exists⟧(infra#map-exists), let _$d_ be ⟦?⟧(ecma262#sec-returnifabrupt-shorthands) ⟦AddressValueToU64⟧(#addressvaluetou64)($a[$b], $c); otherwise, let _$d_ be empty.
+if IsAValidMemoryType($a) is false then throw RangeError
+  If $a is not ⟦valid⟧(https://webassembly.github.io/spec/core/valid/types.html#valid-memtype), throw a ⟦`RangeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-rangeerror) exception.
+if IsAValidTableType($a) is false then throw RangeError
+  If $a is not ⟦valid⟧(https://webassembly.github.io/spec/core/valid/types.html#valid-tabletype), throw a ⟦`RangeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-rangeerror) exception.
+if IsOfTheForm($a, ~exception~) is true then let $b = $a[1] and then
+  If $a is of the form ⟦exception⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-error) _$b_, then
+if IsOfTheForm($a, ~f32.const~) is true then let $b = $a[1] and then
+  If $a is of the form ⟦f32.const⟧(https://webassembly.github.io/spec/core/exec/runtime.html#values) _$b_,
+if IsOfTheForm($a, ~f64.const~) is true then let $b = $a[1] and then
+  If $a is of the form ⟦f64.const⟧(https://webassembly.github.io/spec/core/exec/runtime.html#values) _$b_,
+if IsOfTheForm($a, ~func~) is true then let $b = $a[1] and then
+  If $a is of the form ⟦func⟧(https://webassembly.github.io/spec/core/syntax/types.html#external-types) _$b_,
+if IsOfTheForm($a, ~global~) is true then let $b = $a[1][0]; let $c = $a[1][1] and then
+  If $a is of the form ⟦global⟧(https://webassembly.github.io/spec/core/syntax/types.html#external-types) _$b_ _$c_,
+if IsOfTheForm($a, ~i32.const~) is true then let $b = $a[1] and then
+  If $a is of the form ⟦i32.const⟧(https://webassembly.github.io/spec/core/exec/runtime.html#values) _$b_,
+if IsOfTheForm($a, ~i64.const~) is true then let $b = $a[1] and then
+  If $a is of the form ⟦i64.const⟧(https://webassembly.github.io/spec/core/exec/runtime.html#values) _$b_,
+if IsOfTheForm($a, ~mem~) is true then let $b = $a[1] and then
+  If $a is of the form ⟦mem⟧(https://webassembly.github.io/spec/core/syntax/types.html#external-types) _$b_,
+if IsOfTheForm($a, ~nan~) is true then return NaN𝔽
+  If $a is ⟦nan⟧(https://webassembly.github.io/spec/core/syntax/values.html#syntax-float), return NaN.
+if IsOfTheForm($a, ~ref.array~) is true then return ANewExportedGCObject($a[1], $b)
+  If $a is of the form ⟦ref.array⟧(https://webassembly.github.io/spec/core/exec/runtime.html#values) _arrayaddr_, return the result of creating ⟦a new Exported GC Object⟧(#a-new-exported-gc-object) from _arrayaddr_ and $b.
+if IsOfTheForm($a, ~ref.extern~) is true then return ToJSValue($a[1])
+  If $a is of the form ⟦ref.extern⟧(https://webassembly.github.io/spec/core/exec/runtime.html#values) _ref_, return ⟦ToJSValue⟧(#tojsvalue)(_ref_).
+if IsOfTheForm($a, ~ref.func~) is true then return ANewExportedFunction($a[1])
+  If $a is of the form ⟦ref.func⟧(https://webassembly.github.io/spec/core/exec/runtime.html#values) _funcaddr_, return the result of creating ⟦a new Exported Function⟧(#a-new-exported-function) from _funcaddr_.
+if IsOfTheForm($a, ~ref.host~) is true then return RetrievingAHostValue($a[1])
+  If $a is of the form ⟦ref.host⟧(https://webassembly.github.io/spec/core/exec/runtime.html#values) _hostaddr_, return the result of ⟦retrieving a host value⟧(#retrieving-a-host-value) from _hostaddr_.
+if IsOfTheForm($a, ~ref.i31~) is true then let $b = $a[1] and then
+  If $a is of the form ⟦ref.i31⟧(https://webassembly.github.io/spec/core/exec/runtime.html#values) _$b_,
+if IsOfTheForm($a, ~ref.null~) is true then return null
+  If $a is of the form ⟦ref.null⟧(https://webassembly.github.io/spec/core/exec/runtime.html#values), return null.
+if IsOfTheForm($a, ~ref.struct~) is true then return ANewExportedGCObject($a[1], $b)
+  If $a is of the form ⟦ref.struct⟧(https://webassembly.github.io/spec/core/exec/runtime.html#values) _structaddr_, return the result of creating ⟦a new Exported GC Object⟧(#a-new-exported-gc-object) from _structaddr_ and $b.
+if IsOfTheForm($a, ~ref~) is false then
+  If $a is not a ⟦reftype⟧(https://webassembly.github.io/spec/core/valid/matching.html#match-reftype),
+if IsOfTheForm($a, ~ref~) is true then let $b = $a[1]; let $c = $a[2] and then
+  If $a is of the form ⟦ref⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-reftype) _$b_ _$c_,
+if IsOfTheForm($a, ~table~) is true then let $b = $a[1] and then
+  If $a is of the form ⟦table⟧(https://webassembly.github.io/spec/core/syntax/types.html#external-types) _$b_,
+if IsOfTheForm($a, ~tag~) is true then let $b = $a[1] and then
+  If $a is of the form ⟦tag⟧(https://webassembly.github.io/spec/core/syntax/types.html#external-types) _$b_,
+if MatchesV128OrExnref($a) is true then
+  If $a ⟦matches⟧(https://webassembly.github.io/spec/core/valid/matching.html#match-valtype) ⟦v128⟧(https://webassembly.github.io/spec/core/syntax/types.html#vector-types) or ⟦exnref⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-reftype),
+if MatchesV128OrExnref($a) is true then throw TypeError
+  If $a ⟦matches⟧(https://webassembly.github.io/spec/core/valid/matching.html#match-valtype) ⟦v128⟧(https://webassembly.github.io/spec/core/syntax/types.html#vector-types) or ⟦exnref⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-reftype), throw a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror).
+if MatchesV128OrExnref($a[$b]) is true then
+  If $a[$b] ⟦matches⟧(https://webassembly.github.io/spec/core/valid/matching.html#match-valtype) ⟦v128⟧(https://webassembly.github.io/spec/core/syntax/types.html#vector-types) or ⟦exnref⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-reftype),
+if MatchesV128OrExnref($a[1]) is true then throw TypeError
+  If $a is of the form _mut_ _valuetype_ where _valuetype_ ⟦matches⟧(https://webassembly.github.io/spec/core/valid/matching.html#match-valtype) ⟦v128⟧(https://webassembly.github.io/spec/core/syntax/types.html#vector-types) or ⟦exnref⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-reftype), throw a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror).
+if RefersToABuiltinSet($a) is false then continue
+  If $a does not refer to a builtin set, then ⟦continue⟧(infra#iteration-continue).
+if ValidateBuiltinsAndImportedStringForAWebAssemblyModule($a, $b, $c) is false then perform Reject($d, #newError(~CompileError~))
+  If ⟦validating builtins and imported strings⟧(#validate-builtins-and-imported-string-for-a-webassembly-module) for $a with $b and $c is false, ⟦reject⟧(webidl#reject) $d with a ⟦`CompileError`⟧(#exceptiondef-compileerror) exception.
+if ValidateBuiltinsAndImportedStringForAWebAssemblyModule($a, $b, $c) is false then return false
+  If ⟦validating builtins and imported strings⟧(#validate-builtins-and-imported-string-for-a-webassembly-module) for $a with $b and $c returns false, return false.
+if ValidateBuiltinsAndImportedStringForAWebAssemblyModule($a, $b, $c) is false then throw CompileError
+  If ⟦validating builtins and imported strings⟧(#validate-builtins-and-imported-string-for-a-webassembly-module) for $a with $b and $c returns false, throw a ⟦`CompileError`⟧(#exceptiondef-compileerror) exception.
+if WasFulfilled($a) is true then let $b = ? ValueOfTheFulfilledPromise($a) and then
+  If $a was fulfilled with value _$b_.
+  If $a was fulfilled with value _$b_:
+if WasRejected($a) is true then let $b = ReasonOfTheRejectedPromise($a) and then
+  If $a was rejected with reason _$b_:
+if match_valtype($a, « ~ref~, ~null~, ~exn~ ») is true then
+  If $a ⟦matches⟧(https://webassembly.github.io/spec/core/valid/matching.html#match-reftype) ⟦exnref⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-reftype),
+if some hostaddr in MapKeys($b) satisfies ($b[$a] is $c) then
+  If a ⟦host address⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-hostaddr) $a exists such that $b[$a] is the same as $c,
+if some one in #listConcat($a, $b) satisfies (MatchesV128OrExnref(one) is true) then throw TypeError
+  If any type in $a or $b ⟦matches⟧(https://webassembly.github.io/spec/core/valid/matching.html#match-valtype) ⟦v128⟧(https://webassembly.github.io/spec/core/syntax/types.html#vector-types) or ⟦exnref⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-reftype), throw a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror).
+let $a = ! OrdinaryCreateFromConstructor(%ArrayBuffer%, "%ArrayBuffer.prototype%", « [[$b]], [[$c]], [[$d]] »)
+  Let _$a_ be a new ⟦`ArrayBuffer`⟧(ecma262#sec-arraybuffer-objects) with the internal slots [[$b]], [[$c]], and [[$d]].
+let $a = ! OrdinaryCreateFromConstructor(%ArrayBuffer%, "%ArrayBuffer.prototype%", « [[$b]], [[$c]], [[$d]], [[$e]] »)
+  Let _$a_ be a new ⟦`ArrayBuffer`⟧(ecma262#sec-arraybuffer-objects) with the internal slots [[$b]], [[$c]], [[$d]], and [[$e]].
+let $a = AnImplementationDefinedArithmeticNaN(32)
+  Let _$a_ be an implementation-defined ⟦arithmetic NaN⟧(https://webassembly.github.io/spec/core/syntax/values.html#arithmetic-nan) of size 32.
+let $a = AnImplementationDefinedArithmeticNaN(64)
+  Let _$a_ be an implementation-defined ⟦arithmetic NaN⟧(https://webassembly.github.io/spec/core/syntax/values.html#arithmetic-nan) of size 64.
+let $a = MapOf()
+  Let _$a_ be the ordered map «[ ]».
+let $a = TheAssociatedStore()
+  Let _$a_ be the ⟦surrounding agent⟧(ecma262#surrounding-agent)'s ⟦associated store⟧(#associated-store).
+let $a = TheCurrentFrame()
+  Let _$a_ be the ⟦current frame⟧(https://webassembly.github.io/spec/core/exec/conventions.html#exec-notation-textual).
+let $a = TheDefinedTypeWithTheExpansion(« « ~ref~, ~null~, ~extern~ » », « »)
+  Let _$a_ be the ⟦defined type⟧(https://webassembly.github.io/spec/core/valid/conventions.html#syntax-deftype) such that ⟦func⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-comptype) « ⟦externref⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-reftype) » → « » is the ⟦expansion⟧(https://webassembly.github.io/spec/core/valid/conventions.html#aux-expand-deftype) of _$a_.
+let $a = TheIncumbentSettingsObject()
+  Let _$a_ be the ⟦incumbent settings object⟧(html#incumbent-settings-object).
+let $a = TheObjectCache(~Exception object cache~)
+  Let _$a_ be the ⟦surrounding agent⟧(ecma262#surrounding-agent)'s associated ⟦Exception object cache⟧(#exception-object-cache).
+let $a = TheObjectCache(~Exported Function cache~)
+  Let _$a_ be the ⟦surrounding agent⟧(ecma262#surrounding-agent)'s associated ⟦Exported Function cache⟧(#exported-function-cache).
+let $a = TheObjectCache(~Global object cache~)
+  Let _$a_ be the ⟦surrounding agent⟧(ecma262#surrounding-agent)'s associated ⟦Global object cache⟧(#global-object-cache).
+let $a = TheObjectCache(~Memory object cache~)
+  Let _$a_ be the ⟦surrounding agent⟧(ecma262#surrounding-agent)'s associated ⟦Memory object cache⟧(#memory-object-cache).
+let $a = TheObjectCache(~Table object cache~)
+  Let _$a_ be the ⟦surrounding agent⟧(ecma262#surrounding-agent)'s associated ⟦Table object cache⟧(#table-object-cache).
+let $a = TheObjectCache(~Tag object cache~)
+  Let _$a_ be the ⟦surrounding agent⟧(ecma262#surrounding-agent)'s associated ⟦Tag object cache⟧(#tag-object-cache).
+let $a = TheObjectCache(~host value cache~)
+  Let _$a_ be the ⟦surrounding agent⟧(ecma262#surrounding-agent)'s associated ⟦host value cache⟧(#host-value-cache).
+let $a = closure($b, $c)
+  Let _$a_ be a ⟦host function⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-hostfunc) which performs the following steps when called with store _$b_ and arguments _$c_:
+let $a = createdObject
+  Let _$a_ be the ⟦namespace object⟧(webidl#dfn-namespace-object).
+let $a = steps(given rest passedArguments: return ? CallAnExportedFunction(funcaddr, passedArguments))
+  Let _$a_ be ⟦*"call the Exported Function _funcaddr_ with arguments."*⟧(#call-an-exported-function)
+let $a = « ~func~, builtinFuncType »
+  Let _$a_ be `func |builtinFuncType|`.
+let $a = « ~global~, « ~empty~, « ~ref~, ~empty~, ~extern~ » » »
+  Let _$a_ be ⟦global⟧(https://webassembly.github.io/spec/core/syntax/types.html#external-types) ⟦ref⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-reftype) ⟦extern⟧(https://webassembly.github.io/spec/core/syntax/types.html#heap-types).
+let $a = « ~ref.null~ »
+  Let _$a_ be ⟦ref.null⟧(https://webassembly.github.io/spec/core/exec/runtime.html#values).
+let $a = « »
+  Let _$a_ be «».
+let $b = ! ConvertAnyToJavaScript($a)
+  Let _$b_ be $a, ⟦converted to a JavaScript value⟧(webidl#dfn-convert-idl-to-javascript-value).
+let $b = ! ToWebAssemblyValue($a, ~i32~)
+  Let _$b_ be ⟦!⟧(ecma262#sec-returnifabrupt-shorthands) ⟦ToWebAssemblyValue⟧(#towebassemblyvalue)($a, ⟦i32⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-numtype)).
+let $b = ! ToWebAssemblyValue($a, « ~ref~, ~empty~, ~any~ »)
+  Let _$b_ be ⟦!⟧(ecma262#sec-returnifabrupt-shorthands) ⟦ToWebAssemblyValue⟧(#towebassemblyvalue)($a, ⟦ref⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-reftype) ⟦any⟧(https://webassembly.github.io/spec/core/syntax/types.html#heap-types)).
+let $b = ! ToWebAssemblyValue($a, « ~ref~, ~null~, ~extern~ »)
+  Let _$b_ be ⟦!⟧(ecma262#sec-returnifabrupt-shorthands) ⟦ToWebAssemblyValue⟧(#towebassemblyvalue)($a, ⟦externref⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-reftype)).
+let $b = #convert($a, ~binary32~)
+  Let _$b_ be $a rounded to the nearest representable value using IEEE 754-2019 round to nearest, ties to even mode.
+let $b = #listLength(all one in $a satisfying (IsOfTheForm(one, ~func~) is true))
+  Let _$b_ be the number of external functions in $a.
+let $b = #toMath(! ToUint32($a))
+  Let $a be ⟦ℝ⟧(ecma262#ℝ)(⟦!⟧(ecma262#sec-returnifabrupt-shorthands) ⟦ToUint32⟧(ecma262#sec-touint32)(_$b_)).
+  Let _$b_ be ⟦ℝ⟧(ecma262#ℝ)(⟦!⟧(ecma262#sec-returnifabrupt-shorthands) ⟦ToUint32⟧(ecma262#sec-touint32)($a)).
+let $b = #toMath($a)
+  Let _$b_ be ⟦ℝ⟧(ecma262#ℝ)($a).
+let $b = $a
+  $a and let _$b_ be the result.
+  $a, and let _$b_ be the result.
+  Let _$b_ be $a
+  Let _$b_ be $a.
+let $b = $a.[[module]]
+  Let _$b_ be $a.module.
+let $b = $a[1]
+  Let ⟦func⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-externval) _$b_ be $a.
+  Let ⟦global⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-externval) _$b_ be $a.
+  Let ⟦mem⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-externval) _$b_ be $a.
+  Let ⟦table⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-externval) _$b_ be $a.
+  Let ⟦tag⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-externval) _$b_ be $a.
+let $b = $a[1][1] * 65536
+  Let _$b_ be the max value in $a * 65536.
+let $b = ANewExportedFunction($a)
+  Let _$b_ be the result of creating ⟦a new Exported Function⟧(#a-new-exported-function) from $a.
+let $b = ANewNativeErrorConstructor($a)
+  Let _$b_ be a new object, implementing the ⟦NativeError Object Structure⟧(ecma262#sec-nativeerror-object-structure), with _NativeError_ set to $a.
+let $b = AssociatedRealm($a, storedSettings)
+  Let _$b_ be $a's ⟦associated Realm⟧(webidl#dfn-associated-realm).
+let $b = CompileAWebAssemblyModule($a)
+  ⟦Compile the WebAssembly module⟧(#compile-a-webassembly-module) $a and store the result as _$b_.
+  ⟦Compile⟧(#compile-a-webassembly-module) $a as a WebAssembly module and store the results as _$b_.
+let $b = CreateAGlobalObject($a)
+  Let _$b_ be ⟦a new Global object⟧(#create-a-global-object) created from $a.
+let $b = CreateAMemoryObject($a)
+  Let _$b_ be ⟦a new Memory object⟧(#create-a-memory-object) created from $a.
+let $b = CreateATableObject($a)
+  Let _$b_ be ⟦a new Table object⟧(#create-a-table-object) created from $a.
+let $b = CreateATagObject($a)
+  Let _$b_ be ⟦a new Tag object⟧(#create-a-tag-object) created from $a.
+let $b = CreateAnExceptionObject($a)
+  Let _$b_ be ⟦a new Exception⟧(#create-an-exception-object) created from $a.
+let $b = StringValueOfTheExternType($a)
+  Let _$b_ be the ⟦string value of the extern type⟧(#string-value-of-the-extern-type) $a.
+let $b = TheDataBlockIdentifiedWithTheMemory($a)
+  Let _$b_ be a ⟦Data Block⟧(ecma262#sec-data-blocks) which is ⟦identified with⟧(#identified-with) the underlying memory of $a.
+let $b = TheDefinedTypeWithTheExpansion($a, « »)
+  Let _$b_ be the ⟦defined type⟧(https://webassembly.github.io/spec/core/valid/conventions.html#syntax-deftype) such that ⟦func⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-comptype) $a → « » is the ⟦expansion⟧(https://webassembly.github.io/spec/core/valid/conventions.html#aux-expand-deftype) of _$b_.
+let $b = TheIndexOfTheHostFunction($a)
+  Let _$b_ be the ⟦index of the host function⟧(#index-of-the-host-function) $a.
+let $b = TheSmallestHostAddressWithoutAValue($a)
+  Let _$b_ be the smallest ⟦host address⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-hostaddr) such that $a[_$b_] ⟦exists⟧(infra#map-exists) is false.
+let $b = TheUnsignedIntegerWithTheSignedValue(31, #toMath($a))
+  Let _$b_ be the unsigned integer such that $a is ⟦signed_31⟧(https://webassembly.github.io/spec/core/exec/numerics.html#aux-signed)(_$b_).
+let $b = TheUnsignedIntegerWithTheSignedValue(32, #toMath($a))
+  Let _$b_ be the unsigned integer such that $a is ⟦signed_32⟧(https://webassembly.github.io/spec/core/exec/numerics.html#aux-signed)(_$b_).
+let $b = TheUnsignedIntegerWithTheSignedValue(64, #toMath($a))
+  Let _$b_ be the unsigned integer such that $a is ⟦signed_64⟧(https://webassembly.github.io/spec/core/exec/numerics.html#aux-signed)(_$b_).
+let $b = UTF8DecodeWithoutBOMOrFail($a.[[$c]])
+  Let _$b_ be the `$c` of $a, ⟦decoded as UTF-8⟧(encoding#utf-8-decode-without-bom-or-fail).
+let $b = « ~func~, $a »
+  Let _$b_ be the ⟦external value⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-externval) ⟦func⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-externval) $a.
+let $b = « ~global~, $a »
+  Let _$b_ be ⟦global⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-externval) $a.
+let $b = « ~mem~, $a.[[$c]] »
+  Let _$b_ be the ⟦external value⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-externval) ⟦mem⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-externval) $a.[[$c]].
+let $b = « ~ref.array~, $a »
+  Let _$b_ be ⟦ref.array⟧(https://webassembly.github.io/spec/core/exec/runtime.html#values) $a.
+let $b = « ~ref.extern~, $a »
+  Let _$b_ be ⟦ref.extern⟧(https://webassembly.github.io/spec/core/exec/runtime.html#values) $a.
+let $b = « ~ref.func~, $a »
+  Let _$b_ be ⟦ref.func⟧(https://webassembly.github.io/spec/core/exec/runtime.html#values) $a.
+let $b = « ~ref.host~, $a »
+  Let _$b_ be ⟦ref.host⟧(https://webassembly.github.io/spec/core/exec/runtime.html#values) $a.
+let $b = « ~ref.i31~, $a »
+  Let _$b_ be ⟦ref.i31⟧(https://webassembly.github.io/spec/core/exec/runtime.html#values) $a.
+let $b = « ~ref.struct~, $a »
+  Let _$b_ be ⟦ref.struct⟧(https://webassembly.github.io/spec/core/exec/runtime.html#values) $a.
+let $b = « ~table~, $a »
+  Let _$b_ be the ⟦external value⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-externval) ⟦table⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-externval) $a.
+let $b = « ~tag~, $a »
+  Let _$b_ be the ⟦external value⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-externval) ⟦tag⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-externval) $a.
+let $c = #indexOf($a.[[funcs]], $b)
+  Let _$c_ be the index of $a.funcs where $b is found.
+let $c = #stringConcat($a, $b)
+  Let $a be the concatenation of _$c_ and $b.
+let $c = #stringConcat($b, $a)
+  Let _$c_ be $a prefixed with $b
+  Let _$c_ be $a prefixed with $b.
+let $c = $a.[[module]].[[mems]][$b]
+  Let _$c_ be the ⟦memory address⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-memaddr) $a.⟦module⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-frame).⟦mems⟧(https://webassembly.github.io/spec/core/exec/runtime.html#syntax-moduleinst)[$b].
+let $c = ? ConvertToInt($a, 32, $b, Record { [[annotations]]: « "EnforceRange" » })
+  Let _$c_ be ⟦?⟧(ecma262#sec-returnifabrupt-shorthands) ⟦ConvertToInt⟧(webidl#abstract-opdef-converttoint)($a, 32, $b), where the destination type is associated with ⟦[EnforceRange]⟧(webidl#EnforceRange).
+let $c = ? GrowTheMemoryBuffer($a, $b)
+  Let _$c_ be the result of ⟦growing the memory buffer⟧(#grow-the-memory-buffer) associated with $a by $b.
+let $c = ? ToWebAssemblyValue($a, $b)
+  Let _$c_ be ⟦ToWebAssemblyValue⟧(#towebassemblyvalue)($a, $b).
+let $c = AsynchronouslyInstantiateAWebAssemblyModule($a, $b)
+  ⟦Instantiate the WebAssembly module⟧(#asynchronously-instantiate-a-webassembly-module) $a importing $b, and let _$c_ be the result.
+let $c = Completion(PerformTheStepsOfABuiltin($a, $b))
+  Let _$c_ be the result of performing $a given $b.
+let $c = NewDictionary("WebAssemblyInstantiatedSource", MapOf(« "module", $a », « "instance", $b »))
+  Let _$c_ be the ⟦`WebAssemblyInstantiatedSource`⟧(#dictdef-webassemblyinstantiatedsource) value «[ ⟦*"module"*⟧(#dom-webassemblyinstantiatedsource-module) → $a, ⟦*"instance"*⟧(#dom-webassemblyinstantiatedsource-instance) → $b ]».
+let $c = TheExpansionOf(tag_type($a, $b))[0]
+  Let ⟦func⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-comptype) _$c_ → « » be the ⟦expansion⟧(https://webassembly.github.io/spec/core/valid/conventions.html#aux-expand-deftype) of ⟦tag_type⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-tag-type)($a, $b).
+let $c = TheExpansionOf(tag_type($a, $b.[[$d]]))[0]
+  Let ⟦func⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-comptype) _$c_ → « » be the ⟦expansion⟧(https://webassembly.github.io/spec/core/valid/conventions.html#aux-expand-deftype) of ⟦tag_type⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-tag-type)($a, $b.[[$d]]).
+let $c = TheFunctionInstance($a, $b)
+  Let _$c_ be $a.funcs[$b].
+let $d = Completion(RunAHostFunction($a, $b, $c))
+  Let _$d_ be the result of ⟦running a host function⟧(#run-a-host-function) from $a, $b, and $c.
+let $d = TheFieldOfTheArray($a, $b, $c)
+  Let ⟦i32.const⟧(https://webassembly.github.io/spec/core/exec/runtime.html#values) _$d_ be ⟦unpack⟧(https://webassembly.github.io/spec/core/exec/runtime.html#aux-unpackfield)<sub>i16</sub><sup>u</sup>($a.arrays[$b].fields[$c]).
+let $d = « $a, « $b, $c » »
+  Let _$d_ be the ⟦memory type⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-memtype) $a [$b.. $c] page.
+let $e = ? ReadTheImports($a, $b, $c, $d)
+  ⟦Read the imports⟧(#read-the-imports) of $a with imports $b, $c and $d, and let _$e_ be the result.
+  ⟦Read the imports⟧(#read-the-imports) of $a with imports $b, $c, and $d, and let _$e_ be the result.
+let $e = « $a, « $b, $c », $d »
+  Let _$e_ be the ⟦table type⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-tabletype) $a [$b.. $c] $d.
+let ($b, $c) = $a
+  Let (_$b_, _$c_) be $a.
+let ($b, $c) = TheExpansionOf($a)
+  Let ⟦func⟧(https://webassembly.github.io/spec/core/syntax/types.html#syntax-comptype) _$b_ → _$c_ be the ⟦expansion⟧(https://webassembly.github.io/spec/core/valid/conventions.html#aux-expand-deftype) of $a.
+let ($b, $c, $d) = $a
+  Let (_$b_, _$c_, _$d_) be $a.
+let ($c, $d) = global_type($a, $b)
+  Let _$c_ _$d_ be ⟦global_type⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-global-type)($a, $b).
+let ($e, $d) = func_invoke($a, $b, $c)
+  Let ($a, _$d_) be the result of ⟦func_invoke⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-func-invoke)(_$e_, $b, $c).
+let ($e, $d) = global_alloc($a, « ~empty~, $b », $c)
+  Let ($a, _$d_) be ⟦global_alloc⟧(https://webassembly.github.io/spec/core/appendix/embedding.html#embed-global-alloc)(_$e_, $b, $c).
+perform ! DefineMethodProperty($a, $b, $c, false)
+  ⟦!⟧(ecma262#sec-returnifabrupt-shorthands) ⟦DefineMethodProperty⟧(ecma262#sec-definemethodproperty)($a, $b, $c, false).
+perform ! SetIntegrityLevel($a, ~$b~)
+  Perform ⟦!⟧(ecma262#sec-returnifabrupt-shorthands) ⟦SetIntegrityLevel⟧(ecma262#sec-setintegritylevel)($a, *"$b"*).
+perform $a
+  Perform $a.
+perform ? GrowTheMemoryBuffer($a, $b)
+  ⟦Grow the memory buffer⟧(#grow-the-memory-buffer) associated with $a by $b.
+perform ? ReactInEitherCase($a, closure())
+  ⟦React⟧(webidl#dfn-perform-steps-once-promise-is-settled) to $a:
+perform CleanUpAfterRunningACallback($a)
+  ⟦Clean up after running a callback⟧(html#clean-up-after-running-a-callback) with $a.
+perform CleanUpAfterRunningScript($a)
+  ⟦Clean up after running script⟧(html#clean-up-after-running-script) with $a.
+perform InParallel(closure())
+  Run the following steps ⟦in parallel⟧(html#in-parallel):
+perform InitializeAGlobalObject($a, $b)
+  ⟦Initialize⟧(#initialize-a-global-object) $a from $b.
+perform InitializeAMemoryObject($a, $b)
+  ⟦Initialize⟧(#initialize-a-memory-object) $a from $b.
+perform InitializeATableObject($a, $b)
+  ⟦Initialize⟧(#initialize-a-table-object) $a from $b.
+perform InitializeATagObject($a, $b)
+  ⟦Initialize⟧(#initialize-a-tag-object) $a from $b.
+perform InitializeAnExceptionObject($a, $b)
+  ⟦Initialize⟧(#initialize-an-exception-object) $a from $b.
+perform InitializeAnInstanceObject($a, $b, $c)
+  ⟦Initialize⟧(#initialize-an-instance-object) $a from $b and $c.
+perform KeepTheIndexOfTheHostFunction($b, $a)
+  This value $a is known as the ⟦index of the host function⟧(=index-of-the-host-function) $b.
+perform PrepareToRunACallback($a)
+  ⟦Prepare to run a callback⟧(html#prepare-to-run-a-callback) with $a.
+perform PrepareToRunScript($a)
+  ⟦Prepare to run script⟧(html#prepare-to-run-script) with $a.
+perform QueueAGlobalTask(TheTaskSourceWhenNoneIsProvided(), #currentRealm().[[GlobalObject]], closure())
+  ⟦Queue a task⟧(html#queue-a-task) to perform the following steps: Note: Implementation-specific work may be performed here.
+perform QueueATaskOnTheSourceIfProvided($a, closure())
+  ⟦Queue a task⟧(html#queue-a-task) on $a, if provided, to perform the following steps:
+perform RefreshTheMemoryBuffer($a)
+  ⟦Refresh the memory buffer⟧(#refresh-the-memory-buffer) of $a.
+perform Reject($a, $b)
+  ⟦Reject⟧(webidl#reject) $a with $b.
+perform Resolve($a, $b)
+  ⟦Resolve⟧(webidl#resolve) $a with $b.
+perform SetArrayCharCodeAt($a, $b, $c)
+  Perform ⟦SetArrayCharCodeAt⟧(#abstract-opdef-setarraycharcodeat)($a, $b, $c).
+perform SetTheAssociatedStore($a)
+  Set the ⟦surrounding agent⟧(ecma262#surrounding-agent)'s ⟦associated store⟧(#associated-store) to $a.
+return ! Call(%String.fromCharCode%, undefined, « $a »)
+  Return ⟦!⟧(ecma262#sec-returnifabrupt-shorthands) ⟦Call⟧(ecma262#sec-call)(⟦String.fromCharCode⟧(ecma262#sec-string.fromcharcode), undefined, « $a »).
+return ! Call(%String.fromCodePoint%, undefined, « #toNumber($a) »)
+  Return ⟦!⟧(ecma262#sec-returnifabrupt-shorthands) ⟦Call⟧(ecma262#sec-call)(⟦String.fromCodePoint⟧(ecma262#sec-string.fromcodepoint), undefined, « ⟦𝔽⟧(ecma262#𝔽)($a) »).
+return ! Call(%String.prototype.charCodeAt%, $a, « #toNumber($b) »)
+  Return ⟦!⟧(ecma262#sec-returnifabrupt-shorthands) ⟦Call⟧(ecma262#sec-call)(⟦String.prototype.charCodeAt⟧(ecma262#sec-string.prototype.charcodeat), $a, « ⟦𝔽⟧(ecma262#𝔽)($b) »).
+return ! Call(%String.prototype.codePointAt%, $a, « #toNumber($b) »)
+  Return ⟦!⟧(ecma262#sec-returnifabrupt-shorthands) ⟦Call⟧(ecma262#sec-call)(⟦String.prototype.codePointAt⟧(ecma262#sec-string.prototype.codepointat), $a, « ⟦𝔽⟧(ecma262#𝔽)($b) »).
+return ! Call(%String.prototype.concat%, $a, « $b »)
+  Return ⟦!⟧(ecma262#sec-returnifabrupt-shorthands) ⟦Call⟧(ecma262#sec-call)(⟦String.prototype.concat⟧(ecma262#sec-string.prototype.concat), $a, « $b »).
+return ! Call(%String.prototype.substring%, $a, « #toNumber($b), #toNumber($c) »)
+  Return ⟦!⟧(ecma262#sec-returnifabrupt-shorthands) ⟦Call⟧(ecma262#sec-call)(⟦String.prototype.substring⟧(ecma262#sec-string.prototype.substring), $a, « ⟦𝔽⟧(ecma262#𝔽)($b), ⟦𝔽⟧(ecma262#𝔽)($c) »).
+return ! ToString(#toNumber($a))
+  Return ⟦!⟧(ecma262#sec-returnifabrupt-shorthands) ⟦ToString⟧(ecma262#sec-tostring)($a).
+return #agentRecord().[[JavaScript exception tag]]
+  return the ⟦surrounding agent⟧(ecma262#surrounding-agent)'s associated ⟦JavaScript exception tag⟧(#javascript-exception-tag)
+return #toBigInt($a)
+  Return ⟦ℤ⟧(ecma262#ℤ)($a interpreted as a ⟦mathematical value⟧(ecma262#mathematical-value)).
+return #toNumber(#toMath($a))
+  Return ⟦𝔽⟧(ecma262#𝔽)($a interpreted as a ⟦mathematical value⟧(ecma262#mathematical-value)).
+return #toNumber($a)
+  Return ⟦𝔽⟧(ecma262#𝔽)($a interpreted as a ⟦mathematical value⟧(ecma262#mathematical-value)).
+  Return ⟦𝔽⟧(ecma262#𝔽)($a).
+return $a
+  Return $a
+  Return $a as a WebAssembly ⟦u64⟧(https://webassembly.github.io/spec/core/syntax/values.html#syntax-int).
+  Return $a.
+  Return ⟦ℝ⟧(ecma262#ℝ)($a) as a WebAssembly ⟦u64⟧(https://webassembly.github.io/spec/core/syntax/values.html#syntax-int).
+  return $a.
+return +0𝔽
+  Return +0<sub>𝔽</sub>.
+return - 1𝔽
+  Return -1<sub>𝔽</sub>.
+return 1𝔽
+  Return 1<sub>𝔽</sub>.
+return FromCharCode(#toNumber($a))
+  Return ⟦FromCharCode⟧(#abstract-opdef-fromcharcode)(⟦𝔽⟧(ecma262#𝔽)($a)).
+return InstantiateAPromiseOfAModule($a, $b)
+  ⟦Instantiate⟧(#instantiate-a-promise-of-a-module) $a with imports $b and return the result.
+return TheBuiltinsOfTheSet($a)
+  Return a list of (_name_, _funcType_, _steps_) for the set with name $a defined within this section.
+return TheNumberOfFieldsOfTheArray($a, $b)
+  Return the ⟦size⟧(infra#list-size) of $a.arrays[$b].fields.
+return ThrowCompletion($a)
+  Throw $a.
+return ~handled~
+  Return handled.
+return « $a, $b »
+  Return ($a, $b).
+return « $a, « ~exception~, $b » »
+  Return ($a, (⟦ref.exn⟧(https://webassembly.github.io/spec/core/exec/runtime.html#values) $b) (⟦throw_ref⟧(https://webassembly.github.io/spec/core/exec/instructions.html#exec-throw-ref))).
+return « ~f32.const~, $a »
+  Return ⟦f32.const⟧(https://webassembly.github.io/spec/core/exec/runtime.html#values) $a.
+return « ~f64.const~, $a »
+  Return ⟦f64.const⟧(https://webassembly.github.io/spec/core/exec/runtime.html#values) $a.
+return « ~i32.const~, $a »
+  Return ⟦i32.const⟧(https://webassembly.github.io/spec/core/exec/runtime.html#values) $a.
+return « ~i64.const~, $a »
+  Return ⟦i64.const⟧(https://webassembly.github.io/spec/core/exec/runtime.html#values) $a.
+set #agentRecord().[[JavaScript exception tag]] = $a
+  Set the ⟦surrounding agent⟧(ecma262#surrounding-agent)'s associated ⟦JavaScript exception tag⟧(#javascript-exception-tag) to $a.
+set $a = $b
+  Set $a to $b.
+  ⟦Set⟧(infra#map-set) $a to $b
+  ⟦Set⟧(infra#map-set) $a to $b.
+set $a = WithTheFieldOfTheArray($a, $b, $c, $d[1] modulo 2 ^ 16)
+  Set $a.arrays[$b].fields[$c] to ⟦pack⟧(https://webassembly.github.io/spec/core/exec/runtime.html#aux-packfield)<sub>i16</sub>($d).
+set $a.[[$b]] = algorithm "DefineOwnPropertyInternalMethodOfAnExportedGCObject"
+  Set $a.[[$b]] as specified in ⟦[[DefineOwnProperty]] internal method of an Exported GC Object⟧(#defineownproperty-internal-method-of-an-exported-gc-object).
+set $a.[[$b]] = algorithm "DeleteInternalMethodOfAnExportedGCObject"
+  Set $a.[[$b]] as specified in ⟦[[Delete]] internal method of an Exported GC Object⟧(#delete-internal-method-of-an-exported-gc-object).
+set $a.[[$b]] = algorithm "GetInternalMethodOfAnExportedGCObject"
+  Set $a.[[$b]] as specified in ⟦[[Get]] internal method of an Exported GC Object⟧(#get-internal-method-of-an-exported-gc-object).
+set $a.[[$b]] = algorithm "GetOwnPropertyInternalMethodOfAnExportedGCObject"
+  Set $a.[[$b]] as specified in ⟦[[GetOwnProperty]] internal method of an Exported GC Object⟧(#getownproperty-internal-method-of-an-exported-gc-object).
+set $a.[[$b]] = algorithm "GetPrototypeOfInternalMethodOfAnExportedGCObject"
+  Set $a.[[$b]] as specified in ⟦[[GetPrototypeOf]] internal method of an Exported GC Object⟧(#getprototypeof-internal-method-of-an-exported-gc-object).
+set $a.[[$b]] = algorithm "HasPropertyInternalMethodOfAnExportedGCObject"
+  Set $a.[[$b]] as specified in ⟦[[HasProperty]] internal method of an Exported GC Object⟧(#hasproperty-internal-method-of-an-exported-gc-object).
+set $a.[[$b]] = algorithm "IsExtensibleInternalMethodOfAnExportedGCObject"
+  Set $a.[[$b]] as specified in ⟦[[IsExtensible]] internal method of an Exported GC Object⟧(#isextensible-internal-method-of-an-exported-gc-object).
+set $a.[[$b]] = algorithm "OwnPropertyKeysInternalMethodOfAnExportedGCObject"
+  Set $a.[[$b]] as specified in ⟦[[OwnPropertyKeys]] internal method of an Exported GC Object⟧(#ownpropertykeys-internal-method-of-an-exported-gc-object).
+set $a.[[$b]] = algorithm "PreventExtensionsInternalMethodOfAnExportedGCObject"
+  Set $a.[[$b]] as specified in ⟦[[PreventExtensions]] internal method of an Exported GC Object⟧(#preventextensions-internal-method-of-an-exported-gc-object).
+set $a.[[$b]] = algorithm "SetInternalMethodOfAnExportedGCObject"
+  Set $a.[[$b]] as specified in ⟦[[Set]] internal method of an Exported GC Object⟧(#set-internal-method-of-an-exported-gc-object).
+set $a.[[$b]] = algorithm "SetPrototypeOfInternalMethodOfAnExportedGCObject"
+  Set $a.[[$b]] as specified in ⟦[[SetPrototypeOf]] internal method of an Exported GC Object⟧(#setprototypeof-internal-method-of-an-exported-gc-object).
+set $a.[[$c]] = #byteCount($b)
+  Set $a.[[$c]] to the length of $b.
+set thisObject.[[$a]] = undefined
+  Set this.[[$a]] to either a ⟦`DOMString`⟧(webidl#idl-DOMString) representation of the current call stack or undefined.
+throw LinkError
+  Throw a ⟦`LinkError`⟧(#exceptiondef-linkerror) exception.
+throw RangeError
+  Throw a ⟦`RangeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-rangeerror) exception.
+  Throw a ⟦`RangeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-rangeerror).
+throw RuntimeError
+  Throw a ⟦`RuntimeError`⟧(#exceptiondef-runtimeerror) exception.
+throw TypeError
+  Throw a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror) exception.
+  Throw a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror).
+  ⟦Throw⟧(webidl#dfn-throw) a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror) exception.
+while $a
+  While $a:

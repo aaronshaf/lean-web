@@ -1,0 +1,9 @@
+# Why a meaning here does not call what a link in its words leads to (spec 020 FR1): each reason stands before the meanings that it is true of. `notation web passed wasm-js-api` lists those without one, and
+# `gen --check` refuses them, and a reason that is about nothing any more.
+
+ConvertToJavaScript: the words name no type, and `ConvertAnyToJavaScript` is the rule for a value that says itself which one it has (Web IDL §3.2.1)
+  let $b = ! ConvertAnyToJavaScript($a)
+IsAnExportedFunction: the words ask for the slot, and say that an object with it is one, which is how `IsAnExportedFunction` decides it too
+  if $a is an Object and $a has slot [[$b]] then
+SizeOf: the fields of an array are in the store, which the host has, and it counts them there
+  return TheNumberOfFieldsOfTheArray($a, $b)

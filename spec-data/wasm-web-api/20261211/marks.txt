@@ -1,0 +1,110 @@
+# What makes true what this text says outside of its lists of steps: a unit with its mark, and under it how its words begin
+# (docs/notation.md, "Sentences outside the lists"). `notation web mark` writes the words, and `gen --check` compares them.
+intro/prose-1 reader
+  This document builds off of the WebAssembly specification and the
+serialization/requirement-1 steps serialization, serialization/2
+  Web user agents must augment the `Module` interface with the
+serialization/requirement-2 out how long something takes is not part of what a program does
+  Engines should attempt to share/reuse internal compiled code when
+mediaType/prose-1 reader
+  The media type `application/wasm` has been registered with the IANA media
+mediaType/prose-2 reader
+  application/wasm
+mediaType/prose-3 reader
+  Type Name:
+mediaType/prose-4 reader
+  application
+mediaType/prose-5 reader
+  Subtype Name:
+mediaType/prose-6 reader
+  wasm
+mediaType/requirement-1 reader
+  Required Parameters:
+mediaType/prose-7 reader
+  None
+mediaType/requirement-2 reader
+  Optional Parameters:
+mediaType/prose-8 reader
+  None
+mediaType/prose-9 reader
+  Encoding Considerations:
+mediaType/prose-10 reader
+  binary
+mediaType/prose-11 reader
+  Security Considerations:
+mediaType/prose-12 reader
+  WebAssembly is a standard, a safe, portable, low-level code format. The
+mediaType/requirement-3 reader
+  The WebAssembly format includes no integrity or privacy protection. If
+mediaType/prose-13 reader
+  Interoperability Considerations:
+mediaType/prose-14 reader
+  See WebAssembly Core Conformance
+mediaType/prose-15 reader
+  Published specification:
+mediaType/prose-16 reader
+  https://www.w3.org/TR/wasm-core-1/ https://www.w3.org/TR/wasm-js-api-1/
+mediaType/prose-17 reader
+  Application Usage:
+mediaType/prose-18 reader
+  The application/wasm media type is intended for use as the type used to
+mediaType/prose-19 reader
+  Fragment Identifier Considerations:
+mediaType/prose-20 reader
+  None
+mediaType/prose-21 reader
+  Restrictions on usage:
+mediaType/prose-22 reader
+  None
+mediaType/prose-23 reader
+  Provisional Registrations:
+mediaType/prose-24 reader
+  N/A
+mediaType/prose-25 reader
+  Additional information:
+mediaType/prose-26 reader
+  Deprecated alias names for this type:
+mediaType/prose-27 reader
+  None
+mediaType/prose-28 reader
+  Magic number(s):
+mediaType/prose-29 Wasm.Binary.magic
+  0x00 0x61 0x73 0x6D
+mediaType/prose-30 reader
+  File extension(s):
+mediaType/prose-31 reader
+  .wasm
+mediaType/prose-32 reader
+  Macintosh file type code(s):
+mediaType/prose-33 reader
+  None
+mediaType/prose-34 reader
+  Object Identifier(s) or OID(s):
+mediaType/prose-35 reader
+  None
+mediaType/prose-36 reader
+  Intended usage:
+mediaType/prose-37 reader
+  Common
+mediaType/prose-38 reader
+  Other Information & Comments:
+mediaType/prose-39 reader
+  Common
+mediaType/prose-40 reader
+  Contact Person:
+mediaType/prose-41 reader
+  Contact Name:
+mediaType/prose-42 reader
+  Eric Prud'hommeaux
+mediaType/prose-43 reader
+  Contact Email Address:
+mediaType/prose-44 reader
+  eric@w3.org
+mediaType/prose-45 reader
+  Author/Change Controller:
+mediaType/prose-46 reader
+  W3C
+w3c-conformant-algorithms/requirement-1 reader
+  Requirements phrased in the imperative as part of algorithms (such as
+w3c-conformant-algorithms/prose-1 reader
+  Conformance requirements phrased as algorithms or specific steps can be

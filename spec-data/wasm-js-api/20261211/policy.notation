@@ -1,0 +1,7 @@
+# Whether the host lets WebAssembly be compiled (WebAssembly's proposal for Content Security Policy, `document/js-api/index.bs`, Implementation-defined Operations). Who asks it is in `corrections.txt`, under
+# `wasm-js-asks-to-compile`, here and in the Web API.
+
+helper compile-a-webassembly-module: “`HostEnsureCanCompileWasmBytes()` is an implementation-defined abstract operation that allows host environments to block certain WebAssembly functions which compile bytes into WebAssembly code.” These steps are its default, “to unconditionally return an empty normal completion”. In a page those of Content Security Policy Level 3, §4.5.1, take their place, which throw a `CompileError` (spec 029 FR4)
+
+  host operation HostEnsureCanCompileWasmBytes(): normal | throw
+    return ~unused~

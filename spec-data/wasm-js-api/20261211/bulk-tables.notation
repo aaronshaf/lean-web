@@ -1,0 +1,98 @@
+clause initialize-a-table-object: To initialize a table object _table_ from a table address _tableaddr_, perform the following steps:
+
+  operation InitializeATableObject(table, tableaddr)
+    let map = TheObjectCache(~Table object cache~)
+    assert MapHas(map, tableaddr) is false
+    set table.[[Table]] = tableaddr
+    set map[tableaddr] = table
+
+clause create-a-table-object: To create a table object from a table address _tableaddr_, perform the following steps:
+
+  operation CreateATableObject(tableaddr)
+    let map = TheObjectCache(~Table object cache~)
+    if Exists(map, tableaddr) is true then
+      return map[tableaddr]
+    let table = NewObjectImplementing(TheInterface("Table"), #currentRealm())
+    perform InitializeATableObject(table, tableaddr)
+    return table
+
+clause dom-table-table: The `Table`(_descriptor_, _value_) constructor, when invoked, performs the following steps:
+
+  operation new Table(thisObject, descriptor, optional value)
+    let elementtype = ToValueType(descriptor["element"])
+    if IsOfTheForm(elementtype, ~ref~) is false then
+      throw TypeError
+    if Exists(descriptor, "address") is true then let addrtype = ToValueType(descriptor["address"]) else let addrtype = ~i32~
+    let initial = ? AddressValueToU64(descriptor["initial"], addrtype)
+    if Exists(descriptor, "maximum") is true then let maximum = ? AddressValueToU64(descriptor["maximum"], addrtype) else let maximum = ~empty~
+    let type = « addrtype, « initial, maximum », elementtype »
+    if IsAValidTableType(type) is false then throw RangeError
+    if value is not present then
+      let ref = DefaultValueOfAValueType(elementtype)
+      assert ref is not ~error~
+    else
+      let ref = ? ToWebAssemblyValue(value, elementtype)
+    let store = TheAssociatedStore()
+    in one step
+      let (store, tableaddr) = table_alloc(store, type, ref)
+      if #result() is ~error~ then throw RangeError
+    perform SetTheAssociatedStore(store)
+    perform InitializeATableObject(thisObject, tableaddr)
+
+clause dom-table-grow: The `grow`(_delta_, _value_) method, when invoked, performs the following steps:
+
+  operation Table.grow(thisObject, delta, optional value)
+    let tableaddr = thisObject.[[Table]]
+    let store = TheAssociatedStore()
+    let initialSize = table_size(store, tableaddr)
+    let (addrtype, limits, elementtype) = table_type(store, tableaddr)
+    let delta64 = ? AddressValueToU64(delta, addrtype)
+    if value is not present then
+      let ref = DefaultValueOfAValueType(elementtype)
+      if ref is ~error~ then throw TypeError
+    else
+      let ref = ? ToWebAssemblyValue(value, elementtype)
+    let result = table_grow(store, tableaddr, delta64, ref)
+    if result is ~error~ then throw RangeError
+    perform SetTheAssociatedStore(result)
+    return U64ToAddressValue(initialSize, addrtype)
+
+clause dom-table-length: The getter of the `length` attribute of `Table`, when invoked, performs the following steps:
+
+  operation get Table.length(thisObject)
+    let tableaddr = thisObject.[[Table]]
+    let store = TheAssociatedStore()
+    let (addrtype, limits, elementtype) = table_type(store, tableaddr)
+    let length64 = table_size(store, tableaddr)
+    return U64ToAddressValue(length64, addrtype)
+
+clause dom-table-get: The `get`(_index_) method, when invoked, performs the following steps:
+
+  operation Table.get(thisObject, index)
+    let tableaddr = thisObject.[[Table]]
+    let store = TheAssociatedStore()
+    let (addrtype, limits, elementtype) = table_type(store, tableaddr)
+    if match_valtype(elementtype, « ~ref~, ~null~, ~exn~ ») is true then
+      throw TypeError
+    let index64 = ? AddressValueToU64(index, addrtype)
+    let result = table_read(store, tableaddr, index64)
+    if result is ~error~ then throw RangeError
+    return ToJSValue(result)
+
+clause dom-table-set: The `set`(_index_, _value_) method, when invoked, performs the following steps:
+
+  operation Table.set(thisObject, index, optional value)
+    let tableaddr = thisObject.[[Table]]
+    let store = TheAssociatedStore()
+    let (addrtype, limits, elementtype) = table_type(store, tableaddr)
+    if match_valtype(elementtype, « ~ref~, ~null~, ~exn~ ») is true then
+      throw TypeError
+    let index64 = ? AddressValueToU64(index, addrtype)
+    if value is not present then
+      let ref = DefaultValueOfAValueType(elementtype)
+      if ref is ~error~ then throw TypeError
+    else
+      let ref = ? ToWebAssemblyValue(value, elementtype)
+    let store = table_write(store, tableaddr, index64, ref)
+    if store is ~error~ then throw RangeError
+    perform SetTheAssociatedStore(store)

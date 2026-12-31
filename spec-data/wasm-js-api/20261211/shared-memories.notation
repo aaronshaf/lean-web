@@ -1,0 +1,92 @@
+# Shared memories (the threads proposal, `document/js-api/index.bs` at its pin; its words may not be here, so its sections are cited, and the steps are in our own words).
+#
+# What the published text has is changed in `corrections.txt` under `wasm-js-shared-memories`, in every profile: without the proposal no memory is shared, and these are never called. A shared memory has one Shared Data Block for as long as it
+# is there, which grows with it, so that a buffer from before sees what is written later. It has one more block with its length, which every growable buffer over it reads (ECMA-262 §25.2.2.1).
+
+helper create-a-fixed-length-memory-buffer: for a shared memory (Memories, 3): a SharedArrayBuffer over its block, with the length that it has now, which is frozen
+
+  operation AFixedLengthBufferOverASharedBlock(block)
+    let buffer = ! OrdinaryCreateFromConstructor(%SharedArrayBuffer%, "%SharedArrayBuffer.prototype%", « [[ArrayBufferData]], [[ArrayBufferByteLength]] »)
+    set buffer.[[ArrayBufferData]] = block
+    set buffer.[[ArrayBufferByteLength]] = #byteCount(block)
+    perform ! SetIntegrityLevel(buffer, ~frozen~)
+    return buffer
+
+helper create-a-resizable-memory-buffer: for a shared memory (Memories, 6). The proposal gives the buffer a slot with a length, which makes it one of fixed length by ECMA-262 §25.2.2.3; a growable one has a block with it instead
+
+  operation AGrowableBufferOverASharedBlock(memaddr, block, maxsize)
+    let buffer = ! OrdinaryCreateFromConstructor(%SharedArrayBuffer%, "%SharedArrayBuffer.prototype%", « [[ArrayBufferData]], [[ArrayBufferByteLengthData]], [[ArrayBufferMaxByteLength]] »)
+    set buffer.[[ArrayBufferData]] = block
+    set buffer.[[ArrayBufferByteLengthData]] = TheLengthBlockOfTheMemory(memaddr)
+    set buffer.[[ArrayBufferMaxByteLength]] = maxsize
+    perform ! SetIntegrityLevel(buffer, ~frozen~)
+    return buffer
+
+clause HostResizeArrayBuffer: The abstract operation HostResizeArrayBuffer takes arguments _buffer_ (an `ArrayBuffer`) and _newLength_. It performs the following steps when called.
+
+  definition HostResizeArrayBuffer(buffer, newLength): normal | throw
+    if buffer.[[ArrayBufferDetachKey]] is "WebAssembly.Memory" then
+      let map = TheObjectCache(~Memory object cache~)
+      assert exactly one mem in MapValues(map) satisfies (mem.[[BufferObject]] is buffer)
+      for each (memaddr, mem) in map
+        if SameValue(mem.[[BufferObject]], buffer) is true then
+          assert buffer.[[ArrayBufferByteLength]] modulo 65536 is 0
+          let lengthDelta = newLength - buffer.[[ArrayBufferByteLength]]
+          if lengthDelta < 0 or lengthDelta modulo 65536 is not 0 then
+            throw RangeError
+          let delta = lengthDelta / 65536
+          perform ? GrowTheMemoryBuffer(memaddr, delta)
+      return ~handled~
+    else return ~unhandled~
+
+helper HostResizeArrayBuffer: its companion for shared memories (Memories, 17). The memory is found by its block and not by the object that it has now, so a buffer from before grows it too, and one that is no memory's is left to ECMA-262
+
+  definition HostGrowSharedArrayBuffer(buffer, newLength): normal | throw
+    let memaddr = TheMemoryIdentifiedWithTheDataBlock(buffer.[[ArrayBufferData]])
+    if memaddr is ~empty~ then return ~unhandled~
+    let lengthDelta = newLength - ArrayBufferByteLength(buffer, ~seq-cst~)
+    if lengthDelta < 0 or lengthDelta modulo 65536 is not 0 then throw RangeError
+    perform ? GrowTheMemoryBuffer(memaddr, lengthDelta / 65536)
+    return ~handled~
+
+helper dom-memory-buffer: the buffer of a `Memory` as it is now (the proposal's Memories, 19, and its overview, WebAssembly.Memory.prototype.buffer). A shared memory grows through every object that is over it, also in another agent, and then a buffer of fixed length is too short and another one takes its place
+
+  operation TheBufferOfTheMemoryObject(memory)
+    let buffer = memory.[[BufferObject]]
+    if IsSharedArrayBuffer(buffer) is false or IsFixedLengthArrayBuffer(buffer) is false then return buffer
+    if buffer.[[ArrayBufferByteLength]] is #byteCount(buffer.[[ArrayBufferData]]) then return buffer
+    set memory.[[BufferObject]] = CreateAFixedLengthMemoryBuffer(memory.[[Memory]])
+    return memory.[[BufferObject]]
+
+# Waiting and waking (the proposal's overview, Wait and Notify): as `Atomics.wait` and `Atomics.notify` do it on an array over the buffer. The overview gives them the address where they take the index of an
+# element, which is the address divided by the size of one.
+
+helper call-an-exported-function: an array of 32 or 64 bits over a shared memory, for an instruction that waits or wakes
+
+  operation AnArrayOverTheMemory(memaddr, width)
+    let buffer = CreateAFixedLengthMemoryBuffer(memaddr)
+    if width is 32 then return ! Construct(%Int32Array%, « buffer »)
+    return ! Construct(%BigInt64Array%, « buffer »)
+
+helper call-an-exported-function: what `memory.atomic.wait32` and `memory.atomic.wait64` leave (Overview, Wait, 16 to 37): 0 when somebody woke the agent, 1 when another value was there, 2 when the time was over. The time is in nanoseconds, and there is none for a wait without an end
+
+  operation WaitAtTheMemory(memaddr, place, width, expected, time): normal | throw
+    let array = AnArrayOverTheMemory(memaddr, width)
+    if width is 32 then let value = #toNumber(Signed(32, expected)) else let value = #toBigInt(Signed(64, expected))
+    if time is ~empty~ then let timeout = +∞𝔽 else let timeout = #toNumber(time / 1000000)
+    let result = ? DoWait(~sync~, array, #toNumber(place / (width / 8)), value, timeout)
+    if result is "ok" then return 0
+    if result is "not-equal" then return 1
+    return 2
+
+helper call-an-exported-function: what `memory.atomic.notify` leaves (Overview, Notify, 6 to 16): how many agents it woke, at most as many as it is asked for
+
+  operation NotifyAtTheMemory(memaddr, place, most)
+    let block = TheDataBlockIdentifiedWithTheMemory(memaddr)
+    let WL = GetWaiterList(block, place)
+    perform EnterCriticalSection(WL)
+    let woken = RemoveWaiters(WL, most)
+    for each W in woken
+      perform NotifyWaiter(WL, W)
+    perform LeaveCriticalSection(WL)
+    return #listLength(woken)

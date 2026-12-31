@@ -1,0 +1,86 @@
+clause initialize-a-global-object: To initialize a global object _global_ from a global address _globaladdr_, perform the following steps:
+
+  operation InitializeAGlobalObject(global, globaladdr)
+    let map = TheObjectCache(~Global object cache~)
+    assert MapHas(map, globaladdr) is false
+    set global.[[Global]] = globaladdr
+    set map[globaladdr] = global
+
+clause create-a-global-object: To create a global object from a global address _globaladdr_, perform the following steps:
+
+  operation CreateAGlobalObject(globaladdr)
+    let map = TheObjectCache(~Global object cache~)
+    if Exists(map, globaladdr) is true then
+      return map[globaladdr]
+    let global = NewObjectImplementing(TheInterface("Global"), #currentRealm())
+    perform InitializeAGlobalObject(global, globaladdr)
+    return global
+
+clause tovaluetype: The algorithm ToValueType(_s_) performs the following steps:
+
+  operation ToValueType(s)
+    if s is "i32" then return ~i32~
+    if s is "i64" then return ~i64~
+    if s is "f32" then return ~f32~
+    if s is "f64" then return ~f64~
+    if s is "v128" then return ~v128~
+    if s is "anyfunc" then return « ~ref~, ~null~, ~func~ »
+    if s is "externref" then return « ~ref~, ~null~, ~extern~ »
+    assert false is true
+
+clause defaultvalue: The algorithm DefaultValue(_valuetype_) performs the following steps:
+
+  operation DefaultValueOfAValueType(valuetype)
+    if AreTheSame(valuetype, « ~ref~, ~null~, ~extern~ ») is true then return ! ToWebAssemblyValue(undefined, valuetype)
+    return val_default(valuetype)
+
+clause dom-global-global: The `Global`(_descriptor_, _v_) constructor, when invoked, performs the following steps:
+
+  operation new Global(thisObject, descriptor, optional v)
+    let mutable = descriptor["mutable"]
+    let valuetype = ToValueType(descriptor["value"])
+    if MatchesV128OrExnref(valuetype) is true then
+      throw TypeError
+    if v is not present then
+      let value = DefaultValueOfAValueType(valuetype)
+      assert value is not ~error~
+    else
+      let value = ? ToWebAssemblyValue(v, valuetype)
+    if mutable is true then let globaltype = « ~mut~, valuetype » else let globaltype = « ~empty~, valuetype »
+    let store = TheAssociatedStore()
+    let (store, globaladdr) = global_alloc(store, globaltype, value)
+    perform SetTheAssociatedStore(store)
+    perform InitializeAGlobalObject(thisObject, globaladdr)
+
+clause getglobalvalue: The algorithm GetGlobalValue(`Global` _global_) performs the following steps:
+
+  operation GetGlobalValue(global): normal | throw
+    let store = TheAssociatedStore()
+    let globaladdr = global.[[Global]]
+    let globaltype = global_type(store, globaladdr)
+    if MatchesV128OrExnref(globaltype[1]) is true then throw TypeError
+    let value = global_read(store, globaladdr)
+    return ToJSValue(value)
+
+clause dom-global-value: The getter of the `value` attribute of `Global`, when invoked, performs the following steps:
+
+  operation get Global.value(thisObject)
+    return ? GetGlobalValue(thisObject)
+
+clause globals/8: Globals
+
+  operation set Global.value(thisObject, givenValue)
+    let store = TheAssociatedStore()
+    let globaladdr = thisObject.[[Global]]
+    let (mut, valuetype) = global_type(store, globaladdr)
+    if MatchesV128OrExnref(valuetype) is true then throw TypeError
+    if mut is ~empty~ then throw TypeError
+    let value = ? ToWebAssemblyValue(givenValue, valuetype)
+    let store = global_write(store, globaladdr, value)
+    if store is ~error~ then throw RangeError
+    perform SetTheAssociatedStore(store)
+
+clause dom-global-valueof: The `valueOf()` method, when invoked, performs the following steps:
+
+  operation Global.valueOf(thisObject)
+    return ? GetGlobalValue(thisObject)

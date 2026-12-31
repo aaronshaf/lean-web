@@ -1,0 +1,51 @@
+clause dom-module-exports: The `exports`(_moduleObject_) method, when invoked, performs the following steps:
+
+  operation static Module.exports(moduleObject)
+    let module = moduleObject.[[Module]]
+    let exports = « »
+    for each tuple (name, type) in module_exports(module)
+      let kind = StringValueOfTheExternType(type)
+      let obj = NewDictionary("ModuleExportDescriptor", MapOf(« "name", name », « "kind", kind »))
+      #append(obj, exports)
+    return exports
+
+clause dom-module-imports: The `imports`(_moduleObject_) method, when invoked, performs the following steps:
+
+  operation static Module.imports(moduleObject)
+    let module = moduleObject.[[Module]]
+    let builtinSetNames = moduleObject.[[BuiltinSets]]
+    let importedStringModule = moduleObject.[[ImportedStringModule]]
+    let imports = « »
+    for each (moduleName, name, type) in module_imports(module)
+      if FindABuiltin(« moduleName, name, type », builtinSetNames) is not null then continue
+      if importedStringModule is not null and moduleName is importedStringModule then continue
+      let kind = StringValueOfTheExternType(type)
+      let obj = NewDictionary("ModuleImportDescriptor", MapOf(« "module", moduleName », « "name", name », « "kind", kind »))
+      #append(obj, imports)
+    return imports
+
+clause dom-module-customsections: The `customSections`(_moduleObject_, _sectionName_) method, when invoked, performs the following steps:
+
+  operation static Module.customSections(moduleObject, sectionName)
+    let bytes = moduleObject.[[Bytes]]
+    let customSections = « »
+    for each customSection in CustomSectionsOf(bytes)
+      let name = UTF8DecodeWithoutBOMOrFail(customSection.[[name]])
+      assert name is not ~failure~
+      if name is sectionName then
+        #append(? CreateAnArrayBufferFromAByteSequence(customSection.[[section]], #currentRealm()), customSections)
+    return customSections
+
+clause dom-module-module: The `Module`(_bytes_, _options_) constructor, when invoked, performs the following steps:
+
+  operation new Module(thisObject, bytes, options)
+    let stableBytes = ? GetACopyOfTheBytesHeldByTheBufferSource(bytes)
+    let module = CompileAWebAssemblyModule(stableBytes)
+    if module is ~error~ then throw CompileError
+    let builtinSetNames = options["builtins"]
+    let importedStringModule = options["importedStringConstants"]
+    if ValidateBuiltinsAndImportedStringForAWebAssemblyModule(module, builtinSetNames, importedStringModule) is false then throw CompileError
+    set thisObject.[[Module]] = module
+    set thisObject.[[Bytes]] = stableBytes
+    set thisObject.[[BuiltinSets]] = builtinSetNames
+    set thisObject.[[ImportedStringModule]] = importedStringModule

@@ -1,0 +1,356 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+ImplementationGuide:_Introduction/1 reader
+ImplementationGuide:_Introduction/2 reader
+ImplementationGuide:_Introduction/3 reader
+ImplementationGuide:_Introduction/4 reader
+ImplementationGuide:_Running_a_promising_function/1 head
+ImplementationGuide:_Running_a_promising_function/3 text wasm-js-api#call-an-exported-function
+ImplementationGuide:_Running_a_promising_function/4 text wasm-js-api#call-an-exported-function
+ImplementationGuide:_Running_a_promising_function/6 text wasm-js-api#call-an-exported-function
+ImplementationGuide:_Running_a_promising_function/8 text wasm-js-api#call-an-exported-function
+ImplementationGuide:_Running_a_promising_function/9 text wasm-js-api#call-an-exported-function
+ImplementationGuide:_Running_a_promising_function/11 text wasm-js-api#call-an-exported-function
+ImplementationGuide:_Running_a_promising_function/12 reader
+ImplementationGuide:_Running_a_promising_function/13 reader
+ImplementationGuide:_Running_a_promising_function,_Suspending_when_Promised_something/1 text wasm-js-api#create-a-host-function
+ImplementationGuide:_Running_a_promising_function,_Suspending_when_Promised_something/2 text wasm-js-api#run-a-host-function
+ImplementationGuide:_Running_a_promising_function,_Suspending_when_Promised_something/4 text wasm-js-api#run-a-host-function; text wasm-js-api#create-a-host-function; issue wasm-js-promise-integration
+ImplementationGuide:_Running_a_promising_function,_Suspending_when_Promised_something/6 text wasm-js-api#create-a-host-function
+ImplementationGuide:_Running_a_promising_function,_Suspending_when_Promised_something/8 text wasm-js-api#create-a-host-function; text ecma262#await
+ImplementationGuide:_Running_a_promising_function,_Suspending_when_Promised_something/10 text ecma262#await; text wasm-js-api#run-a-host-function
+ImplementationGuide:_Running_a_promising_function,_Suspending_when_Promised_something/12 text ecma262#await; text wasm-js-api#create-a-host-function
+ImplementationGuide:_Running_a_promising_function,_Suspending_when_Promised_something/13 text ecma262#await; text wasm-js-api#call-an-exported-function
+ImplementationGuide:_Running_a_promising_function,_Suspending_when_Promised_something/14 text ecma262#await; text wasm-js-api#call-an-exported-function
+ImplementationGuide:_Running_a_promising_function,_Suspending_when_Promised_something,_Formalizing_with_shift/reset/1 reader
+ImplementationGuide:_Running_a_promising_function,_Suspending_when_Promised_something,_Formalizing_with_shift/reset/2 reader
+ImplementationGuide:_Running_a_promising_function,_Suspending_when_Promised_something,_Formalizing_with_shift/reset/3 reader
+ImplementationGuide:_Running_a_promising_function,_Suspending_when_Promised_something,_Formalizing_with_shift/reset/4 reader
+ImplementationGuide:_Running_a_promising_function,_Suspending_when_Promised_something,_Formalizing_with_shift/reset/5 reader
+ImplementationGuide:_Running_a_promising_function,_Suspending_when_Promised_something,_Formalizing_with_shift/reset/6 reader
+ImplementationGuide:_Running_a_promising_function,_Suspending_when_Promised_something,_Formalizing_with_shift/reset/7 reader
+ImplementationGuide:_Running_a_promising_function,_Suspending_when_Promised_something,_Formalizing_with_shift/reset/8 reader
+ImplementationGuide:_Running_a_promising_function,_Suspending_when_Promised_something,_Formalizing_with_shift/reset/9 reader
+ImplementationGuide:_Running_a_promising_function,_Suspending_when_Promised_something,_Formalizing_with_shift/reset/10 reader
+ImplementationGuide:_Running_a_promising_function,_Suspending_when_Promised_something,_Formalizing_with_shift/reset/11 reader
+ImplementationGuide:_Running_a_promising_function,_Suspending_when_Promised_something,_Formalizing_with_shift/reset/12 reader
+ImplementationGuide:_Running_a_promising_function,_Suspending_when_Promised_something,_Formalizing_with_shift/reset/13 reader
+ImplementationGuide:_Running_a_promising_function,_Suspending_when_Promised_something,_Formalizing_with_shift/reset/14 reader
+ImplementationGuide:_Running_a_promising_function,_Suspending_when_Promised_something,_Formalizing_with_shift/reset/15 reader
+ImplementationGuide:_Running_a_promising_function,_Suspending_when_Promised_something,_Formalizing_with_shift/reset/16 reader
+ImplementationGuide:_Stacks/1 reader
+ImplementationGuide:_Stacks/2 reader
+ImplementationGuide:_Stacks/3 reader
+ImplementationGuide:_Stacks/4 reader
+ImplementationGuide:_Stacks/5 reader
+ImplementationGuide:_Stacks/6 reader
+ImplementationGuide:_Stacks/7 reader
+ImplementationGuide:_Stacks/8 reader
+ImplementationGuide:_Stacks/9 reader
+ImplementationGuide:_Stacks,_Stack_Switching/1 reader
+ImplementationGuide:_Stacks,_Stack_Switching/2 reader
+ImplementationGuide:_Stacks,_Stack_Switching/3 reader
+ImplementationGuide:_Stacks,_Stack_Switching/4 reader
+ImplementationGuide:_Stacks,_Stack_Switching/5 reader
+ImplementationGuide:_Stacks,_Stack_Switching/6 reader
+ImplementationGuide:_Stacks,_Stack_Switching/7 reader
+ImplementationGuide:_Stacks,_Stack_Switching/8 reader
+ImplementationGuide:_Stacks,_Stack_Switching/9 reader
+ImplementationGuide:_Stacks,_Stack_Switching,_Checking_for_stack_overflow/1 reader
+ImplementationGuide:_Stacks,_Stack_Switching,_Checking_for_stack_overflow/2 reader
+ImplementationGuide:_Stacks,_Stack_Switching,_Checking_for_stack_overflow/3 reader
+ImplementationGuide:_Stacks,_Stack_Switching,_Checking_for_stack_overflow/4 reader
+ImplementationGuide:_Stacks,_Stack_Switching,_Checking_for_stack_overflow/5 reader
+ImplementationGuide:_Stacks,_Stack_Switching,_Checking_for_stack_overflow/6 reader
+ImplementationGuide:_Stacks,_Stack_Switching,_Checking_for_stack_overflow/7 reader
+ImplementationGuide:_Stacks,_Stack_Switching,_Checking_for_stack_overflow/8 reader
+ImplementationGuide:_Stacks,_Stack_Switching,_Checking_for_stack_overflow/9 reader
+ImplementationGuide:_Stacks,_Stack_Switching,_Checking_for_stack_overflow/10 reader
+ImplementationGuide:_Stacks,_Stack_Switching,_Taking_a_lock/1 reader
+ImplementationGuide:_Stacks,_Stack_Switching,_Taking_a_lock/2 reader
+ImplementationGuide:_Stacks,_Stack_Switching,_Taking_a_lock/3 reader
+ImplementationGuide:_Stacks,_Stack_Switching,_Taking_a_lock/4 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies/1 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies/2 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies/3 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies/4 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies/5 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies/6 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies/7 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies/8 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies/9 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies/10 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies/11 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies/12 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies/13 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies/14 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies,_Growing_by_switching/1 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies,_Growing_by_switching/2 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies,_Growing_by_switching/3 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies,_Growing_by_switching/4 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies,_Growing_by_switching/5 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies,_Growing_by_switching/6 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies,_Growing_by_switching/7 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies,_Growing_by_switching/8 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies,_Growing_by_switching/9 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies,_Caching_stack_memories/1 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies,_Caching_stack_memories/2 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies,_Caching_stack_memories/3 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies,_Caching_stack_memories/4 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies,_Caching_stack_memories/5 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies,_Caching_stack_memories/6 reader
+ImplementationGuide:_Stacks,_Stack_Allocation_Strategies,_Caching_stack_memories/7 reader
+ImplementationGuide:_Integrating_with_embedder_hosts/1 reader
+ImplementationGuide:_Integrating_with_embedder_hosts/2 reader
+ImplementationGuide:_Integrating_with_embedder_hosts/3 reader
+ImplementationGuide:_Integrating_with_embedder_hosts/4 reader
+ImplementationGuide:_Integrating_with_embedder_hosts/5 reader
+ImplementationGuide:_Integrating_with_embedder_hosts/6 reader
+ImplementationGuide:_Integrating_with_embedder_hosts,_Control_Flow_Integrity/1 reader
+ImplementationGuide:_Integrating_with_embedder_hosts,_Control_Flow_Integrity/2 reader
+ImplementationGuide:_Integrating_with_embedder_hosts,_Control_Flow_Integrity/3 reader
+ImplementationGuide:_Integrating_with_embedder_hosts,_Control_Flow_Integrity/4 reader
+ImplementationGuide:_Integrating_with_embedder_hosts,_Control_Flow_Integrity/5 reader
+ImplementationGuide:_Integrating_with_embedder_hosts,_Control_Flow_Integrity/6 reader
+ImplementationGuide:_Integrating_with_embedder_hosts,_Control_Flow_Integrity/7 reader
+ImplementationGuide:_Integrating_with_embedder_hosts,_Control_Flow_Integrity/8 reader
+ImplementationGuide:_Integrating_with_embedder_hosts,_Control_Flow_Integrity/9 reader
+ImplementationGuide:_Integrating_with_embedder_hosts,_Control_Flow_Integrity/10 reader
+ImplementationGuide:_Integrating_with_embedder_hosts,_Control_Flow_Integrity/11 reader
+ImplementationGuide:_Integrating_with_embedder_hosts,_Control_Flow_Integrity/12 reader
+ImplementationGuide:_Integrating_with_embedder_hosts,_Control_Flow_Integrity/13 reader
+ImplementationGuide:_Integrating_with_embedder_hosts,_Control_Flow_Integrity/14 reader
+ImplementationGuide:_Integrating_with_embedder_hosts,_Integrating_with_JavaScript/1 reader
+ImplementationGuide:_Integrating_with_embedder_hosts,_Integrating_with_JavaScript/2 reader
+ImplementationGuide:_Integrating_with_embedder_hosts,_Integrating_with_JavaScript/3 reader
+ImplementationGuide:_Integrating_with_embedder_hosts,_Executing_host_code/1 reader
+ImplementationGuide:_Integrating_with_embedder_hosts,_Executing_host_code/2 reader
+ImplementationGuide:_Integrating_with_embedder_hosts,_Executing_host_code/3 reader
+ImplementationGuide:_Integrating_with_embedder_hosts,_Executing_host_code/4 reader
+ImplementationGuide:_Integrating_with_embedder_hosts,_Executing_host_code/5 reader
+ImplementationGuide:_Integrating_with_embedder_hosts,_Executing_host_code/6 reader
+ImplementationGuide:_Integrating_with_embedder_hosts,_Executing_host_code/7 reader
+ImplementationGuide:_Integrating_with_embedder_hosts,_Executing_host_code/8 reader
+ImplementationGuide:_Expected_Performance/1 reader
+ImplementationGuide:_Expected_Performance/2 reader
+ImplementationGuide:_Expected_Performance/3 reader
+ImplementationGuide:_Expected_Performance/4 reader
+ImplementationGuide:_Expected_Performance/5 reader
+Overview:_Summary/1 reader
+Overview:_Summary/2 reader
+Overview:_Summary/3 reader
+Overview:_Summary/4 reader
+Overview:_Summary/5 reader
+Overview:_Summary/6 reader
+Overview:_Motivation/1 reader
+Overview:_Motivation/2 reader
+Overview:_Motivation/3 reader
+Overview:_Motivation/4 reader
+Overview:_Motivation/5 reader
+Overview:_Motivation/6 reader
+Overview:_Motivation/7 reader
+Overview:_Motivation/8 reader
+Overview:_Motivation/9 reader
+Overview:_Motivation/10 reader
+Overview:_Motivation/11 reader
+Overview:_Motivation/12 reader
+Overview:_Core_concepts/1 reader
+Overview:_Core_concepts/2 text wasm-js-api#read-the-imports; text wasm-js-api#create-a-host-function
+Overview:_Core_concepts/3 text wasm-js-api#create-a-host-function; issue wasm-js-promise-integration
+Overview:_Core_concepts/4 text ecma262#await; text wasm-js-api#run-a-host-function
+Overview:_Core_concepts/5 text ecma262#await; text wasm-js-api#create-a-host-function
+Overview:_Core_concepts/6 reader
+Overview:_Core_concepts/7 text wasm-js-api#call-an-exported-function
+Overview:_Core_concepts/8 reader
+Overview:_Core_concepts/9 text wasm-js-api#webassembly-namespace
+Overview:_Core_concepts/10 text wasm-js-api#webassembly-namespace
+Overview:_Core_concepts/11 text wasm-js-api#call-an-exported-function; text ecma262#await
+Overview:_Core_concepts/12 text wasm-js-api#call-an-exported-function; text ecma262#await
+Overview:_Core_concepts/13 text wasm-js-api#call-an-exported-function
+Overview:_Core_concepts/14 reader
+Overview:_Core_concepts/15 text wasm-js-api#call-an-exported-function; text ecma262#await
+Overview:_Core_concepts/16 text wasm-js-api#create-a-host-function; issue wasm-js-promise-integration
+Overview:_Core_concepts/17 text wasm-js-api#call-an-exported-function
+Overview:_Core_concepts,_Restriction/1 text wasm-js-api#create-a-host-function; text wasm-js-api#object-caches
+Overview:_Examples/1 reader
+Overview:_Examples,_Supporting_Access_to_Asynchronous_Functions/1 reader
+Overview:_Examples,_Supporting_Access_to_Asynchronous_Functions/2 text wasm-js-api#call-an-exported-function; issue wasm-js-promise-integration
+Overview:_Examples,_Supporting_Access_to_Asynchronous_Functions/3 reader
+Overview:_Examples,_Supporting_Access_to_Asynchronous_Functions/4 reader
+Overview:_Examples,_Supporting_Access_to_Asynchronous_Functions/5 reader
+Overview:_Examples,_Supporting_Access_to_Asynchronous_Functions/6 reader
+Overview:_Examples,_Supporting_Access_to_Asynchronous_Functions/7 reader
+Overview:_Examples,_Supporting_Access_to_Asynchronous_Functions/8 reader
+Overview:_Examples,_Supporting_Access_to_Asynchronous_Functions/9 text wasm-js-api#run-a-host-function
+Overview:_Examples,_Supporting_Access_to_Asynchronous_Functions/10 reader
+Overview:_Examples,_Supporting_Access_to_Asynchronous_Functions/11 reader
+Overview:_Examples,_Supporting_Access_to_Asynchronous_Functions/12 text wasm-js-api#read-the-imports; text wasm-js-api#webassembly-namespace
+Overview:_Examples,_Supporting_Access_to_Asynchronous_Functions/13 reader
+Overview:_Examples,_Supporting_Access_to_Asynchronous_Functions/14 reader
+Overview:_Examples,_Supporting_Access_to_Asynchronous_Functions/15 text wasm-js-api#webassembly-namespace; text wasm-js-api#call-an-exported-function
+Overview:_Examples,_Supporting_Access_to_Asynchronous_Functions/16 text wasm-js-api#call-an-exported-function
+Overview:_Examples,_Supporting_Access_to_Asynchronous_Functions/17 text wasm-js-api#call-an-exported-function
+Overview:_Examples,_Supporting_Access_to_Asynchronous_Functions/18 text wasm-js-api#run-a-host-function
+Overview:_Examples,_Supporting_Access_to_Asynchronous_Functions/19 text wasm-js-api#create-a-host-function; issue wasm-js-promise-integration
+Overview:_Examples,_Supporting_Access_to_Asynchronous_Functions/20 text wasm-js-api#create-a-host-function; issue wasm-js-promise-integration
+Overview:_Examples,_Supporting_Access_to_Asynchronous_Functions/21 text wasm-js-api#create-a-host-function; issue wasm-js-promise-integration
+Overview:_Examples,_Supporting_Access_to_Asynchronous_Functions/22 text wasm-js-api#call-an-exported-function
+Overview:_Examples,_Supporting_Access_to_Asynchronous_Functions/23 text wasm-js-api#call-an-exported-function
+Overview:_Examples,_Supporting_Responsive_Applications_with_Reentrancy/1 reader
+Overview:_Examples,_Supporting_Responsive_Applications_with_Reentrancy/2 reader
+Overview:_Examples,_Supporting_Responsive_Applications_with_Reentrancy/3 reader
+Overview:_Examples,_Supporting_Responsive_Applications_with_Reentrancy/4 reader
+Overview:_Examples,_Supporting_Responsive_Applications_with_Reentrancy/5 text wasm-js-api#call-an-exported-function; text wasm-js-api#object-caches
+Overview:_Examples,_Supporting_Responsive_Applications_with_Reentrancy/6 text wasm-js-api#call-an-exported-function; text wasm-js-api#object-caches
+Overview:_Examples,_Supporting_Responsive_Applications_with_Reentrancy/7 reader
+Overview:_Examples,_Supporting_Responsive_Applications_with_Reentrancy/8 reader
+Overview:_Examples,_Supporting_Responsive_Applications_with_Reentrancy/9 reader
+Overview:_Examples,_Supporting_Responsive_Applications_with_Reentrancy/10 reader
+Overview:_Examples,_Supporting_Responsive_Applications_with_Reentrancy/11 reader
+Overview:_Examples,_Supporting_Responsive_Applications_with_Reentrancy/12 reader
+Overview:_Specification,_WebIDL_Interface/2 reader
+Overview:_Specification,_WebIDL_Interface/3 text wasm-js-api#webassembly-namespace
+Overview:_Specification,_WebIDL_Interface/4 text wasm-js-api#webassembly-namespace
+Overview:_Specification,_Exporting_Promises/1 text wasm-js-api#webassembly-namespace; text wasm-js-api#call-an-exported-function
+Overview:_Specification,_Exporting_Promises/2 text wasm-js-api#webassembly-namespace; text wasm-js-api#call-an-exported-function
+Overview:_Specification,_Exporting_Promises,_WebAssembly.promising(wasmFun)/1 text wasm-js-api#webassembly-namespace
+Overview:_Specification,_Exporting_Promises,_WebAssembly.promising(wasmFun)/3 text wasm-js-api#webassembly-namespace
+Overview:_Specification,_Exporting_Promises,_WebAssembly.promising(wasmFun)/4 text wasm-js-api#webassembly-namespace
+Overview:_Specification,_Exporting_Promises,_WebAssembly.promising(wasmFun)/5 text wasm-js-api#webassembly-namespace
+Overview:_Specification,_Exporting_Promises,_WebAssembly.promising(wasmFun)/7 text wasm-js-api#call-an-exported-function
+Overview:_Specification,_Exporting_Promises,_WebAssembly.promising(wasmFun)/8 text wasm-js-api#call-an-exported-function; text ecma262#sec-async-functions-abstract-operations-async-function-start
+Overview:_Specification,_Exporting_Promises,_WebAssembly.promising(wasmFun)/9 text wasm-js-api#call-an-exported-function
+Overview:_Specification,_Exporting_Promises,_WebAssembly.promising(wasmFun)/10 text ecma262#sec-asyncblockstart
+Overview:_Specification,_Exporting_Promises,_WebAssembly.promising(wasmFun)/12 text wasm-js-api#call-an-exported-function
+Overview:_Specification,_Exporting_Promises,_WebAssembly.promising(wasmFun)/14 text wasm-js-api#call-an-exported-function
+Overview:_Specification,_Exporting_Promises,_WebAssembly.promising(wasmFun)/16 text wasm-js-api#call-an-exported-function
+Overview:_Specification,_Exporting_Promises,_WebAssembly.promising(wasmFun)/18 text wasm-js-api#webassembly-namespace
+Overview:_Specification,_Exporting_Promises,_WebAssembly.promising(wasmFun)/19 text wasm-js-api#call-an-exported-function; text ecma262#await
+Overview:_Specification,_Exporting_Promises,_WebAssembly.promising(wasmFun)/20 text wasm-js-api#call-an-exported-function; text ecma262#await
+Overview:_Specification,_Suspending_functions/1 text wasm-js-api#read-the-imports; text wasm-js-api#create-a-host-function
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/1 text wasm-js-api#webassembly-namespace
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/2 text wasm-js-api#webassembly-namespace
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/3 text wasm-js-api#webassembly-namespace
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/5 text wasm-js-api#webassembly-namespace
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/7 text wasm-js-api#webassembly-namespace; issue wasm-js-promise-integration
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/9 text wasm-js-api#webassembly-namespace; issue wasm-js-promise-integration
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/11 text wasm-js-api#webassembly-namespace
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/13 text wasm-js-api#webassembly-namespace; issue wasm-js-promise-integration
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/14 reader
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/15 reader
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/16 reader
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/17 head
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/19 text wasm-js-api#read-the-imports
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/20 head
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/22 text wasm-js-api#read-the-imports
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/24 text wasm-js-api#read-the-imports
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/26 text wasm-js-api#read-the-imports
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/27 text wasm-js-api#read-the-imports
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/29 head
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/30 text wasm-js-api#read-the-imports
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/32 text wasm-js-api#read-the-imports
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/34 text wasm-js-api#read-the-imports
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/36 text wasm-js-api#read-the-imports
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/38 text wasm-js-api#read-the-imports
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/40 text wasm-js-api#read-the-imports
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/42 text wasm-js-api#read-the-imports
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/43 text wasm-js-api#read-the-imports
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/45 text wasm-js-api#read-the-imports
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/47 text wasm-js-api#read-the-imports
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/48 head
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/50 text wasm-js-api#create-a-host-function
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/51 text wasm-js-api#create-a-host-function
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/53 text wasm-js-api#create-a-host-function; text wasm-js-api#object-caches; issue wasm-js-promise-integration
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/55 text wasm-js-api#run-a-host-function
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/57 text wasm-js-api#create-a-host-function; issue wasm-js-promise-integration
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/59 text wasm-js-api#create-a-host-function; text wasm-js-api#object-caches; issue wasm-js-promise-integration
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/61 text wasm-js-api#create-a-host-function; text wasm-js-api#object-caches; issue wasm-js-promise-integration
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/63 text wasm-js-api#create-a-host-function
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/65 text wasm-js-api#create-a-host-function; text ecma262#await
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/67 text wasm-js-api#create-a-host-function
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/69 text wasm-js-api#create-a-host-function
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/71 text wasm-js-api#run-a-host-function; issue wasm-js-promise-integration
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/72 text wasm-js-api#create-a-host-function
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/74 text wasm-js-api#run-a-host-function; issue wasm-js-promise-integration
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/75 text wasm-js-api#run-a-host-function; issue wasm-js-promise-integration
+Overview:_Specification,_Suspending_functions,_new_WebAssembly.Suspending(jsFun)/76 text wasm-js-api#create-a-host-function
+Overview:_Frequently_Asked_Questions/2 reader
+Overview:_Frequently_Asked_Questions/3 reader
+Overview:_Frequently_Asked_Questions/4 reader
+Overview:_Frequently_Asked_Questions/5 reader
+Overview:_Frequently_Asked_Questions/7 reader
+Overview:_Frequently_Asked_Questions/8 reader
+Overview:_Frequently_Asked_Questions/9 reader
+Overview:_Frequently_Asked_Questions/11 text wasm-js-api#create-a-host-function; text wasm-js-api#call-an-exported-function
+Overview:_Frequently_Asked_Questions/12 text wasm-js-api#call-an-exported-function
+Overview:_Frequently_Asked_Questions/14 text wasm-js-api#create-a-host-function; text wasm-js-api#object-caches
+Overview:_Frequently_Asked_Questions/16 reader
+Overview:_Frequently_Asked_Questions/17 reader
+Overview:_Frequently_Asked_Questions/18 reader
+Overview:_Frequently_Asked_Questions/20 text wasm-js-api#create-a-host-function; text wasm-js-api#run-a-host-function
+Overview:_Frequently_Asked_Questions/21 text wasm-js-api#create-a-host-function; text ecma262#await
+Overview:_Frequently_Asked_Questions/22 reader
+Overview:_Frequently_Asked_Questions/23 reader
+Overview:_Frequently_Asked_Questions/24 reader
+js-api/index:_Internal_storage,_Execution_Context_Status_Map/1 reader
+js-api/index:_Internal_storage,_Execution_Context_Status_Map/2 head
+js-api/index:_Internal_storage,_Execution_Context_Status_Map/3 text wasm-js-api#object-caches
+js-api/index:_The_WebAssembly_Namespace/1 text wasm-js-api#webassembly-namespace; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace/2 text wasm-js-api#read-the-imports; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_Modules/1 text wasm-js-api#modules; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_Memories/1 text wasm-js-api#memories; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_Memories/2 text wasm-js-api#create-a-resizable-memory-buffer; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_Memories/3 text wasm-js-api#dom-memory-grow; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_Memories/4 text wasm-js-api#memories; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_Memories/5 text wasm-js-api#dom-memory-toresizablebuffer; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_Tables/1 text wasm-js-api#dom-table-table; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_Tables/2 text wasm-js-api#dom-table-grow; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_Tables/3 text wasm-js-api#dom-table-get; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_Tables/4 text wasm-js-api#dom-table-set; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_Globals/1 text wasm-js-api#defaultvalue; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_Globals/2 text wasm-js-api#dom-global-global; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_Globals/3 text wasm-js-api#getglobalvalue; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_Globals/4 text wasm-js-api#dom-global-value; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_Exported_Functions/1 text wasm-js-api#a-new-exported-function; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_Exported_Functions/2 text wasm-js-api#call-an-exported-function
+js-api/index:_The_WebAssembly_Namespace,_Exported_Functions/3 text wasm-js-api#call-an-exported-function; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_Exported_Functions/4 text wasm-js-api#run-a-host-function; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_Exported_Functions/5 text wasm-js-api#run-a-host-function
+js-api/index:_The_WebAssembly_Namespace,_Exported_Functions/6 text wasm-js-api#create-a-host-function; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_Exported_Functions/7 text wasm-js-api#create-a-host-function; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_Exported_Functions/8 text wasm-js-api#create-a-host-function
+js-api/index:_The_WebAssembly_Namespace,_Exported_Functions/9 text wasm-js-api#tojsvalue; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_Exported_Functions/10 text wasm-js-api#towebassemblyvalue; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_JavaScript_Promise_Integration/1 reader
+js-api/index:_The_WebAssembly_Namespace,_JavaScript_Promise_Integration/2 text wasm-js-api#webassembly-namespace
+js-api/index:_The_WebAssembly_Namespace,_JavaScript_Promise_Integration/3 text wasm-js-api#webassembly-namespace
+js-api/index:_The_WebAssembly_Namespace,_JavaScript_Promise_Integration/4 text wasm-js-api#webassembly-namespace; text wasm-js-api#call-an-exported-function
+js-api/index:_The_WebAssembly_Namespace,_JavaScript_Promise_Integration/5 text wasm-js-api#object-caches
+js-api/index:_The_WebAssembly_Namespace,_JavaScript_Promise_Integration/6 reader
+js-api/index:_The_WebAssembly_Namespace,_JavaScript_Promise_Integration/7 head
+js-api/index:_The_WebAssembly_Namespace,_JavaScript_Promise_Integration/8 text wasm-js-api#object-caches; text wasm-js-api#call-an-exported-function
+js-api/index:_The_WebAssembly_Namespace,_JavaScript_Promise_Integration/9 text wasm-js-api#object-caches; text wasm-js-api#call-an-exported-function
+js-api/index:_The_WebAssembly_Namespace,_JavaScript_Promise_Integration/10 text wasm-js-api#object-caches; text wasm-js-api#create-a-host-function
+js-api/index:_The_WebAssembly_Namespace,_JavaScript_Promise_Integration/11 text wasm-js-api#object-caches; text wasm-js-api#create-a-host-function
+js-api/index:_The_WebAssembly_Namespace,_JavaScript_Promise_Integration/12 text wasm-js-api#object-caches; text wasm-js-api#create-a-host-function
+js-api/index:_The_WebAssembly_Namespace,_JavaScript_Promise_Integration/13 text wasm-js-api#object-caches
+js-api/index:_The_WebAssembly_Namespace,_JavaScript_Promise_Integration/15 text wasm-js-api#webassembly-namespace
+js-api/index:_The_WebAssembly_Namespace,_JavaScript_Promise_Integration/16 text wasm-js-api#call-an-exported-function; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_JavaScript_Promise_Integration/17 text wasm-js-api#call-an-exported-function; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_JavaScript_Promise_Integration/18 text wasm-js-api#webassembly-namespace; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_JavaScript_Promise_Integration/19 text wasm-js-api#create-a-host-function; text wasm-js-api#run-a-host-function; text ecma262#await; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_Tags/1 Wasm.Embedding.tag_alloc; text wasm-js-api#dom-tag-tag
+js-api/index:_The_WebAssembly_Namespace,_Tags,_Tag_types/1 text wasm-js-api#dom-tag-tag; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_Garbage_Collected_Objects/1 text wasm-js-api#a-new-exported-gc-object; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_Exceptions/1 text wasm-js-api#exceptions; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_Exceptions/2 text wasm-js-api#dom-exception-exception; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_Exceptions/3 text wasm-js-api#dom-exception-getarg; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_Exceptions,_JavaScript_exceptions/1 text wasm-js-api#get-the-javascript-exception-tag; issue wasm-js-promise-integration
+js-api/index:_The_WebAssembly_Namespace,_Error_Objects/1 text wasm-js-api#error-objects
+js-api/index:_The_WebAssembly_Namespace,_Error_Objects/2 text wasm-js-api#error-objects
+js-api/index:_The_WebAssembly_Namespace,_Error_Objects/3 text wasm-js-api#error-objects
+js-api/index:_The_WebAssembly_Namespace,_Error_Objects/4 text wasm-js-api#error-objects
+js-api/index:_The_WebAssembly_Namespace,_Error_Objects/5 text wasm-js-api#error-objects
+js-api/index:_Change_History,_Release_2.0,_Multiple_Values/1 reader
+js-api/index:_Change_History,_Release_2.0,_Reference_types/1 reader
+js-api/index:_Change_History,_Release_2.0,_Reference_types/2 reader

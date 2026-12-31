@@ -1,4 +1,5 @@
 import Host.Jobs
+import Web.Assembly.State
 
 /-!
 # The state of a page
@@ -116,6 +117,8 @@ structure State (M : Model) where
   server     : List Route := []
   /-- whether the page has registered something with a FinalizationRegistry -/
   registered : Bool := false
+  /-- what the page's agent has of WebAssembly -/
+  assembly   : Assembly M := {}
 
 namespace State
 

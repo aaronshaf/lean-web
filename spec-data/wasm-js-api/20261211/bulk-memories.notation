@@ -1,0 +1,130 @@
+clause create-a-fixed-length-memory-buffer: To create a fixed length memory buffer from a memory address _memaddr_, perform the following steps:
+
+  operation CreateAFixedLengthMemoryBuffer(memaddr)
+    let block = TheDataBlockIdentifiedWithTheMemory(memaddr)
+    let buffer = ! OrdinaryCreateFromConstructor(%ArrayBuffer%, "%ArrayBuffer.prototype%", « [[ArrayBufferData]], [[ArrayBufferByteLength]], [[ArrayBufferDetachKey]] »)
+    set buffer.[[ArrayBufferData]] = block
+    set buffer.[[ArrayBufferByteLength]] = #byteCount(block)
+    set buffer.[[ArrayBufferDetachKey]] = "WebAssembly.Memory"
+    return buffer
+
+clause create-a-resizable-memory-buffer: To create a resizable memory buffer from a memory address _memaddr_ and a _maxsize_, perform the following steps:
+
+  operation CreateAResizableMemoryBuffer(memaddr, maxsize)
+    let block = TheDataBlockIdentifiedWithTheMemory(memaddr)
+    let length = #byteCount(block)
+    let buffer = ! OrdinaryCreateFromConstructor(%ArrayBuffer%, "%ArrayBuffer.prototype%", « [[ArrayBufferData]], [[ArrayBufferByteLength]], [[ArrayBufferMaxByteLength]], [[ArrayBufferDetachKey]] »)
+    set buffer.[[ArrayBufferData]] = block
+    set buffer.[[ArrayBufferByteLength]] = length
+    set buffer.[[ArrayBufferMaxByteLength]] = maxsize
+    set buffer.[[ArrayBufferDetachKey]] = "WebAssembly.Memory"
+    return buffer
+
+clause initialize-a-memory-object: To initialize a memory object _memory_ from a memory address _memaddr_, perform the following steps:
+
+  operation InitializeAMemoryObject(memory, memaddr)
+    let map = TheObjectCache(~Memory object cache~)
+    assert MapHas(map, memaddr) is false
+    let buffer = CreateAFixedLengthMemoryBuffer(memaddr)
+    set memory.[[Memory]] = memaddr
+    set memory.[[BufferObject]] = buffer
+    set map[memaddr] = memory
+
+clause create-a-memory-object: To create a memory object from a memory address _memaddr_, perform the following steps:
+
+  operation CreateAMemoryObject(memaddr)
+    let map = TheObjectCache(~Memory object cache~)
+    if Exists(map, memaddr) is true then
+      return map[memaddr]
+    let memory = NewObjectImplementing(TheInterface("Memory"), #currentRealm())
+    perform InitializeAMemoryObject(memory, memaddr)
+    return memory
+
+clause dom-memory-memory: The `Memory`(_descriptor_) constructor, when invoked, performs the following steps:
+
+  operation new Memory(thisObject, descriptor)
+    if Exists(descriptor, "address") is true then let addrtype = ToValueType(descriptor["address"]) else let addrtype = ~i32~
+    let initial = ? AddressValueToU64(descriptor["initial"], addrtype)
+    if Exists(descriptor, "maximum") is true then let maximum = ? AddressValueToU64(descriptor["maximum"], addrtype) else let maximum = ~empty~
+    let memtype = « addrtype, « initial, maximum » »
+    if IsAValidMemoryType(memtype) is false then throw RangeError
+    let store = TheAssociatedStore()
+    in one step
+      let (store, memaddr) = mem_alloc(store, memtype)
+      if #result() is ~error~ then throw RangeError
+    perform SetTheAssociatedStore(store)
+    perform InitializeAMemoryObject(thisObject, memaddr)
+
+clause refresh-the-memory-buffer: To refresh the Memory buffer of _memaddr_, perform the following steps:
+
+  operation RefreshTheMemoryBuffer(memaddr)
+    let map = TheObjectCache(~Memory object cache~)
+    assert Exists(map, memaddr) is true
+    let memory = map[memaddr]
+    let buffer = memory.[[BufferObject]]
+    if IsFixedLengthArrayBuffer(buffer) is true then
+      perform ! DetachArrayBuffer(buffer, "WebAssembly.Memory")
+      let buffer = CreateAFixedLengthMemoryBuffer(memaddr)
+      set memory.[[BufferObject]] = buffer
+    else
+      let block = TheDataBlockIdentifiedWithTheMemory(memaddr)
+      set buffer.[[ArrayBufferData]] = block
+      set buffer.[[ArrayBufferByteLength]] = #byteCount(block)
+
+clause grow-the-memory-buffer: To grow the memory buffer associated with a memory address _memaddr_ by _delta_, perform the following steps:
+
+  operation GrowTheMemoryBuffer(memaddr, delta): normal | throw
+    let store = TheAssociatedStore()
+    let ret = mem_size(store, memaddr)
+    let store = mem_grow(store, memaddr, delta)
+    if store is ~error~ then throw RangeError
+    perform SetTheAssociatedStore(store)
+    perform RefreshTheMemoryBuffer(memaddr)
+    return ret
+
+clause dom-memory-grow: The `grow`(_delta_) method, when invoked, performs the following steps:
+
+  operation Memory.grow(thisObject, delta)
+    let memaddr = thisObject.[[Memory]]
+    let store = TheAssociatedStore()
+    let (addrtype, limits) = mem_type(store, memaddr)
+    let delta64 = ? AddressValueToU64(delta, addrtype)
+    let ret = ? GrowTheMemoryBuffer(memaddr, delta64)
+    return U64ToAddressValue(ret, addrtype)
+
+clause memories/9: Memories
+
+  operation AfterMemoryGrow(x)
+    if AreTheSame(TheTopOfTheStack(), « ~i32.const~, 2 ^ 32 - 1 ») is false and AreTheSame(TheTopOfTheStack(), « ~i64.const~, 2 ^ 64 - 1 ») is false then
+      let frame = TheCurrentFrame()
+      assert HasTheIndex(frame.[[module]].[[mems]], x) is true
+      let memaddr = frame.[[module]].[[mems]][x]
+      perform RefreshTheMemoryBuffer(memaddr)
+
+clause dom-memory-tofixedlengthbuffer: The `toFixedLengthBuffer()` method, when invoked, performs the following steps:
+
+  operation Memory.toFixedLengthBuffer(thisObject)
+    let buffer = thisObject.[[BufferObject]]
+    if IsFixedLengthArrayBuffer(buffer) is true then return buffer
+    let memaddr = thisObject.[[Memory]]
+    let fixedBuffer = CreateAFixedLengthMemoryBuffer(memaddr)
+    perform ! DetachArrayBuffer(buffer, "WebAssembly.Memory")
+    set thisObject.[[BufferObject]] = fixedBuffer
+    return fixedBuffer
+
+clause dom-memory-toresizablebuffer: The `toResizableBuffer()` method, when invoked, performs the following steps:
+
+  operation Memory.toResizableBuffer(thisObject)
+    let memaddr = thisObject.[[Memory]]
+    let store = TheAssociatedStore()
+    let memtype = mem_type(store, memaddr)
+    if memtype[1][1] is ~empty~ then
+      throw TypeError
+    let buffer = thisObject.[[BufferObject]]
+    if IsFixedLengthArrayBuffer(buffer) is false then return buffer
+    assert memtype[1][1] is not ~empty~
+    let maxsize = memtype[1][1] * 65536
+    let resizableBuffer = CreateAResizableMemoryBuffer(memaddr, maxsize)
+    perform ! DetachArrayBuffer(buffer, "WebAssembly.Memory")
+    set thisObject.[[BufferObject]] = resizableBuffer
+    return resizableBuffer

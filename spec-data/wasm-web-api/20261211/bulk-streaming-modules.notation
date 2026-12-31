@@ -1,0 +1,29 @@
+clause dom-webassembly-instantiatestreaming: The `instantiateStreaming`(_source_, _importObject_, _options_) method, when invoked, performs the following steps:
+
+  operation WebAssembly.instantiateStreaming(thisObject, source, optional importObject, options)
+    let promiseOfModule = ? CompileAPotentialWebAssemblyResponse(source, options)
+    return InstantiateAPromiseOfAModule(promiseOfModule, importObject)
+
+clause compile-a-potential-webassembly-response: To compile a potential WebAssembly response with a promise of a `Response` _source_ and `WebAssemblyCompileOptions` _options_, perform the following steps:
+
+  operation CompileAPotentialWebAssemblyResponse(source, options): normal | throw
+    let returnValue = ? ANewPromise(#currentRealm())
+    perform ? ReactInEitherCase(source, closure())
+      if WasFulfilled(source) is true then let unwrappedSource = ? ValueOfTheFulfilledPromise(source) and then
+        let response = unwrappedSource.[[response]]
+        let mimeType = GetAHeader(`Content-Type`, response.[[header list]])
+        if mimeType is null then perform Reject(returnValue, #newError(~TypeError~)); return ~unused~
+        set mimeType = WithoutLeadingAndTrailingBytes(mimeType, « 0x09, 0x20 »)
+        if IsAByteCaseInsensitiveMatch(mimeType, `application/wasm`) is false then perform Reject(returnValue, #newError(~TypeError~)); return ~unused~
+        if IsCORSSameOrigin(response) is false then perform Reject(returnValue, #newError(~TypeError~)); return ~unused~
+        if IsAnOKStatus(response.[[status]]) is false then perform Reject(returnValue, #newError(~TypeError~)); return ~unused~
+        let bodyPromise = ? algorithm "Body.arrayBuffer".(unwrappedSource)
+        perform ? ReactInEitherCase(bodyPromise, closure())
+          if WasFulfilled(bodyPromise) is true then let bodyArrayBuffer = ? ValueOfTheFulfilledPromise(bodyPromise) and then
+            let stableBytes = ? GetACopyOfTheBytesHeldByTheBufferSource(bodyArrayBuffer)
+            perform ? AsynchronouslyCompileAWebAssemblyModule(stableBytes, options, ~networking task source~); perform Resolve(returnValue, #result())
+          if WasRejected(bodyPromise) is true then let reason = ReasonOfTheRejectedPromise(bodyPromise) and then
+            perform Reject(returnValue, reason)
+      if WasRejected(source) is true then let reason = ReasonOfTheRejectedPromise(source) and then
+        perform Reject(returnValue, reason)
+    return returnValue

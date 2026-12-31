@@ -4314,33 +4314,57 @@ set_option exponentiation.threshold 16777216 in
 set_option maxRecDepth 100000 in
 /-- The well-known intrinsic objects, by name. -/
 def intrinsics : NameMap Intrinsic :=
-  .node n%"AbstractModuleSource"
-    { id := n%"AbstractModuleSource",
-      clause := n%"sec-%abstractmodulesource%-constructor",
+  .node n%"AsyncDisposableStack"
+    { id := n%"AsyncDisposableStack",
+      clause := n%"sec-asyncdisposablestack-constructor",
       kind := .function
-        { alg := n%"%AbstractModuleSource%",
+        { alg := n%"%AsyncDisposableStack%",
           length := 0,
-          name := u%"AbstractModuleSource",
+          name := u%"AsyncDisposableStack",
           constructor := true },
       prototype := some n%"Function.prototype",
       properties := [
-        .data (.string u%"prototype") (.lit (.intrinsic n%"AbstractModuleSource.prototype")) false
+        .data (.string u%"prototype") (.lit (.intrinsic n%"AsyncDisposableStack.prototype")) false
           false false] }
-    (.node n%"Float64Array"
-      { id := n%"Float64Array",
-        clause := n%"sec-typedarray-constructors",
-        kind := .function
-          { alg := n%"%Float64Array%", length := 3, name := u%"Float64Array", constructor := true },
-        prototype := some n%"TypedArray",
+    (.node n%"Temporal.Now"
+      { id := n%"Temporal.Now",
+        clause := n%"sec-temporal-now-object",
+        prototype := some n%"Object.prototype",
         properties := [
-          .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 8 1))) false false false,
-          .data (.string u%"prototype") (.lit (.intrinsic n%"Float64Array.prototype")) false false
-            false] }
-      (.node n%"Date.now"
-        { id := n%"Date.now",
-          clause := n%"sec-temporal-date.now",
-          kind := .function { alg := n%"%Date.now%", length := 0, name := u%"now" },
-          prototype := some n%"Function.prototype" }
+          .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Temporal.Now")) false false true,
+          .data (.string u%"timeZoneId")
+            (.function { alg := n%"%Temporal.Now.timeZoneId%", length := 0, name := u%"timeZoneId" })
+            true false true,
+          .data (.string u%"instant")
+            (.function { alg := n%"%Temporal.Now.instant%", length := 0, name := u%"instant" }) true
+            false true,
+          .data (.string u%"plainDateTimeISO")
+            (.function
+              { alg := n%"%Temporal.Now.plainDateTimeISO%",
+                length := 0,
+                name := u%"plainDateTimeISO" }) true false true,
+          .data (.string u%"zonedDateTimeISO")
+            (.function
+              { alg := n%"%Temporal.Now.zonedDateTimeISO%",
+                length := 0,
+                name := u%"zonedDateTimeISO" }) true false true,
+          .data (.string u%"plainDateISO")
+            (.function
+              { alg := n%"%Temporal.Now.plainDateISO%", length := 0, name := u%"plainDateISO" })
+            true false true,
+          .data (.string u%"plainTimeISO")
+            (.function
+              { alg := n%"%Temporal.Now.plainTimeISO%", length := 0, name := u%"plainTimeISO" })
+            true false true] }
+      (.node n%"Function"
+        { id := n%"Function",
+          clause := n%"sec-function-constructor",
+          kind := .function
+            { alg := n%"%Function%", length := 1, name := u%"Function", constructor := true },
+          prototype := some n%"Function.prototype",
+          properties := [
+            .data (.string u%"prototype") (.lit (.intrinsic n%"Function.prototype")) false false
+              false] }
         (.node n%"Object"
           { id := n%"Object",
             clause := n%"sec-object-constructor",
@@ -4863,15 +4887,10 @@ def intrinsics : NameMap Intrinsic :=
                     { alg := n%"%String%", length := 1, name := u%"String", constructor := true },
                   prototype := some n%"Function.prototype",
                   properties := [
-                    .data (.string u%"fromCharCode")
-                      (.function
-                        { alg := n%"%String.fromCharCode%", length := 1, name := u%"fromCharCode" })
+                    .data (.string u%"fromCharCode") (.lit (.intrinsic n%"String.fromCharCode"))
                       true false true,
-                    .data (.string u%"fromCodePoint")
-                      (.function
-                        { alg := n%"%String.fromCodePoint%",
-                          length := 1,
-                          name := u%"fromCodePoint" }) true false true,
+                    .data (.string u%"fromCodePoint") (.lit (.intrinsic n%"String.fromCodePoint"))
+                      true false true,
                     .data (.string u%"prototype") (.lit (.intrinsic n%"String.prototype")) false
                       false false,
                     .data (.string u%"raw")
@@ -5124,14 +5143,14 @@ def intrinsics : NameMap Intrinsic :=
                       .data (.string u%"pause")
                         (.function { alg := n%"%Atomics.pause%", length := 0, name := u%"pause" })
                         true false true] } .leaf .leaf) .leaf))
-            (.node n%"WeakRef"
-              { id := n%"WeakRef",
-                clause := n%"sec-weak-ref-constructor",
+            (.node n%"WeakSet"
+              { id := n%"WeakSet",
+                clause := n%"sec-weakset-constructor",
                 kind := .function
-                  { alg := n%"%WeakRef%", length := 1, name := u%"WeakRef", constructor := true },
+                  { alg := n%"%WeakSet%", length := 0, name := u%"WeakSet", constructor := true },
                 prototype := some n%"Function.prototype",
                 properties := [
-                  .data (.string u%"prototype") (.lit (.intrinsic n%"WeakRef.prototype")) false
+                  .data (.string u%"prototype") (.lit (.intrinsic n%"WeakSet.prototype")) false
                     false false] }
               (.node n%"WeakMap"
                 { id := n%"WeakMap",
@@ -5203,1365 +5222,1306 @@ def intrinsics : NameMap Intrinsic :=
                             length := 2,
                             name := u%"setPrototypeOf" }) true false true,
                       .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Reflect")) false
-                        false true] } .leaf .leaf) .leaf)
-              (.node n%"DataView"
-                { id := n%"DataView",
-                  clause := n%"sec-dataview-constructor",
-                  kind := .function
-                    { alg := n%"%DataView%",
-                      length := 1,
-                      name := u%"DataView",
-                      constructor := true },
-                  prototype := some n%"Function.prototype",
-                  properties := [
-                    .data (.string u%"prototype") (.lit (.intrinsic n%"DataView.prototype")) false
-                      false false] }
-                (.node n%"WeakSet"
-                  { id := n%"WeakSet",
-                    clause := n%"sec-weakset-constructor",
+                        false true] } .leaf .leaf)
+                (.node n%"WeakRef"
+                  { id := n%"WeakRef",
+                    clause := n%"sec-weak-ref-constructor",
                     kind := .function
-                      { alg := n%"%WeakSet%",
-                        length := 0,
-                        name := u%"WeakSet",
-                        constructor := true },
-                    prototype := some n%"Function.prototype",
-                    properties := [
-                      .data (.string u%"prototype") (.lit (.intrinsic n%"WeakSet.prototype")) false
-                        false false] } .leaf .leaf) .leaf))))
-        (.node n%"Int32Array"
-          { id := n%"Int32Array",
-            clause := n%"sec-typedarray-constructors",
-            kind := .function
-              { alg := n%"%Int32Array%", length := 3, name := u%"Int32Array", constructor := true },
-            prototype := some n%"TypedArray",
-            properties := [
-              .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 4 1))) false false
-                false,
-              .data (.string u%"prototype") (.lit (.intrinsic n%"Int32Array.prototype")) false false
-                false] }
-          (.node n%"unescape"
-            { id := n%"unescape",
-              clause := n%"sec-unescape-string",
-              kind := .function { alg := n%"%unescape%", length := 1, name := u%"unescape" },
-              prototype := some n%"Function.prototype" }
-            (.node n%"URIError"
-              { id := n%"URIError",
-                clause := n%"sec-native-error-types-used-in-this-standard-urierror",
-                kind := .function
-                  { alg := n%"%URIError%", length := 1, name := u%"URIError", constructor := true },
-                prototype := some n%"Error",
-                properties := [
-                  .data (.string u%"prototype") (.lit (.intrinsic n%"URIError.prototype")) false
-                    false false] }
-              (.node n%"Iterator"
-                { id := n%"Iterator",
-                  clause := n%"sec-iterator-constructor",
-                  kind := .function
-                    { alg := n%"%Iterator%",
-                      length := 0,
-                      name := u%"Iterator",
-                      constructor := true },
-                  prototype := some n%"Function.prototype",
-                  properties := [
-                    .data (.string u%"concat")
-                      (.function { alg := n%"%Iterator.concat%", length := 0, name := u%"concat" })
-                      true false true,
-                    .data (.string u%"from")
-                      (.function { alg := n%"%Iterator.from%", length := 1, name := u%"from" }) true
-                      false true,
-                    .data (.string u%"prototype") (.lit (.intrinsic n%"Iterator.prototype")) false
-                      false false,
-                    .only n%"iterators-of-the-draft" false
-                      (.data (.string u%"zip")
-                        (.function { alg := n%"%Iterator.zip%", length := 1, name := u%"zip" }) true
-                        false true),
-                    .only n%"iterators-of-the-draft" false
-                      (.data (.string u%"zipKeyed")
-                        (.function
-                          { alg := n%"%Iterator.zipKeyed%", length := 1, name := u%"zipKeyed" })
-                        true false true)] }
-                (.node n%"Function"
-                  { id := n%"Function",
-                    clause := n%"sec-function-constructor",
-                    kind := .function
-                      { alg := n%"%Function%",
+                      { alg := n%"%WeakRef%",
                         length := 1,
-                        name := u%"Function",
+                        name := u%"WeakRef",
                         constructor := true },
                     prototype := some n%"Function.prototype",
                     properties := [
-                      .data (.string u%"prototype") (.lit (.intrinsic n%"Function.prototype")) false
-                        false false] } .leaf .leaf)
-                (.node n%"Temporal"
-                  { id := n%"Temporal",
-                    clause := n%"sec-temporal-objects",
-                    prototype := some n%"Object.prototype",
-                    properties := [
-                      .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Temporal")) false
-                        false true,
-                      .data (.string u%"Instant") (.lit (.intrinsic n%"Temporal.Instant")) true
-                        false true,
-                      .data (.string u%"PlainDateTime")
-                        (.lit (.intrinsic n%"Temporal.PlainDateTime")) true false true,
-                      .data (.string u%"PlainDate") (.lit (.intrinsic n%"Temporal.PlainDate")) true
-                        false true,
-                      .data (.string u%"PlainTime") (.lit (.intrinsic n%"Temporal.PlainTime")) true
-                        false true,
-                      .data (.string u%"PlainYearMonth")
-                        (.lit (.intrinsic n%"Temporal.PlainYearMonth")) true false true,
-                      .data (.string u%"PlainMonthDay")
-                        (.lit (.intrinsic n%"Temporal.PlainMonthDay")) true false true,
-                      .data (.string u%"Duration") (.lit (.intrinsic n%"Temporal.Duration")) true
-                        false true,
-                      .data (.string u%"ZonedDateTime")
-                        (.lit (.intrinsic n%"Temporal.ZonedDateTime")) true false true,
-                      .data (.string u%"Now") (.lit (.intrinsic n%"Temporal.Now")) true false true] }
-                  .leaf .leaf))
-              (.node n%"parseInt"
-                { id := n%"parseInt",
-                  clause := n%"sec-parseint-string-radix",
-                  kind := .function { alg := n%"%parseInt%", length := 2, name := u%"parseInt" },
+                      .data (.string u%"prototype") (.lit (.intrinsic n%"WeakRef.prototype")) false
+                        false false] } .leaf .leaf))
+              (.node n%"Date.now"
+                { id := n%"Date.now",
+                  clause := n%"sec-temporal-date.now",
+                  kind := .function { alg := n%"%Date.now%", length := 0, name := u%"now" },
                   prototype := some n%"Function.prototype" }
-                (.node n%"isFinite"
-                  { id := n%"isFinite",
-                    clause := n%"sec-isfinite-number",
-                    kind := .function { alg := n%"%isFinite%", length := 1, name := u%"isFinite" },
-                    prototype := some n%"Function.prototype" } .leaf .leaf) .leaf))
-            (.node n%"decodeURI"
-              { id := n%"decodeURI",
-                clause := n%"sec-decodeuri-encodeduri",
-                kind := .function { alg := n%"%decodeURI%", length := 1, name := u%"decodeURI" },
-                prototype := some n%"Function.prototype" }
-              (.node n%"Int8Array"
-                { id := n%"Int8Array",
-                  clause := n%"sec-typedarray-constructors",
-                  kind := .function
-                    { alg := n%"%Int8Array%",
-                      length := 3,
-                      name := u%"Int8Array",
-                      constructor := true },
-                  prototype := some n%"TypedArray",
-                  properties := [
-                    .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 1 1))) false
-                      false false,
-                    .data (.string u%"prototype") (.lit (.intrinsic n%"Int8Array.prototype")) false
-                      false false] }
-                (.node n%"EvalError"
-                  { id := n%"EvalError",
-                    clause := n%"sec-native-error-types-used-in-this-standard-evalerror",
+                (.node n%"DataView"
+                  { id := n%"DataView",
+                    clause := n%"sec-dataview-constructor",
                     kind := .function
-                      { alg := n%"%EvalError%",
+                      { alg := n%"%DataView%",
                         length := 1,
-                        name := u%"EvalError",
+                        name := u%"DataView",
                         constructor := true },
-                    prototype := some n%"Error",
+                    prototype := some n%"Function.prototype",
                     properties := [
-                      .data (.string u%"prototype") (.lit (.intrinsic n%"EvalError.prototype"))
-                        false false false] } .leaf .leaf)
-                (.node n%"TypeError"
-                  { id := n%"TypeError",
-                    clause := n%"sec-native-error-types-used-in-this-standard-typeerror",
-                    kind := .function
-                      { alg := n%"%TypeError%",
-                        length := 1,
-                        name := u%"TypeError",
-                        constructor := true },
-                    prototype := some n%"Error",
-                    properties := [
-                      .data (.string u%"prototype") (.lit (.intrinsic n%"TypeError.prototype"))
-                        false false false] } .leaf .leaf))
-              (.node n%"Int16Array"
-                { id := n%"Int16Array",
-                  clause := n%"sec-typedarray-constructors",
-                  kind := .function
-                    { alg := n%"%Int16Array%",
-                      length := 3,
-                      name := u%"Int16Array",
-                      constructor := true },
-                  prototype := some n%"TypedArray",
-                  properties := [
-                    .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 2 1))) false
-                      false false,
-                    .data (.string u%"prototype") (.lit (.intrinsic n%"Int16Array.prototype")) false
-                      false false] }
-                (.node n%"encodeURI"
-                  { id := n%"encodeURI",
-                    clause := n%"sec-encodeuri-uri",
-                    kind := .function { alg := n%"%encodeURI%", length := 1, name := u%"encodeURI" },
-                    prototype := some n%"Function.prototype" } .leaf .leaf) .leaf)))
-          (.node n%"Intl.Locale"
-            { id := n%"Intl.Locale",
-              clause := n%"sec-intl-locale-constructor",
+                      .data (.string u%"prototype") (.lit (.intrinsic n%"DataView.prototype")) false
+                        false false] } .leaf .leaf) .leaf))))
+        (.node n%"JSON.parse"
+          { id := n%"JSON.parse",
+            clause := n%"sec-json.parse",
+            kind := .function { alg := n%"%JSON.parse%", length := 2, name := u%"parse" },
+            prototype := some n%"Function.prototype" }
+          (.node n%"EvalError"
+            { id := n%"EvalError",
+              clause := n%"sec-native-error-types-used-in-this-standard-evalerror",
               kind := .function
-                { alg := n%"%Intl.Locale%", length := 1, name := u%"Locale", constructor := true },
-              prototype := some n%"Function.prototype",
-              slots := [
-                (n%"LocaleExtensionKeys", .list [.lit (.string u%"ca"), .lit (.string u%"co"), .lit (.string u%"fw"), .lit (.string u%"hc"), .lit (.string u%"kf"), .lit (.string u%"kn"), .lit (.string u%"nu")])],
+                { alg := n%"%EvalError%", length := 1, name := u%"EvalError", constructor := true },
+              prototype := some n%"Error",
               properties := [
-                .data (.string u%"prototype") (.lit (.intrinsic n%"Intl.Locale.prototype")) false
+                .data (.string u%"prototype") (.lit (.intrinsic n%"EvalError.prototype")) false
                   false false] }
-            (.node n%"Uint8Array"
-              { id := n%"Uint8Array",
-                clause := n%"sec-typedarray-constructors",
-                kind := .function
-                  { alg := n%"%Uint8Array%",
-                    length := 3,
-                    name := u%"Uint8Array",
-                    constructor := true },
-                prototype := some n%"TypedArray",
-                properties := [
-                  .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 1 1))) false false
-                    false,
-                  .data (.string u%"prototype") (.lit (.intrinsic n%"Uint8Array.prototype")) false
-                    false false,
-                  .data (.string u%"fromBase64")
-                    (.function
-                      { alg := n%"%Uint8Array.fromBase64%", length := 1, name := u%"fromBase64" })
-                    true false true,
-                  .data (.string u%"fromHex")
-                    (.function { alg := n%"%Uint8Array.fromHex%", length := 1, name := u%"fromHex" })
-                    true false true] }
-              (.node n%"RangeError"
-                { id := n%"RangeError",
-                  clause := n%"sec-native-error-types-used-in-this-standard-rangeerror",
+            (.node n%"isFinite"
+              { id := n%"isFinite",
+                clause := n%"sec-isfinite-number",
+                kind := .function { alg := n%"%isFinite%", length := 1, name := u%"isFinite" },
+                prototype := some n%"Function.prototype" }
+              (.node n%"Temporal"
+                { id := n%"Temporal",
+                  clause := n%"sec-temporal-objects",
+                  prototype := some n%"Object.prototype",
+                  properties := [
+                    .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Temporal")) false false
+                      true,
+                    .data (.string u%"Instant") (.lit (.intrinsic n%"Temporal.Instant")) true false
+                      true,
+                    .data (.string u%"PlainDateTime") (.lit (.intrinsic n%"Temporal.PlainDateTime"))
+                      true false true,
+                    .data (.string u%"PlainDate") (.lit (.intrinsic n%"Temporal.PlainDate")) true
+                      false true,
+                    .data (.string u%"PlainTime") (.lit (.intrinsic n%"Temporal.PlainTime")) true
+                      false true,
+                    .data (.string u%"PlainYearMonth")
+                      (.lit (.intrinsic n%"Temporal.PlainYearMonth")) true false true,
+                    .data (.string u%"PlainMonthDay") (.lit (.intrinsic n%"Temporal.PlainMonthDay"))
+                      true false true,
+                    .data (.string u%"Duration") (.lit (.intrinsic n%"Temporal.Duration")) true
+                      false true,
+                    .data (.string u%"ZonedDateTime") (.lit (.intrinsic n%"Temporal.ZonedDateTime"))
+                      true false true,
+                    .data (.string u%"Now") (.lit (.intrinsic n%"Temporal.Now")) true false true] }
+                (.node n%"Iterator"
+                  { id := n%"Iterator",
+                    clause := n%"sec-iterator-constructor",
+                    kind := .function
+                      { alg := n%"%Iterator%",
+                        length := 0,
+                        name := u%"Iterator",
+                        constructor := true },
+                    prototype := some n%"Function.prototype",
+                    properties := [
+                      .data (.string u%"concat")
+                        (.function { alg := n%"%Iterator.concat%", length := 0, name := u%"concat" })
+                        true false true,
+                      .data (.string u%"from")
+                        (.function { alg := n%"%Iterator.from%", length := 1, name := u%"from" })
+                        true false true,
+                      .data (.string u%"prototype") (.lit (.intrinsic n%"Iterator.prototype")) false
+                        false false,
+                      .only n%"iterators-of-the-draft" false
+                        (.data (.string u%"zip")
+                          (.function { alg := n%"%Iterator.zip%", length := 1, name := u%"zip" })
+                          true false true),
+                      .only n%"iterators-of-the-draft" false
+                        (.data (.string u%"zipKeyed")
+                          (.function
+                            { alg := n%"%Iterator.zipKeyed%", length := 1, name := u%"zipKeyed" })
+                          true false true)] } .leaf .leaf)
+                (.node n%"URIError"
+                  { id := n%"URIError",
+                    clause := n%"sec-native-error-types-used-in-this-standard-urierror",
+                    kind := .function
+                      { alg := n%"%URIError%",
+                        length := 1,
+                        name := u%"URIError",
+                        constructor := true },
+                    prototype := some n%"Error",
+                    properties := [
+                      .data (.string u%"prototype") (.lit (.intrinsic n%"URIError.prototype")) false
+                        false false] } .leaf .leaf))
+              (.node n%"unescape"
+                { id := n%"unescape",
+                  clause := n%"sec-unescape-string",
+                  kind := .function { alg := n%"%unescape%", length := 1, name := u%"unescape" },
+                  prototype := some n%"Function.prototype" }
+                (.node n%"parseInt"
+                  { id := n%"parseInt",
+                    clause := n%"sec-parseint-string-radix",
+                    kind := .function { alg := n%"%parseInt%", length := 2, name := u%"parseInt" },
+                    prototype := some n%"Function.prototype" } .leaf .leaf) .leaf))
+            (.node n%"encodeURI"
+              { id := n%"encodeURI",
+                clause := n%"sec-encodeuri-uri",
+                kind := .function { alg := n%"%encodeURI%", length := 1, name := u%"encodeURI" },
+                prototype := some n%"Function.prototype" }
+              (.node n%"TypeError"
+                { id := n%"TypeError",
+                  clause := n%"sec-native-error-types-used-in-this-standard-typeerror",
                   kind := .function
-                    { alg := n%"%RangeError%",
+                    { alg := n%"%TypeError%",
                       length := 1,
-                      name := u%"RangeError",
+                      name := u%"TypeError",
                       constructor := true },
                   prototype := some n%"Error",
                   properties := [
-                    .data (.string u%"prototype") (.lit (.intrinsic n%"RangeError.prototype")) false
+                    .data (.string u%"prototype") (.lit (.intrinsic n%"TypeError.prototype")) false
                       false false] }
-                (.node n%"JSON.parse"
-                  { id := n%"JSON.parse",
-                    clause := n%"sec-json.parse",
-                    kind := .function { alg := n%"%JSON.parse%", length := 2, name := u%"parse" },
-                    prototype := some n%"Function.prototype" } .leaf .leaf)
-                (.node n%"TypedArray"
-                  { id := n%"TypedArray",
-                    clause := n%"sec-%typedarray%-intrinsic-object",
+                (.node n%"Int8Array"
+                  { id := n%"Int8Array",
+                    clause := n%"sec-typedarray-constructors",
                     kind := .function
-                      { alg := n%"%TypedArray%",
-                        length := 0,
-                        name := u%"TypedArray",
+                      { alg := n%"%Int8Array%",
+                        length := 3,
+                        name := u%"Int8Array",
                         constructor := true },
-                    prototype := some n%"Function.prototype",
+                    prototype := some n%"TypedArray",
                     properties := [
-                      .data (.string u%"from")
-                        (.function { alg := n%"%TypedArray.from%", length := 1, name := u%"from" })
-                        true false true,
-                      .data (.string u%"of")
-                        (.function { alg := n%"%TypedArray.of%", length := 0, name := u%"of" }) true
-                        false true,
-                      .data (.string u%"prototype") (.lit (.intrinsic n%"TypedArray.prototype"))
-                        false false false,
-                      .accessor (.symbol n%"Symbol.species")
-                        (some
-                          (.function
-                            { alg := n%"%get TypedArray [ Symbol.species ]%",
-                              length := 0,
-                              name := u%"get [Symbol.species]" })) none false true] } .leaf .leaf))
-              (.node n%"ArrayBuffer"
-                { id := n%"ArrayBuffer",
-                  clause := n%"sec-arraybuffer-constructor",
-                  kind := .function
-                    { alg := n%"%ArrayBuffer%",
-                      length := 1,
-                      name := u%"ArrayBuffer",
-                      constructor := true },
-                  prototype := some n%"Function.prototype",
-                  properties := [
-                    .data (.string u%"isView")
-                      (.function
-                        { alg := n%"%ArrayBuffer.isView%", length := 1, name := u%"isView" }) true
-                      false true,
-                    .data (.string u%"prototype") (.lit (.intrinsic n%"ArrayBuffer.prototype"))
-                      false false false,
-                    .accessor (.symbol n%"Symbol.species")
-                      (some
-                        (.function
-                          { alg := n%"%get ArrayBuffer [ Symbol.species ]%",
-                            length := 0,
-                            name := u%"get [Symbol.species]" })) none false true] }
-                (.node n%"parseFloat"
-                  { id := n%"parseFloat",
-                    clause := n%"sec-parsefloat-string",
-                    kind := .function { alg := n%"%parseFloat%", length := 1, name := u%"parseFloat" },
-                    prototype := some n%"Function.prototype" } .leaf .leaf) .leaf))
-            (.node n%"Uint32Array"
-              { id := n%"Uint32Array",
-                clause := n%"sec-typedarray-constructors",
-                kind := .function
-                  { alg := n%"%Uint32Array%",
-                    length := 3,
-                    name := u%"Uint32Array",
-                    constructor := true },
-                prototype := some n%"TypedArray",
-                properties := [
-                  .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 4 1))) false false
-                    false,
-                  .data (.string u%"prototype") (.lit (.intrinsic n%"Uint32Array.prototype")) false
-                    false false] }
-              (.node n%"Uint16Array"
-                { id := n%"Uint16Array",
+                      .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 1 1))) false
+                        false false,
+                      .data (.string u%"prototype") (.lit (.intrinsic n%"Int8Array.prototype"))
+                        false false false] } .leaf .leaf)
+                (.node n%"decodeURI"
+                  { id := n%"decodeURI",
+                    clause := n%"sec-decodeuri-encodeduri",
+                    kind := .function { alg := n%"%decodeURI%", length := 1, name := u%"decodeURI" },
+                    prototype := some n%"Function.prototype" } .leaf .leaf))
+              (.node n%"Int32Array"
+                { id := n%"Int32Array",
                   clause := n%"sec-typedarray-constructors",
                   kind := .function
-                    { alg := n%"%Uint16Array%",
+                    { alg := n%"%Int32Array%",
                       length := 3,
-                      name := u%"Uint16Array",
-                      constructor := true },
-                  prototype := some n%"TypedArray",
-                  properties := [
-                    .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 2 1))) false
-                      false false,
-                    .data (.string u%"prototype") (.lit (.intrinsic n%"Uint16Array.prototype"))
-                      false false false] }
-                (.node n%"SyntaxError"
-                  { id := n%"SyntaxError",
-                    clause := n%"sec-native-error-types-used-in-this-standard-syntaxerror",
-                    kind := .function
-                      { alg := n%"%SyntaxError%",
-                        length := 1,
-                        name := u%"SyntaxError",
-                        constructor := true },
-                    prototype := some n%"Error",
-                    properties := [
-                      .data (.string u%"prototype") (.lit (.intrinsic n%"SyntaxError.prototype"))
-                        false false false] } .leaf .leaf) .leaf)
-              (.node n%"Float32Array"
-                { id := n%"Float32Array",
-                  clause := n%"sec-typedarray-constructors",
-                  kind := .function
-                    { alg := n%"%Float32Array%",
-                      length := 3,
-                      name := u%"Float32Array",
+                      name := u%"Int32Array",
                       constructor := true },
                   prototype := some n%"TypedArray",
                   properties := [
                     .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 4 1))) false
                       false false,
-                    .data (.string u%"prototype") (.lit (.intrinsic n%"Float32Array.prototype"))
-                      false false false] }
-                (.node n%"Float16Array"
-                  { id := n%"Float16Array",
+                    .data (.string u%"prototype") (.lit (.intrinsic n%"Int32Array.prototype")) false
+                      false false] }
+                (.node n%"Int16Array"
+                  { id := n%"Int16Array",
                     clause := n%"sec-typedarray-constructors",
                     kind := .function
-                      { alg := n%"%Float16Array%",
+                      { alg := n%"%Int16Array%",
                         length := 3,
-                        name := u%"Float16Array",
+                        name := u%"Int16Array",
                         constructor := true },
                     prototype := some n%"TypedArray",
                     properties := [
                       .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 2 1))) false
                         false false,
-                      .data (.string u%"prototype") (.lit (.intrinsic n%"Float16Array.prototype"))
-                        false false false] } .leaf .leaf) .leaf)))))
-      (.node n%"Temporal.Instant"
-        { id := n%"Temporal.Instant",
-          clause := n%"sec-temporal-instant-constructor",
-          kind := .function
-            { alg := n%"%Temporal.Instant%", length := 1, name := u%"Instant", constructor := true },
-          prototype := some n%"Function.prototype",
-          properties := [
-            .data (.string u%"prototype") (.lit (.intrinsic n%"Temporal.Instant.prototype")) false
-              false false,
-            .data (.string u%"from")
-              (.function { alg := n%"%Temporal.Instant.from%", length := 1, name := u%"from" }) true
-              false true,
-            .data (.string u%"fromEpochMilliseconds")
-              (.function
-                { alg := n%"%Temporal.Instant.fromEpochMilliseconds%",
-                  length := 1,
-                  name := u%"fromEpochMilliseconds" }) true false true,
-            .data (.string u%"fromEpochNanoseconds")
-              (.function
-                { alg := n%"%Temporal.Instant.fromEpochNanoseconds%",
-                  length := 1,
-                  name := u%"fromEpochNanoseconds" }) true false true,
-            .data (.string u%"compare")
-              (.function { alg := n%"%Temporal.Instant.compare%", length := 2, name := u%"compare" })
-              true false true] }
-        (.node n%"ThrowTypeError"
-          { id := n%"ThrowTypeError",
-            clause := n%"sec-%throwtypeerror%",
-            kind := .function { alg := n%"%ThrowTypeError%", length := 0, name := u%"" },
-            prototype := some n%"Function.prototype",
-            extensible := false,
-            properties := [
-              .data (.string u%"length") (.lit (.number (.rational 0 1))) false false false,
-              .data (.string u%"name") (.lit (.string u%"")) false false false] }
-          (.node n%"AggregateError"
-            { id := n%"AggregateError",
-              clause := n%"sec-aggregate-error-constructor",
+                      .data (.string u%"prototype") (.lit (.intrinsic n%"Int16Array.prototype"))
+                        false false false] } .leaf .leaf) .leaf)))
+          (.node n%"SyntaxError"
+            { id := n%"SyntaxError",
+              clause := n%"sec-native-error-types-used-in-this-standard-syntaxerror",
               kind := .function
-                { alg := n%"%AggregateError%",
-                  length := 2,
-                  name := u%"AggregateError",
+                { alg := n%"%SyntaxError%",
+                  length := 1,
+                  name := u%"SyntaxError",
                   constructor := true },
               prototype := some n%"Error",
               properties := [
-                .data (.string u%"prototype") (.lit (.intrinsic n%"AggregateError.prototype")) false
+                .data (.string u%"prototype") (.lit (.intrinsic n%"SyntaxError.prototype")) false
                   false false] }
-            (.node n%"Intl.Collator"
-              { id := n%"Intl.Collator",
-                clause := n%"sec-intl-collator-constructor",
-                kind := .function
-                  { alg := n%"%Intl.Collator%",
-                    length := 0,
-                    name := u%"Collator",
-                    constructor := true },
-                prototype := some n%"Function.prototype",
-                slots := [
-                  (n%"ResolutionOptionDescriptors", .list [.record [n%"Key", n%"Property"] [.lit (.string u%"co"), .lit (.string u%"collation")], .record [n%"Key", n%"Property", n%"Type"] [.lit (.string u%"kn"), .lit (.string u%"numeric"), .lit (.enum n%"boolean")], .record [n%"Key", n%"Property", n%"Values"] [.lit (.string u%"kf"), .lit (.string u%"caseFirst"), .list [.lit (.string u%"upper"), .lit (.string u%"lower"), .lit (.string u%"false")]]]),
-                  (n%"AvailableLocales", .implementation n%"%Intl.Collator%.[[AvailableLocales]]"),
-                  (n%"RelevantExtensionKeys", .list [.lit (.string u%"co"), .lit (.string u%"kf"), .lit (.string u%"kn")]),
-                  (n%"SortLocaleData", .implementation n%"%Intl.Collator%.[[SortLocaleData]]"),
-                  (n%"SearchLocaleData", .implementation n%"%Intl.Collator%.[[SearchLocaleData]]")],
-                properties := [
-                  .data (.string u%"prototype") (.lit (.intrinsic n%"Intl.Collator.prototype"))
-                    false false false,
-                  .data (.string u%"supportedLocalesOf")
-                    (.function
-                      { alg := n%"%Intl.Collator.supportedLocalesOf%",
-                        length := 1,
-                        name := u%"supportedLocalesOf" }) true false true] }
-              (.node n%"AsyncFunction"
-                { id := n%"AsyncFunction",
-                  clause := n%"sec-async-function-constructor",
-                  kind := .function
-                    { alg := n%"%AsyncFunction%",
-                      length := 1,
-                      name := u%"AsyncFunction",
-                      constructor := true },
-                  prototype := some n%"Function",
-                  properties := [
-                    .data (.string u%"prototype") (.lit (.intrinsic n%"AsyncFunction.prototype"))
-                      false false false] }
-                (.node n%"Temporal.Now"
-                  { id := n%"Temporal.Now",
-                    clause := n%"sec-temporal-now-object",
-                    prototype := some n%"Object.prototype",
-                    properties := [
-                      .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Temporal.Now")) false
-                        false true,
-                      .data (.string u%"timeZoneId")
-                        (.function
-                          { alg := n%"%Temporal.Now.timeZoneId%",
-                            length := 0,
-                            name := u%"timeZoneId" }) true false true,
-                      .data (.string u%"instant")
-                        (.function
-                          { alg := n%"%Temporal.Now.instant%", length := 0, name := u%"instant" })
-                        true false true,
-                      .data (.string u%"plainDateTimeISO")
-                        (.function
-                          { alg := n%"%Temporal.Now.plainDateTimeISO%",
-                            length := 0,
-                            name := u%"plainDateTimeISO" }) true false true,
-                      .data (.string u%"zonedDateTimeISO")
-                        (.function
-                          { alg := n%"%Temporal.Now.zonedDateTimeISO%",
-                            length := 0,
-                            name := u%"zonedDateTimeISO" }) true false true,
-                      .data (.string u%"plainDateISO")
-                        (.function
-                          { alg := n%"%Temporal.Now.plainDateISO%",
-                            length := 0,
-                            name := u%"plainDateISO" }) true false true,
-                      .data (.string u%"plainTimeISO")
-                        (.function
-                          { alg := n%"%Temporal.Now.plainTimeISO%",
-                            length := 0,
-                            name := u%"plainTimeISO" }) true false true] } .leaf .leaf)
-                (.node n%"BigInt64Array"
-                  { id := n%"BigInt64Array",
-                    clause := n%"sec-typedarray-constructors",
-                    kind := .function
-                      { alg := n%"%BigInt64Array%",
-                        length := 3,
-                        name := u%"BigInt64Array",
-                        constructor := true },
-                    prototype := some n%"TypedArray",
-                    properties := [
-                      .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 8 1))) false
-                        false false,
-                      .data (.string u%"prototype") (.lit (.intrinsic n%"BigInt64Array.prototype"))
-                        false false false] } .leaf .leaf))
-              (.node n%"Set.prototype"
-                { id := n%"Set.prototype",
-                  clause := n%"sec-properties-of-the-set-prototype-object",
-                  prototype := some n%"Object.prototype",
-                  properties := [
-                    .data (.string u%"add")
-                      (.function { alg := n%"%Set.prototype.add%", length := 1, name := u%"add" })
-                      true false true,
-                    .data (.string u%"clear")
-                      (.function
-                        { alg := n%"%Set.prototype.clear%", length := 0, name := u%"clear" }) true
-                      false true,
-                    .data (.string u%"constructor") (.lit (.intrinsic n%"Set")) true false true,
-                    .data (.string u%"delete")
-                      (.function
-                        { alg := n%"%Set.prototype.delete%", length := 1, name := u%"delete" }) true
-                      false true,
-                    .data (.string u%"difference")
-                      (.function
-                        { alg := n%"%Set.prototype.difference%",
-                          length := 1,
-                          name := u%"difference" }) true false true,
-                    .data (.string u%"entries")
-                      (.function
-                        { alg := n%"%Set.prototype.entries%", length := 0, name := u%"entries" })
-                      true false true,
-                    .data (.string u%"forEach")
-                      (.function
-                        { alg := n%"%Set.prototype.forEach%", length := 1, name := u%"forEach" })
-                      true false true,
-                    .data (.string u%"has")
-                      (.function { alg := n%"%Set.prototype.has%", length := 1, name := u%"has" })
-                      true false true,
-                    .data (.string u%"intersection")
-                      (.function
-                        { alg := n%"%Set.prototype.intersection%",
-                          length := 1,
-                          name := u%"intersection" }) true false true,
-                    .data (.string u%"isDisjointFrom")
-                      (.function
-                        { alg := n%"%Set.prototype.isDisjointFrom%",
-                          length := 1,
-                          name := u%"isDisjointFrom" }) true false true,
-                    .data (.string u%"isSubsetOf")
-                      (.function
-                        { alg := n%"%Set.prototype.isSubsetOf%",
-                          length := 1,
-                          name := u%"isSubsetOf" }) true false true,
-                    .data (.string u%"isSupersetOf")
-                      (.function
-                        { alg := n%"%Set.prototype.isSupersetOf%",
-                          length := 1,
-                          name := u%"isSupersetOf" }) true false true,
-                    .data (.string u%"keys") (.lit (.intrinsic n%"Set.prototype.values")) true false
-                      true,
-                    .accessor (.string u%"size")
-                      (some
-                        (.function
-                          { alg := n%"%get Set.prototype.size%", length := 0, name := u%"get size" }))
-                      none false true,
-                    .data (.string u%"symmetricDifference")
-                      (.function
-                        { alg := n%"%Set.prototype.symmetricDifference%",
-                          length := 1,
-                          name := u%"symmetricDifference" }) true false true,
-                    .data (.string u%"union")
-                      (.function
-                        { alg := n%"%Set.prototype.union%", length := 1, name := u%"union" }) true
-                      false true,
-                    .data (.string u%"values") (.lit (.intrinsic n%"Set.prototype.values")) true
-                      false true,
-                    .data (.symbol n%"Symbol.iterator") (.lit (.intrinsic n%"Set.prototype.values"))
-                      true false true,
-                    .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Set")) false false true] }
-                (.node n%"Map.prototype"
-                  { id := n%"Map.prototype",
-                    clause := n%"sec-properties-of-the-map-prototype-object",
-                    prototype := some n%"Object.prototype",
-                    properties := [
-                      .data (.string u%"clear")
-                        (.function
-                          { alg := n%"%Map.prototype.clear%", length := 0, name := u%"clear" }) true
-                        false true,
-                      .data (.string u%"constructor") (.lit (.intrinsic n%"Map")) true false true,
-                      .data (.string u%"delete")
-                        (.function
-                          { alg := n%"%Map.prototype.delete%", length := 1, name := u%"delete" })
-                        true false true,
-                      .data (.string u%"entries") (.lit (.intrinsic n%"Map.prototype.entries")) true
-                        false true,
-                      .data (.string u%"forEach")
-                        (.function
-                          { alg := n%"%Map.prototype.forEach%", length := 1, name := u%"forEach" })
-                        true false true,
-                      .data (.string u%"get")
-                        (.function { alg := n%"%Map.prototype.get%", length := 1, name := u%"get" })
-                        true false true,
-                      .data (.string u%"getOrInsert")
-                        (.function
-                          { alg := n%"%Map.prototype.getOrInsert%",
-                            length := 2,
-                            name := u%"getOrInsert" }) true false true,
-                      .data (.string u%"getOrInsertComputed")
-                        (.function
-                          { alg := n%"%Map.prototype.getOrInsertComputed%",
-                            length := 2,
-                            name := u%"getOrInsertComputed" }) true false true,
-                      .data (.string u%"has")
-                        (.function { alg := n%"%Map.prototype.has%", length := 1, name := u%"has" })
-                        true false true,
-                      .data (.string u%"keys")
-                        (.function
-                          { alg := n%"%Map.prototype.keys%", length := 0, name := u%"keys" }) true
-                        false true,
-                      .data (.string u%"set")
-                        (.function { alg := n%"%Map.prototype.set%", length := 2, name := u%"set" })
-                        true false true,
-                      .accessor (.string u%"size")
-                        (some
-                          (.function
-                            { alg := n%"%get Map.prototype.size%",
-                              length := 0,
-                              name := u%"get size" })) none false true,
-                      .data (.string u%"values")
-                        (.function
-                          { alg := n%"%Map.prototype.values%", length := 0, name := u%"values" })
-                        true false true,
-                      .data (.symbol n%"Symbol.iterator")
-                        (.lit (.intrinsic n%"Map.prototype.entries")) true false true,
-                      .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Map")) false false
-                        true] } .leaf .leaf) .leaf))
-            (.node n%"JSON.stringify"
-              { id := n%"JSON.stringify",
-                clause := n%"sec-json.stringify",
-                kind := .function { alg := n%"%JSON.stringify%", length := 3, name := u%"stringify" },
+            (.node n%"parseFloat"
+              { id := n%"parseFloat",
+                clause := n%"sec-parsefloat-string",
+                kind := .function { alg := n%"%parseFloat%", length := 1, name := u%"parseFloat" },
                 prototype := some n%"Function.prototype" }
-              (.node n%"Date.prototype"
-                { id := n%"Date.prototype",
-                  clause := n%"sec-properties-of-the-date-prototype-object",
-                  prototype := some n%"Object.prototype",
-                  properties := [
-                    .data (.string u%"constructor") (.lit (.intrinsic n%"Date")) true false true,
-                    .data (.string u%"getDate")
-                      (.function
-                        { alg := n%"%Date.prototype.getDate%", length := 0, name := u%"getDate" })
-                      true false true,
-                    .data (.string u%"getDay")
-                      (.function
-                        { alg := n%"%Date.prototype.getDay%", length := 0, name := u%"getDay" })
-                      true false true,
-                    .data (.string u%"getFullYear")
-                      (.function
-                        { alg := n%"%Date.prototype.getFullYear%",
-                          length := 0,
-                          name := u%"getFullYear" }) true false true,
-                    .data (.string u%"getHours")
-                      (.function
-                        { alg := n%"%Date.prototype.getHours%", length := 0, name := u%"getHours" })
-                      true false true,
-                    .data (.string u%"getMilliseconds")
-                      (.function
-                        { alg := n%"%Date.prototype.getMilliseconds%",
-                          length := 0,
-                          name := u%"getMilliseconds" }) true false true,
-                    .data (.string u%"getMinutes")
-                      (.function
-                        { alg := n%"%Date.prototype.getMinutes%",
-                          length := 0,
-                          name := u%"getMinutes" }) true false true,
-                    .data (.string u%"getMonth")
-                      (.function
-                        { alg := n%"%Date.prototype.getMonth%", length := 0, name := u%"getMonth" })
-                      true false true,
-                    .data (.string u%"getSeconds")
-                      (.function
-                        { alg := n%"%Date.prototype.getSeconds%",
-                          length := 0,
-                          name := u%"getSeconds" }) true false true,
-                    .data (.string u%"getTime")
-                      (.function
-                        { alg := n%"%Date.prototype.getTime%", length := 0, name := u%"getTime" })
-                      true false true,
-                    .data (.string u%"getTimezoneOffset")
-                      (.function
-                        { alg := n%"%Date.prototype.getTimezoneOffset%",
-                          length := 0,
-                          name := u%"getTimezoneOffset" }) true false true,
-                    .data (.string u%"getUTCDate")
-                      (.function
-                        { alg := n%"%Date.prototype.getUTCDate%",
-                          length := 0,
-                          name := u%"getUTCDate" }) true false true,
-                    .data (.string u%"getUTCDay")
-                      (.function
-                        { alg := n%"%Date.prototype.getUTCDay%",
-                          length := 0,
-                          name := u%"getUTCDay" }) true false true,
-                    .data (.string u%"getUTCFullYear")
-                      (.function
-                        { alg := n%"%Date.prototype.getUTCFullYear%",
-                          length := 0,
-                          name := u%"getUTCFullYear" }) true false true,
-                    .data (.string u%"getUTCHours")
-                      (.function
-                        { alg := n%"%Date.prototype.getUTCHours%",
-                          length := 0,
-                          name := u%"getUTCHours" }) true false true,
-                    .data (.string u%"getUTCMilliseconds")
-                      (.function
-                        { alg := n%"%Date.prototype.getUTCMilliseconds%",
-                          length := 0,
-                          name := u%"getUTCMilliseconds" }) true false true,
-                    .data (.string u%"getUTCMinutes")
-                      (.function
-                        { alg := n%"%Date.prototype.getUTCMinutes%",
-                          length := 0,
-                          name := u%"getUTCMinutes" }) true false true,
-                    .data (.string u%"getUTCMonth")
-                      (.function
-                        { alg := n%"%Date.prototype.getUTCMonth%",
-                          length := 0,
-                          name := u%"getUTCMonth" }) true false true,
-                    .data (.string u%"getUTCSeconds")
-                      (.function
-                        { alg := n%"%Date.prototype.getUTCSeconds%",
-                          length := 0,
-                          name := u%"getUTCSeconds" }) true false true,
-                    .data (.string u%"setDate")
-                      (.function
-                        { alg := n%"%Date.prototype.setDate%", length := 1, name := u%"setDate" })
-                      true false true,
-                    .data (.string u%"setFullYear")
-                      (.function
-                        { alg := n%"%Date.prototype.setFullYear%",
-                          length := 3,
-                          name := u%"setFullYear" }) true false true,
-                    .data (.string u%"setHours")
-                      (.function
-                        { alg := n%"%Date.prototype.setHours%", length := 4, name := u%"setHours" })
-                      true false true,
-                    .data (.string u%"setMilliseconds")
-                      (.function
-                        { alg := n%"%Date.prototype.setMilliseconds%",
-                          length := 1,
-                          name := u%"setMilliseconds" }) true false true,
-                    .data (.string u%"setMinutes")
-                      (.function
-                        { alg := n%"%Date.prototype.setMinutes%",
-                          length := 3,
-                          name := u%"setMinutes" }) true false true,
-                    .data (.string u%"setMonth")
-                      (.function
-                        { alg := n%"%Date.prototype.setMonth%", length := 2, name := u%"setMonth" })
-                      true false true,
-                    .data (.string u%"setSeconds")
-                      (.function
-                        { alg := n%"%Date.prototype.setSeconds%",
-                          length := 2,
-                          name := u%"setSeconds" }) true false true,
-                    .data (.string u%"setTime")
-                      (.function
-                        { alg := n%"%Date.prototype.setTime%", length := 1, name := u%"setTime" })
-                      true false true,
-                    .data (.string u%"setUTCDate")
-                      (.function
-                        { alg := n%"%Date.prototype.setUTCDate%",
-                          length := 1,
-                          name := u%"setUTCDate" }) true false true,
-                    .data (.string u%"setUTCFullYear")
-                      (.function
-                        { alg := n%"%Date.prototype.setUTCFullYear%",
-                          length := 3,
-                          name := u%"setUTCFullYear" }) true false true,
-                    .data (.string u%"setUTCHours")
-                      (.function
-                        { alg := n%"%Date.prototype.setUTCHours%",
-                          length := 4,
-                          name := u%"setUTCHours" }) true false true,
-                    .data (.string u%"setUTCMilliseconds")
-                      (.function
-                        { alg := n%"%Date.prototype.setUTCMilliseconds%",
-                          length := 1,
-                          name := u%"setUTCMilliseconds" }) true false true,
-                    .data (.string u%"setUTCMinutes")
-                      (.function
-                        { alg := n%"%Date.prototype.setUTCMinutes%",
-                          length := 3,
-                          name := u%"setUTCMinutes" }) true false true,
-                    .data (.string u%"setUTCMonth")
-                      (.function
-                        { alg := n%"%Date.prototype.setUTCMonth%",
-                          length := 2,
-                          name := u%"setUTCMonth" }) true false true,
-                    .data (.string u%"setUTCSeconds")
-                      (.function
-                        { alg := n%"%Date.prototype.setUTCSeconds%",
-                          length := 2,
-                          name := u%"setUTCSeconds" }) true false true,
-                    .data (.string u%"toDateString")
-                      (.function
-                        { alg := n%"%Date.prototype.toDateString%",
-                          length := 0,
-                          name := u%"toDateString" }) true false true,
-                    .data (.string u%"toISOString")
-                      (.function
-                        { alg := n%"%Date.prototype.toISOString%",
-                          length := 0,
-                          name := u%"toISOString" }) true false true,
-                    .data (.string u%"toJSON")
-                      (.function
-                        { alg := n%"%Date.prototype.toJSON%", length := 1, name := u%"toJSON" })
-                      true false true,
-                    .data (.string u%"toLocaleDateString")
-                      (.function
-                        { alg := n%"%Date.prototype.toLocaleDateString%",
-                          length := 0,
-                          name := u%"toLocaleDateString" }) true false true,
-                    .data (.string u%"toLocaleString")
-                      (.function
-                        { alg := n%"%Date.prototype.toLocaleString%",
-                          length := 0,
-                          name := u%"toLocaleString" }) true false true,
-                    .data (.string u%"toLocaleTimeString")
-                      (.function
-                        { alg := n%"%Date.prototype.toLocaleTimeString%",
-                          length := 0,
-                          name := u%"toLocaleTimeString" }) true false true,
-                    .data (.string u%"toString")
-                      (.function
-                        { alg := n%"%Date.prototype.toString%", length := 0, name := u%"toString" })
-                      true false true,
-                    .data (.string u%"toTimeString")
-                      (.function
-                        { alg := n%"%Date.prototype.toTimeString%",
-                          length := 0,
-                          name := u%"toTimeString" }) true false true,
-                    .data (.string u%"toUTCString")
-                      (.lit (.intrinsic n%"Date.prototype.toUTCString")) true false true,
-                    .data (.string u%"valueOf")
-                      (.function
-                        { alg := n%"%Date.prototype.valueOf%", length := 0, name := u%"valueOf" })
-                      true false true,
-                    .data (.symbol n%"Symbol.toPrimitive")
-                      (.function
-                        { alg := n%"%Date.prototype [ Symbol.toPrimitive ]%",
-                          length := 1,
-                          name := u%"[Symbol.toPrimitive]" }) false false true,
-                    .data (.string u%"getYear")
-                      (.function
-                        { alg := n%"%Date.prototype.getYear%", length := 0, name := u%"getYear" })
-                      true false true,
-                    .data (.string u%"setYear")
-                      (.function
-                        { alg := n%"%Date.prototype.setYear%", length := 1, name := u%"setYear" })
-                      true false true,
-                    .data (.string u%"toGMTString")
-                      (.lit (.intrinsic n%"Date.prototype.toUTCString")) true false true,
-                    .data (.string u%"toTemporalInstant")
-                      (.function
-                        { alg := n%"%Date.prototype.toTemporalInstant%",
-                          length := 0,
-                          name := u%"toTemporalInstant" }) true false true] }
-                (.node n%"BigUint64Array"
-                  { id := n%"BigUint64Array",
-                    clause := n%"sec-typedarray-constructors",
-                    kind := .function
-                      { alg := n%"%BigUint64Array%",
-                        length := 3,
-                        name := u%"BigUint64Array",
-                        constructor := true },
-                    prototype := some n%"TypedArray",
-                    properties := [
-                      .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 8 1))) false
-                        false false,
-                      .data (.string u%"prototype") (.lit (.intrinsic n%"BigUint64Array.prototype"))
-                        false false false] } .leaf .leaf)
-                (.node n%"Intl.Segmenter"
-                  { id := n%"Intl.Segmenter",
-                    clause := n%"sec-intl-segmenter-constructor",
-                    kind := .function
-                      { alg := n%"%Intl.Segmenter%",
-                        length := 0,
-                        name := u%"Segmenter",
-                        constructor := true },
-                    prototype := some n%"Function.prototype",
-                    slots := [
-                      (n%"AvailableLocales", .implementation n%"%Intl.Segmenter%.[[AvailableLocales]]"),
-                      (n%"RelevantExtensionKeys", .list []),
-                      (n%"ResolutionOptionDescriptors", .list []),
-                      (n%"LocaleData", .implementation n%"%Intl.Segmenter%.[[LocaleData]]")],
-                    properties := [
-                      .data (.string u%"prototype") (.lit (.intrinsic n%"Intl.Segmenter.prototype"))
-                        false false false,
-                      .data (.string u%"supportedLocalesOf")
-                        (.function
-                          { alg := n%"%Intl.Segmenter.supportedLocalesOf%",
-                            length := 1,
-                            name := u%"supportedLocalesOf" }) true false true] } .leaf .leaf))
-              (.node n%"ReferenceError"
-                { id := n%"ReferenceError",
-                  clause := n%"sec-native-error-types-used-in-this-standard-referenceerror",
+              (.node n%"TypedArray"
+                { id := n%"TypedArray",
+                  clause := n%"sec-%typedarray%-intrinsic-object",
                   kind := .function
-                    { alg := n%"%ReferenceError%",
-                      length := 1,
-                      name := u%"ReferenceError",
-                      constructor := true },
-                  prototype := some n%"Error",
-                  properties := [
-                    .data (.string u%"prototype") (.lit (.intrinsic n%"ReferenceError.prototype"))
-                      false false false] }
-                (.node n%"Promise.reject"
-                  { id := n%"Promise.reject",
-                    clause := n%"sec-promise.reject",
-                    kind := .function { alg := n%"%Promise.reject%", length := 1, name := u%"reject" },
-                    prototype := some n%"Function.prototype" } .leaf .leaf) .leaf)))
-          (.node n%"Intl.PluralRules"
-            { id := n%"Intl.PluralRules",
-              clause := n%"sec-intl-pluralrules-constructor",
-              kind := .function
-                { alg := n%"%Intl.PluralRules%",
-                  length := 0,
-                  name := u%"PluralRules",
-                  constructor := true },
-              prototype := some n%"Function.prototype",
-              slots := [
-                (n%"AvailableLocales", .implementation n%"%Intl.PluralRules%.[[AvailableLocales]]"),
-                (n%"RelevantExtensionKeys", .list []),
-                (n%"ResolutionOptionDescriptors", .list []),
-                (n%"LocaleData", .implementation n%"%Intl.PluralRules%.[[LocaleData]]")],
-              properties := [
-                .data (.string u%"prototype") (.lit (.intrinsic n%"Intl.PluralRules.prototype"))
-                  false false false,
-                .data (.string u%"supportedLocalesOf")
-                  (.function
-                    { alg := n%"%Intl.PluralRules.supportedLocalesOf%",
-                      length := 1,
-                      name := u%"supportedLocalesOf" }) true false true] }
-            (.node n%"Intl.ListFormat"
-              { id := n%"Intl.ListFormat",
-                clause := n%"sec-intl-listformat-constructor",
-                kind := .function
-                  { alg := n%"%Intl.ListFormat%",
-                    length := 0,
-                    name := u%"ListFormat",
-                    constructor := true },
-                prototype := some n%"Function.prototype",
-                slots := [
-                  (n%"AvailableLocales", .implementation n%"%Intl.ListFormat%.[[AvailableLocales]]"),
-                  (n%"RelevantExtensionKeys", .list []),
-                  (n%"ResolutionOptionDescriptors", .list []),
-                  (n%"LocaleData", .implementation n%"%Intl.ListFormat%.[[LocaleData]]")],
-                properties := [
-                  .data (.string u%"prototype") (.lit (.intrinsic n%"Intl.ListFormat.prototype"))
-                    false false false,
-                  .data (.string u%"supportedLocalesOf")
-                    (.function
-                      { alg := n%"%Intl.ListFormat.supportedLocalesOf%",
-                        length := 1,
-                        name := u%"supportedLocalesOf" }) true false true] }
-              (.node n%"DisposableStack"
-                { id := n%"DisposableStack",
-                  clause := n%"sec-disposablestack-constructor",
-                  kind := .function
-                    { alg := n%"%DisposableStack%",
+                    { alg := n%"%TypedArray%",
                       length := 0,
-                      name := u%"DisposableStack",
+                      name := u%"TypedArray",
                       constructor := true },
                   prototype := some n%"Function.prototype",
                   properties := [
-                    .data (.string u%"prototype") (.lit (.intrinsic n%"DisposableStack.prototype"))
-                      false false false] }
-                (.node n%"Array.prototype"
-                  { id := n%"Array.prototype",
-                    clause := n%"sec-properties-of-the-array-prototype-object",
-                    kind := .exotic n%"Array exotic object",
-                    prototype := some n%"Object.prototype",
-                    properties := [
-                      .data (.string u%"length") (.lit (.number (.rational 0 1))) true false false,
-                      .data (.string u%"at")
-                        (.function { alg := n%"%Array.prototype.at%", length := 1, name := u%"at" })
-                        true false true,
-                      .data (.string u%"concat")
-                        (.function
-                          { alg := n%"%Array.prototype.concat%", length := 1, name := u%"concat" })
-                        true false true,
-                      .data (.string u%"constructor") (.lit (.intrinsic n%"Array")) true false true,
-                      .data (.string u%"copyWithin")
-                        (.function
-                          { alg := n%"%Array.prototype.copyWithin%",
-                            length := 2,
-                            name := u%"copyWithin" }) true false true,
-                      .data (.string u%"entries") (.lit (.intrinsic n%"Array.prototype.entries"))
-                        true false true,
-                      .data (.string u%"every")
-                        (.function
-                          { alg := n%"%Array.prototype.every%", length := 1, name := u%"every" })
-                        true false true,
-                      .data (.string u%"fill")
-                        (.function
-                          { alg := n%"%Array.prototype.fill%", length := 1, name := u%"fill" }) true
-                        false true,
-                      .data (.string u%"filter")
-                        (.function
-                          { alg := n%"%Array.prototype.filter%", length := 1, name := u%"filter" })
-                        true false true,
-                      .data (.string u%"find")
-                        (.function
-                          { alg := n%"%Array.prototype.find%", length := 1, name := u%"find" }) true
-                        false true,
-                      .data (.string u%"findIndex")
-                        (.function
-                          { alg := n%"%Array.prototype.findIndex%",
-                            length := 1,
-                            name := u%"findIndex" }) true false true,
-                      .data (.string u%"findLast")
-                        (.function
-                          { alg := n%"%Array.prototype.findLast%",
-                            length := 1,
-                            name := u%"findLast" }) true false true,
-                      .data (.string u%"findLastIndex")
-                        (.function
-                          { alg := n%"%Array.prototype.findLastIndex%",
-                            length := 1,
-                            name := u%"findLastIndex" }) true false true,
-                      .data (.string u%"flat")
-                        (.function
-                          { alg := n%"%Array.prototype.flat%", length := 0, name := u%"flat" }) true
-                        false true,
-                      .data (.string u%"flatMap")
-                        (.function
-                          { alg := n%"%Array.prototype.flatMap%", length := 1, name := u%"flatMap" })
-                        true false true,
-                      .data (.string u%"forEach") (.lit (.intrinsic n%"Array.prototype.forEach"))
-                        true false true,
-                      .data (.string u%"includes")
-                        (.function
-                          { alg := n%"%Array.prototype.includes%",
-                            length := 1,
-                            name := u%"includes" }) true false true,
-                      .data (.string u%"indexOf")
-                        (.function
-                          { alg := n%"%Array.prototype.indexOf%", length := 1, name := u%"indexOf" })
-                        true false true,
-                      .data (.string u%"join")
-                        (.function
-                          { alg := n%"%Array.prototype.join%", length := 1, name := u%"join" }) true
-                        false true,
-                      .data (.string u%"keys") (.lit (.intrinsic n%"Array.prototype.keys")) true
-                        false true,
-                      .data (.string u%"lastIndexOf")
-                        (.function
-                          { alg := n%"%Array.prototype.lastIndexOf%",
-                            length := 1,
-                            name := u%"lastIndexOf" }) true false true,
-                      .data (.string u%"map")
-                        (.function
-                          { alg := n%"%Array.prototype.map%", length := 1, name := u%"map" }) true
-                        false true,
-                      .data (.string u%"pop")
-                        (.function
-                          { alg := n%"%Array.prototype.pop%", length := 0, name := u%"pop" }) true
-                        false true,
-                      .data (.string u%"push")
-                        (.function
-                          { alg := n%"%Array.prototype.push%", length := 1, name := u%"push" }) true
-                        false true,
-                      .data (.string u%"reduce")
-                        (.function
-                          { alg := n%"%Array.prototype.reduce%", length := 1, name := u%"reduce" })
-                        true false true,
-                      .data (.string u%"reduceRight")
-                        (.function
-                          { alg := n%"%Array.prototype.reduceRight%",
-                            length := 1,
-                            name := u%"reduceRight" }) true false true,
-                      .data (.string u%"reverse")
-                        (.function
-                          { alg := n%"%Array.prototype.reverse%", length := 0, name := u%"reverse" })
-                        true false true,
-                      .data (.string u%"shift")
-                        (.function
-                          { alg := n%"%Array.prototype.shift%", length := 0, name := u%"shift" })
-                        true false true,
-                      .data (.string u%"slice")
-                        (.function
-                          { alg := n%"%Array.prototype.slice%", length := 2, name := u%"slice" })
-                        true false true,
-                      .data (.string u%"some")
-                        (.function
-                          { alg := n%"%Array.prototype.some%", length := 1, name := u%"some" }) true
-                        false true,
-                      .data (.string u%"sort")
-                        (.function
-                          { alg := n%"%Array.prototype.sort%", length := 1, name := u%"sort" }) true
-                        false true,
-                      .data (.string u%"splice")
-                        (.function
-                          { alg := n%"%Array.prototype.splice%", length := 2, name := u%"splice" })
-                        true false true,
-                      .data (.string u%"toLocaleString")
-                        (.function
-                          { alg := n%"%Array.prototype.toLocaleString%",
-                            length := 0,
-                            name := u%"toLocaleString" }) true false true,
-                      .data (.string u%"toReversed")
-                        (.function
-                          { alg := n%"%Array.prototype.toReversed%",
-                            length := 0,
-                            name := u%"toReversed" }) true false true,
-                      .data (.string u%"toSorted")
-                        (.function
-                          { alg := n%"%Array.prototype.toSorted%",
-                            length := 1,
-                            name := u%"toSorted" }) true false true,
-                      .data (.string u%"toSpliced")
-                        (.function
-                          { alg := n%"%Array.prototype.toSpliced%",
-                            length := 2,
-                            name := u%"toSpliced" }) true false true,
-                      .data (.string u%"toString") (.lit (.intrinsic n%"Array.prototype.toString"))
-                        true false true,
-                      .data (.string u%"unshift")
-                        (.function
-                          { alg := n%"%Array.prototype.unshift%", length := 1, name := u%"unshift" })
-                        true false true,
-                      .data (.string u%"values") (.lit (.intrinsic n%"Array.prototype.values")) true
-                        false true,
-                      .data (.string u%"with")
-                        (.function
-                          { alg := n%"%Array.prototype.with%", length := 2, name := u%"with" }) true
-                        false true,
-                      .data (.symbol n%"Symbol.iterator")
-                        (.lit (.intrinsic n%"Array.prototype.values")) true false true,
-                      .data (.symbol n%"Symbol.unscopables")
-                        (.lit (.intrinsic n%"Array.prototype [ Symbol.unscopables ]")) false false
-                        true] } .leaf .leaf)
-                (.node n%"Error.prototype"
-                  { id := n%"Error.prototype",
-                    clause := n%"sec-properties-of-the-error-prototype-object",
-                    prototype := some n%"Object.prototype",
-                    properties := [
-                      .data (.string u%"constructor") (.lit (.intrinsic n%"Error")) true false true,
-                      .data (.string u%"message") (.lit (.string u%"")) true false true,
-                      .data (.string u%"name") (.lit (.string u%"Error")) true false true,
-                      .data (.string u%"toString")
-                        (.function
-                          { alg := n%"%Error.prototype.toString%",
-                            length := 0,
-                            name := u%"toString" }) true false true,
-                      .only n%"no-stack-on-the-prototype" false
-                        (.accessor (.string u%"stack")
-                          (some
-                            (.function
-                              { alg := n%"%get Error.prototype.stack%",
-                                length := 0,
-                                name := u%"get stack" }))
-                          (some
-                            (.function
-                              { alg := n%"%set Error.prototype.stack%",
-                                length := 1,
-                                name := u%"set stack" })) false true)] } .leaf .leaf))
-              (.node n%"BigInt.prototype"
-                { id := n%"BigInt.prototype",
-                  clause := n%"sec-properties-of-the-bigint-prototype-object",
-                  prototype := some n%"Object.prototype",
-                  properties := [
-                    .data (.string u%"constructor") (.lit (.intrinsic n%"BigInt")) true false true,
-                    .data (.string u%"toLocaleString")
-                      (.function
-                        { alg := n%"%BigInt.prototype.toLocaleString%",
-                          length := 0,
-                          name := u%"toLocaleString" }) true false true,
-                    .data (.string u%"toString")
-                      (.function
-                        { alg := n%"%BigInt.prototype.toString%",
-                          length := 0,
-                          name := u%"toString" }) true false true,
-                    .data (.string u%"valueOf")
-                      (.function
-                        { alg := n%"%BigInt.prototype.valueOf%", length := 0, name := u%"valueOf" })
+                    .data (.string u%"from")
+                      (.function { alg := n%"%TypedArray.from%", length := 1, name := u%"from" })
                       true false true,
-                    .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"BigInt")) false false
-                      true] }
-                (.node n%"SuppressedError"
-                  { id := n%"SuppressedError",
-                    clause := n%"sec-suppressederror-constructor",
+                    .data (.string u%"of")
+                      (.function { alg := n%"%TypedArray.of%", length := 0, name := u%"of" }) true
+                      false true,
+                    .data (.string u%"prototype") (.lit (.intrinsic n%"TypedArray.prototype")) false
+                      false false,
+                    .accessor (.symbol n%"Symbol.species")
+                      (some
+                        (.function
+                          { alg := n%"%get TypedArray [ Symbol.species ]%",
+                            length := 0,
+                            name := u%"get [Symbol.species]" })) none false true] }
+                (.node n%"RangeError"
+                  { id := n%"RangeError",
+                    clause := n%"sec-native-error-types-used-in-this-standard-rangeerror",
                     kind := .function
-                      { alg := n%"%SuppressedError%",
-                        length := 3,
-                        name := u%"SuppressedError",
+                      { alg := n%"%RangeError%",
+                        length := 1,
+                        name := u%"RangeError",
                         constructor := true },
                     prototype := some n%"Error",
                     properties := [
-                      .data (.string u%"prototype")
-                        (.lit (.intrinsic n%"SuppressedError.prototype")) false false false] } .leaf
-                  .leaf) .leaf))
-            (.node n%"RegExp.prototype"
-              { id := n%"RegExp.prototype",
-                clause := n%"sec-properties-of-the-regexp-prototype-object",
+                      .data (.string u%"prototype") (.lit (.intrinsic n%"RangeError.prototype"))
+                        false false false] } .leaf .leaf)
+                (.node n%"Uint8Array"
+                  { id := n%"Uint8Array",
+                    clause := n%"sec-typedarray-constructors",
+                    kind := .function
+                      { alg := n%"%Uint8Array%",
+                        length := 3,
+                        name := u%"Uint8Array",
+                        constructor := true },
+                    prototype := some n%"TypedArray",
+                    properties := [
+                      .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 1 1))) false
+                        false false,
+                      .data (.string u%"prototype") (.lit (.intrinsic n%"Uint8Array.prototype"))
+                        false false false,
+                      .data (.string u%"fromBase64")
+                        (.function
+                          { alg := n%"%Uint8Array.fromBase64%",
+                            length := 1,
+                            name := u%"fromBase64" }) true false true,
+                      .data (.string u%"fromHex")
+                        (.function
+                          { alg := n%"%Uint8Array.fromHex%", length := 1, name := u%"fromHex" })
+                        true false true] } .leaf .leaf))
+              (.node n%"Intl.Locale"
+                { id := n%"Intl.Locale",
+                  clause := n%"sec-intl-locale-constructor",
+                  kind := .function
+                    { alg := n%"%Intl.Locale%",
+                      length := 1,
+                      name := u%"Locale",
+                      constructor := true },
+                  prototype := some n%"Function.prototype",
+                  slots := [
+                    (n%"LocaleExtensionKeys", .list [.lit (.string u%"ca"), .lit (.string u%"co"), .lit (.string u%"fw"), .lit (.string u%"hc"), .lit (.string u%"kf"), .lit (.string u%"kn"), .lit (.string u%"nu")])],
+                  properties := [
+                    .data (.string u%"prototype") (.lit (.intrinsic n%"Intl.Locale.prototype"))
+                      false false false] }
+                (.node n%"ArrayBuffer"
+                  { id := n%"ArrayBuffer",
+                    clause := n%"sec-arraybuffer-constructor",
+                    kind := .function
+                      { alg := n%"%ArrayBuffer%",
+                        length := 1,
+                        name := u%"ArrayBuffer",
+                        constructor := true },
+                    prototype := some n%"Function.prototype",
+                    properties := [
+                      .data (.string u%"isView")
+                        (.function
+                          { alg := n%"%ArrayBuffer.isView%", length := 1, name := u%"isView" }) true
+                        false true,
+                      .data (.string u%"prototype") (.lit (.intrinsic n%"ArrayBuffer.prototype"))
+                        false false false,
+                      .accessor (.symbol n%"Symbol.species")
+                        (some
+                          (.function
+                            { alg := n%"%get ArrayBuffer [ Symbol.species ]%",
+                              length := 0,
+                              name := u%"get [Symbol.species]" })) none false true] } .leaf .leaf)
+                .leaf))
+            (.node n%"Float16Array"
+              { id := n%"Float16Array",
+                clause := n%"sec-typedarray-constructors",
+                kind := .function
+                  { alg := n%"%Float16Array%",
+                    length := 3,
+                    name := u%"Float16Array",
+                    constructor := true },
+                prototype := some n%"TypedArray",
+                properties := [
+                  .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 2 1))) false false
+                    false,
+                  .data (.string u%"prototype") (.lit (.intrinsic n%"Float16Array.prototype")) false
+                    false false] }
+              (.node n%"Uint32Array"
+                { id := n%"Uint32Array",
+                  clause := n%"sec-typedarray-constructors",
+                  kind := .function
+                    { alg := n%"%Uint32Array%",
+                      length := 3,
+                      name := u%"Uint32Array",
+                      constructor := true },
+                  prototype := some n%"TypedArray",
+                  properties := [
+                    .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 4 1))) false
+                      false false,
+                    .data (.string u%"prototype") (.lit (.intrinsic n%"Uint32Array.prototype"))
+                      false false false] }
+                (.node n%"Uint16Array"
+                  { id := n%"Uint16Array",
+                    clause := n%"sec-typedarray-constructors",
+                    kind := .function
+                      { alg := n%"%Uint16Array%",
+                        length := 3,
+                        name := u%"Uint16Array",
+                        constructor := true },
+                    prototype := some n%"TypedArray",
+                    properties := [
+                      .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 2 1))) false
+                        false false,
+                      .data (.string u%"prototype") (.lit (.intrinsic n%"Uint16Array.prototype"))
+                        false false false] } .leaf .leaf) .leaf)
+              (.node n%"Float64Array"
+                { id := n%"Float64Array",
+                  clause := n%"sec-typedarray-constructors",
+                  kind := .function
+                    { alg := n%"%Float64Array%",
+                      length := 3,
+                      name := u%"Float64Array",
+                      constructor := true },
+                  prototype := some n%"TypedArray",
+                  properties := [
+                    .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 8 1))) false
+                      false false,
+                    .data (.string u%"prototype") (.lit (.intrinsic n%"Float64Array.prototype"))
+                      false false false] }
+                (.node n%"Float32Array"
+                  { id := n%"Float32Array",
+                    clause := n%"sec-typedarray-constructors",
+                    kind := .function
+                      { alg := n%"%Float32Array%",
+                        length := 3,
+                        name := u%"Float32Array",
+                        constructor := true },
+                    prototype := some n%"TypedArray",
+                    properties := [
+                      .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 4 1))) false
+                        false false,
+                      .data (.string u%"prototype") (.lit (.intrinsic n%"Float32Array.prototype"))
+                        false false false] } .leaf .leaf) .leaf)))))
+      (.node n%"GeneratorFunction"
+        { id := n%"GeneratorFunction",
+          clause := n%"sec-generatorfunction-constructor",
+          kind := .function
+            { alg := n%"%GeneratorFunction%",
+              length := 1,
+              name := u%"GeneratorFunction",
+              constructor := true },
+          prototype := some n%"Function",
+          properties := [
+            .data (.string u%"prototype") (.lit (.intrinsic n%"GeneratorFunction.prototype")) false
+              false false] }
+        (.node n%"Array.prototype"
+          { id := n%"Array.prototype",
+            clause := n%"sec-properties-of-the-array-prototype-object",
+            kind := .exotic n%"Array exotic object",
+            prototype := some n%"Object.prototype",
+            properties := [
+              .data (.string u%"length") (.lit (.number (.rational 0 1))) true false false,
+              .data (.string u%"at")
+                (.function { alg := n%"%Array.prototype.at%", length := 1, name := u%"at" }) true
+                false true,
+              .data (.string u%"concat")
+                (.function { alg := n%"%Array.prototype.concat%", length := 1, name := u%"concat" })
+                true false true,
+              .data (.string u%"constructor") (.lit (.intrinsic n%"Array")) true false true,
+              .data (.string u%"copyWithin")
+                (.function
+                  { alg := n%"%Array.prototype.copyWithin%", length := 2, name := u%"copyWithin" })
+                true false true,
+              .data (.string u%"entries") (.lit (.intrinsic n%"Array.prototype.entries")) true false
+                true,
+              .data (.string u%"every")
+                (.function { alg := n%"%Array.prototype.every%", length := 1, name := u%"every" })
+                true false true,
+              .data (.string u%"fill")
+                (.function { alg := n%"%Array.prototype.fill%", length := 1, name := u%"fill" })
+                true false true,
+              .data (.string u%"filter")
+                (.function { alg := n%"%Array.prototype.filter%", length := 1, name := u%"filter" })
+                true false true,
+              .data (.string u%"find")
+                (.function { alg := n%"%Array.prototype.find%", length := 1, name := u%"find" })
+                true false true,
+              .data (.string u%"findIndex")
+                (.function
+                  { alg := n%"%Array.prototype.findIndex%", length := 1, name := u%"findIndex" })
+                true false true,
+              .data (.string u%"findLast")
+                (.function
+                  { alg := n%"%Array.prototype.findLast%", length := 1, name := u%"findLast" }) true
+                false true,
+              .data (.string u%"findLastIndex")
+                (.function
+                  { alg := n%"%Array.prototype.findLastIndex%",
+                    length := 1,
+                    name := u%"findLastIndex" }) true false true,
+              .data (.string u%"flat")
+                (.function { alg := n%"%Array.prototype.flat%", length := 0, name := u%"flat" })
+                true false true,
+              .data (.string u%"flatMap")
+                (.function
+                  { alg := n%"%Array.prototype.flatMap%", length := 1, name := u%"flatMap" }) true
+                false true,
+              .data (.string u%"forEach") (.lit (.intrinsic n%"Array.prototype.forEach")) true false
+                true,
+              .data (.string u%"includes")
+                (.function
+                  { alg := n%"%Array.prototype.includes%", length := 1, name := u%"includes" }) true
+                false true,
+              .data (.string u%"indexOf")
+                (.function
+                  { alg := n%"%Array.prototype.indexOf%", length := 1, name := u%"indexOf" }) true
+                false true,
+              .data (.string u%"join")
+                (.function { alg := n%"%Array.prototype.join%", length := 1, name := u%"join" })
+                true false true,
+              .data (.string u%"keys") (.lit (.intrinsic n%"Array.prototype.keys")) true false true,
+              .data (.string u%"lastIndexOf")
+                (.function
+                  { alg := n%"%Array.prototype.lastIndexOf%", length := 1, name := u%"lastIndexOf" })
+                true false true,
+              .data (.string u%"map")
+                (.function { alg := n%"%Array.prototype.map%", length := 1, name := u%"map" }) true
+                false true,
+              .data (.string u%"pop")
+                (.function { alg := n%"%Array.prototype.pop%", length := 0, name := u%"pop" }) true
+                false true,
+              .data (.string u%"push")
+                (.function { alg := n%"%Array.prototype.push%", length := 1, name := u%"push" })
+                true false true,
+              .data (.string u%"reduce")
+                (.function { alg := n%"%Array.prototype.reduce%", length := 1, name := u%"reduce" })
+                true false true,
+              .data (.string u%"reduceRight")
+                (.function
+                  { alg := n%"%Array.prototype.reduceRight%", length := 1, name := u%"reduceRight" })
+                true false true,
+              .data (.string u%"reverse")
+                (.function
+                  { alg := n%"%Array.prototype.reverse%", length := 0, name := u%"reverse" }) true
+                false true,
+              .data (.string u%"shift")
+                (.function { alg := n%"%Array.prototype.shift%", length := 0, name := u%"shift" })
+                true false true,
+              .data (.string u%"slice")
+                (.function { alg := n%"%Array.prototype.slice%", length := 2, name := u%"slice" })
+                true false true,
+              .data (.string u%"some")
+                (.function { alg := n%"%Array.prototype.some%", length := 1, name := u%"some" })
+                true false true,
+              .data (.string u%"sort")
+                (.function { alg := n%"%Array.prototype.sort%", length := 1, name := u%"sort" })
+                true false true,
+              .data (.string u%"splice")
+                (.function { alg := n%"%Array.prototype.splice%", length := 2, name := u%"splice" })
+                true false true,
+              .data (.string u%"toLocaleString")
+                (.function
+                  { alg := n%"%Array.prototype.toLocaleString%",
+                    length := 0,
+                    name := u%"toLocaleString" }) true false true,
+              .data (.string u%"toReversed")
+                (.function
+                  { alg := n%"%Array.prototype.toReversed%", length := 0, name := u%"toReversed" })
+                true false true,
+              .data (.string u%"toSorted")
+                (.function
+                  { alg := n%"%Array.prototype.toSorted%", length := 1, name := u%"toSorted" }) true
+                false true,
+              .data (.string u%"toSpliced")
+                (.function
+                  { alg := n%"%Array.prototype.toSpliced%", length := 2, name := u%"toSpliced" })
+                true false true,
+              .data (.string u%"toString") (.lit (.intrinsic n%"Array.prototype.toString")) true
+                false true,
+              .data (.string u%"unshift")
+                (.function
+                  { alg := n%"%Array.prototype.unshift%", length := 1, name := u%"unshift" }) true
+                false true,
+              .data (.string u%"values") (.lit (.intrinsic n%"Array.prototype.values")) true false
+                true,
+              .data (.string u%"with")
+                (.function { alg := n%"%Array.prototype.with%", length := 2, name := u%"with" })
+                true false true,
+              .data (.symbol n%"Symbol.iterator") (.lit (.intrinsic n%"Array.prototype.values"))
+                true false true,
+              .data (.symbol n%"Symbol.unscopables")
+                (.lit (.intrinsic n%"Array.prototype [ Symbol.unscopables ]")) false false true] }
+          (.node n%"BigUint64Array"
+            { id := n%"BigUint64Array",
+              clause := n%"sec-typedarray-constructors",
+              kind := .function
+                { alg := n%"%BigUint64Array%",
+                  length := 3,
+                  name := u%"BigUint64Array",
+                  constructor := true },
+              prototype := some n%"TypedArray",
+              properties := [
+                .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 8 1))) false false
+                  false,
+                .data (.string u%"prototype") (.lit (.intrinsic n%"BigUint64Array.prototype")) false
+                  false false] }
+            (.node n%"Map.prototype"
+              { id := n%"Map.prototype",
+                clause := n%"sec-properties-of-the-map-prototype-object",
                 prototype := some n%"Object.prototype",
                 properties := [
-                  .data (.string u%"constructor") (.lit (.intrinsic n%"RegExp")) true false true,
-                  .data (.string u%"exec") (.lit (.intrinsic n%"RegExp.prototype.exec")) true false
-                    true,
-                  .accessor (.string u%"dotAll")
-                    (some (.lit (.intrinsic n%"get RegExp.prototype.dotAll"))) none false true,
-                  .accessor (.string u%"flags")
-                    (some (.lit (.intrinsic n%"get RegExp.prototype.flags"))) none false true,
-                  .accessor (.string u%"global")
-                    (some (.lit (.intrinsic n%"get RegExp.prototype.global"))) none false true,
-                  .accessor (.string u%"hasIndices")
-                    (some (.lit (.intrinsic n%"get RegExp.prototype.hasIndices"))) none false true,
-                  .accessor (.string u%"ignoreCase")
-                    (some (.lit (.intrinsic n%"get RegExp.prototype.ignoreCase"))) none false true,
-                  .data (.symbol n%"Symbol.match")
-                    (.lit (.intrinsic n%"RegExp.prototype [ Symbol.match ]")) true false true,
-                  .data (.symbol n%"Symbol.matchAll")
-                    (.lit (.intrinsic n%"RegExp.prototype [ Symbol.matchAll ]")) true false true,
-                  .accessor (.string u%"multiline")
-                    (some (.lit (.intrinsic n%"get RegExp.prototype.multiline"))) none false true,
-                  .data (.symbol n%"Symbol.replace")
-                    (.lit (.intrinsic n%"RegExp.prototype [ Symbol.replace ]")) true false true,
-                  .data (.symbol n%"Symbol.search")
-                    (.lit (.intrinsic n%"RegExp.prototype [ Symbol.search ]")) true false true,
-                  .accessor (.string u%"source")
-                    (some (.lit (.intrinsic n%"get RegExp.prototype.source"))) none false true,
-                  .data (.symbol n%"Symbol.split")
-                    (.lit (.intrinsic n%"RegExp.prototype [ Symbol.split ]")) true false true,
-                  .accessor (.string u%"sticky")
-                    (some (.lit (.intrinsic n%"get RegExp.prototype.sticky"))) none false true,
-                  .data (.string u%"test")
-                    (.function { alg := n%"%RegExp.prototype.test%", length := 1, name := u%"test" })
+                  .data (.string u%"clear")
+                    (.function { alg := n%"%Map.prototype.clear%", length := 0, name := u%"clear" })
                     true false true,
-                  .data (.string u%"toString")
+                  .data (.string u%"constructor") (.lit (.intrinsic n%"Map")) true false true,
+                  .data (.string u%"delete")
                     (.function
-                      { alg := n%"%RegExp.prototype.toString%", length := 0, name := u%"toString" })
+                      { alg := n%"%Map.prototype.delete%", length := 1, name := u%"delete" }) true
+                    false true,
+                  .data (.string u%"entries") (.lit (.intrinsic n%"Map.prototype.entries")) true
+                    false true,
+                  .data (.string u%"forEach")
+                    (.function
+                      { alg := n%"%Map.prototype.forEach%", length := 1, name := u%"forEach" }) true
+                    false true,
+                  .data (.string u%"get")
+                    (.function { alg := n%"%Map.prototype.get%", length := 1, name := u%"get" })
                     true false true,
-                  .accessor (.string u%"unicode")
-                    (some (.lit (.intrinsic n%"get RegExp.prototype.unicode"))) none false true,
-                  .accessor (.string u%"unicodeSets")
-                    (some (.lit (.intrinsic n%"get RegExp.prototype.unicodeSets"))) none false true,
-                  .data (.string u%"compile")
+                  .data (.string u%"getOrInsert")
                     (.function
-                      { alg := n%"%RegExp.prototype.compile%", length := 2, name := u%"compile" })
-                    true false true] }
-              (.node n%"Object.prototype"
-                { id := n%"Object.prototype",
-                  clause := n%"sec-properties-of-the-object-prototype-object",
-                  kind := .exotic n%"immutable prototype exotic object",
-                  prototype := none,
+                      { alg := n%"%Map.prototype.getOrInsert%",
+                        length := 2,
+                        name := u%"getOrInsert" }) true false true,
+                  .data (.string u%"getOrInsertComputed")
+                    (.function
+                      { alg := n%"%Map.prototype.getOrInsertComputed%",
+                        length := 2,
+                        name := u%"getOrInsertComputed" }) true false true,
+                  .data (.string u%"has")
+                    (.function { alg := n%"%Map.prototype.has%", length := 1, name := u%"has" })
+                    true false true,
+                  .data (.string u%"keys")
+                    (.function { alg := n%"%Map.prototype.keys%", length := 0, name := u%"keys" })
+                    true false true,
+                  .data (.string u%"set")
+                    (.function { alg := n%"%Map.prototype.set%", length := 2, name := u%"set" })
+                    true false true,
+                  .accessor (.string u%"size")
+                    (some
+                      (.function
+                        { alg := n%"%get Map.prototype.size%", length := 0, name := u%"get size" }))
+                    none false true,
+                  .data (.string u%"values")
+                    (.function
+                      { alg := n%"%Map.prototype.values%", length := 0, name := u%"values" }) true
+                    false true,
+                  .data (.symbol n%"Symbol.iterator") (.lit (.intrinsic n%"Map.prototype.entries"))
+                    true false true,
+                  .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Map")) false false true] }
+              (.node n%"BigInt64Array"
+                { id := n%"BigInt64Array",
+                  clause := n%"sec-typedarray-constructors",
+                  kind := .function
+                    { alg := n%"%BigInt64Array%",
+                      length := 3,
+                      name := u%"BigInt64Array",
+                      constructor := true },
+                  prototype := some n%"TypedArray",
                   properties := [
-                    .data (.string u%"constructor") (.lit (.intrinsic n%"Object")) true false true,
-                    .data (.string u%"hasOwnProperty")
-                      (.function
-                        { alg := n%"%Object.prototype.hasOwnProperty%",
-                          length := 1,
-                          name := u%"hasOwnProperty" }) true false true,
-                    .data (.string u%"isPrototypeOf")
-                      (.function
-                        { alg := n%"%Object.prototype.isPrototypeOf%",
-                          length := 1,
-                          name := u%"isPrototypeOf" }) true false true,
-                    .data (.string u%"propertyIsEnumerable")
-                      (.function
-                        { alg := n%"%Object.prototype.propertyIsEnumerable%",
-                          length := 1,
-                          name := u%"propertyIsEnumerable" }) true false true,
-                    .data (.string u%"toLocaleString")
-                      (.function
-                        { alg := n%"%Object.prototype.toLocaleString%",
-                          length := 0,
-                          name := u%"toLocaleString" }) true false true,
-                    .data (.string u%"toString") (.lit (.intrinsic n%"Object.prototype.toString"))
-                      true false true,
-                    .data (.string u%"valueOf")
-                      (.function
-                        { alg := n%"%Object.prototype.valueOf%", length := 0, name := u%"valueOf" })
-                      true false true,
-                    .accessor (.string u%"__proto__")
-                      (some
-                        (.function
-                          { alg := n%"%get Object.prototype.__proto__%",
-                            length := 0,
-                            name := u%"get __proto__" }))
-                      (some
-                        (.function
-                          { alg := n%"%set Object.prototype.__proto__%",
-                            length := 1,
-                            name := u%"set __proto__" })) false true,
-                    .data (.string u%"__defineGetter__")
-                      (.function
-                        { alg := n%"%Object.prototype.__defineGetter__%",
-                          length := 2,
-                          name := u%"__defineGetter__" }) true false true,
-                    .data (.string u%"__defineSetter__")
-                      (.function
-                        { alg := n%"%Object.prototype.__defineSetter__%",
-                          length := 2,
-                          name := u%"__defineSetter__" }) true false true,
-                    .data (.string u%"__lookupGetter__")
-                      (.function
-                        { alg := n%"%Object.prototype.__lookupGetter__%",
-                          length := 1,
-                          name := u%"__lookupGetter__" }) true false true,
-                    .data (.string u%"__lookupSetter__")
-                      (.function
-                        { alg := n%"%Object.prototype.__lookupSetter__%",
-                          length := 1,
-                          name := u%"__lookupSetter__" }) true false true] }
-                (.node n%"Number.prototype"
-                  { id := n%"Number.prototype",
-                    clause := n%"sec-properties-of-the-number-prototype-object",
-                    prototype := some n%"Object.prototype",
-                    slots := [(n%"NumberData", .lit (.number (.rational 0 1)))],
+                    .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 8 1))) false
+                      false false,
+                    .data (.string u%"prototype") (.lit (.intrinsic n%"BigInt64Array.prototype"))
+                      false false false] }
+                (.node n%"AsyncFunction"
+                  { id := n%"AsyncFunction",
+                    clause := n%"sec-async-function-constructor",
+                    kind := .function
+                      { alg := n%"%AsyncFunction%",
+                        length := 1,
+                        name := u%"AsyncFunction",
+                        constructor := true },
+                    prototype := some n%"Function",
                     properties := [
-                      .data (.string u%"constructor") (.lit (.intrinsic n%"Number")) true false true,
-                      .data (.string u%"toExponential")
+                      .data (.string u%"prototype") (.lit (.intrinsic n%"AsyncFunction.prototype"))
+                        false false false] } .leaf .leaf)
+                (.node n%"Intl.Collator"
+                  { id := n%"Intl.Collator",
+                    clause := n%"sec-intl-collator-constructor",
+                    kind := .function
+                      { alg := n%"%Intl.Collator%",
+                        length := 0,
+                        name := u%"Collator",
+                        constructor := true },
+                    prototype := some n%"Function.prototype",
+                    slots := [
+                      (n%"ResolutionOptionDescriptors", .list [.record [n%"Key", n%"Property"] [.lit (.string u%"co"), .lit (.string u%"collation")], .record [n%"Key", n%"Property", n%"Type"] [.lit (.string u%"kn"), .lit (.string u%"numeric"), .lit (.enum n%"boolean")], .record [n%"Key", n%"Property", n%"Values"] [.lit (.string u%"kf"), .lit (.string u%"caseFirst"), .list [.lit (.string u%"upper"), .lit (.string u%"lower"), .lit (.string u%"false")]]]),
+                      (n%"AvailableLocales", .implementation n%"%Intl.Collator%.[[AvailableLocales]]"),
+                      (n%"RelevantExtensionKeys", .list [.lit (.string u%"co"), .lit (.string u%"kf"), .lit (.string u%"kn")]),
+                      (n%"SortLocaleData", .implementation n%"%Intl.Collator%.[[SortLocaleData]]"),
+                      (n%"SearchLocaleData", .implementation n%"%Intl.Collator%.[[SearchLocaleData]]")],
+                    properties := [
+                      .data (.string u%"prototype") (.lit (.intrinsic n%"Intl.Collator.prototype"))
+                        false false false,
+                      .data (.string u%"supportedLocalesOf")
                         (.function
-                          { alg := n%"%Number.prototype.toExponential%",
+                          { alg := n%"%Intl.Collator.supportedLocalesOf%",
                             length := 1,
-                            name := u%"toExponential" }) true false true,
-                      .data (.string u%"toFixed")
+                            name := u%"supportedLocalesOf" }) true false true] } .leaf .leaf))
+              (.node n%"AggregateError"
+                { id := n%"AggregateError",
+                  clause := n%"sec-aggregate-error-constructor",
+                  kind := .function
+                    { alg := n%"%AggregateError%",
+                      length := 2,
+                      name := u%"AggregateError",
+                      constructor := true },
+                  prototype := some n%"Error",
+                  properties := [
+                    .data (.string u%"prototype") (.lit (.intrinsic n%"AggregateError.prototype"))
+                      false false false] }
+                (.node n%"Set.prototype"
+                  { id := n%"Set.prototype",
+                    clause := n%"sec-properties-of-the-set-prototype-object",
+                    prototype := some n%"Object.prototype",
+                    properties := [
+                      .data (.string u%"add")
+                        (.function { alg := n%"%Set.prototype.add%", length := 1, name := u%"add" })
+                        true false true,
+                      .data (.string u%"clear")
                         (.function
-                          { alg := n%"%Number.prototype.toFixed%",
+                          { alg := n%"%Set.prototype.clear%", length := 0, name := u%"clear" }) true
+                        false true,
+                      .data (.string u%"constructor") (.lit (.intrinsic n%"Set")) true false true,
+                      .data (.string u%"delete")
+                        (.function
+                          { alg := n%"%Set.prototype.delete%", length := 1, name := u%"delete" })
+                        true false true,
+                      .data (.string u%"difference")
+                        (.function
+                          { alg := n%"%Set.prototype.difference%",
                             length := 1,
-                            name := u%"toFixed" }) true false true,
+                            name := u%"difference" }) true false true,
+                      .data (.string u%"entries")
+                        (.function
+                          { alg := n%"%Set.prototype.entries%", length := 0, name := u%"entries" })
+                        true false true,
+                      .data (.string u%"forEach")
+                        (.function
+                          { alg := n%"%Set.prototype.forEach%", length := 1, name := u%"forEach" })
+                        true false true,
+                      .data (.string u%"has")
+                        (.function { alg := n%"%Set.prototype.has%", length := 1, name := u%"has" })
+                        true false true,
+                      .data (.string u%"intersection")
+                        (.function
+                          { alg := n%"%Set.prototype.intersection%",
+                            length := 1,
+                            name := u%"intersection" }) true false true,
+                      .data (.string u%"isDisjointFrom")
+                        (.function
+                          { alg := n%"%Set.prototype.isDisjointFrom%",
+                            length := 1,
+                            name := u%"isDisjointFrom" }) true false true,
+                      .data (.string u%"isSubsetOf")
+                        (.function
+                          { alg := n%"%Set.prototype.isSubsetOf%",
+                            length := 1,
+                            name := u%"isSubsetOf" }) true false true,
+                      .data (.string u%"isSupersetOf")
+                        (.function
+                          { alg := n%"%Set.prototype.isSupersetOf%",
+                            length := 1,
+                            name := u%"isSupersetOf" }) true false true,
+                      .data (.string u%"keys") (.lit (.intrinsic n%"Set.prototype.values")) true
+                        false true,
+                      .accessor (.string u%"size")
+                        (some
+                          (.function
+                            { alg := n%"%get Set.prototype.size%",
+                              length := 0,
+                              name := u%"get size" })) none false true,
+                      .data (.string u%"symmetricDifference")
+                        (.function
+                          { alg := n%"%Set.prototype.symmetricDifference%",
+                            length := 1,
+                            name := u%"symmetricDifference" }) true false true,
+                      .data (.string u%"union")
+                        (.function
+                          { alg := n%"%Set.prototype.union%", length := 1, name := u%"union" }) true
+                        false true,
+                      .data (.string u%"values") (.lit (.intrinsic n%"Set.prototype.values")) true
+                        false true,
+                      .data (.symbol n%"Symbol.iterator")
+                        (.lit (.intrinsic n%"Set.prototype.values")) true false true,
+                      .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Set")) false false
+                        true] } .leaf .leaf) .leaf))
+            (.node n%"Promise.reject"
+              { id := n%"Promise.reject",
+                clause := n%"sec-promise.reject",
+                kind := .function { alg := n%"%Promise.reject%", length := 1, name := u%"reject" },
+                prototype := some n%"Function.prototype" }
+              (.node n%"Intl.Segmenter"
+                { id := n%"Intl.Segmenter",
+                  clause := n%"sec-intl-segmenter-constructor",
+                  kind := .function
+                    { alg := n%"%Intl.Segmenter%",
+                      length := 0,
+                      name := u%"Segmenter",
+                      constructor := true },
+                  prototype := some n%"Function.prototype",
+                  slots := [
+                    (n%"AvailableLocales", .implementation n%"%Intl.Segmenter%.[[AvailableLocales]]"),
+                    (n%"RelevantExtensionKeys", .list []),
+                    (n%"ResolutionOptionDescriptors", .list []),
+                    (n%"LocaleData", .implementation n%"%Intl.Segmenter%.[[LocaleData]]")],
+                  properties := [
+                    .data (.string u%"prototype") (.lit (.intrinsic n%"Intl.Segmenter.prototype"))
+                      false false false,
+                    .data (.string u%"supportedLocalesOf")
+                      (.function
+                        { alg := n%"%Intl.Segmenter.supportedLocalesOf%",
+                          length := 1,
+                          name := u%"supportedLocalesOf" }) true false true] }
+                (.node n%"Date.prototype"
+                  { id := n%"Date.prototype",
+                    clause := n%"sec-properties-of-the-date-prototype-object",
+                    prototype := some n%"Object.prototype",
+                    properties := [
+                      .data (.string u%"constructor") (.lit (.intrinsic n%"Date")) true false true,
+                      .data (.string u%"getDate")
+                        (.function
+                          { alg := n%"%Date.prototype.getDate%", length := 0, name := u%"getDate" })
+                        true false true,
+                      .data (.string u%"getDay")
+                        (.function
+                          { alg := n%"%Date.prototype.getDay%", length := 0, name := u%"getDay" })
+                        true false true,
+                      .data (.string u%"getFullYear")
+                        (.function
+                          { alg := n%"%Date.prototype.getFullYear%",
+                            length := 0,
+                            name := u%"getFullYear" }) true false true,
+                      .data (.string u%"getHours")
+                        (.function
+                          { alg := n%"%Date.prototype.getHours%",
+                            length := 0,
+                            name := u%"getHours" }) true false true,
+                      .data (.string u%"getMilliseconds")
+                        (.function
+                          { alg := n%"%Date.prototype.getMilliseconds%",
+                            length := 0,
+                            name := u%"getMilliseconds" }) true false true,
+                      .data (.string u%"getMinutes")
+                        (.function
+                          { alg := n%"%Date.prototype.getMinutes%",
+                            length := 0,
+                            name := u%"getMinutes" }) true false true,
+                      .data (.string u%"getMonth")
+                        (.function
+                          { alg := n%"%Date.prototype.getMonth%",
+                            length := 0,
+                            name := u%"getMonth" }) true false true,
+                      .data (.string u%"getSeconds")
+                        (.function
+                          { alg := n%"%Date.prototype.getSeconds%",
+                            length := 0,
+                            name := u%"getSeconds" }) true false true,
+                      .data (.string u%"getTime")
+                        (.function
+                          { alg := n%"%Date.prototype.getTime%", length := 0, name := u%"getTime" })
+                        true false true,
+                      .data (.string u%"getTimezoneOffset")
+                        (.function
+                          { alg := n%"%Date.prototype.getTimezoneOffset%",
+                            length := 0,
+                            name := u%"getTimezoneOffset" }) true false true,
+                      .data (.string u%"getUTCDate")
+                        (.function
+                          { alg := n%"%Date.prototype.getUTCDate%",
+                            length := 0,
+                            name := u%"getUTCDate" }) true false true,
+                      .data (.string u%"getUTCDay")
+                        (.function
+                          { alg := n%"%Date.prototype.getUTCDay%",
+                            length := 0,
+                            name := u%"getUTCDay" }) true false true,
+                      .data (.string u%"getUTCFullYear")
+                        (.function
+                          { alg := n%"%Date.prototype.getUTCFullYear%",
+                            length := 0,
+                            name := u%"getUTCFullYear" }) true false true,
+                      .data (.string u%"getUTCHours")
+                        (.function
+                          { alg := n%"%Date.prototype.getUTCHours%",
+                            length := 0,
+                            name := u%"getUTCHours" }) true false true,
+                      .data (.string u%"getUTCMilliseconds")
+                        (.function
+                          { alg := n%"%Date.prototype.getUTCMilliseconds%",
+                            length := 0,
+                            name := u%"getUTCMilliseconds" }) true false true,
+                      .data (.string u%"getUTCMinutes")
+                        (.function
+                          { alg := n%"%Date.prototype.getUTCMinutes%",
+                            length := 0,
+                            name := u%"getUTCMinutes" }) true false true,
+                      .data (.string u%"getUTCMonth")
+                        (.function
+                          { alg := n%"%Date.prototype.getUTCMonth%",
+                            length := 0,
+                            name := u%"getUTCMonth" }) true false true,
+                      .data (.string u%"getUTCSeconds")
+                        (.function
+                          { alg := n%"%Date.prototype.getUTCSeconds%",
+                            length := 0,
+                            name := u%"getUTCSeconds" }) true false true,
+                      .data (.string u%"setDate")
+                        (.function
+                          { alg := n%"%Date.prototype.setDate%", length := 1, name := u%"setDate" })
+                        true false true,
+                      .data (.string u%"setFullYear")
+                        (.function
+                          { alg := n%"%Date.prototype.setFullYear%",
+                            length := 3,
+                            name := u%"setFullYear" }) true false true,
+                      .data (.string u%"setHours")
+                        (.function
+                          { alg := n%"%Date.prototype.setHours%",
+                            length := 4,
+                            name := u%"setHours" }) true false true,
+                      .data (.string u%"setMilliseconds")
+                        (.function
+                          { alg := n%"%Date.prototype.setMilliseconds%",
+                            length := 1,
+                            name := u%"setMilliseconds" }) true false true,
+                      .data (.string u%"setMinutes")
+                        (.function
+                          { alg := n%"%Date.prototype.setMinutes%",
+                            length := 3,
+                            name := u%"setMinutes" }) true false true,
+                      .data (.string u%"setMonth")
+                        (.function
+                          { alg := n%"%Date.prototype.setMonth%",
+                            length := 2,
+                            name := u%"setMonth" }) true false true,
+                      .data (.string u%"setSeconds")
+                        (.function
+                          { alg := n%"%Date.prototype.setSeconds%",
+                            length := 2,
+                            name := u%"setSeconds" }) true false true,
+                      .data (.string u%"setTime")
+                        (.function
+                          { alg := n%"%Date.prototype.setTime%", length := 1, name := u%"setTime" })
+                        true false true,
+                      .data (.string u%"setUTCDate")
+                        (.function
+                          { alg := n%"%Date.prototype.setUTCDate%",
+                            length := 1,
+                            name := u%"setUTCDate" }) true false true,
+                      .data (.string u%"setUTCFullYear")
+                        (.function
+                          { alg := n%"%Date.prototype.setUTCFullYear%",
+                            length := 3,
+                            name := u%"setUTCFullYear" }) true false true,
+                      .data (.string u%"setUTCHours")
+                        (.function
+                          { alg := n%"%Date.prototype.setUTCHours%",
+                            length := 4,
+                            name := u%"setUTCHours" }) true false true,
+                      .data (.string u%"setUTCMilliseconds")
+                        (.function
+                          { alg := n%"%Date.prototype.setUTCMilliseconds%",
+                            length := 1,
+                            name := u%"setUTCMilliseconds" }) true false true,
+                      .data (.string u%"setUTCMinutes")
+                        (.function
+                          { alg := n%"%Date.prototype.setUTCMinutes%",
+                            length := 3,
+                            name := u%"setUTCMinutes" }) true false true,
+                      .data (.string u%"setUTCMonth")
+                        (.function
+                          { alg := n%"%Date.prototype.setUTCMonth%",
+                            length := 2,
+                            name := u%"setUTCMonth" }) true false true,
+                      .data (.string u%"setUTCSeconds")
+                        (.function
+                          { alg := n%"%Date.prototype.setUTCSeconds%",
+                            length := 2,
+                            name := u%"setUTCSeconds" }) true false true,
+                      .data (.string u%"toDateString")
+                        (.function
+                          { alg := n%"%Date.prototype.toDateString%",
+                            length := 0,
+                            name := u%"toDateString" }) true false true,
+                      .data (.string u%"toISOString")
+                        (.function
+                          { alg := n%"%Date.prototype.toISOString%",
+                            length := 0,
+                            name := u%"toISOString" }) true false true,
+                      .data (.string u%"toJSON")
+                        (.function
+                          { alg := n%"%Date.prototype.toJSON%", length := 1, name := u%"toJSON" })
+                        true false true,
+                      .data (.string u%"toLocaleDateString")
+                        (.function
+                          { alg := n%"%Date.prototype.toLocaleDateString%",
+                            length := 0,
+                            name := u%"toLocaleDateString" }) true false true,
                       .data (.string u%"toLocaleString")
                         (.function
-                          { alg := n%"%Number.prototype.toLocaleString%",
+                          { alg := n%"%Date.prototype.toLocaleString%",
                             length := 0,
                             name := u%"toLocaleString" }) true false true,
-                      .data (.string u%"toPrecision")
+                      .data (.string u%"toLocaleTimeString")
                         (.function
-                          { alg := n%"%Number.prototype.toPrecision%",
-                            length := 1,
-                            name := u%"toPrecision" }) true false true,
+                          { alg := n%"%Date.prototype.toLocaleTimeString%",
+                            length := 0,
+                            name := u%"toLocaleTimeString" }) true false true,
                       .data (.string u%"toString")
                         (.function
-                          { alg := n%"%Number.prototype.toString%",
+                          { alg := n%"%Date.prototype.toString%",
+                            length := 0,
+                            name := u%"toString" }) true false true,
+                      .data (.string u%"toTimeString")
+                        (.function
+                          { alg := n%"%Date.prototype.toTimeString%",
+                            length := 0,
+                            name := u%"toTimeString" }) true false true,
+                      .data (.string u%"toUTCString")
+                        (.lit (.intrinsic n%"Date.prototype.toUTCString")) true false true,
+                      .data (.string u%"valueOf")
+                        (.function
+                          { alg := n%"%Date.prototype.valueOf%", length := 0, name := u%"valueOf" })
+                        true false true,
+                      .data (.symbol n%"Symbol.toPrimitive")
+                        (.function
+                          { alg := n%"%Date.prototype [ Symbol.toPrimitive ]%",
                             length := 1,
+                            name := u%"[Symbol.toPrimitive]" }) false false true,
+                      .data (.string u%"getYear")
+                        (.function
+                          { alg := n%"%Date.prototype.getYear%", length := 0, name := u%"getYear" })
+                        true false true,
+                      .data (.string u%"setYear")
+                        (.function
+                          { alg := n%"%Date.prototype.setYear%", length := 1, name := u%"setYear" })
+                        true false true,
+                      .data (.string u%"toGMTString")
+                        (.lit (.intrinsic n%"Date.prototype.toUTCString")) true false true,
+                      .data (.string u%"toTemporalInstant")
+                        (.function
+                          { alg := n%"%Date.prototype.toTemporalInstant%",
+                            length := 0,
+                            name := u%"toTemporalInstant" }) true false true] } .leaf .leaf)
+                (.node n%"JSON.stringify"
+                  { id := n%"JSON.stringify",
+                    clause := n%"sec-json.stringify",
+                    kind := .function { alg := n%"%JSON.stringify%", length := 3, name := u%"stringify" },
+                    prototype := some n%"Function.prototype" } .leaf .leaf))
+              (.node n%"ThrowTypeError"
+                { id := n%"ThrowTypeError",
+                  clause := n%"sec-%throwtypeerror%",
+                  kind := .function { alg := n%"%ThrowTypeError%", length := 0, name := u%"" },
+                  prototype := some n%"Function.prototype",
+                  extensible := false,
+                  properties := [
+                    .data (.string u%"length") (.lit (.number (.rational 0 1))) false false false,
+                    .data (.string u%"name") (.lit (.string u%"")) false false false] }
+                (.node n%"ReferenceError"
+                  { id := n%"ReferenceError",
+                    clause := n%"sec-native-error-types-used-in-this-standard-referenceerror",
+                    kind := .function
+                      { alg := n%"%ReferenceError%",
+                        length := 1,
+                        name := u%"ReferenceError",
+                        constructor := true },
+                    prototype := some n%"Error",
+                    properties := [
+                      .data (.string u%"prototype") (.lit (.intrinsic n%"ReferenceError.prototype"))
+                        false false false] } .leaf .leaf) .leaf)))
+          (.node n%"Number.prototype"
+            { id := n%"Number.prototype",
+              clause := n%"sec-properties-of-the-number-prototype-object",
+              prototype := some n%"Object.prototype",
+              slots := [(n%"NumberData", .lit (.number (.rational 0 1)))],
+              properties := [
+                .data (.string u%"constructor") (.lit (.intrinsic n%"Number")) true false true,
+                .data (.string u%"toExponential")
+                  (.function
+                    { alg := n%"%Number.prototype.toExponential%",
+                      length := 1,
+                      name := u%"toExponential" }) true false true,
+                .data (.string u%"toFixed")
+                  (.function
+                    { alg := n%"%Number.prototype.toFixed%", length := 1, name := u%"toFixed" })
+                  true false true,
+                .data (.string u%"toLocaleString")
+                  (.function
+                    { alg := n%"%Number.prototype.toLocaleString%",
+                      length := 0,
+                      name := u%"toLocaleString" }) true false true,
+                .data (.string u%"toPrecision")
+                  (.function
+                    { alg := n%"%Number.prototype.toPrecision%",
+                      length := 1,
+                      name := u%"toPrecision" }) true false true,
+                .data (.string u%"toString")
+                  (.function
+                    { alg := n%"%Number.prototype.toString%", length := 1, name := u%"toString" })
+                  true false true,
+                .data (.string u%"valueOf")
+                  (.function
+                    { alg := n%"%Number.prototype.valueOf%", length := 0, name := u%"valueOf" })
+                  true false true] }
+            (.node n%"SuppressedError"
+              { id := n%"SuppressedError",
+                clause := n%"sec-suppressederror-constructor",
+                kind := .function
+                  { alg := n%"%SuppressedError%",
+                    length := 3,
+                    name := u%"SuppressedError",
+                    constructor := true },
+                prototype := some n%"Error",
+                properties := [
+                  .data (.string u%"prototype") (.lit (.intrinsic n%"SuppressedError.prototype"))
+                    false false false] }
+              (.node n%"Error.prototype"
+                { id := n%"Error.prototype",
+                  clause := n%"sec-properties-of-the-error-prototype-object",
+                  prototype := some n%"Object.prototype",
+                  properties := [
+                    .data (.string u%"constructor") (.lit (.intrinsic n%"Error")) true false true,
+                    .data (.string u%"message") (.lit (.string u%"")) true false true,
+                    .data (.string u%"name") (.lit (.string u%"Error")) true false true,
+                    .data (.string u%"toString")
+                      (.function
+                        { alg := n%"%Error.prototype.toString%", length := 0, name := u%"toString" })
+                      true false true,
+                    .only n%"no-stack-on-the-prototype" false
+                      (.accessor (.string u%"stack")
+                        (some
+                          (.function
+                            { alg := n%"%get Error.prototype.stack%",
+                              length := 0,
+                              name := u%"get stack" }))
+                        (some
+                          (.function
+                            { alg := n%"%set Error.prototype.stack%",
+                              length := 1,
+                              name := u%"set stack" })) false true)] }
+                (.node n%"DisposableStack"
+                  { id := n%"DisposableStack",
+                    clause := n%"sec-disposablestack-constructor",
+                    kind := .function
+                      { alg := n%"%DisposableStack%",
+                        length := 0,
+                        name := u%"DisposableStack",
+                        constructor := true },
+                    prototype := some n%"Function.prototype",
+                    properties := [
+                      .data (.string u%"prototype")
+                        (.lit (.intrinsic n%"DisposableStack.prototype")) false false false] } .leaf
+                  .leaf)
+                (.node n%"Intl.ListFormat"
+                  { id := n%"Intl.ListFormat",
+                    clause := n%"sec-intl-listformat-constructor",
+                    kind := .function
+                      { alg := n%"%Intl.ListFormat%",
+                        length := 0,
+                        name := u%"ListFormat",
+                        constructor := true },
+                    prototype := some n%"Function.prototype",
+                    slots := [
+                      (n%"AvailableLocales", .implementation n%"%Intl.ListFormat%.[[AvailableLocales]]"),
+                      (n%"RelevantExtensionKeys", .list []),
+                      (n%"ResolutionOptionDescriptors", .list []),
+                      (n%"LocaleData", .implementation n%"%Intl.ListFormat%.[[LocaleData]]")],
+                    properties := [
+                      .data (.string u%"prototype")
+                        (.lit (.intrinsic n%"Intl.ListFormat.prototype")) false false false,
+                      .data (.string u%"supportedLocalesOf")
+                        (.function
+                          { alg := n%"%Intl.ListFormat.supportedLocalesOf%",
+                            length := 1,
+                            name := u%"supportedLocalesOf" }) true false true] } .leaf .leaf))
+              (.node n%"Intl.PluralRules"
+                { id := n%"Intl.PluralRules",
+                  clause := n%"sec-intl-pluralrules-constructor",
+                  kind := .function
+                    { alg := n%"%Intl.PluralRules%",
+                      length := 0,
+                      name := u%"PluralRules",
+                      constructor := true },
+                  prototype := some n%"Function.prototype",
+                  slots := [
+                    (n%"AvailableLocales", .implementation n%"%Intl.PluralRules%.[[AvailableLocales]]"),
+                    (n%"RelevantExtensionKeys", .list []),
+                    (n%"ResolutionOptionDescriptors", .list []),
+                    (n%"LocaleData", .implementation n%"%Intl.PluralRules%.[[LocaleData]]")],
+                  properties := [
+                    .data (.string u%"prototype") (.lit (.intrinsic n%"Intl.PluralRules.prototype"))
+                      false false false,
+                    .data (.string u%"supportedLocalesOf")
+                      (.function
+                        { alg := n%"%Intl.PluralRules.supportedLocalesOf%",
+                          length := 1,
+                          name := u%"supportedLocalesOf" }) true false true] }
+                (.node n%"BigInt.prototype"
+                  { id := n%"BigInt.prototype",
+                    clause := n%"sec-properties-of-the-bigint-prototype-object",
+                    prototype := some n%"Object.prototype",
+                    properties := [
+                      .data (.string u%"constructor") (.lit (.intrinsic n%"BigInt")) true false true,
+                      .data (.string u%"toLocaleString")
+                        (.function
+                          { alg := n%"%BigInt.prototype.toLocaleString%",
+                            length := 0,
+                            name := u%"toLocaleString" }) true false true,
+                      .data (.string u%"toString")
+                        (.function
+                          { alg := n%"%BigInt.prototype.toString%",
+                            length := 0,
                             name := u%"toString" }) true false true,
                       .data (.string u%"valueOf")
                         (.function
-                          { alg := n%"%Number.prototype.valueOf%",
+                          { alg := n%"%BigInt.prototype.valueOf%",
                             length := 0,
-                            name := u%"valueOf" }) true false true] } .leaf .leaf) .leaf)
-              (.node n%"Symbol.prototype"
-                { id := n%"Symbol.prototype",
-                  clause := n%"sec-properties-of-the-symbol-prototype-object",
+                            name := u%"valueOf" }) true false true,
+                      .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"BigInt")) false false
+                        true] } .leaf .leaf) .leaf))
+            (.node n%"Symbol.prototype"
+              { id := n%"Symbol.prototype",
+                clause := n%"sec-properties-of-the-symbol-prototype-object",
+                prototype := some n%"Object.prototype",
+                properties := [
+                  .data (.string u%"constructor") (.lit (.intrinsic n%"Symbol")) true false true,
+                  .accessor (.string u%"description")
+                    (some
+                      (.function
+                        { alg := n%"%get Symbol.prototype.description%",
+                          length := 0,
+                          name := u%"get description" })) none false true,
+                  .data (.string u%"toString")
+                    (.function
+                      { alg := n%"%Symbol.prototype.toString%", length := 0, name := u%"toString" })
+                    true false true,
+                  .data (.string u%"valueOf")
+                    (.function
+                      { alg := n%"%Symbol.prototype.valueOf%", length := 0, name := u%"valueOf" })
+                    true false true,
+                  .data (.symbol n%"Symbol.toPrimitive")
+                    (.function
+                      { alg := n%"%Symbol.prototype [ Symbol.toPrimitive ]%",
+                        length := 1,
+                        name := u%"[Symbol.toPrimitive]" }) false false true,
+                  .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Symbol")) false false
+                    true] }
+              (.node n%"RegExp.prototype"
+                { id := n%"RegExp.prototype",
+                  clause := n%"sec-properties-of-the-regexp-prototype-object",
                   prototype := some n%"Object.prototype",
                   properties := [
-                    .data (.string u%"constructor") (.lit (.intrinsic n%"Symbol")) true false true,
-                    .accessor (.string u%"description")
-                      (some
-                        (.function
-                          { alg := n%"%get Symbol.prototype.description%",
-                            length := 0,
-                            name := u%"get description" })) none false true,
+                    .data (.string u%"constructor") (.lit (.intrinsic n%"RegExp")) true false true,
+                    .data (.string u%"exec") (.lit (.intrinsic n%"RegExp.prototype.exec")) true
+                      false true,
+                    .accessor (.string u%"dotAll")
+                      (some (.lit (.intrinsic n%"get RegExp.prototype.dotAll"))) none false true,
+                    .accessor (.string u%"flags")
+                      (some (.lit (.intrinsic n%"get RegExp.prototype.flags"))) none false true,
+                    .accessor (.string u%"global")
+                      (some (.lit (.intrinsic n%"get RegExp.prototype.global"))) none false true,
+                    .accessor (.string u%"hasIndices")
+                      (some (.lit (.intrinsic n%"get RegExp.prototype.hasIndices"))) none false true,
+                    .accessor (.string u%"ignoreCase")
+                      (some (.lit (.intrinsic n%"get RegExp.prototype.ignoreCase"))) none false true,
+                    .data (.symbol n%"Symbol.match")
+                      (.lit (.intrinsic n%"RegExp.prototype [ Symbol.match ]")) true false true,
+                    .data (.symbol n%"Symbol.matchAll")
+                      (.lit (.intrinsic n%"RegExp.prototype [ Symbol.matchAll ]")) true false true,
+                    .accessor (.string u%"multiline")
+                      (some (.lit (.intrinsic n%"get RegExp.prototype.multiline"))) none false true,
+                    .data (.symbol n%"Symbol.replace")
+                      (.lit (.intrinsic n%"RegExp.prototype [ Symbol.replace ]")) true false true,
+                    .data (.symbol n%"Symbol.search")
+                      (.lit (.intrinsic n%"RegExp.prototype [ Symbol.search ]")) true false true,
+                    .accessor (.string u%"source")
+                      (some (.lit (.intrinsic n%"get RegExp.prototype.source"))) none false true,
+                    .data (.symbol n%"Symbol.split")
+                      (.lit (.intrinsic n%"RegExp.prototype [ Symbol.split ]")) true false true,
+                    .accessor (.string u%"sticky")
+                      (some (.lit (.intrinsic n%"get RegExp.prototype.sticky"))) none false true,
+                    .data (.string u%"test")
+                      (.function
+                        { alg := n%"%RegExp.prototype.test%", length := 1, name := u%"test" }) true
+                      false true,
                     .data (.string u%"toString")
                       (.function
-                        { alg := n%"%Symbol.prototype.toString%",
+                        { alg := n%"%RegExp.prototype.toString%",
                           length := 0,
                           name := u%"toString" }) true false true,
-                    .data (.string u%"valueOf")
+                    .accessor (.string u%"unicode")
+                      (some (.lit (.intrinsic n%"get RegExp.prototype.unicode"))) none false true,
+                    .accessor (.string u%"unicodeSets")
+                      (some (.lit (.intrinsic n%"get RegExp.prototype.unicodeSets"))) none false
+                      true,
+                    .data (.string u%"compile")
                       (.function
-                        { alg := n%"%Symbol.prototype.valueOf%", length := 0, name := u%"valueOf" })
-                      true false true,
-                    .data (.symbol n%"Symbol.toPrimitive")
-                      (.function
-                        { alg := n%"%Symbol.prototype [ Symbol.toPrimitive ]%",
-                          length := 1,
-                          name := u%"[Symbol.toPrimitive]" }) false false true,
-                    .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Symbol")) false false
-                      true] }
+                        { alg := n%"%RegExp.prototype.compile%", length := 2, name := u%"compile" })
+                      true false true] }
+                (.node n%"Object.prototype"
+                  { id := n%"Object.prototype",
+                    clause := n%"sec-properties-of-the-object-prototype-object",
+                    kind := .exotic n%"immutable prototype exotic object",
+                    prototype := none,
+                    properties := [
+                      .data (.string u%"constructor") (.lit (.intrinsic n%"Object")) true false true,
+                      .data (.string u%"hasOwnProperty")
+                        (.function
+                          { alg := n%"%Object.prototype.hasOwnProperty%",
+                            length := 1,
+                            name := u%"hasOwnProperty" }) true false true,
+                      .data (.string u%"isPrototypeOf")
+                        (.function
+                          { alg := n%"%Object.prototype.isPrototypeOf%",
+                            length := 1,
+                            name := u%"isPrototypeOf" }) true false true,
+                      .data (.string u%"propertyIsEnumerable")
+                        (.function
+                          { alg := n%"%Object.prototype.propertyIsEnumerable%",
+                            length := 1,
+                            name := u%"propertyIsEnumerable" }) true false true,
+                      .data (.string u%"toLocaleString")
+                        (.function
+                          { alg := n%"%Object.prototype.toLocaleString%",
+                            length := 0,
+                            name := u%"toLocaleString" }) true false true,
+                      .data (.string u%"toString") (.lit (.intrinsic n%"Object.prototype.toString"))
+                        true false true,
+                      .data (.string u%"valueOf")
+                        (.function
+                          { alg := n%"%Object.prototype.valueOf%",
+                            length := 0,
+                            name := u%"valueOf" }) true false true,
+                      .accessor (.string u%"__proto__")
+                        (some
+                          (.function
+                            { alg := n%"%get Object.prototype.__proto__%",
+                              length := 0,
+                              name := u%"get __proto__" }))
+                        (some
+                          (.function
+                            { alg := n%"%set Object.prototype.__proto__%",
+                              length := 1,
+                              name := u%"set __proto__" })) false true,
+                      .data (.string u%"__defineGetter__")
+                        (.function
+                          { alg := n%"%Object.prototype.__defineGetter__%",
+                            length := 2,
+                            name := u%"__defineGetter__" }) true false true,
+                      .data (.string u%"__defineSetter__")
+                        (.function
+                          { alg := n%"%Object.prototype.__defineSetter__%",
+                            length := 2,
+                            name := u%"__defineSetter__" }) true false true,
+                      .data (.string u%"__lookupGetter__")
+                        (.function
+                          { alg := n%"%Object.prototype.__lookupGetter__%",
+                            length := 1,
+                            name := u%"__lookupGetter__" }) true false true,
+                      .data (.string u%"__lookupSetter__")
+                        (.function
+                          { alg := n%"%Object.prototype.__lookupSetter__%",
+                            length := 1,
+                            name := u%"__lookupSetter__" }) true false true] } .leaf .leaf)
                 (.node n%"String.prototype"
                   { id := n%"String.prototype",
                     clause := n%"sec-properties-of-the-string-prototype-object",
@@ -6578,18 +6538,10 @@ def intrinsics : NameMap Intrinsic :=
                           { alg := n%"%String.prototype.charAt%", length := 1, name := u%"charAt" })
                         true false true,
                       .data (.string u%"charCodeAt")
-                        (.function
-                          { alg := n%"%String.prototype.charCodeAt%",
-                            length := 1,
-                            name := u%"charCodeAt" }) true false true,
+                        (.lit (.intrinsic n%"String.prototype.charCodeAt")) true false true,
                       .data (.string u%"codePointAt")
-                        (.function
-                          { alg := n%"%String.prototype.codePointAt%",
-                            length := 1,
-                            name := u%"codePointAt" }) true false true,
-                      .data (.string u%"concat")
-                        (.function
-                          { alg := n%"%String.prototype.concat%", length := 1, name := u%"concat" })
+                        (.lit (.intrinsic n%"String.prototype.codePointAt")) true false true,
+                      .data (.string u%"concat") (.lit (.intrinsic n%"String.prototype.concat"))
                         true false true,
                       .data (.string u%"constructor") (.lit (.intrinsic n%"String")) true false true,
                       .data (.string u%"endsWith")
@@ -6671,10 +6623,7 @@ def intrinsics : NameMap Intrinsic :=
                             length := 1,
                             name := u%"startsWith" }) true false true,
                       .data (.string u%"substring")
-                        (.function
-                          { alg := n%"%String.prototype.substring%",
-                            length := 2,
-                            name := u%"substring" }) true false true,
+                        (.lit (.intrinsic n%"String.prototype.substring")) true false true,
                       .data (.string u%"toLocaleLowerCase")
                         (.function
                           { alg := n%"%String.prototype.toLocaleLowerCase%",
@@ -6785,121 +6734,143 @@ def intrinsics : NameMap Intrinsic :=
                       .data (.string u%"trimLeft")
                         (.lit (.intrinsic n%"String.prototype.trimStart")) true false true,
                       .data (.string u%"trimRight") (.lit (.intrinsic n%"String.prototype.trimEnd"))
-                        true false true] } .leaf .leaf) .leaf))))
-        (.node n%"Function.prototype"
-          { id := n%"Function.prototype",
-            clause := n%"sec-properties-of-the-function-prototype-object",
-            kind := .function { alg := n%"%Function.prototype%", length := 0, name := u%"" },
-            prototype := some n%"Object.prototype",
+                        true false true] } .leaf .leaf))
+              (.node n%"Boolean.prototype"
+                { id := n%"Boolean.prototype",
+                  clause := n%"sec-properties-of-the-boolean-prototype-object",
+                  prototype := some n%"Object.prototype",
+                  slots := [(n%"BooleanData", .lit (.bool false))],
+                  properties := [
+                    .data (.string u%"constructor") (.lit (.intrinsic n%"Boolean")) true false true,
+                    .data (.string u%"toString")
+                      (.function
+                        { alg := n%"%Boolean.prototype.toString%",
+                          length := 0,
+                          name := u%"toString" }) true false true,
+                    .data (.string u%"valueOf")
+                      (.function
+                        { alg := n%"%Boolean.prototype.valueOf%", length := 0, name := u%"valueOf" })
+                      true false true] }
+                (.node n%"Temporal.Instant"
+                  { id := n%"Temporal.Instant",
+                    clause := n%"sec-temporal-instant-constructor",
+                    kind := .function
+                      { alg := n%"%Temporal.Instant%",
+                        length := 1,
+                        name := u%"Instant",
+                        constructor := true },
+                    prototype := some n%"Function.prototype",
+                    properties := [
+                      .data (.string u%"prototype")
+                        (.lit (.intrinsic n%"Temporal.Instant.prototype")) false false false,
+                      .data (.string u%"from")
+                        (.function
+                          { alg := n%"%Temporal.Instant.from%", length := 1, name := u%"from" })
+                        true false true,
+                      .data (.string u%"fromEpochMilliseconds")
+                        (.function
+                          { alg := n%"%Temporal.Instant.fromEpochMilliseconds%",
+                            length := 1,
+                            name := u%"fromEpochMilliseconds" }) true false true,
+                      .data (.string u%"fromEpochNanoseconds")
+                        (.function
+                          { alg := n%"%Temporal.Instant.fromEpochNanoseconds%",
+                            length := 1,
+                            name := u%"fromEpochNanoseconds" }) true false true,
+                      .data (.string u%"compare")
+                        (.function
+                          { alg := n%"%Temporal.Instant.compare%",
+                            length := 2,
+                            name := u%"compare" }) true false true] } .leaf .leaf) .leaf))))
+        (.node n%"Temporal.PlainDate"
+          { id := n%"Temporal.PlainDate",
+            clause := n%"sec-temporal-plaindate-constructor",
+            kind := .function
+              { alg := n%"%Temporal.PlainDate%",
+                length := 3,
+                name := u%"PlainDate",
+                constructor := true },
+            prototype := some n%"Function.prototype",
             properties := [
-              .data (.string u%"apply")
-                (.function { alg := n%"%Function.prototype.apply%", length := 2, name := u%"apply" })
+              .data (.string u%"prototype") (.lit (.intrinsic n%"Temporal.PlainDate.prototype"))
+                false false false,
+              .data (.string u%"from")
+                (.function { alg := n%"%Temporal.PlainDate.from%", length := 1, name := u%"from" })
                 true false true,
-              .data (.string u%"bind")
-                (.function { alg := n%"%Function.prototype.bind%", length := 1, name := u%"bind" })
-                true false true,
-              .data (.string u%"call")
-                (.function { alg := n%"%Function.prototype.call%", length := 1, name := u%"call" })
-                true false true,
-              .data (.string u%"constructor") (.lit (.intrinsic n%"Function")) true false true,
-              .data (.string u%"toString")
+              .data (.string u%"compare")
                 (.function
-                  { alg := n%"%Function.prototype.toString%", length := 0, name := u%"toString" })
-                true false true,
-              .data (.symbol n%"Symbol.hasInstance")
-                (.function
-                  { alg := n%"%Function.prototype [ Symbol.hasInstance ]%",
-                    length := 1,
-                    name := u%"[Symbol.hasInstance]" }) false false false,
-              .only n%"own-caller-of-a-function" false
-                (.only n%"caller-on-the-prototype" true
-                  (.accessor (.string u%"caller")
-                    (some (.lit (.intrinsic n%"get Function.prototype.caller")))
-                    (some (.lit (.intrinsic n%"set Function.prototype.caller"))) false true)),
-              .only n%"own-caller-of-a-function" false
-                (.only n%"caller-on-the-prototype" false
-                  (.accessor (.string u%"caller")
-                    (some (.lit (.intrinsic n%"get Function.prototype.caller"))) none false true)),
-              .only n%"own-caller-of-a-function" false
-                (.only n%"caller-on-the-prototype" true
-                  (.accessor (.string u%"arguments")
-                    (some (.lit (.intrinsic n%"get Function.prototype.arguments")))
-                    (some (.lit (.intrinsic n%"set Function.prototype.arguments"))) false true)),
-              .only n%"own-caller-of-a-function" false
-                (.only n%"caller-on-the-prototype" false
-                  (.accessor (.string u%"arguments")
-                    (some (.lit (.intrinsic n%"get Function.prototype.arguments"))) none false true))] }
-          (.node n%"Temporal.Duration"
-            { id := n%"Temporal.Duration",
-              clause := n%"sec-temporal-duration-constructor",
-              kind := .function
-                { alg := n%"%Temporal.Duration%",
-                  length := 0,
-                  name := u%"Duration",
-                  constructor := true },
-              prototype := some n%"Function.prototype",
+                  { alg := n%"%Temporal.PlainDate.compare%", length := 2, name := u%"compare" })
+                true false true] }
+          (.node n%"WeakMap.prototype"
+            { id := n%"WeakMap.prototype",
+              clause := n%"sec-properties-of-the-weakmap-prototype-object",
+              prototype := some n%"Object.prototype",
               properties := [
-                .data (.string u%"prototype") (.lit (.intrinsic n%"Temporal.Duration.prototype"))
-                  false false false,
-                .data (.string u%"from")
-                  (.function { alg := n%"%Temporal.Duration.from%", length := 1, name := u%"from" })
-                  true false true,
-                .data (.string u%"compare")
+                .data (.string u%"constructor") (.lit (.intrinsic n%"WeakMap")) true false true,
+                .data (.string u%"delete")
                   (.function
-                    { alg := n%"%Temporal.Duration.compare%", length := 2, name := u%"compare" })
-                  true false true] }
-            (.node n%"Intl.NumberFormat"
-              { id := n%"Intl.NumberFormat",
-                clause := n%"sec-intl-numberformat-constructor",
+                    { alg := n%"%WeakMap.prototype.delete%", length := 1, name := u%"delete" }) true
+                  false true,
+                .data (.string u%"get")
+                  (.function { alg := n%"%WeakMap.prototype.get%", length := 1, name := u%"get" })
+                  true false true,
+                .data (.string u%"getOrInsert")
+                  (.function
+                    { alg := n%"%WeakMap.prototype.getOrInsert%",
+                      length := 2,
+                      name := u%"getOrInsert" }) true false true,
+                .data (.string u%"getOrInsertComputed")
+                  (.function
+                    { alg := n%"%WeakMap.prototype.getOrInsertComputed%",
+                      length := 2,
+                      name := u%"getOrInsertComputed" }) true false true,
+                .data (.string u%"has")
+                  (.function { alg := n%"%WeakMap.prototype.has%", length := 1, name := u%"has" })
+                  true false true,
+                .data (.string u%"set")
+                  (.function { alg := n%"%WeakMap.prototype.set%", length := 2, name := u%"set" })
+                  true false true,
+                .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"WeakMap")) false false true] }
+            (.node n%"SharedArrayBuffer"
+              { id := n%"SharedArrayBuffer",
+                clause := n%"sec-sharedarraybuffer-constructor",
                 kind := .function
-                  { alg := n%"%Intl.NumberFormat%",
-                    length := 0,
-                    name := u%"NumberFormat",
+                  { alg := n%"%SharedArrayBuffer%",
+                    length := 1,
+                    name := u%"SharedArrayBuffer",
                     constructor := true },
                 prototype := some n%"Function.prototype",
-                slots := [
-                  (n%"AvailableLocales", .implementation n%"%Intl.NumberFormat%.[[AvailableLocales]]"),
-                  (n%"RelevantExtensionKeys", .list [.lit (.string u%"nu")]),
-                  (n%"ResolutionOptionDescriptors", .list [.record [n%"Key", n%"Property"] [.lit (.string u%"nu"), .lit (.string u%"numberingSystem")]]),
-                  (n%"LocaleData", .implementation n%"%Intl.NumberFormat%.[[LocaleData]]")],
                 properties := [
-                  .data (.string u%"prototype") (.lit (.intrinsic n%"Intl.NumberFormat.prototype"))
+                  .data (.string u%"prototype") (.lit (.intrinsic n%"SharedArrayBuffer.prototype"))
                     false false false,
-                  .data (.string u%"supportedLocalesOf")
-                    (.function
-                      { alg := n%"%Intl.NumberFormat.supportedLocalesOf%",
-                        length := 1,
-                        name := u%"supportedLocalesOf" }) true false true] }
-              (.node n%"GeneratorFunction"
-                { id := n%"GeneratorFunction",
-                  clause := n%"sec-generatorfunction-constructor",
+                  .accessor (.symbol n%"Symbol.species")
+                    (some
+                      (.function
+                        { alg := n%"%get SharedArrayBuffer [ Symbol.species ]%",
+                          length := 0,
+                          name := u%"get [Symbol.species]" })) none false true] }
+              (.node n%"Intl.NumberFormat"
+                { id := n%"Intl.NumberFormat",
+                  clause := n%"sec-intl-numberformat-constructor",
                   kind := .function
-                    { alg := n%"%GeneratorFunction%",
-                      length := 1,
-                      name := u%"GeneratorFunction",
+                    { alg := n%"%Intl.NumberFormat%",
+                      length := 0,
+                      name := u%"NumberFormat",
                       constructor := true },
-                  prototype := some n%"Function",
+                  prototype := some n%"Function.prototype",
+                  slots := [
+                    (n%"AvailableLocales", .implementation n%"%Intl.NumberFormat%.[[AvailableLocales]]"),
+                    (n%"RelevantExtensionKeys", .list [.lit (.string u%"nu")]),
+                    (n%"ResolutionOptionDescriptors", .list [.record [n%"Key", n%"Property"] [.lit (.string u%"nu"), .lit (.string u%"numberingSystem")]]),
+                    (n%"LocaleData", .implementation n%"%Intl.NumberFormat%.[[LocaleData]]")],
                   properties := [
                     .data (.string u%"prototype")
-                      (.lit (.intrinsic n%"GeneratorFunction.prototype")) false false false] }
-                (.node n%"Boolean.prototype"
-                  { id := n%"Boolean.prototype",
-                    clause := n%"sec-properties-of-the-boolean-prototype-object",
-                    prototype := some n%"Object.prototype",
-                    slots := [(n%"BooleanData", .lit (.bool false))],
-                    properties := [
-                      .data (.string u%"constructor") (.lit (.intrinsic n%"Boolean")) true false
-                        true,
-                      .data (.string u%"toString")
-                        (.function
-                          { alg := n%"%Boolean.prototype.toString%",
-                            length := 0,
-                            name := u%"toString" }) true false true,
-                      .data (.string u%"valueOf")
-                        (.function
-                          { alg := n%"%Boolean.prototype.valueOf%",
-                            length := 0,
-                            name := u%"valueOf" }) true false true] } .leaf .leaf)
+                      (.lit (.intrinsic n%"Intl.NumberFormat.prototype")) false false false,
+                    .data (.string u%"supportedLocalesOf")
+                      (.function
+                        { alg := n%"%Intl.NumberFormat.supportedLocalesOf%",
+                          length := 1,
+                          name := u%"supportedLocalesOf" }) true false true] }
                 (.node n%"Intl.DisplayNames"
                   { id := n%"Intl.DisplayNames",
                     clause := n%"sec-intl-displaynames-constructor",
@@ -6921,25 +6892,7 @@ def intrinsics : NameMap Intrinsic :=
                         (.function
                           { alg := n%"%Intl.DisplayNames.supportedLocalesOf%",
                             length := 1,
-                            name := u%"supportedLocalesOf" }) true false true] } .leaf .leaf))
-              (.node n%"SharedArrayBuffer"
-                { id := n%"SharedArrayBuffer",
-                  clause := n%"sec-sharedarraybuffer-constructor",
-                  kind := .function
-                    { alg := n%"%SharedArrayBuffer%",
-                      length := 1,
-                      name := u%"SharedArrayBuffer",
-                      constructor := true },
-                  prototype := some n%"Function.prototype",
-                  properties := [
-                    .data (.string u%"prototype")
-                      (.lit (.intrinsic n%"SharedArrayBuffer.prototype")) false false false,
-                    .accessor (.symbol n%"Symbol.species")
-                      (some
-                        (.function
-                          { alg := n%"%get SharedArrayBuffer [ Symbol.species ]%",
-                            length := 0,
-                            name := u%"get [Symbol.species]" })) none false true] }
+                            name := u%"supportedLocalesOf" }) true false true] } .leaf .leaf)
                 (.node n%"Promise.prototype"
                   { id := n%"Promise.prototype",
                     clause := n%"sec-properties-of-the-promise-prototype-object",
@@ -6961,251 +6914,260 @@ def intrinsics : NameMap Intrinsic :=
                           { alg := n%"%Promise.prototype.then%", length := 2, name := u%"then" })
                         true false true,
                       .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Promise")) false
-                        false true] } .leaf .leaf) .leaf))
-            (.node n%"WeakRef.prototype"
-              { id := n%"WeakRef.prototype",
-                clause := n%"sec-properties-of-the-weak-ref-prototype-object",
+                        false true] } .leaf .leaf))
+              (.node n%"Uint8ClampedArray"
+                { id := n%"Uint8ClampedArray",
+                  clause := n%"sec-typedarray-constructors",
+                  kind := .function
+                    { alg := n%"%Uint8ClampedArray%",
+                      length := 3,
+                      name := u%"Uint8ClampedArray",
+                      constructor := true },
+                  prototype := some n%"TypedArray",
+                  properties := [
+                    .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 1 1))) false
+                      false false,
+                    .data (.string u%"prototype")
+                      (.lit (.intrinsic n%"Uint8ClampedArray.prototype")) false false false] }
+                (.node n%"Temporal.Duration"
+                  { id := n%"Temporal.Duration",
+                    clause := n%"sec-temporal-duration-constructor",
+                    kind := .function
+                      { alg := n%"%Temporal.Duration%",
+                        length := 0,
+                        name := u%"Duration",
+                        constructor := true },
+                    prototype := some n%"Function.prototype",
+                    properties := [
+                      .data (.string u%"prototype")
+                        (.lit (.intrinsic n%"Temporal.Duration.prototype")) false false false,
+                      .data (.string u%"from")
+                        (.function
+                          { alg := n%"%Temporal.Duration.from%", length := 1, name := u%"from" })
+                        true false true,
+                      .data (.string u%"compare")
+                        (.function
+                          { alg := n%"%Temporal.Duration.compare%",
+                            length := 2,
+                            name := u%"compare" }) true false true] } .leaf .leaf) .leaf))
+            (.node n%"Function.prototype"
+              { id := n%"Function.prototype",
+                clause := n%"sec-properties-of-the-function-prototype-object",
+                kind := .function { alg := n%"%Function.prototype%", length := 0, name := u%"" },
                 prototype := some n%"Object.prototype",
                 properties := [
-                  .data (.string u%"constructor") (.lit (.intrinsic n%"WeakRef")) true false true,
-                  .data (.string u%"deref")
+                  .data (.string u%"apply")
                     (.function
-                      { alg := n%"%WeakRef.prototype.deref%", length := 0, name := u%"deref" }) true
+                      { alg := n%"%Function.prototype.apply%", length := 2, name := u%"apply" })
+                    true false true,
+                  .data (.string u%"bind")
+                    (.function
+                      { alg := n%"%Function.prototype.bind%", length := 1, name := u%"bind" }) true
                     false true,
-                  .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"WeakRef")) false false
-                    true] }
-              (.node n%"WeakMap.prototype"
-                { id := n%"WeakMap.prototype",
-                  clause := n%"sec-properties-of-the-weakmap-prototype-object",
+                  .data (.string u%"call")
+                    (.function
+                      { alg := n%"%Function.prototype.call%", length := 1, name := u%"call" }) true
+                    false true,
+                  .data (.string u%"constructor") (.lit (.intrinsic n%"Function")) true false true,
+                  .data (.string u%"toString")
+                    (.function
+                      { alg := n%"%Function.prototype.toString%",
+                        length := 0,
+                        name := u%"toString" }) true false true,
+                  .data (.symbol n%"Symbol.hasInstance")
+                    (.function
+                      { alg := n%"%Function.prototype [ Symbol.hasInstance ]%",
+                        length := 1,
+                        name := u%"[Symbol.hasInstance]" }) false false false,
+                  .only n%"own-caller-of-a-function" false
+                    (.only n%"caller-on-the-prototype" true
+                      (.accessor (.string u%"caller")
+                        (some (.lit (.intrinsic n%"get Function.prototype.caller")))
+                        (some (.lit (.intrinsic n%"set Function.prototype.caller"))) false true)),
+                  .only n%"own-caller-of-a-function" false
+                    (.only n%"caller-on-the-prototype" false
+                      (.accessor (.string u%"caller")
+                        (some (.lit (.intrinsic n%"get Function.prototype.caller"))) none false true)),
+                  .only n%"own-caller-of-a-function" false
+                    (.only n%"caller-on-the-prototype" true
+                      (.accessor (.string u%"arguments")
+                        (some (.lit (.intrinsic n%"get Function.prototype.arguments")))
+                        (some (.lit (.intrinsic n%"set Function.prototype.arguments"))) false true)),
+                  .only n%"own-caller-of-a-function" false
+                    (.only n%"caller-on-the-prototype" false
+                      (.accessor (.string u%"arguments")
+                        (some (.lit (.intrinsic n%"get Function.prototype.arguments"))) none false
+                        true))] }
+              (.node n%"WeakSet.prototype"
+                { id := n%"WeakSet.prototype",
+                  clause := n%"sec-properties-of-the-weakset-prototype-object",
                   prototype := some n%"Object.prototype",
                   properties := [
-                    .data (.string u%"constructor") (.lit (.intrinsic n%"WeakMap")) true false true,
+                    .data (.string u%"add")
+                      (.function
+                        { alg := n%"%WeakSet.prototype.add%", length := 1, name := u%"add" }) true
+                      false true,
+                    .data (.string u%"constructor") (.lit (.intrinsic n%"WeakSet")) true false true,
                     .data (.string u%"delete")
                       (.function
-                        { alg := n%"%WeakMap.prototype.delete%", length := 1, name := u%"delete" })
+                        { alg := n%"%WeakSet.prototype.delete%", length := 1, name := u%"delete" })
                       true false true,
-                    .data (.string u%"get")
-                      (.function
-                        { alg := n%"%WeakMap.prototype.get%", length := 1, name := u%"get" }) true
-                      false true,
-                    .data (.string u%"getOrInsert")
-                      (.function
-                        { alg := n%"%WeakMap.prototype.getOrInsert%",
-                          length := 2,
-                          name := u%"getOrInsert" }) true false true,
-                    .data (.string u%"getOrInsertComputed")
-                      (.function
-                        { alg := n%"%WeakMap.prototype.getOrInsertComputed%",
-                          length := 2,
-                          name := u%"getOrInsertComputed" }) true false true,
                     .data (.string u%"has")
                       (.function
-                        { alg := n%"%WeakMap.prototype.has%", length := 1, name := u%"has" }) true
+                        { alg := n%"%WeakSet.prototype.has%", length := 1, name := u%"has" }) true
                       false true,
-                    .data (.string u%"set")
-                      (.function
-                        { alg := n%"%WeakMap.prototype.set%", length := 2, name := u%"set" }) true
-                      false true,
-                    .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"WeakMap")) false false
+                    .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"WeakSet")) false false
                       true] }
-                (.node n%"Uint8ClampedArray"
-                  { id := n%"Uint8ClampedArray",
-                    clause := n%"sec-typedarray-constructors",
-                    kind := .function
-                      { alg := n%"%Uint8ClampedArray%",
-                        length := 3,
-                        name := u%"Uint8ClampedArray",
-                        constructor := true },
-                    prototype := some n%"TypedArray",
-                    properties := [
-                      .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 1 1))) false
-                        false false,
-                      .data (.string u%"prototype")
-                        (.lit (.intrinsic n%"Uint8ClampedArray.prototype")) false false false] }
-                  .leaf .leaf) .leaf)
-              (.node n%"DataView.prototype"
-                { id := n%"DataView.prototype",
-                  clause := n%"sec-properties-of-the-dataview-prototype-object",
-                  prototype := some n%"Object.prototype",
-                  properties := [
-                    .accessor (.string u%"buffer")
-                      (some
-                        (.function
-                          { alg := n%"%get DataView.prototype.buffer%",
-                            length := 0,
-                            name := u%"get buffer" })) none false true,
-                    .accessor (.string u%"byteLength")
-                      (some
-                        (.function
-                          { alg := n%"%get DataView.prototype.byteLength%",
-                            length := 0,
-                            name := u%"get byteLength" })) none false true,
-                    .accessor (.string u%"byteOffset")
-                      (some
-                        (.function
-                          { alg := n%"%get DataView.prototype.byteOffset%",
-                            length := 0,
-                            name := u%"get byteOffset" })) none false true,
-                    .data (.string u%"constructor") (.lit (.intrinsic n%"DataView")) true false true,
-                    .data (.string u%"getBigInt64")
-                      (.function
-                        { alg := n%"%DataView.prototype.getBigInt64%",
-                          length := 1,
-                          name := u%"getBigInt64" }) true false true,
-                    .data (.string u%"getBigUint64")
-                      (.function
-                        { alg := n%"%DataView.prototype.getBigUint64%",
-                          length := 1,
-                          name := u%"getBigUint64" }) true false true,
-                    .data (.string u%"getFloat16")
-                      (.function
-                        { alg := n%"%DataView.prototype.getFloat16%",
-                          length := 1,
-                          name := u%"getFloat16" }) true false true,
-                    .data (.string u%"getFloat32")
-                      (.function
-                        { alg := n%"%DataView.prototype.getFloat32%",
-                          length := 1,
-                          name := u%"getFloat32" }) true false true,
-                    .data (.string u%"getFloat64")
-                      (.function
-                        { alg := n%"%DataView.prototype.getFloat64%",
-                          length := 1,
-                          name := u%"getFloat64" }) true false true,
-                    .data (.string u%"getInt8")
-                      (.function
-                        { alg := n%"%DataView.prototype.getInt8%",
-                          length := 1,
-                          name := u%"getInt8" }) true false true,
-                    .data (.string u%"getInt16")
-                      (.function
-                        { alg := n%"%DataView.prototype.getInt16%",
-                          length := 1,
-                          name := u%"getInt16" }) true false true,
-                    .data (.string u%"getInt32")
-                      (.function
-                        { alg := n%"%DataView.prototype.getInt32%",
-                          length := 1,
-                          name := u%"getInt32" }) true false true,
-                    .data (.string u%"getUint8")
-                      (.function
-                        { alg := n%"%DataView.prototype.getUint8%",
-                          length := 1,
-                          name := u%"getUint8" }) true false true,
-                    .data (.string u%"getUint16")
-                      (.function
-                        { alg := n%"%DataView.prototype.getUint16%",
-                          length := 1,
-                          name := u%"getUint16" }) true false true,
-                    .data (.string u%"getUint32")
-                      (.function
-                        { alg := n%"%DataView.prototype.getUint32%",
-                          length := 1,
-                          name := u%"getUint32" }) true false true,
-                    .data (.string u%"setBigInt64")
-                      (.function
-                        { alg := n%"%DataView.prototype.setBigInt64%",
-                          length := 2,
-                          name := u%"setBigInt64" }) true false true,
-                    .data (.string u%"setBigUint64")
-                      (.function
-                        { alg := n%"%DataView.prototype.setBigUint64%",
-                          length := 2,
-                          name := u%"setBigUint64" }) true false true,
-                    .data (.string u%"setFloat16")
-                      (.function
-                        { alg := n%"%DataView.prototype.setFloat16%",
-                          length := 2,
-                          name := u%"setFloat16" }) true false true,
-                    .data (.string u%"setFloat32")
-                      (.function
-                        { alg := n%"%DataView.prototype.setFloat32%",
-                          length := 2,
-                          name := u%"setFloat32" }) true false true,
-                    .data (.string u%"setFloat64")
-                      (.function
-                        { alg := n%"%DataView.prototype.setFloat64%",
-                          length := 2,
-                          name := u%"setFloat64" }) true false true,
-                    .data (.string u%"setInt8")
-                      (.function
-                        { alg := n%"%DataView.prototype.setInt8%",
-                          length := 2,
-                          name := u%"setInt8" }) true false true,
-                    .data (.string u%"setInt16")
-                      (.function
-                        { alg := n%"%DataView.prototype.setInt16%",
-                          length := 2,
-                          name := u%"setInt16" }) true false true,
-                    .data (.string u%"setInt32")
-                      (.function
-                        { alg := n%"%DataView.prototype.setInt32%",
-                          length := 2,
-                          name := u%"setInt32" }) true false true,
-                    .data (.string u%"setUint8")
-                      (.function
-                        { alg := n%"%DataView.prototype.setUint8%",
-                          length := 2,
-                          name := u%"setUint8" }) true false true,
-                    .data (.string u%"setUint16")
-                      (.function
-                        { alg := n%"%DataView.prototype.setUint16%",
-                          length := 2,
-                          name := u%"setUint16" }) true false true,
-                    .data (.string u%"setUint32")
-                      (.function
-                        { alg := n%"%DataView.prototype.setUint32%",
-                          length := 2,
-                          name := u%"setUint32" }) true false true,
-                    .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"DataView")) false false
-                      true] }
-                (.node n%"WeakSet.prototype"
-                  { id := n%"WeakSet.prototype",
-                    clause := n%"sec-properties-of-the-weakset-prototype-object",
+                (.node n%"WeakRef.prototype"
+                  { id := n%"WeakRef.prototype",
+                    clause := n%"sec-properties-of-the-weak-ref-prototype-object",
                     prototype := some n%"Object.prototype",
                     properties := [
-                      .data (.string u%"add")
-                        (.function
-                          { alg := n%"%WeakSet.prototype.add%", length := 1, name := u%"add" }) true
-                        false true,
-                      .data (.string u%"constructor") (.lit (.intrinsic n%"WeakSet")) true false
+                      .data (.string u%"constructor") (.lit (.intrinsic n%"WeakRef")) true false
                         true,
-                      .data (.string u%"delete")
+                      .data (.string u%"deref")
                         (.function
-                          { alg := n%"%WeakSet.prototype.delete%", length := 1, name := u%"delete" })
+                          { alg := n%"%WeakRef.prototype.deref%", length := 0, name := u%"deref" })
                         true false true,
-                      .data (.string u%"has")
+                      .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"WeakRef")) false
+                        false true] } .leaf .leaf)
+                (.node n%"DataView.prototype"
+                  { id := n%"DataView.prototype",
+                    clause := n%"sec-properties-of-the-dataview-prototype-object",
+                    prototype := some n%"Object.prototype",
+                    properties := [
+                      .accessor (.string u%"buffer")
+                        (some
+                          (.function
+                            { alg := n%"%get DataView.prototype.buffer%",
+                              length := 0,
+                              name := u%"get buffer" })) none false true,
+                      .accessor (.string u%"byteLength")
+                        (some
+                          (.function
+                            { alg := n%"%get DataView.prototype.byteLength%",
+                              length := 0,
+                              name := u%"get byteLength" })) none false true,
+                      .accessor (.string u%"byteOffset")
+                        (some
+                          (.function
+                            { alg := n%"%get DataView.prototype.byteOffset%",
+                              length := 0,
+                              name := u%"get byteOffset" })) none false true,
+                      .data (.string u%"constructor") (.lit (.intrinsic n%"DataView")) true false
+                        true,
+                      .data (.string u%"getBigInt64")
                         (.function
-                          { alg := n%"%WeakSet.prototype.has%", length := 1, name := u%"has" }) true
-                        false true,
-                      .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"WeakSet")) false
-                        false true] } .leaf .leaf) .leaf)))
-          (.node n%"encodeURIComponent"
-            { id := n%"encodeURIComponent",
-              clause := n%"sec-encodeuricomponent-uricomponent",
-              kind := .function
-                { alg := n%"%encodeURIComponent%", length := 1, name := u%"encodeURIComponent" },
-              prototype := some n%"Function.prototype" }
-            (.node n%"Temporal.PlainTime"
-              { id := n%"Temporal.PlainTime",
-                clause := n%"sec-temporal-plaintime-constructor",
-                kind := .function
-                  { alg := n%"%Temporal.PlainTime%",
-                    length := 0,
-                    name := u%"PlainTime",
-                    constructor := true },
-                prototype := some n%"Function.prototype",
-                properties := [
-                  .data (.string u%"prototype") (.lit (.intrinsic n%"Temporal.PlainTime.prototype"))
-                    false false false,
-                  .data (.string u%"from")
-                    (.function
-                      { alg := n%"%Temporal.PlainTime.from%", length := 1, name := u%"from" }) true
-                    false true,
-                  .data (.string u%"compare")
-                    (.function
-                      { alg := n%"%Temporal.PlainTime.compare%", length := 2, name := u%"compare" })
-                    true false true] }
+                          { alg := n%"%DataView.prototype.getBigInt64%",
+                            length := 1,
+                            name := u%"getBigInt64" }) true false true,
+                      .data (.string u%"getBigUint64")
+                        (.function
+                          { alg := n%"%DataView.prototype.getBigUint64%",
+                            length := 1,
+                            name := u%"getBigUint64" }) true false true,
+                      .data (.string u%"getFloat16")
+                        (.function
+                          { alg := n%"%DataView.prototype.getFloat16%",
+                            length := 1,
+                            name := u%"getFloat16" }) true false true,
+                      .data (.string u%"getFloat32")
+                        (.function
+                          { alg := n%"%DataView.prototype.getFloat32%",
+                            length := 1,
+                            name := u%"getFloat32" }) true false true,
+                      .data (.string u%"getFloat64")
+                        (.function
+                          { alg := n%"%DataView.prototype.getFloat64%",
+                            length := 1,
+                            name := u%"getFloat64" }) true false true,
+                      .data (.string u%"getInt8")
+                        (.function
+                          { alg := n%"%DataView.prototype.getInt8%",
+                            length := 1,
+                            name := u%"getInt8" }) true false true,
+                      .data (.string u%"getInt16")
+                        (.function
+                          { alg := n%"%DataView.prototype.getInt16%",
+                            length := 1,
+                            name := u%"getInt16" }) true false true,
+                      .data (.string u%"getInt32")
+                        (.function
+                          { alg := n%"%DataView.prototype.getInt32%",
+                            length := 1,
+                            name := u%"getInt32" }) true false true,
+                      .data (.string u%"getUint8")
+                        (.function
+                          { alg := n%"%DataView.prototype.getUint8%",
+                            length := 1,
+                            name := u%"getUint8" }) true false true,
+                      .data (.string u%"getUint16")
+                        (.function
+                          { alg := n%"%DataView.prototype.getUint16%",
+                            length := 1,
+                            name := u%"getUint16" }) true false true,
+                      .data (.string u%"getUint32")
+                        (.function
+                          { alg := n%"%DataView.prototype.getUint32%",
+                            length := 1,
+                            name := u%"getUint32" }) true false true,
+                      .data (.string u%"setBigInt64")
+                        (.function
+                          { alg := n%"%DataView.prototype.setBigInt64%",
+                            length := 2,
+                            name := u%"setBigInt64" }) true false true,
+                      .data (.string u%"setBigUint64")
+                        (.function
+                          { alg := n%"%DataView.prototype.setBigUint64%",
+                            length := 2,
+                            name := u%"setBigUint64" }) true false true,
+                      .data (.string u%"setFloat16")
+                        (.function
+                          { alg := n%"%DataView.prototype.setFloat16%",
+                            length := 2,
+                            name := u%"setFloat16" }) true false true,
+                      .data (.string u%"setFloat32")
+                        (.function
+                          { alg := n%"%DataView.prototype.setFloat32%",
+                            length := 2,
+                            name := u%"setFloat32" }) true false true,
+                      .data (.string u%"setFloat64")
+                        (.function
+                          { alg := n%"%DataView.prototype.setFloat64%",
+                            length := 2,
+                            name := u%"setFloat64" }) true false true,
+                      .data (.string u%"setInt8")
+                        (.function
+                          { alg := n%"%DataView.prototype.setInt8%",
+                            length := 2,
+                            name := u%"setInt8" }) true false true,
+                      .data (.string u%"setInt16")
+                        (.function
+                          { alg := n%"%DataView.prototype.setInt16%",
+                            length := 2,
+                            name := u%"setInt16" }) true false true,
+                      .data (.string u%"setInt32")
+                        (.function
+                          { alg := n%"%DataView.prototype.setInt32%",
+                            length := 2,
+                            name := u%"setInt32" }) true false true,
+                      .data (.string u%"setUint8")
+                        (.function
+                          { alg := n%"%DataView.prototype.setUint8%",
+                            length := 2,
+                            name := u%"setUint8" }) true false true,
+                      .data (.string u%"setUint16")
+                        (.function
+                          { alg := n%"%DataView.prototype.setUint16%",
+                            length := 2,
+                            name := u%"setUint16" }) true false true,
+                      .data (.string u%"setUint32")
+                        (.function
+                          { alg := n%"%DataView.prototype.setUint32%",
+                            length := 2,
+                            name := u%"setUint32" }) true false true,
+                      .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"DataView")) false
+                        false true] } .leaf .leaf))
               (.node n%"Iterator.prototype"
                 { id := n%"Iterator.prototype",
                   clause := n%"sec-%iterator.prototype%-object",
@@ -7332,66 +7294,72 @@ def intrinsics : NameMap Intrinsic :=
                           { alg := n%"%GeneratorPrototype.throw%", length := 1, name := u%"throw" })
                         true false true,
                       .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Generator")) false
-                        false true] } .leaf .leaf)
-                (.node n%"Temporal.PlainDate"
-                  { id := n%"Temporal.PlainDate",
-                    clause := n%"sec-temporal-plaindate-constructor",
+                        false true] } .leaf .leaf) .leaf)))
+          (.node n%"Intl.DateTimeFormat"
+            { id := n%"Intl.DateTimeFormat",
+              clause := n%"sec-intl-datetimeformat-constructor",
+              kind := .function
+                { alg := n%"%Intl.DateTimeFormat%",
+                  length := 0,
+                  name := u%"DateTimeFormat",
+                  constructor := true },
+              prototype := some n%"Function.prototype",
+              slots := [
+                (n%"AvailableLocales", .implementation n%"%Intl.DateTimeFormat%.[[AvailableLocales]]"),
+                (n%"RelevantExtensionKeys", .list [.lit (.string u%"ca"), .lit (.string u%"hc"), .lit (.string u%"nu")]),
+                (n%"ResolutionOptionDescriptors", .list [.record [n%"Key", n%"Property"] [.lit (.string u%"ca"), .lit (.string u%"calendar")], .record [n%"Key", n%"Property"] [.lit (.string u%"nu"), .lit (.string u%"numberingSystem")], .record [n%"Key", n%"Property", n%"Type"] [.lit (.string u%"hour12"), .lit (.string u%"hour12"), .lit (.enum n%"boolean")], .record [n%"Key", n%"Property", n%"Values"] [.lit (.string u%"hc"), .lit (.string u%"hourCycle"), .list [.lit (.string u%"h11"), .lit (.string u%"h12"), .lit (.string u%"h23"), .lit (.string u%"h24")]]]),
+                (n%"LocaleData", .implementation n%"%Intl.DateTimeFormat%.[[LocaleData]]")],
+              properties := [
+                .data (.string u%"prototype") (.lit (.intrinsic n%"Intl.DateTimeFormat.prototype"))
+                  false false false,
+                .data (.string u%"supportedLocalesOf")
+                  (.function
+                    { alg := n%"%Intl.DateTimeFormat.supportedLocalesOf%",
+                      length := 1,
+                      name := u%"supportedLocalesOf" }) true false true] }
+            (.node n%"encodeURIComponent"
+              { id := n%"encodeURIComponent",
+                clause := n%"sec-encodeuricomponent-uricomponent",
+                kind := .function
+                  { alg := n%"%encodeURIComponent%", length := 1, name := u%"encodeURIComponent" },
+                prototype := some n%"Function.prototype" }
+              (.node n%"URIError.prototype"
+                { id := n%"URIError.prototype",
+                  clause := n%"sec-properties-of-the-nativeerror-prototype-objects",
+                  prototype := some n%"Error.prototype",
+                  properties := [
+                    .data (.string u%"constructor") (.lit (.intrinsic n%"URIError")) true false true,
+                    .data (.string u%"message") (.lit (.string u%"")) true false true,
+                    .data (.string u%"name") (.lit (.string u%"URIError")) true false true] }
+                (.node n%"Temporal.PlainTime"
+                  { id := n%"Temporal.PlainTime",
+                    clause := n%"sec-temporal-plaintime-constructor",
                     kind := .function
-                      { alg := n%"%Temporal.PlainDate%",
-                        length := 3,
-                        name := u%"PlainDate",
+                      { alg := n%"%Temporal.PlainTime%",
+                        length := 0,
+                        name := u%"PlainTime",
                         constructor := true },
                     prototype := some n%"Function.prototype",
                     properties := [
                       .data (.string u%"prototype")
-                        (.lit (.intrinsic n%"Temporal.PlainDate.prototype")) false false false,
+                        (.lit (.intrinsic n%"Temporal.PlainTime.prototype")) false false false,
                       .data (.string u%"from")
                         (.function
-                          { alg := n%"%Temporal.PlainDate.from%", length := 1, name := u%"from" })
+                          { alg := n%"%Temporal.PlainTime.from%", length := 1, name := u%"from" })
                         true false true,
                       .data (.string u%"compare")
                         (.function
-                          { alg := n%"%Temporal.PlainDate.compare%",
+                          { alg := n%"%Temporal.PlainTime.compare%",
                             length := 2,
-                            name := u%"compare" }) true false true] } .leaf .leaf))
-              (.node n%"decodeURIComponent"
-                { id := n%"decodeURIComponent",
-                  clause := n%"sec-decodeuricomponent-encodeduricomponent",
-                  kind := .function
-                    { alg := n%"%decodeURIComponent%", length := 1, name := u%"decodeURIComponent" },
-                  prototype := some n%"Function.prototype" }
-                (.node n%"URIError.prototype"
-                  { id := n%"URIError.prototype",
-                    clause := n%"sec-properties-of-the-nativeerror-prototype-objects",
-                    prototype := some n%"Error.prototype",
-                    properties := [
-                      .data (.string u%"constructor") (.lit (.intrinsic n%"URIError")) true false
-                        true,
-                      .data (.string u%"message") (.lit (.string u%"")) true false true,
-                      .data (.string u%"name") (.lit (.string u%"URIError")) true false true] }
-                  .leaf .leaf) .leaf))
-            (.node n%"Intl.DateTimeFormat"
-              { id := n%"Intl.DateTimeFormat",
-                clause := n%"sec-intl-datetimeformat-constructor",
-                kind := .function
-                  { alg := n%"%Intl.DateTimeFormat%",
-                    length := 0,
-                    name := u%"DateTimeFormat",
-                    constructor := true },
-                prototype := some n%"Function.prototype",
-                slots := [
-                  (n%"AvailableLocales", .implementation n%"%Intl.DateTimeFormat%.[[AvailableLocales]]"),
-                  (n%"RelevantExtensionKeys", .list [.lit (.string u%"ca"), .lit (.string u%"hc"), .lit (.string u%"nu")]),
-                  (n%"ResolutionOptionDescriptors", .list [.record [n%"Key", n%"Property"] [.lit (.string u%"ca"), .lit (.string u%"calendar")], .record [n%"Key", n%"Property"] [.lit (.string u%"nu"), .lit (.string u%"numberingSystem")], .record [n%"Key", n%"Property", n%"Type"] [.lit (.string u%"hour12"), .lit (.string u%"hour12"), .lit (.enum n%"boolean")], .record [n%"Key", n%"Property", n%"Values"] [.lit (.string u%"hc"), .lit (.string u%"hourCycle"), .list [.lit (.string u%"h11"), .lit (.string u%"h12"), .lit (.string u%"h23"), .lit (.string u%"h24")]]]),
-                  (n%"LocaleData", .implementation n%"%Intl.DateTimeFormat%.[[LocaleData]]")],
-                properties := [
-                  .data (.string u%"prototype")
-                    (.lit (.intrinsic n%"Intl.DateTimeFormat.prototype")) false false false,
-                  .data (.string u%"supportedLocalesOf")
-                    (.function
-                      { alg := n%"%Intl.DateTimeFormat.supportedLocalesOf%",
+                            name := u%"compare" }) true false true] } .leaf .leaf)
+                (.node n%"decodeURIComponent"
+                  { id := n%"decodeURIComponent",
+                    clause := n%"sec-decodeuricomponent-encodeduricomponent",
+                    kind := .function
+                      { alg := n%"%decodeURIComponent%",
                         length := 1,
-                        name := u%"supportedLocalesOf" }) true false true] }
+                        name := u%"decodeURIComponent" },
+                    prototype := some n%"Function.prototype" } .leaf .leaf))
               (.node n%"Int8Array.prototype"
                 { id := n%"Int8Array.prototype",
                   clause := n%"sec-properties-of-typedarray-prototype-objects",
@@ -7410,16 +7378,21 @@ def intrinsics : NameMap Intrinsic :=
                         true,
                       .data (.string u%"message") (.lit (.string u%"")) true false true,
                       .data (.string u%"name") (.lit (.string u%"EvalError")) true false true] }
-                  .leaf .leaf) .leaf)
-              (.node n%"TypeError.prototype"
-                { id := n%"TypeError.prototype",
-                  clause := n%"sec-properties-of-the-nativeerror-prototype-objects",
-                  prototype := some n%"Error.prototype",
-                  properties := [
-                    .data (.string u%"constructor") (.lit (.intrinsic n%"TypeError")) true false
-                      true,
-                    .data (.string u%"message") (.lit (.string u%"")) true false true,
-                    .data (.string u%"name") (.lit (.string u%"TypeError")) true false true] }
+                  .leaf .leaf) .leaf))
+            (.node n%"TypeError.prototype"
+              { id := n%"TypeError.prototype",
+                clause := n%"sec-properties-of-the-nativeerror-prototype-objects",
+                prototype := some n%"Error.prototype",
+                properties := [
+                  .data (.string u%"constructor") (.lit (.intrinsic n%"TypeError")) true false true,
+                  .data (.string u%"message") (.lit (.string u%"")) true false true,
+                  .data (.string u%"name") (.lit (.string u%"TypeError")) true false true] }
+              (.node n%"String.fromCharCode"
+                { id := n%"String.fromCharCode",
+                  clause := n%"sec-string.fromcharcode",
+                  kind := .function
+                    { alg := n%"%String.fromCharCode%", length := 1, name := u%"fromCharCode" },
+                  prototype := some n%"Function.prototype" }
                 (.node n%"Intl.DurationFormat"
                   { id := n%"Intl.DurationFormat",
                     clause := n%"sec-intl-durationformat-constructor",
@@ -7441,85 +7414,81 @@ def intrinsics : NameMap Intrinsic :=
                         (.function
                           { alg := n%"%Intl.DurationFormat.supportedLocalesOf%",
                             length := 1,
-                            name := u%"supportedLocalesOf" }) true false true] } .leaf .leaf) .leaf))))))
-    (.node n%"Intl.PluralRules.prototype"
-      { id := n%"Intl.PluralRules.prototype",
-        clause := n%"sec-properties-of-intl-pluralrules-prototype-object",
-        prototype := some n%"Object.prototype",
-        properties := [
-          .data (.string u%"constructor") (.lit (.intrinsic n%"Intl.PluralRules")) true false true,
-          .data (.string u%"resolvedOptions")
-            (.function
-              { alg := n%"%Intl.PluralRules.prototype.resolvedOptions%",
-                length := 0,
-                name := u%"resolvedOptions" }) true false true,
-          .data (.string u%"select")
-            (.function
-              { alg := n%"%Intl.PluralRules.prototype.select%", length := 1, name := u%"select" })
-            true false true,
-          .data (.string u%"selectRange")
-            (.function
-              { alg := n%"%Intl.PluralRules.prototype.selectRange%",
-                length := 2,
-                name := u%"selectRange" }) true false true,
-          .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Intl.PluralRules")) false false
-            true] }
-      (.node n%"ForInIteratorPrototype"
-        { id := n%"ForInIteratorPrototype",
-          clause := n%"sec-%foriniteratorprototype%-object",
-          prototype := some n%"Iterator.prototype",
+                            name := u%"supportedLocalesOf" }) true false true] } .leaf .leaf) .leaf)
+              (.node n%"Array.prototype.keys"
+                { id := n%"Array.prototype.keys",
+                  clause := n%"sec-array.prototype.keys",
+                  kind := .function { alg := n%"%Array.prototype.keys%", length := 0, name := u%"keys" },
+                  prototype := some n%"Function.prototype" }
+                (.node n%"AbstractModuleSource"
+                  { id := n%"AbstractModuleSource",
+                    clause := n%"sec-%abstractmodulesource%-constructor",
+                    kind := .function
+                      { alg := n%"%AbstractModuleSource%",
+                        length := 0,
+                        name := u%"AbstractModuleSource",
+                        constructor := true },
+                    prototype := some n%"Function.prototype",
+                    properties := [
+                      .data (.string u%"prototype")
+                        (.lit (.intrinsic n%"AbstractModuleSource.prototype")) false false false] }
+                  .leaf .leaf) .leaf))))))
+    (.node n%"String.prototype.substring"
+      { id := n%"String.prototype.substring",
+        clause := n%"sec-string.prototype.substring",
+        kind := .function { alg := n%"%String.prototype.substring%", length := 2, name := u%"substring" },
+        prototype := some n%"Function.prototype" }
+      (.node n%"Temporal.PlainMonthDay"
+        { id := n%"Temporal.PlainMonthDay",
+          clause := n%"sec-temporal-plainmonthday-constructor",
+          kind := .function
+            { alg := n%"%Temporal.PlainMonthDay%",
+              length := 2,
+              name := u%"PlainMonthDay",
+              constructor := true },
+          prototype := some n%"Function.prototype",
           properties := [
-            .data (.string u%"next")
-              (.function { alg := n%"%ForInIteratorPrototype.next%", length := 0, name := u%"next" })
+            .data (.string u%"prototype") (.lit (.intrinsic n%"Temporal.PlainMonthDay.prototype"))
+              false false false,
+            .data (.string u%"from")
+              (.function { alg := n%"%Temporal.PlainMonthDay.from%", length := 1, name := u%"from" })
               true false true] }
-        (.node n%"IntlSegmentsPrototype"
-          { id := n%"IntlSegmentsPrototype",
-            clause := n%"sec-%intlsegmentsprototype%-object",
-            prototype := some n%"Object.prototype",
-            properties := [
-              .data (.string u%"containing")
-                (.function
-                  { alg := n%"%IntlSegmentsPrototype.containing%",
-                    length := 1,
-                    name := u%"containing" }) true false true,
-              .data (.symbol n%"Symbol.iterator")
-                (.function
-                  { alg := n%"%IntlSegmentsPrototype [ Symbol.iterator ]%",
-                    length := 0,
-                    name := u%"[Symbol.iterator]" }) true false true] }
-          (.node n%"RangeError.prototype"
-            { id := n%"RangeError.prototype",
-              clause := n%"sec-properties-of-the-nativeerror-prototype-objects",
-              prototype := some n%"Error.prototype",
+        (.node n%"Map.prototype.entries"
+          { id := n%"Map.prototype.entries",
+            clause := n%"sec-map.prototype.entries",
+            kind := .function { alg := n%"%Map.prototype.entries%", length := 0, name := u%"entries" },
+            prototype := some n%"Function.prototype" }
+          (.node n%"SetIteratorPrototype"
+            { id := n%"SetIteratorPrototype",
+              clause := n%"sec-%setiteratorprototype%-object",
+              prototype := some n%"Iterator.prototype",
               properties := [
-                .data (.string u%"constructor") (.lit (.intrinsic n%"RangeError")) true false true,
-                .data (.string u%"message") (.lit (.string u%"")) true false true,
-                .data (.string u%"name") (.lit (.string u%"RangeError")) true false true] }
-            (.node n%"Int16Array.prototype"
-              { id := n%"Int16Array.prototype",
-                clause := n%"sec-properties-of-typedarray-prototype-objects",
-                prototype := some n%"TypedArray.prototype",
+                .data (.string u%"next")
+                  (.function
+                    { alg := n%"%SetIteratorPrototype.next%", length := 0, name := u%"next" }) true
+                  false true,
+                .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Set Iterator")) false false
+                  true] }
+            (.node n%"MapIteratorPrototype"
+              { id := n%"MapIteratorPrototype",
+                clause := n%"sec-%mapiteratorprototype%-object",
+                prototype := some n%"Iterator.prototype",
                 properties := [
-                  .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 2 1))) false false
-                    false,
-                  .data (.string u%"constructor") (.lit (.intrinsic n%"Int16Array")) true false true] }
-              (.node n%"AsyncDisposableStack"
-                { id := n%"AsyncDisposableStack",
-                  clause := n%"sec-asyncdisposablestack-constructor",
-                  kind := .function
-                    { alg := n%"%AsyncDisposableStack%",
-                      length := 0,
-                      name := u%"AsyncDisposableStack",
-                      constructor := true },
-                  prototype := some n%"Function.prototype",
+                  .data (.string u%"next")
+                    (.function
+                      { alg := n%"%MapIteratorPrototype.next%", length := 0, name := u%"next" })
+                    true false true,
+                  .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Map Iterator")) false
+                    false true] }
+              (.node n%"Int16Array.prototype"
+                { id := n%"Int16Array.prototype",
+                  clause := n%"sec-properties-of-typedarray-prototype-objects",
+                  prototype := some n%"TypedArray.prototype",
                   properties := [
-                    .data (.string u%"prototype")
-                      (.lit (.intrinsic n%"AsyncDisposableStack.prototype")) false false false] }
-                (.node n%"Array.prototype.keys"
-                  { id := n%"Array.prototype.keys",
-                    clause := n%"sec-array.prototype.keys",
-                    kind := .function { alg := n%"%Array.prototype.keys%", length := 0, name := u%"keys" },
-                    prototype := some n%"Function.prototype" } .leaf .leaf)
+                    .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 2 1))) false
+                      false false,
+                    .data (.string u%"constructor") (.lit (.intrinsic n%"Int16Array")) true false
+                      true] }
                 (.node n%"FinalizationRegistry"
                   { id := n%"FinalizationRegistry",
                     clause := n%"sec-finalization-registry-constructor",
@@ -7532,18 +7501,7 @@ def intrinsics : NameMap Intrinsic :=
                     properties := [
                       .data (.string u%"prototype")
                         (.lit (.intrinsic n%"FinalizationRegistry.prototype")) false false false] }
-                  .leaf .leaf))
-              (.node n%"MapIteratorPrototype"
-                { id := n%"MapIteratorPrototype",
-                  clause := n%"sec-%mapiteratorprototype%-object",
-                  prototype := some n%"Iterator.prototype",
-                  properties := [
-                    .data (.string u%"next")
-                      (.function
-                        { alg := n%"%MapIteratorPrototype.next%", length := 0, name := u%"next" })
-                      true false true,
-                    .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Map Iterator")) false
-                      false true] }
+                  .leaf .leaf)
                 (.node n%"Int32Array.prototype"
                   { id := n%"Int32Array.prototype",
                     clause := n%"sec-properties-of-typedarray-prototype-objects",
@@ -7552,514 +7510,524 @@ def intrinsics : NameMap Intrinsic :=
                       .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 4 1))) false
                         false false,
                       .data (.string u%"constructor") (.lit (.intrinsic n%"Int32Array")) true false
-                        true] } .leaf .leaf) .leaf))
-            (.node n%"Uint8Array.prototype"
-              { id := n%"Uint8Array.prototype",
+                        true] } .leaf .leaf))
+              (.node n%"Set.prototype.values"
+                { id := n%"Set.prototype.values",
+                  clause := n%"sec-set.prototype.values",
+                  kind := .function { alg := n%"%Set.prototype.values%", length := 0, name := u%"values" },
+                  prototype := some n%"Function.prototype" }
+                (.node n%"RangeError.prototype"
+                  { id := n%"RangeError.prototype",
+                    clause := n%"sec-properties-of-the-nativeerror-prototype-objects",
+                    prototype := some n%"Error.prototype",
+                    properties := [
+                      .data (.string u%"constructor") (.lit (.intrinsic n%"RangeError")) true false
+                        true,
+                      .data (.string u%"message") (.lit (.string u%"")) true false true,
+                      .data (.string u%"name") (.lit (.string u%"RangeError")) true false true] }
+                  .leaf .leaf) .leaf))
+            (.node n%"ArrayBuffer.prototype"
+              { id := n%"ArrayBuffer.prototype",
+                clause := n%"sec-properties-of-the-arraybuffer-prototype-object",
+                prototype := some n%"Object.prototype",
+                properties := [
+                  .accessor (.string u%"byteLength")
+                    (some
+                      (.function
+                        { alg := n%"%get ArrayBuffer.prototype.byteLength%",
+                          length := 0,
+                          name := u%"get byteLength" })) none false true,
+                  .data (.string u%"constructor") (.lit (.intrinsic n%"ArrayBuffer")) true false
+                    true,
+                  .accessor (.string u%"detached")
+                    (some
+                      (.function
+                        { alg := n%"%get ArrayBuffer.prototype.detached%",
+                          length := 0,
+                          name := u%"get detached" })) none false true,
+                  .accessor (.string u%"maxByteLength")
+                    (some
+                      (.function
+                        { alg := n%"%get ArrayBuffer.prototype.maxByteLength%",
+                          length := 0,
+                          name := u%"get maxByteLength" })) none false true,
+                  .accessor (.string u%"resizable")
+                    (some
+                      (.function
+                        { alg := n%"%get ArrayBuffer.prototype.resizable%",
+                          length := 0,
+                          name := u%"get resizable" })) none false true,
+                  .data (.string u%"resize")
+                    (.function
+                      { alg := n%"%ArrayBuffer.prototype.resize%", length := 1, name := u%"resize" })
+                    true false true,
+                  .data (.string u%"slice")
+                    (.function
+                      { alg := n%"%ArrayBuffer.prototype.slice%", length := 2, name := u%"slice" })
+                    true false true,
+                  .data (.string u%"transfer")
+                    (.function
+                      { alg := n%"%ArrayBuffer.prototype.transfer%",
+                        length := 0,
+                        name := u%"transfer" }) true false true,
+                  .data (.string u%"transferToFixedLength")
+                    (.function
+                      { alg := n%"%ArrayBuffer.prototype.transferToFixedLength%",
+                        length := 0,
+                        name := u%"transferToFixedLength" }) true false true,
+                  .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"ArrayBuffer")) false
+                    false true] }
+              (.node n%"TypedArray.prototype"
+                { id := n%"TypedArray.prototype",
+                  clause := n%"sec-properties-of-the-%typedarrayprototype%-object",
+                  prototype := some n%"Object.prototype",
+                  properties := [
+                    .data (.string u%"at")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.at%", length := 1, name := u%"at" }) true
+                      false true,
+                    .accessor (.string u%"buffer")
+                      (some
+                        (.function
+                          { alg := n%"%get TypedArray.prototype.buffer%",
+                            length := 0,
+                            name := u%"get buffer" })) none false true,
+                    .accessor (.string u%"byteLength")
+                      (some
+                        (.function
+                          { alg := n%"%get TypedArray.prototype.byteLength%",
+                            length := 0,
+                            name := u%"get byteLength" })) none false true,
+                    .accessor (.string u%"byteOffset")
+                      (some
+                        (.function
+                          { alg := n%"%get TypedArray.prototype.byteOffset%",
+                            length := 0,
+                            name := u%"get byteOffset" })) none false true,
+                    .data (.string u%"constructor") (.lit (.intrinsic n%"TypedArray")) true false
+                      true,
+                    .data (.string u%"copyWithin")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.copyWithin%",
+                          length := 2,
+                          name := u%"copyWithin" }) true false true,
+                    .data (.string u%"entries")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.entries%",
+                          length := 0,
+                          name := u%"entries" }) true false true,
+                    .data (.string u%"every")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.every%", length := 1, name := u%"every" })
+                      true false true,
+                    .data (.string u%"fill")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.fill%", length := 1, name := u%"fill" })
+                      true false true,
+                    .data (.string u%"filter")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.filter%",
+                          length := 1,
+                          name := u%"filter" }) true false true,
+                    .data (.string u%"find")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.find%", length := 1, name := u%"find" })
+                      true false true,
+                    .data (.string u%"findIndex")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.findIndex%",
+                          length := 1,
+                          name := u%"findIndex" }) true false true,
+                    .data (.string u%"findLast")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.findLast%",
+                          length := 1,
+                          name := u%"findLast" }) true false true,
+                    .data (.string u%"findLastIndex")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.findLastIndex%",
+                          length := 1,
+                          name := u%"findLastIndex" }) true false true,
+                    .data (.string u%"forEach")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.forEach%",
+                          length := 1,
+                          name := u%"forEach" }) true false true,
+                    .data (.string u%"includes")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.includes%",
+                          length := 1,
+                          name := u%"includes" }) true false true,
+                    .data (.string u%"indexOf")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.indexOf%",
+                          length := 1,
+                          name := u%"indexOf" }) true false true,
+                    .data (.string u%"join")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.join%", length := 1, name := u%"join" })
+                      true false true,
+                    .data (.string u%"keys")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.keys%", length := 0, name := u%"keys" })
+                      true false true,
+                    .data (.string u%"lastIndexOf")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.lastIndexOf%",
+                          length := 1,
+                          name := u%"lastIndexOf" }) true false true,
+                    .accessor (.string u%"length")
+                      (some
+                        (.function
+                          { alg := n%"%get TypedArray.prototype.length%",
+                            length := 0,
+                            name := u%"get length" })) none false true,
+                    .data (.string u%"map")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.map%", length := 1, name := u%"map" })
+                      true false true,
+                    .data (.string u%"reduce")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.reduce%",
+                          length := 1,
+                          name := u%"reduce" }) true false true,
+                    .data (.string u%"reduceRight")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.reduceRight%",
+                          length := 1,
+                          name := u%"reduceRight" }) true false true,
+                    .data (.string u%"reverse")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.reverse%",
+                          length := 0,
+                          name := u%"reverse" }) true false true,
+                    .data (.string u%"set")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.set%", length := 1, name := u%"set" })
+                      true false true,
+                    .data (.string u%"slice")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.slice%", length := 2, name := u%"slice" })
+                      true false true,
+                    .data (.string u%"some")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.some%", length := 1, name := u%"some" })
+                      true false true,
+                    .data (.string u%"sort")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.sort%", length := 1, name := u%"sort" })
+                      true false true,
+                    .data (.string u%"subarray")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.subarray%",
+                          length := 2,
+                          name := u%"subarray" }) true false true,
+                    .data (.string u%"toLocaleString")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.toLocaleString%",
+                          length := 0,
+                          name := u%"toLocaleString" }) true false true,
+                    .data (.string u%"toReversed")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.toReversed%",
+                          length := 0,
+                          name := u%"toReversed" }) true false true,
+                    .data (.string u%"toSorted")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.toSorted%",
+                          length := 1,
+                          name := u%"toSorted" }) true false true,
+                    .data (.string u%"toString") (.lit (.intrinsic n%"Array.prototype.toString"))
+                      true false true,
+                    .data (.string u%"values") (.lit (.intrinsic n%"TypedArray.prototype.values"))
+                      true false true,
+                    .data (.string u%"with")
+                      (.function
+                        { alg := n%"%TypedArray.prototype.with%", length := 2, name := u%"with" })
+                      true false true,
+                    .data (.symbol n%"Symbol.iterator")
+                      (.lit (.intrinsic n%"TypedArray.prototype.values")) true false true,
+                    .accessor (.symbol n%"Symbol.toStringTag")
+                      (some
+                        (.function
+                          { alg := n%"%get TypedArray.prototype [ Symbol.toStringTag ]%",
+                            length := 0,
+                            name := u%"get [Symbol.toStringTag]" })) none false true] }
+                (.node n%"String.fromCodePoint"
+                  { id := n%"String.fromCodePoint",
+                    clause := n%"sec-string.fromcodepoint",
+                    kind := .function
+                      { alg := n%"%String.fromCodePoint%", length := 1, name := u%"fromCodePoint" },
+                    prototype := some n%"Function.prototype" } .leaf .leaf)
+                (.node n%"Uint8Array.prototype"
+                  { id := n%"Uint8Array.prototype",
+                    clause := n%"sec-properties-of-typedarray-prototype-objects",
+                    prototype := some n%"TypedArray.prototype",
+                    properties := [
+                      .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 1 1))) false
+                        false false,
+                      .data (.string u%"constructor") (.lit (.intrinsic n%"Uint8Array")) true false
+                        true,
+                      .data (.string u%"setFromBase64")
+                        (.function
+                          { alg := n%"%Uint8Array.prototype.setFromBase64%",
+                            length := 1,
+                            name := u%"setFromBase64" }) true false true,
+                      .data (.string u%"setFromHex")
+                        (.function
+                          { alg := n%"%Uint8Array.prototype.setFromHex%",
+                            length := 1,
+                            name := u%"setFromHex" }) true false true,
+                      .data (.string u%"toBase64")
+                        (.function
+                          { alg := n%"%Uint8Array.prototype.toBase64%",
+                            length := 0,
+                            name := u%"toBase64" }) true false true,
+                      .data (.string u%"toHex")
+                        (.function
+                          { alg := n%"%Uint8Array.prototype.toHex%",
+                            length := 0,
+                            name := u%"toHex" }) true false true] } .leaf .leaf))
+              (.node n%"IntlSegmentsPrototype"
+                { id := n%"IntlSegmentsPrototype",
+                  clause := n%"sec-%intlsegmentsprototype%-object",
+                  prototype := some n%"Object.prototype",
+                  properties := [
+                    .data (.string u%"containing")
+                      (.function
+                        { alg := n%"%IntlSegmentsPrototype.containing%",
+                          length := 1,
+                          name := u%"containing" }) true false true,
+                    .data (.symbol n%"Symbol.iterator")
+                      (.function
+                        { alg := n%"%IntlSegmentsPrototype [ Symbol.iterator ]%",
+                          length := 0,
+                          name := u%"[Symbol.iterator]" }) true false true] }
+                (.node n%"Intl.Locale.prototype"
+                  { id := n%"Intl.Locale.prototype",
+                    clause := n%"sec-properties-of-intl-locale-prototype-object",
+                    prototype := some n%"Object.prototype",
+                    properties := [
+                      .data (.string u%"constructor") (.lit (.intrinsic n%"Intl.Locale")) true false
+                        true,
+                      .accessor (.string u%"baseName")
+                        (some
+                          (.function
+                            { alg := n%"%get Intl.Locale.prototype.baseName%",
+                              length := 0,
+                              name := u%"get baseName" })) none false true,
+                      .accessor (.string u%"calendar")
+                        (some
+                          (.function
+                            { alg := n%"%get Intl.Locale.prototype.calendar%",
+                              length := 0,
+                              name := u%"get calendar" })) none false true,
+                      .accessor (.string u%"caseFirst")
+                        (some
+                          (.function
+                            { alg := n%"%get Intl.Locale.prototype.caseFirst%",
+                              length := 0,
+                              name := u%"get caseFirst" })) none false true,
+                      .accessor (.string u%"collation")
+                        (some
+                          (.function
+                            { alg := n%"%get Intl.Locale.prototype.collation%",
+                              length := 0,
+                              name := u%"get collation" })) none false true,
+                      .accessor (.string u%"firstDayOfWeek")
+                        (some
+                          (.function
+                            { alg := n%"%get Intl.Locale.prototype.firstDayOfWeek%",
+                              length := 0,
+                              name := u%"get firstDayOfWeek" })) none false true,
+                      .accessor (.string u%"hourCycle")
+                        (some
+                          (.function
+                            { alg := n%"%get Intl.Locale.prototype.hourCycle%",
+                              length := 0,
+                              name := u%"get hourCycle" })) none false true,
+                      .accessor (.string u%"language")
+                        (some
+                          (.function
+                            { alg := n%"%get Intl.Locale.prototype.language%",
+                              length := 0,
+                              name := u%"get language" })) none false true,
+                      .data (.string u%"maximize")
+                        (.function
+                          { alg := n%"%Intl.Locale.prototype.maximize%",
+                            length := 0,
+                            name := u%"maximize" }) true false true,
+                      .data (.string u%"minimize")
+                        (.function
+                          { alg := n%"%Intl.Locale.prototype.minimize%",
+                            length := 0,
+                            name := u%"minimize" }) true false true,
+                      .accessor (.string u%"numberingSystem")
+                        (some
+                          (.function
+                            { alg := n%"%get Intl.Locale.prototype.numberingSystem%",
+                              length := 0,
+                              name := u%"get numberingSystem" })) none false true,
+                      .accessor (.string u%"numeric")
+                        (some
+                          (.function
+                            { alg := n%"%get Intl.Locale.prototype.numeric%",
+                              length := 0,
+                              name := u%"get numeric" })) none false true,
+                      .accessor (.string u%"region")
+                        (some
+                          (.function
+                            { alg := n%"%get Intl.Locale.prototype.region%",
+                              length := 0,
+                              name := u%"get region" })) none false true,
+                      .accessor (.string u%"script")
+                        (some
+                          (.function
+                            { alg := n%"%get Intl.Locale.prototype.script%",
+                              length := 0,
+                              name := u%"get script" })) none false true,
+                      .data (.string u%"toString")
+                        (.function
+                          { alg := n%"%Intl.Locale.prototype.toString%",
+                            length := 0,
+                            name := u%"toString" }) true false true,
+                      .data (.string u%"getCalendars")
+                        (.function
+                          { alg := n%"%Intl.Locale.prototype.getCalendars%",
+                            length := 0,
+                            name := u%"getCalendars" }) true false true,
+                      .data (.string u%"getCollations")
+                        (.function
+                          { alg := n%"%Intl.Locale.prototype.getCollations%",
+                            length := 0,
+                            name := u%"getCollations" }) true false true,
+                      .data (.string u%"getHourCycles")
+                        (.function
+                          { alg := n%"%Intl.Locale.prototype.getHourCycles%",
+                            length := 0,
+                            name := u%"getHourCycles" }) true false true,
+                      .data (.string u%"getNumberingSystems")
+                        (.function
+                          { alg := n%"%Intl.Locale.prototype.getNumberingSystems%",
+                            length := 0,
+                            name := u%"getNumberingSystems" }) true false true,
+                      .data (.string u%"getTimeZones")
+                        (.function
+                          { alg := n%"%Intl.Locale.prototype.getTimeZones%",
+                            length := 0,
+                            name := u%"getTimeZones" }) true false true,
+                      .data (.string u%"getTextInfo")
+                        (.function
+                          { alg := n%"%Intl.Locale.prototype.getTextInfo%",
+                            length := 0,
+                            name := u%"getTextInfo" }) true false true,
+                      .data (.string u%"getWeekInfo")
+                        (.function
+                          { alg := n%"%Intl.Locale.prototype.getWeekInfo%",
+                            length := 0,
+                            name := u%"getWeekInfo" }) true false true,
+                      .accessor (.string u%"variants")
+                        (some
+                          (.function
+                            { alg := n%"%get Intl.Locale.prototype.variants%",
+                              length := 0,
+                              name := u%"get variants" })) none false true,
+                      .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Intl.Locale")) false
+                        false true] } .leaf .leaf) .leaf)))
+          (.node n%"AsyncGeneratorFunction"
+            { id := n%"AsyncGeneratorFunction",
+              clause := n%"sec-asyncgeneratorfunction-constructor",
+              kind := .function
+                { alg := n%"%AsyncGeneratorFunction%",
+                  length := 1,
+                  name := u%"AsyncGeneratorFunction",
+                  constructor := true },
+              prototype := some n%"Function",
+              properties := [
+                .data (.string u%"prototype")
+                  (.lit (.intrinsic n%"AsyncGeneratorFunction.prototype")) false false false] }
+            (.node n%"Uint32Array.prototype"
+              { id := n%"Uint32Array.prototype",
                 clause := n%"sec-properties-of-typedarray-prototype-objects",
                 prototype := some n%"TypedArray.prototype",
                 properties := [
-                  .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 1 1))) false false
+                  .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 4 1))) false false
                     false,
-                  .data (.string u%"constructor") (.lit (.intrinsic n%"Uint8Array")) true false true,
-                  .data (.string u%"setFromBase64")
-                    (.function
-                      { alg := n%"%Uint8Array.prototype.setFromBase64%",
-                        length := 1,
-                        name := u%"setFromBase64" }) true false true,
-                  .data (.string u%"setFromHex")
-                    (.function
-                      { alg := n%"%Uint8Array.prototype.setFromHex%",
-                        length := 1,
-                        name := u%"setFromHex" }) true false true,
-                  .data (.string u%"toBase64")
-                    (.function
-                      { alg := n%"%Uint8Array.prototype.toBase64%",
-                        length := 0,
-                        name := u%"toBase64" }) true false true,
-                  .data (.string u%"toHex")
-                    (.function
-                      { alg := n%"%Uint8Array.prototype.toHex%", length := 0, name := u%"toHex" })
-                    true false true] }
-              (.node n%"SetIteratorPrototype"
-                { id := n%"SetIteratorPrototype",
-                  clause := n%"sec-%setiteratorprototype%-object",
+                  .data (.string u%"constructor") (.lit (.intrinsic n%"Uint32Array")) true false
+                    true] }
+              (.node n%"SyntaxError.prototype"
+                { id := n%"SyntaxError.prototype",
+                  clause := n%"sec-properties-of-the-nativeerror-prototype-objects",
+                  prototype := some n%"Error.prototype",
+                  properties := [
+                    .data (.string u%"constructor") (.lit (.intrinsic n%"SyntaxError")) true false
+                      true,
+                    .data (.string u%"message") (.lit (.string u%"")) true false true,
+                    .data (.string u%"name") (.lit (.string u%"SyntaxError")) true false true] }
+                (.node n%"RegExp.prototype.exec"
+                  { id := n%"RegExp.prototype.exec",
+                    clause := n%"sec-regexp.prototype.exec",
+                    kind := .function { alg := n%"%RegExp.prototype.exec%", length := 1, name := u%"exec" },
+                    prototype := some n%"Function.prototype" } .leaf .leaf)
+                (.node n%"Uint16Array.prototype"
+                  { id := n%"Uint16Array.prototype",
+                    clause := n%"sec-properties-of-typedarray-prototype-objects",
+                    prototype := some n%"TypedArray.prototype",
+                    properties := [
+                      .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 2 1))) false
+                        false false,
+                      .data (.string u%"constructor") (.lit (.intrinsic n%"Uint16Array")) true false
+                        true] } .leaf .leaf))
+              (.node n%"ArrayIteratorPrototype"
+                { id := n%"ArrayIteratorPrototype",
+                  clause := n%"sec-%arrayiteratorprototype%-object",
                   prototype := some n%"Iterator.prototype",
                   properties := [
                     .data (.string u%"next")
                       (.function
-                        { alg := n%"%SetIteratorPrototype.next%", length := 0, name := u%"next" })
+                        { alg := n%"%ArrayIteratorPrototype.next%", length := 0, name := u%"next" })
                       true false true,
-                    .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Set Iterator")) false
+                    .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Array Iterator")) false
                       false true] }
-                (.node n%"Set.prototype.values"
-                  { id := n%"Set.prototype.values",
-                    clause := n%"sec-set.prototype.values",
-                    kind := .function { alg := n%"%Set.prototype.values%", length := 0, name := u%"values" },
-                    prototype := some n%"Function.prototype" } .leaf .leaf)
-                (.node n%"TypedArray.prototype"
-                  { id := n%"TypedArray.prototype",
-                    clause := n%"sec-properties-of-the-%typedarrayprototype%-object",
-                    prototype := some n%"Object.prototype",
-                    properties := [
-                      .data (.string u%"at")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.at%", length := 1, name := u%"at" })
-                        true false true,
-                      .accessor (.string u%"buffer")
-                        (some
-                          (.function
-                            { alg := n%"%get TypedArray.prototype.buffer%",
-                              length := 0,
-                              name := u%"get buffer" })) none false true,
-                      .accessor (.string u%"byteLength")
-                        (some
-                          (.function
-                            { alg := n%"%get TypedArray.prototype.byteLength%",
-                              length := 0,
-                              name := u%"get byteLength" })) none false true,
-                      .accessor (.string u%"byteOffset")
-                        (some
-                          (.function
-                            { alg := n%"%get TypedArray.prototype.byteOffset%",
-                              length := 0,
-                              name := u%"get byteOffset" })) none false true,
-                      .data (.string u%"constructor") (.lit (.intrinsic n%"TypedArray")) true false
-                        true,
-                      .data (.string u%"copyWithin")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.copyWithin%",
-                            length := 2,
-                            name := u%"copyWithin" }) true false true,
-                      .data (.string u%"entries")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.entries%",
-                            length := 0,
-                            name := u%"entries" }) true false true,
-                      .data (.string u%"every")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.every%",
-                            length := 1,
-                            name := u%"every" }) true false true,
-                      .data (.string u%"fill")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.fill%", length := 1, name := u%"fill" })
-                        true false true,
-                      .data (.string u%"filter")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.filter%",
-                            length := 1,
-                            name := u%"filter" }) true false true,
-                      .data (.string u%"find")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.find%", length := 1, name := u%"find" })
-                        true false true,
-                      .data (.string u%"findIndex")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.findIndex%",
-                            length := 1,
-                            name := u%"findIndex" }) true false true,
-                      .data (.string u%"findLast")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.findLast%",
-                            length := 1,
-                            name := u%"findLast" }) true false true,
-                      .data (.string u%"findLastIndex")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.findLastIndex%",
-                            length := 1,
-                            name := u%"findLastIndex" }) true false true,
-                      .data (.string u%"forEach")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.forEach%",
-                            length := 1,
-                            name := u%"forEach" }) true false true,
-                      .data (.string u%"includes")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.includes%",
-                            length := 1,
-                            name := u%"includes" }) true false true,
-                      .data (.string u%"indexOf")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.indexOf%",
-                            length := 1,
-                            name := u%"indexOf" }) true false true,
-                      .data (.string u%"join")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.join%", length := 1, name := u%"join" })
-                        true false true,
-                      .data (.string u%"keys")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.keys%", length := 0, name := u%"keys" })
-                        true false true,
-                      .data (.string u%"lastIndexOf")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.lastIndexOf%",
-                            length := 1,
-                            name := u%"lastIndexOf" }) true false true,
-                      .accessor (.string u%"length")
-                        (some
-                          (.function
-                            { alg := n%"%get TypedArray.prototype.length%",
-                              length := 0,
-                              name := u%"get length" })) none false true,
-                      .data (.string u%"map")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.map%", length := 1, name := u%"map" })
-                        true false true,
-                      .data (.string u%"reduce")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.reduce%",
-                            length := 1,
-                            name := u%"reduce" }) true false true,
-                      .data (.string u%"reduceRight")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.reduceRight%",
-                            length := 1,
-                            name := u%"reduceRight" }) true false true,
-                      .data (.string u%"reverse")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.reverse%",
-                            length := 0,
-                            name := u%"reverse" }) true false true,
-                      .data (.string u%"set")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.set%", length := 1, name := u%"set" })
-                        true false true,
-                      .data (.string u%"slice")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.slice%",
-                            length := 2,
-                            name := u%"slice" }) true false true,
-                      .data (.string u%"some")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.some%", length := 1, name := u%"some" })
-                        true false true,
-                      .data (.string u%"sort")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.sort%", length := 1, name := u%"sort" })
-                        true false true,
-                      .data (.string u%"subarray")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.subarray%",
-                            length := 2,
-                            name := u%"subarray" }) true false true,
-                      .data (.string u%"toLocaleString")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.toLocaleString%",
-                            length := 0,
-                            name := u%"toLocaleString" }) true false true,
-                      .data (.string u%"toReversed")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.toReversed%",
-                            length := 0,
-                            name := u%"toReversed" }) true false true,
-                      .data (.string u%"toSorted")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.toSorted%",
-                            length := 1,
-                            name := u%"toSorted" }) true false true,
-                      .data (.string u%"toString") (.lit (.intrinsic n%"Array.prototype.toString"))
-                        true false true,
-                      .data (.string u%"values") (.lit (.intrinsic n%"TypedArray.prototype.values"))
-                        true false true,
-                      .data (.string u%"with")
-                        (.function
-                          { alg := n%"%TypedArray.prototype.with%", length := 2, name := u%"with" })
-                        true false true,
-                      .data (.symbol n%"Symbol.iterator")
-                        (.lit (.intrinsic n%"TypedArray.prototype.values")) true false true,
-                      .accessor (.symbol n%"Symbol.toStringTag")
-                        (some
-                          (.function
-                            { alg := n%"%get TypedArray.prototype [ Symbol.toStringTag ]%",
-                              length := 0,
-                              name := u%"get [Symbol.toStringTag]" })) none false true] } .leaf
-                  .leaf))
-              (.node n%"Intl.Locale.prototype"
-                { id := n%"Intl.Locale.prototype",
-                  clause := n%"sec-properties-of-intl-locale-prototype-object",
-                  prototype := some n%"Object.prototype",
-                  properties := [
-                    .data (.string u%"constructor") (.lit (.intrinsic n%"Intl.Locale")) true false
-                      true,
-                    .accessor (.string u%"baseName")
-                      (some
-                        (.function
-                          { alg := n%"%get Intl.Locale.prototype.baseName%",
-                            length := 0,
-                            name := u%"get baseName" })) none false true,
-                    .accessor (.string u%"calendar")
-                      (some
-                        (.function
-                          { alg := n%"%get Intl.Locale.prototype.calendar%",
-                            length := 0,
-                            name := u%"get calendar" })) none false true,
-                    .accessor (.string u%"caseFirst")
-                      (some
-                        (.function
-                          { alg := n%"%get Intl.Locale.prototype.caseFirst%",
-                            length := 0,
-                            name := u%"get caseFirst" })) none false true,
-                    .accessor (.string u%"collation")
-                      (some
-                        (.function
-                          { alg := n%"%get Intl.Locale.prototype.collation%",
-                            length := 0,
-                            name := u%"get collation" })) none false true,
-                    .accessor (.string u%"firstDayOfWeek")
-                      (some
-                        (.function
-                          { alg := n%"%get Intl.Locale.prototype.firstDayOfWeek%",
-                            length := 0,
-                            name := u%"get firstDayOfWeek" })) none false true,
-                    .accessor (.string u%"hourCycle")
-                      (some
-                        (.function
-                          { alg := n%"%get Intl.Locale.prototype.hourCycle%",
-                            length := 0,
-                            name := u%"get hourCycle" })) none false true,
-                    .accessor (.string u%"language")
-                      (some
-                        (.function
-                          { alg := n%"%get Intl.Locale.prototype.language%",
-                            length := 0,
-                            name := u%"get language" })) none false true,
-                    .data (.string u%"maximize")
-                      (.function
-                        { alg := n%"%Intl.Locale.prototype.maximize%",
-                          length := 0,
-                          name := u%"maximize" }) true false true,
-                    .data (.string u%"minimize")
-                      (.function
-                        { alg := n%"%Intl.Locale.prototype.minimize%",
-                          length := 0,
-                          name := u%"minimize" }) true false true,
-                    .accessor (.string u%"numberingSystem")
-                      (some
-                        (.function
-                          { alg := n%"%get Intl.Locale.prototype.numberingSystem%",
-                            length := 0,
-                            name := u%"get numberingSystem" })) none false true,
-                    .accessor (.string u%"numeric")
-                      (some
-                        (.function
-                          { alg := n%"%get Intl.Locale.prototype.numeric%",
-                            length := 0,
-                            name := u%"get numeric" })) none false true,
-                    .accessor (.string u%"region")
-                      (some
-                        (.function
-                          { alg := n%"%get Intl.Locale.prototype.region%",
-                            length := 0,
-                            name := u%"get region" })) none false true,
-                    .accessor (.string u%"script")
-                      (some
-                        (.function
-                          { alg := n%"%get Intl.Locale.prototype.script%",
-                            length := 0,
-                            name := u%"get script" })) none false true,
-                    .data (.string u%"toString")
-                      (.function
-                        { alg := n%"%Intl.Locale.prototype.toString%",
-                          length := 0,
-                          name := u%"toString" }) true false true,
-                    .data (.string u%"getCalendars")
-                      (.function
-                        { alg := n%"%Intl.Locale.prototype.getCalendars%",
-                          length := 0,
-                          name := u%"getCalendars" }) true false true,
-                    .data (.string u%"getCollations")
-                      (.function
-                        { alg := n%"%Intl.Locale.prototype.getCollations%",
-                          length := 0,
-                          name := u%"getCollations" }) true false true,
-                    .data (.string u%"getHourCycles")
-                      (.function
-                        { alg := n%"%Intl.Locale.prototype.getHourCycles%",
-                          length := 0,
-                          name := u%"getHourCycles" }) true false true,
-                    .data (.string u%"getNumberingSystems")
-                      (.function
-                        { alg := n%"%Intl.Locale.prototype.getNumberingSystems%",
-                          length := 0,
-                          name := u%"getNumberingSystems" }) true false true,
-                    .data (.string u%"getTimeZones")
-                      (.function
-                        { alg := n%"%Intl.Locale.prototype.getTimeZones%",
-                          length := 0,
-                          name := u%"getTimeZones" }) true false true,
-                    .data (.string u%"getTextInfo")
-                      (.function
-                        { alg := n%"%Intl.Locale.prototype.getTextInfo%",
-                          length := 0,
-                          name := u%"getTextInfo" }) true false true,
-                    .data (.string u%"getWeekInfo")
-                      (.function
-                        { alg := n%"%Intl.Locale.prototype.getWeekInfo%",
-                          length := 0,
-                          name := u%"getWeekInfo" }) true false true,
-                    .accessor (.string u%"variants")
-                      (some
-                        (.function
-                          { alg := n%"%get Intl.Locale.prototype.variants%",
-                            length := 0,
-                            name := u%"get variants" })) none false true,
-                    .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Intl.Locale")) false
-                      false true] }
-                (.node n%"ArrayBuffer.prototype"
-                  { id := n%"ArrayBuffer.prototype",
-                    clause := n%"sec-properties-of-the-arraybuffer-prototype-object",
-                    prototype := some n%"Object.prototype",
-                    properties := [
-                      .accessor (.string u%"byteLength")
-                        (some
-                          (.function
-                            { alg := n%"%get ArrayBuffer.prototype.byteLength%",
-                              length := 0,
-                              name := u%"get byteLength" })) none false true,
-                      .data (.string u%"constructor") (.lit (.intrinsic n%"ArrayBuffer")) true false
-                        true,
-                      .accessor (.string u%"detached")
-                        (some
-                          (.function
-                            { alg := n%"%get ArrayBuffer.prototype.detached%",
-                              length := 0,
-                              name := u%"get detached" })) none false true,
-                      .accessor (.string u%"maxByteLength")
-                        (some
-                          (.function
-                            { alg := n%"%get ArrayBuffer.prototype.maxByteLength%",
-                              length := 0,
-                              name := u%"get maxByteLength" })) none false true,
-                      .accessor (.string u%"resizable")
-                        (some
-                          (.function
-                            { alg := n%"%get ArrayBuffer.prototype.resizable%",
-                              length := 0,
-                              name := u%"get resizable" })) none false true,
-                      .data (.string u%"resize")
-                        (.function
-                          { alg := n%"%ArrayBuffer.prototype.resize%",
-                            length := 1,
-                            name := u%"resize" }) true false true,
-                      .data (.string u%"slice")
-                        (.function
-                          { alg := n%"%ArrayBuffer.prototype.slice%",
-                            length := 2,
-                            name := u%"slice" }) true false true,
-                      .data (.string u%"transfer")
-                        (.function
-                          { alg := n%"%ArrayBuffer.prototype.transfer%",
-                            length := 0,
-                            name := u%"transfer" }) true false true,
-                      .data (.string u%"transferToFixedLength")
-                        (.function
-                          { alg := n%"%ArrayBuffer.prototype.transferToFixedLength%",
-                            length := 0,
-                            name := u%"transferToFixedLength" }) true false true,
-                      .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"ArrayBuffer")) false
-                        false true] } .leaf .leaf) .leaf)))
-          (.node n%"ArrayIteratorPrototype"
-            { id := n%"ArrayIteratorPrototype",
-              clause := n%"sec-%arrayiteratorprototype%-object",
-              prototype := some n%"Iterator.prototype",
-              properties := [
-                .data (.string u%"next")
-                  (.function
-                    { alg := n%"%ArrayIteratorPrototype.next%", length := 0, name := u%"next" })
-                  true false true,
-                .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Array Iterator")) false
-                  false true] }
-            (.node n%"Uint16Array.prototype"
-              { id := n%"Uint16Array.prototype",
+                (.node n%"Array.prototype.values"
+                  { id := n%"Array.prototype.values",
+                    clause := n%"sec-array.prototype.values",
+                    kind := .function
+                      { alg := n%"%Array.prototype.values%", length := 0, name := u%"values" },
+                    prototype := some n%"Function.prototype" } .leaf .leaf) .leaf))
+            (.node n%"Float64Array.prototype"
+              { id := n%"Float64Array.prototype",
                 clause := n%"sec-properties-of-typedarray-prototype-objects",
                 prototype := some n%"TypedArray.prototype",
                 properties := [
-                  .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 2 1))) false false
+                  .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 8 1))) false false
                     false,
-                  .data (.string u%"constructor") (.lit (.intrinsic n%"Uint16Array")) true false
+                  .data (.string u%"constructor") (.lit (.intrinsic n%"Float64Array")) true false
                     true] }
-              (.node n%"RegExp.prototype.exec"
-                { id := n%"RegExp.prototype.exec",
-                  clause := n%"sec-regexp.prototype.exec",
-                  kind := .function { alg := n%"%RegExp.prototype.exec%", length := 1, name := u%"exec" },
-                  prototype := some n%"Function.prototype" }
-                (.node n%"Map.prototype.entries"
-                  { id := n%"Map.prototype.entries",
-                    clause := n%"sec-map.prototype.entries",
-                    kind := .function
-                      { alg := n%"%Map.prototype.entries%", length := 0, name := u%"entries" },
-                    prototype := some n%"Function.prototype" } .leaf .leaf)
-                (.node n%"SyntaxError.prototype"
-                  { id := n%"SyntaxError.prototype",
-                    clause := n%"sec-properties-of-the-nativeerror-prototype-objects",
-                    prototype := some n%"Error.prototype",
-                    properties := [
-                      .data (.string u%"constructor") (.lit (.intrinsic n%"SyntaxError")) true false
-                        true,
-                      .data (.string u%"message") (.lit (.string u%"")) true false true,
-                      .data (.string u%"name") (.lit (.string u%"SyntaxError")) true false true] }
-                  .leaf .leaf))
-              (.node n%"Array.prototype.values"
-                { id := n%"Array.prototype.values",
-                  clause := n%"sec-array.prototype.values",
-                  kind := .function { alg := n%"%Array.prototype.values%", length := 0, name := u%"values" },
-                  prototype := some n%"Function.prototype" }
-                (.node n%"Uint32Array.prototype"
-                  { id := n%"Uint32Array.prototype",
-                    clause := n%"sec-properties-of-typedarray-prototype-objects",
-                    prototype := some n%"TypedArray.prototype",
-                    properties := [
-                      .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 4 1))) false
-                        false false,
-                      .data (.string u%"constructor") (.lit (.intrinsic n%"Uint32Array")) true false
-                        true] } .leaf .leaf) .leaf))
-            (.node n%"Float16Array.prototype"
-              { id := n%"Float16Array.prototype",
-                clause := n%"sec-properties-of-typedarray-prototype-objects",
-                prototype := some n%"TypedArray.prototype",
-                properties := [
-                  .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 2 1))) false false
-                    false,
-                  .data (.string u%"constructor") (.lit (.intrinsic n%"Float16Array")) true false
-                    true] }
-              (.node n%"AsyncIteratorPrototype"
-                { id := n%"AsyncIteratorPrototype",
-                  clause := n%"sec-asynciteratorprototype",
-                  prototype := some n%"Object.prototype",
-                  properties := [
-                    .data (.symbol n%"Symbol.asyncIterator")
-                      (.function
-                        { alg := n%"%AsyncIteratorPrototype [ Symbol.asyncIterator ]%",
-                          length := 0,
-                          name := u%"[Symbol.asyncIterator]" }) true false true,
-                    .data (.symbol n%"Symbol.asyncDispose")
-                      (.function
-                        { alg := n%"%AsyncIteratorPrototype [ Symbol.asyncDispose ]%",
-                          length := 0,
-                          name := u%"[Symbol.asyncDispose]" }) true false true] }
-                (.node n%"AsyncGeneratorFunction"
-                  { id := n%"AsyncGeneratorFunction",
-                    clause := n%"sec-asyncgeneratorfunction-constructor",
-                    kind := .function
-                      { alg := n%"%AsyncGeneratorFunction%",
-                        length := 1,
-                        name := u%"AsyncGeneratorFunction",
-                        constructor := true },
-                    prototype := some n%"Function",
-                    properties := [
-                      .data (.string u%"prototype")
-                        (.lit (.intrinsic n%"AsyncGeneratorFunction.prototype")) false false false] }
-                  .leaf .leaf) .leaf)
-              (.node n%"Float64Array.prototype"
-                { id := n%"Float64Array.prototype",
+              (.node n%"Float16Array.prototype"
+                { id := n%"Float16Array.prototype",
                   clause := n%"sec-properties-of-typedarray-prototype-objects",
                   prototype := some n%"TypedArray.prototype",
                   properties := [
-                    .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 8 1))) false
+                    .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 2 1))) false
                       false false,
-                    .data (.string u%"constructor") (.lit (.intrinsic n%"Float64Array")) true false
+                    .data (.string u%"constructor") (.lit (.intrinsic n%"Float16Array")) true false
                       true] }
+                (.node n%"AsyncIteratorPrototype"
+                  { id := n%"AsyncIteratorPrototype",
+                    clause := n%"sec-asynciteratorprototype",
+                    prototype := some n%"Object.prototype",
+                    properties := [
+                      .data (.symbol n%"Symbol.asyncIterator")
+                        (.function
+                          { alg := n%"%AsyncIteratorPrototype [ Symbol.asyncIterator ]%",
+                            length := 0,
+                            name := u%"[Symbol.asyncIterator]" }) true false true,
+                      .data (.symbol n%"Symbol.asyncDispose")
+                        (.function
+                          { alg := n%"%AsyncIteratorPrototype [ Symbol.asyncDispose ]%",
+                            length := 0,
+                            name := u%"[Symbol.asyncDispose]" }) true false true] } .leaf .leaf)
                 (.node n%"Float32Array.prototype"
                   { id := n%"Float32Array.prototype",
                     clause := n%"sec-properties-of-typedarray-prototype-objects",
@@ -8068,91 +8036,66 @@ def intrinsics : NameMap Intrinsic :=
                       .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 4 1))) false
                         false false,
                       .data (.string u%"constructor") (.lit (.intrinsic n%"Float32Array")) true
-                        false true] } .leaf .leaf) .leaf))))
-        (.node n%"Temporal.PlainYearMonth"
-          { id := n%"Temporal.PlainYearMonth",
-            clause := n%"sec-temporal-plainyearmonth-constructor",
-            kind := .function
-              { alg := n%"%Temporal.PlainYearMonth%",
-                length := 2,
-                name := u%"PlainYearMonth",
-                constructor := true },
-            prototype := some n%"Function.prototype",
-            properties := [
-              .data (.string u%"prototype")
-                (.lit (.intrinsic n%"Temporal.PlainYearMonth.prototype")) false false false,
-              .data (.string u%"from")
-                (.function
-                  { alg := n%"%Temporal.PlainYearMonth.from%", length := 1, name := u%"from" }) true
-                false true,
-              .data (.string u%"compare")
-                (.function
-                  { alg := n%"%Temporal.PlainYearMonth.compare%", length := 2, name := u%"compare" })
-                true false true] }
-          (.node n%"AsyncGeneratorPrototype"
-            { id := n%"AsyncGeneratorPrototype",
-              clause := n%"sec-properties-of-asyncgenerator-prototype",
-              prototype := some n%"AsyncIteratorPrototype",
-              properties := [
-                .data (.string u%"constructor")
-                  (.lit (.intrinsic n%"AsyncGeneratorFunction.prototype")) false false true,
-                .data (.string u%"next")
-                  (.function
-                    { alg := n%"%AsyncGeneratorPrototype.next%", length := 1, name := u%"next" })
-                  true false true,
-                .data (.string u%"return")
-                  (.function
-                    { alg := n%"%AsyncGeneratorPrototype.return%", length := 1, name := u%"return" })
-                  true false true,
-                .data (.string u%"throw")
-                  (.function
-                    { alg := n%"%AsyncGeneratorPrototype.throw%", length := 1, name := u%"throw" })
-                  true false true,
-                .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"AsyncGenerator")) false
-                  false true] }
-            (.node n%"Array.prototype.entries"
-              { id := n%"Array.prototype.entries",
-                clause := n%"sec-array.prototype.entries",
-                kind := .function { alg := n%"%Array.prototype.entries%", length := 0, name := u%"entries" },
-                prototype := some n%"Function.prototype" }
-              (.node n%"Temporal.PlainMonthDay"
-                { id := n%"Temporal.PlainMonthDay",
-                  clause := n%"sec-temporal-plainmonthday-constructor",
+                        false true] } .leaf .leaf))
+              (.node n%"Temporal.PlainDateTime"
+                { id := n%"Temporal.PlainDateTime",
+                  clause := n%"sec-temporal-plaindatetime-constructor",
                   kind := .function
-                    { alg := n%"%Temporal.PlainMonthDay%",
-                      length := 2,
-                      name := u%"PlainMonthDay",
+                    { alg := n%"%Temporal.PlainDateTime%",
+                      length := 3,
+                      name := u%"PlainDateTime",
                       constructor := true },
                   prototype := some n%"Function.prototype",
                   properties := [
                     .data (.string u%"prototype")
-                      (.lit (.intrinsic n%"Temporal.PlainMonthDay.prototype")) false false false,
+                      (.lit (.intrinsic n%"Temporal.PlainDateTime.prototype")) false false false,
                     .data (.string u%"from")
                       (.function
-                        { alg := n%"%Temporal.PlainMonthDay.from%", length := 1, name := u%"from" })
-                      true false true] }
-                (.node n%"Temporal.PlainDateTime"
-                  { id := n%"Temporal.PlainDateTime",
-                    clause := n%"sec-temporal-plaindatetime-constructor",
-                    kind := .function
-                      { alg := n%"%Temporal.PlainDateTime%",
-                        length := 3,
-                        name := u%"PlainDateTime",
-                        constructor := true },
-                    prototype := some n%"Function.prototype",
+                        { alg := n%"%Temporal.PlainDateTime.from%", length := 1, name := u%"from" })
+                      true false true,
+                    .data (.string u%"compare")
+                      (.function
+                        { alg := n%"%Temporal.PlainDateTime.compare%",
+                          length := 2,
+                          name := u%"compare" }) true false true] }
+                (.node n%"ForInIteratorPrototype"
+                  { id := n%"ForInIteratorPrototype",
+                    clause := n%"sec-%foriniteratorprototype%-object",
+                    prototype := some n%"Iterator.prototype",
                     properties := [
-                      .data (.string u%"prototype")
-                        (.lit (.intrinsic n%"Temporal.PlainDateTime.prototype")) false false false,
-                      .data (.string u%"from")
+                      .data (.string u%"next")
                         (.function
-                          { alg := n%"%Temporal.PlainDateTime.from%",
-                            length := 1,
-                            name := u%"from" }) true false true,
-                      .data (.string u%"compare")
-                        (.function
-                          { alg := n%"%Temporal.PlainDateTime.compare%",
-                            length := 2,
-                            name := u%"compare" }) true false true] } .leaf .leaf)
+                          { alg := n%"%ForInIteratorPrototype.next%",
+                            length := 0,
+                            name := u%"next" }) true false true] } .leaf .leaf) .leaf))))
+        (.node n%"AggregateError.prototype"
+          { id := n%"AggregateError.prototype",
+            clause := n%"sec-properties-of-the-aggregate-error-prototype-objects",
+            prototype := some n%"Error.prototype",
+            properties := [
+              .data (.string u%"constructor") (.lit (.intrinsic n%"AggregateError")) true false true,
+              .data (.string u%"message") (.lit (.string u%"")) true false true,
+              .data (.string u%"name") (.lit (.string u%"AggregateError")) true false true] }
+          (.node n%"GeneratorPrototype.next"
+            { id := n%"GeneratorPrototype.next",
+              clause := n%"sec-generator.prototype.next",
+              kind := .function { alg := n%"%GeneratorPrototype.next%", length := 1, name := u%"next" },
+              prototype := some n%"Function.prototype" }
+            (.node n%"AsyncFunction.prototype"
+              { id := n%"AsyncFunction.prototype",
+                clause := n%"sec-async-function-prototype-properties",
+                prototype := some n%"Function.prototype",
+                properties := [
+                  .data (.string u%"constructor") (.lit (.intrinsic n%"AsyncFunction")) false false
+                    true,
+                  .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"AsyncFunction")) false
+                    false true] }
+              (.node n%"Array.prototype.entries"
+                { id := n%"Array.prototype.entries",
+                  clause := n%"sec-array.prototype.entries",
+                  kind := .function
+                    { alg := n%"%Array.prototype.entries%", length := 0, name := u%"entries" },
+                  prototype := some n%"Function.prototype" }
                 (.node n%"Temporal.ZonedDateTime"
                   { id := n%"Temporal.ZonedDateTime",
                     clause := n%"sec-temporal-zoneddatetime-constructor",
@@ -8174,58 +8117,73 @@ def intrinsics : NameMap Intrinsic :=
                         (.function
                           { alg := n%"%Temporal.ZonedDateTime.compare%",
                             length := 2,
-                            name := u%"compare" }) true false true] } .leaf .leaf))
-              (.node n%"AsyncFunction.prototype"
-                { id := n%"AsyncFunction.prototype",
-                  clause := n%"sec-async-function-prototype-properties",
-                  prototype := some n%"Function.prototype",
-                  properties := [
-                    .data (.string u%"constructor") (.lit (.intrinsic n%"AsyncFunction")) false
-                      false true,
-                    .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"AsyncFunction")) false
-                      false true] }
+                            name := u%"compare" }) true false true] } .leaf .leaf)
                 (.node n%"Array.prototype.forEach"
                   { id := n%"Array.prototype.forEach",
                     clause := n%"sec-array.prototype.foreach",
                     kind := .function
                       { alg := n%"%Array.prototype.forEach%", length := 1, name := u%"forEach" },
-                    prototype := some n%"Function.prototype" } .leaf .leaf) .leaf))
-            (.node n%"Intl.RelativeTimeFormat"
-              { id := n%"Intl.RelativeTimeFormat",
-                clause := n%"sec-intl-relativetimeformat-constructor",
-                kind := .function
-                  { alg := n%"%Intl.RelativeTimeFormat%",
-                    length := 0,
-                    name := u%"RelativeTimeFormat",
-                    constructor := true },
-                prototype := some n%"Function.prototype",
-                slots := [
-                  (n%"AvailableLocales", .implementation n%"%Intl.RelativeTimeFormat%.[[AvailableLocales]]"),
-                  (n%"RelevantExtensionKeys", .list [.lit (.string u%"nu")]),
-                  (n%"ResolutionOptionDescriptors", .list [.record [n%"Key", n%"Property"] [.lit (.string u%"nu"), .lit (.string u%"numberingSystem")]]),
-                  (n%"LocaleData", .implementation n%"%Intl.RelativeTimeFormat%.[[LocaleData]]")],
-                properties := [
-                  .data (.string u%"prototype")
-                    (.lit (.intrinsic n%"Intl.RelativeTimeFormat.prototype")) false false false,
-                  .data (.string u%"supportedLocalesOf")
-                    (.function
-                      { alg := n%"%Intl.RelativeTimeFormat.supportedLocalesOf%",
-                        length := 1,
-                        name := u%"supportedLocalesOf" }) true false true] }
-              (.node n%"GeneratorPrototype.next"
-                { id := n%"GeneratorPrototype.next",
-                  clause := n%"sec-generator.prototype.next",
-                  kind := .function { alg := n%"%GeneratorPrototype.next%", length := 1, name := u%"next" },
-                  prototype := some n%"Function.prototype" }
-                (.node n%"BigInt64Array.prototype"
-                  { id := n%"BigInt64Array.prototype",
-                    clause := n%"sec-properties-of-typedarray-prototype-objects",
-                    prototype := some n%"TypedArray.prototype",
+                    prototype := some n%"Function.prototype" } .leaf .leaf))
+              (.node n%"BigInt64Array.prototype"
+                { id := n%"BigInt64Array.prototype",
+                  clause := n%"sec-properties-of-typedarray-prototype-objects",
+                  prototype := some n%"TypedArray.prototype",
+                  properties := [
+                    .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 8 1))) false
+                      false false,
+                    .data (.string u%"constructor") (.lit (.intrinsic n%"BigInt64Array")) true false
+                      true] }
+                (.node n%"AsyncGeneratorPrototype"
+                  { id := n%"AsyncGeneratorPrototype",
+                    clause := n%"sec-properties-of-asyncgenerator-prototype",
+                    prototype := some n%"AsyncIteratorPrototype",
                     properties := [
-                      .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 8 1))) false
-                        false false,
-                      .data (.string u%"constructor") (.lit (.intrinsic n%"BigInt64Array")) true
-                        false true] } .leaf .leaf)
+                      .data (.string u%"constructor")
+                        (.lit (.intrinsic n%"AsyncGeneratorFunction.prototype")) false false true,
+                      .data (.string u%"next")
+                        (.function
+                          { alg := n%"%AsyncGeneratorPrototype.next%",
+                            length := 1,
+                            name := u%"next" }) true false true,
+                      .data (.string u%"return")
+                        (.function
+                          { alg := n%"%AsyncGeneratorPrototype.return%",
+                            length := 1,
+                            name := u%"return" }) true false true,
+                      .data (.string u%"throw")
+                        (.function
+                          { alg := n%"%AsyncGeneratorPrototype.throw%",
+                            length := 1,
+                            name := u%"throw" }) true false true,
+                      .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"AsyncGenerator"))
+                        false false true] } .leaf .leaf) .leaf))
+            (.node n%"String.prototype.concat"
+              { id := n%"String.prototype.concat",
+                clause := n%"sec-string.prototype.concat",
+                kind := .function { alg := n%"%String.prototype.concat%", length := 1, name := u%"concat" },
+                prototype := some n%"Function.prototype" }
+              (.node n%"Intl.RelativeTimeFormat"
+                { id := n%"Intl.RelativeTimeFormat",
+                  clause := n%"sec-intl-relativetimeformat-constructor",
+                  kind := .function
+                    { alg := n%"%Intl.RelativeTimeFormat%",
+                      length := 0,
+                      name := u%"RelativeTimeFormat",
+                      constructor := true },
+                  prototype := some n%"Function.prototype",
+                  slots := [
+                    (n%"AvailableLocales", .implementation n%"%Intl.RelativeTimeFormat%.[[AvailableLocales]]"),
+                    (n%"RelevantExtensionKeys", .list [.lit (.string u%"nu")]),
+                    (n%"ResolutionOptionDescriptors", .list [.record [n%"Key", n%"Property"] [.lit (.string u%"nu"), .lit (.string u%"numberingSystem")]]),
+                    (n%"LocaleData", .implementation n%"%Intl.RelativeTimeFormat%.[[LocaleData]]")],
+                  properties := [
+                    .data (.string u%"prototype")
+                      (.lit (.intrinsic n%"Intl.RelativeTimeFormat.prototype")) false false false,
+                    .data (.string u%"supportedLocalesOf")
+                      (.function
+                        { alg := n%"%Intl.RelativeTimeFormat.supportedLocalesOf%",
+                          length := 1,
+                          name := u%"supportedLocalesOf" }) true false true] }
                 (.node n%"Intl.Collator.prototype"
                   { id := n%"Intl.Collator.prototype",
                     clause := n%"sec-properties-of-the-intl-collator-prototype-object",
@@ -8245,18 +8203,7 @@ def intrinsics : NameMap Intrinsic :=
                               length := 0,
                               name := u%"get compare" })) none false true,
                       .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Intl.Collator"))
-                        false false true] } .leaf .leaf))
-              (.node n%"StringIteratorPrototype"
-                { id := n%"StringIteratorPrototype",
-                  clause := n%"sec-%stringiteratorprototype%-object",
-                  prototype := some n%"Iterator.prototype",
-                  properties := [
-                    .data (.string u%"next")
-                      (.function
-                        { alg := n%"%StringIteratorPrototype.next%", length := 0, name := u%"next" })
-                      true false true,
-                    .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"String Iterator"))
-                      false false true] }
+                        false false true] } .leaf .leaf)
                 (.node n%"IteratorHelperPrototype"
                   { id := n%"IteratorHelperPrototype",
                     clause := n%"sec-%iteratorhelperprototype%-object",
@@ -8273,172 +8220,212 @@ def intrinsics : NameMap Intrinsic :=
                             length := 0,
                             name := u%"return" }) true false true,
                       .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Iterator Helper"))
+                        false false true] } .leaf .leaf))
+              (.node n%"Temporal.PlainYearMonth"
+                { id := n%"Temporal.PlainYearMonth",
+                  clause := n%"sec-temporal-plainyearmonth-constructor",
+                  kind := .function
+                    { alg := n%"%Temporal.PlainYearMonth%",
+                      length := 2,
+                      name := u%"PlainYearMonth",
+                      constructor := true },
+                  prototype := some n%"Function.prototype",
+                  properties := [
+                    .data (.string u%"prototype")
+                      (.lit (.intrinsic n%"Temporal.PlainYearMonth.prototype")) false false false,
+                    .data (.string u%"from")
+                      (.function
+                        { alg := n%"%Temporal.PlainYearMonth.from%", length := 1, name := u%"from" })
+                      true false true,
+                    .data (.string u%"compare")
+                      (.function
+                        { alg := n%"%Temporal.PlainYearMonth.compare%",
+                          length := 2,
+                          name := u%"compare" }) true false true] }
+                (.node n%"StringIteratorPrototype"
+                  { id := n%"StringIteratorPrototype",
+                    clause := n%"sec-%stringiteratorprototype%-object",
+                    prototype := some n%"Iterator.prototype",
+                    properties := [
+                      .data (.string u%"next")
+                        (.function
+                          { alg := n%"%StringIteratorPrototype.next%",
+                            length := 0,
+                            name := u%"next" }) true false true,
+                      .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"String Iterator"))
                         false false true] } .leaf .leaf) .leaf)))
-          (.node n%"String.prototype.trimEnd"
-            { id := n%"String.prototype.trimEnd",
-              clause := n%"sec-string.prototype.trimend",
-              kind := .function { alg := n%"%String.prototype.trimEnd%", length := 0, name := u%"trimEnd" },
-              prototype := some n%"Function.prototype" }
-            (.node n%"Intl.Segmenter.prototype"
-              { id := n%"Intl.Segmenter.prototype",
-                clause := n%"sec-properties-of-intl-segmenter-prototype-object",
-                prototype := some n%"Object.prototype",
-                properties := [
-                  .data (.string u%"constructor") (.lit (.intrinsic n%"Intl.Segmenter")) true false
-                    true,
-                  .data (.string u%"resolvedOptions")
+          (.node n%"DisposableStack.prototype"
+            { id := n%"DisposableStack.prototype",
+              clause := n%"sec-properties-of-the-disposablestack-prototype-object",
+              prototype := some n%"Object.prototype",
+              properties := [
+                .data (.string u%"adopt")
+                  (.function
+                    { alg := n%"%DisposableStack.prototype.adopt%", length := 2, name := u%"adopt" })
+                  true false true,
+                .data (.string u%"constructor") (.lit (.intrinsic n%"DisposableStack")) true false
+                  true,
+                .data (.string u%"defer")
+                  (.function
+                    { alg := n%"%DisposableStack.prototype.defer%", length := 1, name := u%"defer" })
+                  true false true,
+                .data (.string u%"dispose")
+                  (.lit (.intrinsic n%"DisposableStack.prototype.dispose")) true false true,
+                .accessor (.string u%"disposed")
+                  (some
                     (.function
-                      { alg := n%"%Intl.Segmenter.prototype.resolvedOptions%",
+                      { alg := n%"%get DisposableStack.prototype.disposed%",
                         length := 0,
-                        name := u%"resolvedOptions" }) true false true,
-                  .data (.string u%"segment")
-                    (.function
-                      { alg := n%"%Intl.Segmenter.prototype.segment%",
-                        length := 1,
-                        name := u%"segment" }) true false true,
-                  .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Intl.Segmenter")) false
-                    false true] }
-              (.node n%"Array.prototype.toString"
-                { id := n%"Array.prototype.toString",
-                  clause := n%"sec-array.prototype.tostring",
-                  kind := .function
-                    { alg := n%"%Array.prototype.toString%", length := 0, name := u%"toString" },
-                  prototype := some n%"Function.prototype" }
-                (.node n%"AggregateError.prototype"
-                  { id := n%"AggregateError.prototype",
-                    clause := n%"sec-properties-of-the-aggregate-error-prototype-objects",
-                    prototype := some n%"Error.prototype",
+                        name := u%"get disposed" })) none false true,
+                .data (.string u%"move")
+                  (.function
+                    { alg := n%"%DisposableStack.prototype.move%", length := 0, name := u%"move" })
+                  true false true,
+                .data (.string u%"use")
+                  (.function
+                    { alg := n%"%DisposableStack.prototype.use%", length := 1, name := u%"use" })
+                  true false true,
+                .data (.symbol n%"Symbol.dispose")
+                  (.lit (.intrinsic n%"DisposableStack.prototype.dispose")) true false true,
+                .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"DisposableStack")) false
+                  false true] }
+            (.node n%"ReferenceError.prototype"
+              { id := n%"ReferenceError.prototype",
+                clause := n%"sec-properties-of-the-nativeerror-prototype-objects",
+                prototype := some n%"Error.prototype",
+                properties := [
+                  .data (.string u%"constructor") (.lit (.intrinsic n%"ReferenceError")) true false
+                    true,
+                  .data (.string u%"message") (.lit (.string u%"")) true false true,
+                  .data (.string u%"name") (.lit (.string u%"ReferenceError")) true false true] }
+              (.node n%"BigUint64Array.prototype"
+                { id := n%"BigUint64Array.prototype",
+                  clause := n%"sec-properties-of-typedarray-prototype-objects",
+                  prototype := some n%"TypedArray.prototype",
+                  properties := [
+                    .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 8 1))) false
+                      false false,
+                    .data (.string u%"constructor") (.lit (.intrinsic n%"BigUint64Array")) true
+                      false true] }
+                (.node n%"Array.prototype.toString"
+                  { id := n%"Array.prototype.toString",
+                    clause := n%"sec-array.prototype.tostring",
+                    kind := .function
+                      { alg := n%"%Array.prototype.toString%", length := 0, name := u%"toString" },
+                    prototype := some n%"Function.prototype" } .leaf .leaf)
+                (.node n%"Intl.Segmenter.prototype"
+                  { id := n%"Intl.Segmenter.prototype",
+                    clause := n%"sec-properties-of-intl-segmenter-prototype-object",
+                    prototype := some n%"Object.prototype",
                     properties := [
-                      .data (.string u%"constructor") (.lit (.intrinsic n%"AggregateError")) true
+                      .data (.string u%"constructor") (.lit (.intrinsic n%"Intl.Segmenter")) true
                         false true,
-                      .data (.string u%"message") (.lit (.string u%"")) true false true,
-                      .data (.string u%"name") (.lit (.string u%"AggregateError")) true false true] }
-                  .leaf .leaf)
-                (.node n%"BigUint64Array.prototype"
-                  { id := n%"BigUint64Array.prototype",
-                    clause := n%"sec-properties-of-typedarray-prototype-objects",
-                    prototype := some n%"TypedArray.prototype",
-                    properties := [
-                      .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 8 1))) false
-                        false false,
-                      .data (.string u%"constructor") (.lit (.intrinsic n%"BigUint64Array")) true
-                        false true] } .leaf .leaf))
-              (.node n%"String.prototype.replace"
-                { id := n%"String.prototype.replace",
-                  clause := n%"sec-string.prototype.replace",
+                      .data (.string u%"resolvedOptions")
+                        (.function
+                          { alg := n%"%Intl.Segmenter.prototype.resolvedOptions%",
+                            length := 0,
+                            name := u%"resolvedOptions" }) true false true,
+                      .data (.string u%"segment")
+                        (.function
+                          { alg := n%"%Intl.Segmenter.prototype.segment%",
+                            length := 1,
+                            name := u%"segment" }) true false true,
+                      .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Intl.Segmenter"))
+                        false false true] } .leaf .leaf))
+              (.node n%"String.prototype.trimEnd"
+                { id := n%"String.prototype.trimEnd",
+                  clause := n%"sec-string.prototype.trimend",
                   kind := .function
-                    { alg := n%"%String.prototype.replace%", length := 2, name := u%"replace" },
+                    { alg := n%"%String.prototype.trimEnd%", length := 0, name := u%"trimEnd" },
                   prototype := some n%"Function.prototype" }
-                (.node n%"ReferenceError.prototype"
-                  { id := n%"ReferenceError.prototype",
-                    clause := n%"sec-properties-of-the-nativeerror-prototype-objects",
-                    prototype := some n%"Error.prototype",
+                (.node n%"String.prototype.replace"
+                  { id := n%"String.prototype.replace",
+                    clause := n%"sec-string.prototype.replace",
+                    kind := .function
+                      { alg := n%"%String.prototype.replace%", length := 2, name := u%"replace" },
+                    prototype := some n%"Function.prototype" } .leaf .leaf) .leaf))
+            (.node n%"SuppressedError.prototype"
+              { id := n%"SuppressedError.prototype",
+                clause := n%"sec-properties-of-the-suppressederror-prototype-object",
+                prototype := some n%"Error.prototype",
+                properties := [
+                  .data (.string u%"constructor") (.lit (.intrinsic n%"SuppressedError")) true false
+                    true,
+                  .data (.string u%"message") (.lit (.string u%"")) true false true,
+                  .data (.string u%"name") (.lit (.string u%"SuppressedError")) true false true] }
+              (.node n%"Object.prototype.toString"
+                { id := n%"Object.prototype.toString",
+                  clause := n%"sec-object.prototype.tostring",
+                  kind := .function
+                    { alg := n%"%Object.prototype.toString%", length := 0, name := u%"toString" },
+                  prototype := some n%"Function.prototype" }
+                (.node n%"Intl.ListFormat.prototype"
+                  { id := n%"Intl.ListFormat.prototype",
+                    clause := n%"sec-properties-of-intl-listformat-prototype-object",
+                    prototype := some n%"Object.prototype",
                     properties := [
-                      .data (.string u%"constructor") (.lit (.intrinsic n%"ReferenceError")) true
+                      .data (.string u%"constructor") (.lit (.intrinsic n%"Intl.ListFormat")) true
                         false true,
-                      .data (.string u%"message") (.lit (.string u%"")) true false true,
-                      .data (.string u%"name") (.lit (.string u%"ReferenceError")) true false true] }
-                  .leaf .leaf) .leaf))
-            (.node n%"Object.prototype.toString"
-              { id := n%"Object.prototype.toString",
-                clause := n%"sec-object.prototype.tostring",
-                kind := .function
-                  { alg := n%"%Object.prototype.toString%", length := 0, name := u%"toString" },
-                prototype := some n%"Function.prototype" }
-              (.node n%"Intl.ListFormat.prototype"
-                { id := n%"Intl.ListFormat.prototype",
-                  clause := n%"sec-properties-of-intl-listformat-prototype-object",
+                      .data (.string u%"resolvedOptions")
+                        (.function
+                          { alg := n%"%Intl.ListFormat.prototype.resolvedOptions%",
+                            length := 0,
+                            name := u%"resolvedOptions" }) true false true,
+                      .data (.string u%"format")
+                        (.function
+                          { alg := n%"%Intl.ListFormat.prototype.format%",
+                            length := 1,
+                            name := u%"format" }) true false true,
+                      .data (.string u%"formatToParts")
+                        (.function
+                          { alg := n%"%Intl.ListFormat.prototype.formatToParts%",
+                            length := 1,
+                            name := u%"formatToParts" }) true false true,
+                      .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Intl.ListFormat"))
+                        false false true] } .leaf .leaf) .leaf)
+              (.node n%"Intl.PluralRules.prototype"
+                { id := n%"Intl.PluralRules.prototype",
+                  clause := n%"sec-properties-of-intl-pluralrules-prototype-object",
                   prototype := some n%"Object.prototype",
                   properties := [
-                    .data (.string u%"constructor") (.lit (.intrinsic n%"Intl.ListFormat")) true
+                    .data (.string u%"constructor") (.lit (.intrinsic n%"Intl.PluralRules")) true
                       false true,
                     .data (.string u%"resolvedOptions")
                       (.function
-                        { alg := n%"%Intl.ListFormat.prototype.resolvedOptions%",
+                        { alg := n%"%Intl.PluralRules.prototype.resolvedOptions%",
                           length := 0,
                           name := u%"resolvedOptions" }) true false true,
-                    .data (.string u%"format")
+                    .data (.string u%"select")
                       (.function
-                        { alg := n%"%Intl.ListFormat.prototype.format%",
+                        { alg := n%"%Intl.PluralRules.prototype.select%",
                           length := 1,
-                          name := u%"format" }) true false true,
-                    .data (.string u%"formatToParts")
+                          name := u%"select" }) true false true,
+                    .data (.string u%"selectRange")
                       (.function
-                        { alg := n%"%Intl.ListFormat.prototype.formatToParts%",
-                          length := 1,
-                          name := u%"formatToParts" }) true false true,
-                    .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Intl.ListFormat"))
+                        { alg := n%"%Intl.PluralRules.prototype.selectRange%",
+                          length := 2,
+                          name := u%"selectRange" }) true false true,
+                    .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Intl.PluralRules"))
                       false false true] }
-                (.node n%"DisposableStack.prototype"
-                  { id := n%"DisposableStack.prototype",
-                    clause := n%"sec-properties-of-the-disposablestack-prototype-object",
-                    prototype := some n%"Object.prototype",
-                    properties := [
-                      .data (.string u%"adopt")
-                        (.function
-                          { alg := n%"%DisposableStack.prototype.adopt%",
-                            length := 2,
-                            name := u%"adopt" }) true false true,
-                      .data (.string u%"constructor") (.lit (.intrinsic n%"DisposableStack")) true
-                        false true,
-                      .data (.string u%"defer")
-                        (.function
-                          { alg := n%"%DisposableStack.prototype.defer%",
-                            length := 1,
-                            name := u%"defer" }) true false true,
-                      .data (.string u%"dispose")
-                        (.lit (.intrinsic n%"DisposableStack.prototype.dispose")) true false true,
-                      .accessor (.string u%"disposed")
-                        (some
-                          (.function
-                            { alg := n%"%get DisposableStack.prototype.disposed%",
-                              length := 0,
-                              name := u%"get disposed" })) none false true,
-                      .data (.string u%"move")
-                        (.function
-                          { alg := n%"%DisposableStack.prototype.move%",
-                            length := 0,
-                            name := u%"move" }) true false true,
-                      .data (.string u%"use")
-                        (.function
-                          { alg := n%"%DisposableStack.prototype.use%",
-                            length := 1,
-                            name := u%"use" }) true false true,
-                      .data (.symbol n%"Symbol.dispose")
-                        (.lit (.intrinsic n%"DisposableStack.prototype.dispose")) true false true,
-                      .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"DisposableStack"))
-                        false false true] } .leaf .leaf) .leaf)
-              (.node n%"Date.prototype.toUTCString"
-                { id := n%"Date.prototype.toUTCString",
-                  clause := n%"sec-date.prototype.toutcstring",
-                  kind := .function
-                    { alg := n%"%Date.prototype.toUTCString%",
-                      length := 0,
-                      name := u%"toUTCString" },
-                  prototype := some n%"Function.prototype" }
-                (.node n%"SuppressedError.prototype"
-                  { id := n%"SuppressedError.prototype",
-                    clause := n%"sec-properties-of-the-suppressederror-prototype-object",
-                    prototype := some n%"Error.prototype",
-                    properties := [
-                      .data (.string u%"constructor") (.lit (.intrinsic n%"SuppressedError")) true
-                        false true,
-                      .data (.string u%"message") (.lit (.string u%"")) true false true,
-                      .data (.string u%"name") (.lit (.string u%"SuppressedError")) true false true] }
-                  .leaf .leaf) .leaf)))))
-      (.node n%"get RegExp [ Symbol.species ]"
-        { id := n%"get RegExp [ Symbol.species ]",
-          clause := n%"sec-get-regexp-%symbol.species%",
+                (.node n%"Date.prototype.toUTCString"
+                  { id := n%"Date.prototype.toUTCString",
+                    clause := n%"sec-date.prototype.toutcstring",
+                    kind := .function
+                      { alg := n%"%Date.prototype.toUTCString%",
+                        length := 0,
+                        name := u%"toUTCString" },
+                    prototype := some n%"Function.prototype" } .leaf .leaf) .leaf)))))
+      (.node n%"get Function.prototype.caller"
+        { id := n%"get Function.prototype.caller",
+          clause := n%"get-functionprototypecaller",
           kind := .function
-            { alg := n%"%get RegExp [ Symbol.species ]%",
-              length := 0,
-              name := u%"get [Symbol.species]" },
+            { alg := n%"%get Function.prototype.caller%", length := 0, name := u%"get caller" },
           prototype := some n%"Function.prototype" }
-        (.node n%"get RegExp.prototype.source"
-          { id := n%"get RegExp.prototype.source",
-            clause := n%"sec-get-regexp.prototype.source",
+        (.node n%"get RegExp.prototype.global"
+          { id := n%"get RegExp.prototype.global",
+            clause := n%"sec-get-regexp.prototype.global",
             kind := .function
-              { alg := n%"%get RegExp.prototype.source%", length := 0, name := u%"get source" },
+              { alg := n%"%get RegExp.prototype.global%", length := 0, name := u%"get global" },
             prototype := some n%"Function.prototype" }
           (.node n%"SharedArrayBuffer.prototype"
             { id := n%"SharedArrayBuffer.prototype",
@@ -8633,534 +8620,540 @@ def intrinsics : NameMap Intrinsic :=
                             name := u%"of" }) true false true,
                       .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Intl.DisplayNames"))
                         false false true] } .leaf .leaf) .leaf))
-            (.node n%"Uint8ClampedArray.prototype"
-              { id := n%"Uint8ClampedArray.prototype",
-                clause := n%"sec-properties-of-typedarray-prototype-objects",
-                prototype := some n%"TypedArray.prototype",
-                properties := [
-                  .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 1 1))) false false
-                    false,
-                  .data (.string u%"constructor") (.lit (.intrinsic n%"Uint8ClampedArray")) true
-                    false true] }
-              (.node n%"Temporal.Duration.prototype"
-                { id := n%"Temporal.Duration.prototype",
-                  clause := n%"sec-properties-of-the-temporal-duration-prototype-object",
-                  prototype := some n%"Object.prototype",
-                  properties := [
-                    .data (.string u%"constructor") (.lit (.intrinsic n%"Temporal.Duration")) true
-                      false true,
-                    .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Temporal.Duration"))
-                      false false true,
-                    .accessor (.string u%"years")
-                      (some
-                        (.function
-                          { alg := n%"%get Temporal.Duration.prototype.years%",
-                            length := 0,
-                            name := u%"get years" })) none false true,
-                    .accessor (.string u%"months")
-                      (some
-                        (.function
-                          { alg := n%"%get Temporal.Duration.prototype.months%",
-                            length := 0,
-                            name := u%"get months" })) none false true,
-                    .accessor (.string u%"weeks")
-                      (some
-                        (.function
-                          { alg := n%"%get Temporal.Duration.prototype.weeks%",
-                            length := 0,
-                            name := u%"get weeks" })) none false true,
-                    .accessor (.string u%"days")
-                      (some
-                        (.function
-                          { alg := n%"%get Temporal.Duration.prototype.days%",
-                            length := 0,
-                            name := u%"get days" })) none false true,
-                    .accessor (.string u%"hours")
-                      (some
-                        (.function
-                          { alg := n%"%get Temporal.Duration.prototype.hours%",
-                            length := 0,
-                            name := u%"get hours" })) none false true,
-                    .accessor (.string u%"minutes")
-                      (some
-                        (.function
-                          { alg := n%"%get Temporal.Duration.prototype.minutes%",
-                            length := 0,
-                            name := u%"get minutes" })) none false true,
-                    .accessor (.string u%"seconds")
-                      (some
-                        (.function
-                          { alg := n%"%get Temporal.Duration.prototype.seconds%",
-                            length := 0,
-                            name := u%"get seconds" })) none false true,
-                    .accessor (.string u%"milliseconds")
-                      (some
-                        (.function
-                          { alg := n%"%get Temporal.Duration.prototype.milliseconds%",
-                            length := 0,
-                            name := u%"get milliseconds" })) none false true,
-                    .accessor (.string u%"microseconds")
-                      (some
-                        (.function
-                          { alg := n%"%get Temporal.Duration.prototype.microseconds%",
-                            length := 0,
-                            name := u%"get microseconds" })) none false true,
-                    .accessor (.string u%"nanoseconds")
-                      (some
-                        (.function
-                          { alg := n%"%get Temporal.Duration.prototype.nanoseconds%",
-                            length := 0,
-                            name := u%"get nanoseconds" })) none false true,
-                    .accessor (.string u%"sign")
-                      (some
-                        (.function
-                          { alg := n%"%get Temporal.Duration.prototype.sign%",
-                            length := 0,
-                            name := u%"get sign" })) none false true,
-                    .accessor (.string u%"blank")
-                      (some
-                        (.function
-                          { alg := n%"%get Temporal.Duration.prototype.blank%",
-                            length := 0,
-                            name := u%"get blank" })) none false true,
-                    .data (.string u%"with")
-                      (.function
-                        { alg := n%"%Temporal.Duration.prototype.with%",
-                          length := 1,
-                          name := u%"with" }) true false true,
-                    .data (.string u%"negated")
-                      (.function
-                        { alg := n%"%Temporal.Duration.prototype.negated%",
-                          length := 0,
-                          name := u%"negated" }) true false true,
-                    .data (.string u%"abs")
-                      (.function
-                        { alg := n%"%Temporal.Duration.prototype.abs%",
-                          length := 0,
-                          name := u%"abs" }) true false true,
-                    .data (.string u%"add")
-                      (.function
-                        { alg := n%"%Temporal.Duration.prototype.add%",
-                          length := 1,
-                          name := u%"add" }) true false true,
-                    .data (.string u%"subtract")
-                      (.function
-                        { alg := n%"%Temporal.Duration.prototype.subtract%",
-                          length := 1,
-                          name := u%"subtract" }) true false true,
-                    .data (.string u%"round")
-                      (.function
-                        { alg := n%"%Temporal.Duration.prototype.round%",
-                          length := 1,
-                          name := u%"round" }) true false true,
-                    .data (.string u%"total")
-                      (.function
-                        { alg := n%"%Temporal.Duration.prototype.total%",
-                          length := 1,
-                          name := u%"total" }) true false true,
-                    .data (.string u%"toString")
-                      (.function
-                        { alg := n%"%Temporal.Duration.prototype.toString%",
-                          length := 0,
-                          name := u%"toString" }) true false true,
-                    .data (.string u%"toJSON")
-                      (.function
-                        { alg := n%"%Temporal.Duration.prototype.toJSON%",
-                          length := 0,
-                          name := u%"toJSON" }) true false true,
-                    .data (.string u%"toLocaleString")
-                      (.function
-                        { alg := n%"%Temporal.Duration.prototype.toLocaleString%",
-                          length := 0,
-                          name := u%"toLocaleString" }) true false true,
-                    .data (.string u%"valueOf")
-                      (.function
-                        { alg := n%"%Temporal.Duration.prototype.valueOf%",
-                          length := 0,
-                          name := u%"valueOf" }) true false true] }
-                (.node n%"String.prototype.replaceAll"
-                  { id := n%"String.prototype.replaceAll",
-                    clause := n%"sec-string.prototype.replaceall",
-                    kind := .function
-                      { alg := n%"%String.prototype.replaceAll%",
-                        length := 2,
-                        name := u%"replaceAll" },
-                    prototype := some n%"Function.prototype" } .leaf .leaf)
-                (.node n%"TypedArray.prototype.values"
-                  { id := n%"TypedArray.prototype.values",
-                    clause := n%"sec-%typedarray%.prototype.values",
-                    kind := .function
-                      { alg := n%"%TypedArray.prototype.values%", length := 0, name := u%"values" },
-                    prototype := some n%"Function.prototype" } .leaf .leaf))
-              (.node n%"get RegExp.prototype.global"
-                { id := n%"get RegExp.prototype.global",
-                  clause := n%"sec-get-regexp.prototype.global",
+            (.node n%"TypedArray.prototype.values"
+              { id := n%"TypedArray.prototype.values",
+                clause := n%"sec-%typedarray%.prototype.values",
+                kind := .function
+                  { alg := n%"%TypedArray.prototype.values%", length := 0, name := u%"values" },
+                prototype := some n%"Function.prototype" }
+              (.node n%"String.prototype.replaceAll"
+                { id := n%"String.prototype.replaceAll",
+                  clause := n%"sec-string.prototype.replaceall",
                   kind := .function
-                    { alg := n%"%get RegExp.prototype.global%",
-                      length := 0,
-                      name := u%"get global" },
+                    { alg := n%"%String.prototype.replaceAll%",
+                      length := 2,
+                      name := u%"replaceAll" },
                   prototype := some n%"Function.prototype" }
-                (.node n%"get RegExp.prototype.dotAll"
-                  { id := n%"get RegExp.prototype.dotAll",
-                    clause := n%"sec-get-regexp.prototype.dotAll",
+                (.node n%"String.prototype.charCodeAt"
+                  { id := n%"String.prototype.charCodeAt",
+                    clause := n%"sec-string.prototype.charcodeat",
                     kind := .function
-                      { alg := n%"%get RegExp.prototype.dotAll%",
-                        length := 0,
-                        name := u%"get dotAll" },
-                    prototype := some n%"Function.prototype" } .leaf .leaf) .leaf)))
-          (.node n%"get RegExp.prototype.unicode"
-            { id := n%"get RegExp.prototype.unicode",
-              clause := n%"sec-get-regexp.prototype.unicode",
-              kind := .function
-                { alg := n%"%get RegExp.prototype.unicode%", length := 0, name := u%"get unicode" },
-              prototype := some n%"Function.prototype" }
-            (.node n%"IntlSegmentIteratorPrototype"
-              { id := n%"IntlSegmentIteratorPrototype",
-                clause := n%"sec-%intlsegmentiteratorprototype%-object",
-                prototype := some n%"Iterator.prototype",
-                properties := [
-                  .data (.string u%"next")
-                    (.function
-                      { alg := n%"%IntlSegmentIteratorPrototype.next%",
-                        length := 0,
-                        name := u%"next" }) true false true,
-                  .data (.symbol n%"Symbol.toStringTag")
-                    (.lit (.string u%"Segmenter String Iterator")) false false true] }
-              (.node n%"ErrorCaptureStackTraceGetter"
-                { id := n%"ErrorCaptureStackTraceGetter",
-                  clause := n%"sec-error.capturestacktrace-getter",
-                  kind := .function { alg := n%"%ErrorCaptureStackTraceGetter%", length := 0, name := u%"" },
-                  prototype := some n%"Function.prototype" }
-                (.node n%"get RegExp.prototype.sticky"
-                  { id := n%"get RegExp.prototype.sticky",
-                    clause := n%"sec-get-regexp.prototype.sticky",
-                    kind := .function
-                      { alg := n%"%get RegExp.prototype.sticky%",
-                        length := 0,
-                        name := u%"get sticky" },
+                      { alg := n%"%String.prototype.charCodeAt%",
+                        length := 1,
+                        name := u%"charCodeAt" },
                     prototype := some n%"Function.prototype" } .leaf .leaf)
-                (.node n%"ErrorCaptureStackTraceSetter"
-                  { id := n%"ErrorCaptureStackTraceSetter",
-                    clause := n%"sec-error.capturestacktrace-setter",
-                    kind := .function
-                      { alg := n%"%ErrorCaptureStackTraceSetter%", length := 1, name := u%"" },
-                    prototype := some n%"Function.prototype" } .leaf .leaf))
-              (.node n%"Temporal.PlainTime.prototype"
-                { id := n%"Temporal.PlainTime.prototype",
-                  clause := n%"sec-properties-of-the-temporal-plaintime-prototype-object",
-                  prototype := some n%"Object.prototype",
-                  properties := [
-                    .data (.string u%"constructor") (.lit (.intrinsic n%"Temporal.PlainTime")) true
-                      false true,
-                    .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Temporal.PlainTime"))
-                      false false true,
-                    .accessor (.string u%"hour")
-                      (some
-                        (.function
-                          { alg := n%"%get Temporal.PlainTime.prototype.hour%",
-                            length := 0,
-                            name := u%"get hour" })) none false true,
-                    .accessor (.string u%"minute")
-                      (some
-                        (.function
-                          { alg := n%"%get Temporal.PlainTime.prototype.minute%",
-                            length := 0,
-                            name := u%"get minute" })) none false true,
-                    .accessor (.string u%"second")
-                      (some
-                        (.function
-                          { alg := n%"%get Temporal.PlainTime.prototype.second%",
-                            length := 0,
-                            name := u%"get second" })) none false true,
-                    .accessor (.string u%"millisecond")
-                      (some
-                        (.function
-                          { alg := n%"%get Temporal.PlainTime.prototype.millisecond%",
-                            length := 0,
-                            name := u%"get millisecond" })) none false true,
-                    .accessor (.string u%"microsecond")
-                      (some
-                        (.function
-                          { alg := n%"%get Temporal.PlainTime.prototype.microsecond%",
-                            length := 0,
-                            name := u%"get microsecond" })) none false true,
-                    .accessor (.string u%"nanosecond")
-                      (some
-                        (.function
-                          { alg := n%"%get Temporal.PlainTime.prototype.nanosecond%",
-                            length := 0,
-                            name := u%"get nanosecond" })) none false true,
-                    .data (.string u%"add")
-                      (.function
-                        { alg := n%"%Temporal.PlainTime.prototype.add%",
-                          length := 1,
-                          name := u%"add" }) true false true,
-                    .data (.string u%"subtract")
-                      (.function
-                        { alg := n%"%Temporal.PlainTime.prototype.subtract%",
-                          length := 1,
-                          name := u%"subtract" }) true false true,
-                    .data (.string u%"with")
-                      (.function
-                        { alg := n%"%Temporal.PlainTime.prototype.with%",
-                          length := 1,
-                          name := u%"with" }) true false true,
-                    .data (.string u%"until")
-                      (.function
-                        { alg := n%"%Temporal.PlainTime.prototype.until%",
-                          length := 1,
-                          name := u%"until" }) true false true,
-                    .data (.string u%"since")
-                      (.function
-                        { alg := n%"%Temporal.PlainTime.prototype.since%",
-                          length := 1,
-                          name := u%"since" }) true false true,
-                    .data (.string u%"round")
-                      (.function
-                        { alg := n%"%Temporal.PlainTime.prototype.round%",
-                          length := 1,
-                          name := u%"round" }) true false true,
-                    .data (.string u%"equals")
-                      (.function
-                        { alg := n%"%Temporal.PlainTime.prototype.equals%",
-                          length := 1,
-                          name := u%"equals" }) true false true,
-                    .data (.string u%"toString")
-                      (.function
-                        { alg := n%"%Temporal.PlainTime.prototype.toString%",
-                          length := 0,
-                          name := u%"toString" }) true false true,
-                    .data (.string u%"toLocaleString")
-                      (.function
-                        { alg := n%"%Temporal.PlainTime.prototype.toLocaleString%",
-                          length := 0,
-                          name := u%"toLocaleString" }) true false true,
-                    .data (.string u%"toJSON")
-                      (.function
-                        { alg := n%"%Temporal.PlainTime.prototype.toJSON%",
-                          length := 0,
-                          name := u%"toJSON" }) true false true,
-                    .data (.string u%"valueOf")
-                      (.function
-                        { alg := n%"%Temporal.PlainTime.prototype.valueOf%",
-                          length := 0,
-                          name := u%"valueOf" }) true false true] }
-                (.node n%"Temporal.PlainDate.prototype"
-                  { id := n%"Temporal.PlainDate.prototype",
-                    clause := n%"sec-properties-of-the-temporal-plaindate-prototype-object",
+                (.node n%"Temporal.Duration.prototype"
+                  { id := n%"Temporal.Duration.prototype",
+                    clause := n%"sec-properties-of-the-temporal-duration-prototype-object",
                     prototype := some n%"Object.prototype",
                     properties := [
-                      .data (.string u%"constructor") (.lit (.intrinsic n%"Temporal.PlainDate"))
-                        true false true,
-                      .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Temporal.PlainDate"))
+                      .data (.string u%"constructor") (.lit (.intrinsic n%"Temporal.Duration")) true
+                        false true,
+                      .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Temporal.Duration"))
                         false false true,
-                      .accessor (.string u%"calendarId")
+                      .accessor (.string u%"years")
                         (some
                           (.function
-                            { alg := n%"%get Temporal.PlainDate.prototype.calendarId%",
+                            { alg := n%"%get Temporal.Duration.prototype.years%",
                               length := 0,
-                              name := u%"get calendarId" })) none false true,
-                      .accessor (.string u%"era")
+                              name := u%"get years" })) none false true,
+                      .accessor (.string u%"months")
                         (some
                           (.function
-                            { alg := n%"%get Temporal.PlainDate.prototype.era%",
+                            { alg := n%"%get Temporal.Duration.prototype.months%",
                               length := 0,
-                              name := u%"get era" })) none false true,
-                      .accessor (.string u%"eraYear")
+                              name := u%"get months" })) none false true,
+                      .accessor (.string u%"weeks")
                         (some
                           (.function
-                            { alg := n%"%get Temporal.PlainDate.prototype.eraYear%",
+                            { alg := n%"%get Temporal.Duration.prototype.weeks%",
                               length := 0,
-                              name := u%"get eraYear" })) none false true,
-                      .accessor (.string u%"year")
+                              name := u%"get weeks" })) none false true,
+                      .accessor (.string u%"days")
                         (some
                           (.function
-                            { alg := n%"%get Temporal.PlainDate.prototype.year%",
+                            { alg := n%"%get Temporal.Duration.prototype.days%",
                               length := 0,
-                              name := u%"get year" })) none false true,
-                      .accessor (.string u%"month")
+                              name := u%"get days" })) none false true,
+                      .accessor (.string u%"hours")
                         (some
                           (.function
-                            { alg := n%"%get Temporal.PlainDate.prototype.month%",
+                            { alg := n%"%get Temporal.Duration.prototype.hours%",
                               length := 0,
-                              name := u%"get month" })) none false true,
-                      .accessor (.string u%"monthCode")
+                              name := u%"get hours" })) none false true,
+                      .accessor (.string u%"minutes")
                         (some
                           (.function
-                            { alg := n%"%get Temporal.PlainDate.prototype.monthCode%",
+                            { alg := n%"%get Temporal.Duration.prototype.minutes%",
                               length := 0,
-                              name := u%"get monthCode" })) none false true,
-                      .accessor (.string u%"day")
+                              name := u%"get minutes" })) none false true,
+                      .accessor (.string u%"seconds")
                         (some
                           (.function
-                            { alg := n%"%get Temporal.PlainDate.prototype.day%",
+                            { alg := n%"%get Temporal.Duration.prototype.seconds%",
                               length := 0,
-                              name := u%"get day" })) none false true,
-                      .accessor (.string u%"dayOfWeek")
+                              name := u%"get seconds" })) none false true,
+                      .accessor (.string u%"milliseconds")
                         (some
                           (.function
-                            { alg := n%"%get Temporal.PlainDate.prototype.dayOfWeek%",
+                            { alg := n%"%get Temporal.Duration.prototype.milliseconds%",
                               length := 0,
-                              name := u%"get dayOfWeek" })) none false true,
-                      .accessor (.string u%"dayOfYear")
+                              name := u%"get milliseconds" })) none false true,
+                      .accessor (.string u%"microseconds")
                         (some
                           (.function
-                            { alg := n%"%get Temporal.PlainDate.prototype.dayOfYear%",
+                            { alg := n%"%get Temporal.Duration.prototype.microseconds%",
                               length := 0,
-                              name := u%"get dayOfYear" })) none false true,
-                      .accessor (.string u%"weekOfYear")
+                              name := u%"get microseconds" })) none false true,
+                      .accessor (.string u%"nanoseconds")
                         (some
                           (.function
-                            { alg := n%"%get Temporal.PlainDate.prototype.weekOfYear%",
+                            { alg := n%"%get Temporal.Duration.prototype.nanoseconds%",
                               length := 0,
-                              name := u%"get weekOfYear" })) none false true,
-                      .accessor (.string u%"yearOfWeek")
+                              name := u%"get nanoseconds" })) none false true,
+                      .accessor (.string u%"sign")
                         (some
                           (.function
-                            { alg := n%"%get Temporal.PlainDate.prototype.yearOfWeek%",
+                            { alg := n%"%get Temporal.Duration.prototype.sign%",
                               length := 0,
-                              name := u%"get yearOfWeek" })) none false true,
-                      .accessor (.string u%"daysInWeek")
+                              name := u%"get sign" })) none false true,
+                      .accessor (.string u%"blank")
                         (some
                           (.function
-                            { alg := n%"%get Temporal.PlainDate.prototype.daysInWeek%",
+                            { alg := n%"%get Temporal.Duration.prototype.blank%",
                               length := 0,
-                              name := u%"get daysInWeek" })) none false true,
-                      .accessor (.string u%"daysInMonth")
-                        (some
-                          (.function
-                            { alg := n%"%get Temporal.PlainDate.prototype.daysInMonth%",
-                              length := 0,
-                              name := u%"get daysInMonth" })) none false true,
-                      .accessor (.string u%"daysInYear")
-                        (some
-                          (.function
-                            { alg := n%"%get Temporal.PlainDate.prototype.daysInYear%",
-                              length := 0,
-                              name := u%"get daysInYear" })) none false true,
-                      .accessor (.string u%"monthsInYear")
-                        (some
-                          (.function
-                            { alg := n%"%get Temporal.PlainDate.prototype.monthsInYear%",
-                              length := 0,
-                              name := u%"get monthsInYear" })) none false true,
-                      .accessor (.string u%"inLeapYear")
-                        (some
-                          (.function
-                            { alg := n%"%get Temporal.PlainDate.prototype.inLeapYear%",
-                              length := 0,
-                              name := u%"get inLeapYear" })) none false true,
-                      .data (.string u%"toPlainYearMonth")
+                              name := u%"get blank" })) none false true,
+                      .data (.string u%"with")
                         (.function
-                          { alg := n%"%Temporal.PlainDate.prototype.toPlainYearMonth%",
-                            length := 0,
-                            name := u%"toPlainYearMonth" }) true false true,
-                      .data (.string u%"toPlainMonthDay")
+                          { alg := n%"%Temporal.Duration.prototype.with%",
+                            length := 1,
+                            name := u%"with" }) true false true,
+                      .data (.string u%"negated")
                         (.function
-                          { alg := n%"%Temporal.PlainDate.prototype.toPlainMonthDay%",
+                          { alg := n%"%Temporal.Duration.prototype.negated%",
                             length := 0,
-                            name := u%"toPlainMonthDay" }) true false true,
+                            name := u%"negated" }) true false true,
+                      .data (.string u%"abs")
+                        (.function
+                          { alg := n%"%Temporal.Duration.prototype.abs%",
+                            length := 0,
+                            name := u%"abs" }) true false true,
                       .data (.string u%"add")
                         (.function
-                          { alg := n%"%Temporal.PlainDate.prototype.add%",
+                          { alg := n%"%Temporal.Duration.prototype.add%",
                             length := 1,
                             name := u%"add" }) true false true,
                       .data (.string u%"subtract")
                         (.function
-                          { alg := n%"%Temporal.PlainDate.prototype.subtract%",
+                          { alg := n%"%Temporal.Duration.prototype.subtract%",
+                            length := 1,
+                            name := u%"subtract" }) true false true,
+                      .data (.string u%"round")
+                        (.function
+                          { alg := n%"%Temporal.Duration.prototype.round%",
+                            length := 1,
+                            name := u%"round" }) true false true,
+                      .data (.string u%"total")
+                        (.function
+                          { alg := n%"%Temporal.Duration.prototype.total%",
+                            length := 1,
+                            name := u%"total" }) true false true,
+                      .data (.string u%"toString")
+                        (.function
+                          { alg := n%"%Temporal.Duration.prototype.toString%",
+                            length := 0,
+                            name := u%"toString" }) true false true,
+                      .data (.string u%"toJSON")
+                        (.function
+                          { alg := n%"%Temporal.Duration.prototype.toJSON%",
+                            length := 0,
+                            name := u%"toJSON" }) true false true,
+                      .data (.string u%"toLocaleString")
+                        (.function
+                          { alg := n%"%Temporal.Duration.prototype.toLocaleString%",
+                            length := 0,
+                            name := u%"toLocaleString" }) true false true,
+                      .data (.string u%"valueOf")
+                        (.function
+                          { alg := n%"%Temporal.Duration.prototype.valueOf%",
+                            length := 0,
+                            name := u%"valueOf" }) true false true] } .leaf .leaf))
+              (.node n%"get RegExp.prototype.dotAll"
+                { id := n%"get RegExp.prototype.dotAll",
+                  clause := n%"sec-get-regexp.prototype.dotAll",
+                  kind := .function
+                    { alg := n%"%get RegExp.prototype.dotAll%",
+                      length := 0,
+                      name := u%"get dotAll" },
+                  prototype := some n%"Function.prototype" }
+                (.node n%"Uint8ClampedArray.prototype"
+                  { id := n%"Uint8ClampedArray.prototype",
+                    clause := n%"sec-properties-of-typedarray-prototype-objects",
+                    prototype := some n%"TypedArray.prototype",
+                    properties := [
+                      .data (.string u%"BYTES_PER_ELEMENT") (.lit (.number (.rational 1 1))) false
+                        false false,
+                      .data (.string u%"constructor") (.lit (.intrinsic n%"Uint8ClampedArray")) true
+                        false true] } .leaf .leaf) .leaf)))
+          (.node n%"Temporal.PlainDate.prototype"
+            { id := n%"Temporal.PlainDate.prototype",
+              clause := n%"sec-properties-of-the-temporal-plaindate-prototype-object",
+              prototype := some n%"Object.prototype",
+              properties := [
+                .data (.string u%"constructor") (.lit (.intrinsic n%"Temporal.PlainDate")) true
+                  false true,
+                .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Temporal.PlainDate")) false
+                  false true,
+                .accessor (.string u%"calendarId")
+                  (some
+                    (.function
+                      { alg := n%"%get Temporal.PlainDate.prototype.calendarId%",
+                        length := 0,
+                        name := u%"get calendarId" })) none false true,
+                .accessor (.string u%"era")
+                  (some
+                    (.function
+                      { alg := n%"%get Temporal.PlainDate.prototype.era%",
+                        length := 0,
+                        name := u%"get era" })) none false true,
+                .accessor (.string u%"eraYear")
+                  (some
+                    (.function
+                      { alg := n%"%get Temporal.PlainDate.prototype.eraYear%",
+                        length := 0,
+                        name := u%"get eraYear" })) none false true,
+                .accessor (.string u%"year")
+                  (some
+                    (.function
+                      { alg := n%"%get Temporal.PlainDate.prototype.year%",
+                        length := 0,
+                        name := u%"get year" })) none false true,
+                .accessor (.string u%"month")
+                  (some
+                    (.function
+                      { alg := n%"%get Temporal.PlainDate.prototype.month%",
+                        length := 0,
+                        name := u%"get month" })) none false true,
+                .accessor (.string u%"monthCode")
+                  (some
+                    (.function
+                      { alg := n%"%get Temporal.PlainDate.prototype.monthCode%",
+                        length := 0,
+                        name := u%"get monthCode" })) none false true,
+                .accessor (.string u%"day")
+                  (some
+                    (.function
+                      { alg := n%"%get Temporal.PlainDate.prototype.day%",
+                        length := 0,
+                        name := u%"get day" })) none false true,
+                .accessor (.string u%"dayOfWeek")
+                  (some
+                    (.function
+                      { alg := n%"%get Temporal.PlainDate.prototype.dayOfWeek%",
+                        length := 0,
+                        name := u%"get dayOfWeek" })) none false true,
+                .accessor (.string u%"dayOfYear")
+                  (some
+                    (.function
+                      { alg := n%"%get Temporal.PlainDate.prototype.dayOfYear%",
+                        length := 0,
+                        name := u%"get dayOfYear" })) none false true,
+                .accessor (.string u%"weekOfYear")
+                  (some
+                    (.function
+                      { alg := n%"%get Temporal.PlainDate.prototype.weekOfYear%",
+                        length := 0,
+                        name := u%"get weekOfYear" })) none false true,
+                .accessor (.string u%"yearOfWeek")
+                  (some
+                    (.function
+                      { alg := n%"%get Temporal.PlainDate.prototype.yearOfWeek%",
+                        length := 0,
+                        name := u%"get yearOfWeek" })) none false true,
+                .accessor (.string u%"daysInWeek")
+                  (some
+                    (.function
+                      { alg := n%"%get Temporal.PlainDate.prototype.daysInWeek%",
+                        length := 0,
+                        name := u%"get daysInWeek" })) none false true,
+                .accessor (.string u%"daysInMonth")
+                  (some
+                    (.function
+                      { alg := n%"%get Temporal.PlainDate.prototype.daysInMonth%",
+                        length := 0,
+                        name := u%"get daysInMonth" })) none false true,
+                .accessor (.string u%"daysInYear")
+                  (some
+                    (.function
+                      { alg := n%"%get Temporal.PlainDate.prototype.daysInYear%",
+                        length := 0,
+                        name := u%"get daysInYear" })) none false true,
+                .accessor (.string u%"monthsInYear")
+                  (some
+                    (.function
+                      { alg := n%"%get Temporal.PlainDate.prototype.monthsInYear%",
+                        length := 0,
+                        name := u%"get monthsInYear" })) none false true,
+                .accessor (.string u%"inLeapYear")
+                  (some
+                    (.function
+                      { alg := n%"%get Temporal.PlainDate.prototype.inLeapYear%",
+                        length := 0,
+                        name := u%"get inLeapYear" })) none false true,
+                .data (.string u%"toPlainYearMonth")
+                  (.function
+                    { alg := n%"%Temporal.PlainDate.prototype.toPlainYearMonth%",
+                      length := 0,
+                      name := u%"toPlainYearMonth" }) true false true,
+                .data (.string u%"toPlainMonthDay")
+                  (.function
+                    { alg := n%"%Temporal.PlainDate.prototype.toPlainMonthDay%",
+                      length := 0,
+                      name := u%"toPlainMonthDay" }) true false true,
+                .data (.string u%"add")
+                  (.function
+                    { alg := n%"%Temporal.PlainDate.prototype.add%", length := 1, name := u%"add" })
+                  true false true,
+                .data (.string u%"subtract")
+                  (.function
+                    { alg := n%"%Temporal.PlainDate.prototype.subtract%",
+                      length := 1,
+                      name := u%"subtract" }) true false true,
+                .data (.string u%"with")
+                  (.function
+                    { alg := n%"%Temporal.PlainDate.prototype.with%",
+                      length := 1,
+                      name := u%"with" }) true false true,
+                .data (.string u%"withCalendar")
+                  (.function
+                    { alg := n%"%Temporal.PlainDate.prototype.withCalendar%",
+                      length := 1,
+                      name := u%"withCalendar" }) true false true,
+                .data (.string u%"until")
+                  (.function
+                    { alg := n%"%Temporal.PlainDate.prototype.until%",
+                      length := 1,
+                      name := u%"until" }) true false true,
+                .data (.string u%"since")
+                  (.function
+                    { alg := n%"%Temporal.PlainDate.prototype.since%",
+                      length := 1,
+                      name := u%"since" }) true false true,
+                .data (.string u%"equals")
+                  (.function
+                    { alg := n%"%Temporal.PlainDate.prototype.equals%",
+                      length := 1,
+                      name := u%"equals" }) true false true,
+                .data (.string u%"toPlainDateTime")
+                  (.function
+                    { alg := n%"%Temporal.PlainDate.prototype.toPlainDateTime%",
+                      length := 0,
+                      name := u%"toPlainDateTime" }) true false true,
+                .data (.string u%"toZonedDateTime")
+                  (.function
+                    { alg := n%"%Temporal.PlainDate.prototype.toZonedDateTime%",
+                      length := 1,
+                      name := u%"toZonedDateTime" }) true false true,
+                .data (.string u%"toString")
+                  (.function
+                    { alg := n%"%Temporal.PlainDate.prototype.toString%",
+                      length := 0,
+                      name := u%"toString" }) true false true,
+                .data (.string u%"toLocaleString")
+                  (.function
+                    { alg := n%"%Temporal.PlainDate.prototype.toLocaleString%",
+                      length := 0,
+                      name := u%"toLocaleString" }) true false true,
+                .data (.string u%"toJSON")
+                  (.function
+                    { alg := n%"%Temporal.PlainDate.prototype.toJSON%",
+                      length := 0,
+                      name := u%"toJSON" }) true false true,
+                .data (.string u%"valueOf")
+                  (.function
+                    { alg := n%"%Temporal.PlainDate.prototype.valueOf%",
+                      length := 0,
+                      name := u%"valueOf" }) true false true] }
+            (.node n%"ErrorCaptureStackTraceSetter"
+              { id := n%"ErrorCaptureStackTraceSetter",
+                clause := n%"sec-error.capturestacktrace-setter",
+                kind := .function { alg := n%"%ErrorCaptureStackTraceSetter%", length := 1, name := u%"" },
+                prototype := some n%"Function.prototype" }
+              (.node n%"get RegExp.prototype.sticky"
+                { id := n%"get RegExp.prototype.sticky",
+                  clause := n%"sec-get-regexp.prototype.sticky",
+                  kind := .function
+                    { alg := n%"%get RegExp.prototype.sticky%",
+                      length := 0,
+                      name := u%"get sticky" },
+                  prototype := some n%"Function.prototype" }
+                (.node n%"get RegExp.prototype.source"
+                  { id := n%"get RegExp.prototype.source",
+                    clause := n%"sec-get-regexp.prototype.source",
+                    kind := .function
+                      { alg := n%"%get RegExp.prototype.source%",
+                        length := 0,
+                        name := u%"get source" },
+                    prototype := some n%"Function.prototype" } .leaf .leaf)
+                (.node n%"ErrorCaptureStackTraceGetter"
+                  { id := n%"ErrorCaptureStackTraceGetter",
+                    clause := n%"sec-error.capturestacktrace-getter",
+                    kind := .function
+                      { alg := n%"%ErrorCaptureStackTraceGetter%", length := 0, name := u%"" },
+                    prototype := some n%"Function.prototype" } .leaf .leaf))
+              (.node n%"String.prototype.codePointAt"
+                { id := n%"String.prototype.codePointAt",
+                  clause := n%"sec-string.prototype.codepointat",
+                  kind := .function
+                    { alg := n%"%String.prototype.codePointAt%",
+                      length := 1,
+                      name := u%"codePointAt" },
+                  prototype := some n%"Function.prototype" }
+                (.node n%"IntlSegmentIteratorPrototype"
+                  { id := n%"IntlSegmentIteratorPrototype",
+                    clause := n%"sec-%intlsegmentiteratorprototype%-object",
+                    prototype := some n%"Iterator.prototype",
+                    properties := [
+                      .data (.string u%"next")
+                        (.function
+                          { alg := n%"%IntlSegmentIteratorPrototype.next%",
+                            length := 0,
+                            name := u%"next" }) true false true,
+                      .data (.symbol n%"Symbol.toStringTag")
+                        (.lit (.string u%"Segmenter String Iterator")) false false true] } .leaf
+                  .leaf) .leaf))
+            (.node n%"Intl.DurationFormat.prototype"
+              { id := n%"Intl.DurationFormat.prototype",
+                clause := n%"sec-properties-of-intl-durationformat-prototype-object",
+                prototype := some n%"Object.prototype",
+                properties := [
+                  .data (.string u%"constructor") (.lit (.intrinsic n%"Intl.DurationFormat")) true
+                    false true,
+                  .data (.string u%"resolvedOptions")
+                    (.function
+                      { alg := n%"%Intl.DurationFormat.prototype.resolvedOptions%",
+                        length := 0,
+                        name := u%"resolvedOptions" }) true false true,
+                  .data (.string u%"format")
+                    (.function
+                      { alg := n%"%Intl.DurationFormat.prototype.format%",
+                        length := 1,
+                        name := u%"format" }) true false true,
+                  .data (.string u%"formatToParts")
+                    (.function
+                      { alg := n%"%Intl.DurationFormat.prototype.formatToParts%",
+                        length := 1,
+                        name := u%"formatToParts" }) true false true,
+                  .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Intl.DurationFormat"))
+                    false false true] }
+              (.node n%"get RegExp.prototype.unicode"
+                { id := n%"get RegExp.prototype.unicode",
+                  clause := n%"sec-get-regexp.prototype.unicode",
+                  kind := .function
+                    { alg := n%"%get RegExp.prototype.unicode%",
+                      length := 0,
+                      name := u%"get unicode" },
+                  prototype := some n%"Function.prototype" }
+                (.node n%"Temporal.PlainTime.prototype"
+                  { id := n%"Temporal.PlainTime.prototype",
+                    clause := n%"sec-properties-of-the-temporal-plaintime-prototype-object",
+                    prototype := some n%"Object.prototype",
+                    properties := [
+                      .data (.string u%"constructor") (.lit (.intrinsic n%"Temporal.PlainTime"))
+                        true false true,
+                      .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Temporal.PlainTime"))
+                        false false true,
+                      .accessor (.string u%"hour")
+                        (some
+                          (.function
+                            { alg := n%"%get Temporal.PlainTime.prototype.hour%",
+                              length := 0,
+                              name := u%"get hour" })) none false true,
+                      .accessor (.string u%"minute")
+                        (some
+                          (.function
+                            { alg := n%"%get Temporal.PlainTime.prototype.minute%",
+                              length := 0,
+                              name := u%"get minute" })) none false true,
+                      .accessor (.string u%"second")
+                        (some
+                          (.function
+                            { alg := n%"%get Temporal.PlainTime.prototype.second%",
+                              length := 0,
+                              name := u%"get second" })) none false true,
+                      .accessor (.string u%"millisecond")
+                        (some
+                          (.function
+                            { alg := n%"%get Temporal.PlainTime.prototype.millisecond%",
+                              length := 0,
+                              name := u%"get millisecond" })) none false true,
+                      .accessor (.string u%"microsecond")
+                        (some
+                          (.function
+                            { alg := n%"%get Temporal.PlainTime.prototype.microsecond%",
+                              length := 0,
+                              name := u%"get microsecond" })) none false true,
+                      .accessor (.string u%"nanosecond")
+                        (some
+                          (.function
+                            { alg := n%"%get Temporal.PlainTime.prototype.nanosecond%",
+                              length := 0,
+                              name := u%"get nanosecond" })) none false true,
+                      .data (.string u%"add")
+                        (.function
+                          { alg := n%"%Temporal.PlainTime.prototype.add%",
+                            length := 1,
+                            name := u%"add" }) true false true,
+                      .data (.string u%"subtract")
+                        (.function
+                          { alg := n%"%Temporal.PlainTime.prototype.subtract%",
                             length := 1,
                             name := u%"subtract" }) true false true,
                       .data (.string u%"with")
                         (.function
-                          { alg := n%"%Temporal.PlainDate.prototype.with%",
+                          { alg := n%"%Temporal.PlainTime.prototype.with%",
                             length := 1,
                             name := u%"with" }) true false true,
-                      .data (.string u%"withCalendar")
-                        (.function
-                          { alg := n%"%Temporal.PlainDate.prototype.withCalendar%",
-                            length := 1,
-                            name := u%"withCalendar" }) true false true,
                       .data (.string u%"until")
                         (.function
-                          { alg := n%"%Temporal.PlainDate.prototype.until%",
+                          { alg := n%"%Temporal.PlainTime.prototype.until%",
                             length := 1,
                             name := u%"until" }) true false true,
                       .data (.string u%"since")
                         (.function
-                          { alg := n%"%Temporal.PlainDate.prototype.since%",
+                          { alg := n%"%Temporal.PlainTime.prototype.since%",
                             length := 1,
                             name := u%"since" }) true false true,
+                      .data (.string u%"round")
+                        (.function
+                          { alg := n%"%Temporal.PlainTime.prototype.round%",
+                            length := 1,
+                            name := u%"round" }) true false true,
                       .data (.string u%"equals")
                         (.function
-                          { alg := n%"%Temporal.PlainDate.prototype.equals%",
+                          { alg := n%"%Temporal.PlainTime.prototype.equals%",
                             length := 1,
                             name := u%"equals" }) true false true,
-                      .data (.string u%"toPlainDateTime")
-                        (.function
-                          { alg := n%"%Temporal.PlainDate.prototype.toPlainDateTime%",
-                            length := 0,
-                            name := u%"toPlainDateTime" }) true false true,
-                      .data (.string u%"toZonedDateTime")
-                        (.function
-                          { alg := n%"%Temporal.PlainDate.prototype.toZonedDateTime%",
-                            length := 1,
-                            name := u%"toZonedDateTime" }) true false true,
                       .data (.string u%"toString")
                         (.function
-                          { alg := n%"%Temporal.PlainDate.prototype.toString%",
+                          { alg := n%"%Temporal.PlainTime.prototype.toString%",
                             length := 0,
                             name := u%"toString" }) true false true,
                       .data (.string u%"toLocaleString")
                         (.function
-                          { alg := n%"%Temporal.PlainDate.prototype.toLocaleString%",
+                          { alg := n%"%Temporal.PlainTime.prototype.toLocaleString%",
                             length := 0,
                             name := u%"toLocaleString" }) true false true,
                       .data (.string u%"toJSON")
                         (.function
-                          { alg := n%"%Temporal.PlainDate.prototype.toJSON%",
+                          { alg := n%"%Temporal.PlainTime.prototype.toJSON%",
                             length := 0,
                             name := u%"toJSON" }) true false true,
                       .data (.string u%"valueOf")
                         (.function
-                          { alg := n%"%Temporal.PlainDate.prototype.valueOf%",
+                          { alg := n%"%Temporal.PlainTime.prototype.valueOf%",
                             length := 0,
-                            name := u%"valueOf" }) true false true] } .leaf .leaf) .leaf))
-            (.node n%"RegExpStringIteratorPrototype"
-              { id := n%"RegExpStringIteratorPrototype",
-                clause := n%"sec-%regexpstringiteratorprototype%-object",
-                prototype := some n%"Iterator.prototype",
-                properties := [
-                  .data (.string u%"next")
-                    (.function
-                      { alg := n%"%RegExpStringIteratorPrototype.next%",
-                        length := 0,
-                        name := u%"next" }) true false true,
-                  .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"RegExp String Iterator"))
-                    false false true] }
-              (.node n%"Intl.DurationFormat.prototype"
-                { id := n%"Intl.DurationFormat.prototype",
-                  clause := n%"sec-properties-of-intl-durationformat-prototype-object",
-                  prototype := some n%"Object.prototype",
-                  properties := [
-                    .data (.string u%"constructor") (.lit (.intrinsic n%"Intl.DurationFormat")) true
-                      false true,
-                    .data (.string u%"resolvedOptions")
-                      (.function
-                        { alg := n%"%Intl.DurationFormat.prototype.resolvedOptions%",
-                          length := 0,
-                          name := u%"resolvedOptions" }) true false true,
-                    .data (.string u%"format")
-                      (.function
-                        { alg := n%"%Intl.DurationFormat.prototype.format%",
-                          length := 1,
-                          name := u%"format" }) true false true,
-                    .data (.string u%"formatToParts")
-                      (.function
-                        { alg := n%"%Intl.DurationFormat.prototype.formatToParts%",
-                          length := 1,
-                          name := u%"formatToParts" }) true false true,
-                    .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"Intl.DurationFormat"))
-                      false false true] }
+                            name := u%"valueOf" }) true false true] } .leaf .leaf)
                 (.node n%"Intl.DateTimeFormat.prototype"
                   { id := n%"Intl.DateTimeFormat.prototype",
                     clause := n%"sec-properties-of-intl-datetimeformat-prototype-object",
@@ -9195,31 +9188,35 @@ def intrinsics : NameMap Intrinsic :=
                             length := 1,
                             name := u%"formatToParts" }) true false true,
                       .data (.symbol n%"Symbol.toStringTag")
-                        (.lit (.string u%"Intl.DateTimeFormat")) false false true] } .leaf .leaf)
-                .leaf)
-              (.node n%"get Function.prototype.caller"
-                { id := n%"get Function.prototype.caller",
-                  clause := n%"get-functionprototypecaller",
-                  kind := .function
-                    { alg := n%"%get Function.prototype.caller%",
-                      length := 0,
-                      name := u%"get caller" },
-                  prototype := some n%"Function.prototype" }
-                (.node n%"WrapForValidIteratorPrototype"
-                  { id := n%"WrapForValidIteratorPrototype",
-                    clause := n%"sec-%wrapforvaliditeratorprototype%-object",
+                        (.lit (.string u%"Intl.DateTimeFormat")) false false true] } .leaf .leaf))
+              (.node n%"WrapForValidIteratorPrototype"
+                { id := n%"WrapForValidIteratorPrototype",
+                  clause := n%"sec-%wrapforvaliditeratorprototype%-object",
+                  prototype := some n%"Iterator.prototype",
+                  properties := [
+                    .data (.string u%"next")
+                      (.function
+                        { alg := n%"%WrapForValidIteratorPrototype.next%",
+                          length := 0,
+                          name := u%"next" }) true false true,
+                    .data (.string u%"return")
+                      (.function
+                        { alg := n%"%WrapForValidIteratorPrototype.return%",
+                          length := 0,
+                          name := u%"return" }) true false true] }
+                (.node n%"RegExpStringIteratorPrototype"
+                  { id := n%"RegExpStringIteratorPrototype",
+                    clause := n%"sec-%regexpstringiteratorprototype%-object",
                     prototype := some n%"Iterator.prototype",
                     properties := [
                       .data (.string u%"next")
                         (.function
-                          { alg := n%"%WrapForValidIteratorPrototype.next%",
+                          { alg := n%"%RegExpStringIteratorPrototype.next%",
                             length := 0,
                             name := u%"next" }) true false true,
-                      .data (.string u%"return")
-                        (.function
-                          { alg := n%"%WrapForValidIteratorPrototype.return%",
-                            length := 0,
-                            name := u%"return" }) true false true] } .leaf .leaf) .leaf))))
+                      .data (.symbol n%"Symbol.toStringTag")
+                        (.lit (.string u%"RegExp String Iterator")) false false true] } .leaf .leaf)
+                .leaf))))
         (.node n%"get Function.prototype.arguments"
           { id := n%"get Function.prototype.arguments",
             clause := n%"get-functionprototypearguments",
@@ -9228,124 +9225,124 @@ def intrinsics : NameMap Intrinsic :=
                 length := 0,
                 name := u%"get arguments" },
             prototype := some n%"Function.prototype" }
-          (.node n%"get RegExp.prototype.hasIndices"
-            { id := n%"get RegExp.prototype.hasIndices",
-              clause := n%"sec-get-regexp.prototype.hasIndices",
+          (.node n%"get RegExp.prototype.multiline"
+            { id := n%"get RegExp.prototype.multiline",
+              clause := n%"sec-get-regexp.prototype.multiline",
               kind := .function
-                { alg := n%"%get RegExp.prototype.hasIndices%",
+                { alg := n%"%get RegExp.prototype.multiline%",
                   length := 0,
-                  name := u%"get hasIndices" },
+                  name := u%"get multiline" },
               prototype := some n%"Function.prototype" }
-            (.node n%"AsyncFromSyncIteratorPrototype"
-              { id := n%"AsyncFromSyncIteratorPrototype",
-                clause := n%"sec-%asyncfromsynciteratorprototype%-object",
-                prototype := some n%"AsyncIteratorPrototype",
+            (.node n%"AsyncDisposableStack.prototype"
+              { id := n%"AsyncDisposableStack.prototype",
+                clause := n%"sec-properties-of-the-asyncdisposablestack-prototype-object",
+                prototype := some n%"Object.prototype",
                 properties := [
-                  .data (.string u%"next")
+                  .data (.string u%"adopt")
                     (.function
-                      { alg := n%"%AsyncFromSyncIteratorPrototype.next%",
-                        length := 0,
-                        name := u%"next" }) true false true,
-                  .data (.string u%"return")
+                      { alg := n%"%AsyncDisposableStack.prototype.adopt%",
+                        length := 2,
+                        name := u%"adopt" }) true false true,
+                  .data (.string u%"constructor") (.lit (.intrinsic n%"AsyncDisposableStack")) true
+                    false true,
+                  .data (.string u%"defer")
                     (.function
-                      { alg := n%"%AsyncFromSyncIteratorPrototype.return%",
-                        length := 0,
-                        name := u%"return" }) true false true,
-                  .data (.string u%"throw")
-                    (.function
-                      { alg := n%"%AsyncFromSyncIteratorPrototype.throw%",
-                        length := 0,
-                        name := u%"throw" }) true false true] }
-              (.node n%"AbstractModuleSource.prototype"
-                { id := n%"AbstractModuleSource.prototype",
-                  clause := n%"sec-properties-of-the-%abstractmodulesource%-prototype-object",
-                  prototype := some n%"Object.prototype",
-                  properties := [
-                    .data (.string u%"constructor") (.lit (.intrinsic n%"AbstractModuleSource"))
-                      true false true,
-                    .accessor (.symbol n%"Symbol.toStringTag")
-                      (some
-                        (.function
-                          { alg := n%"%get AbstractModuleSource.prototype [ Symbol.toStringTag ]%",
-                            length := 0,
-                            name := u%"get [Symbol.toStringTag]" })) none false true] }
-                (.node n%"set Function.prototype.caller"
-                  { id := n%"set Function.prototype.caller",
-                    clause := n%"get-functionprototypecaller",
-                    kind := .function
-                      { alg := n%"%set Function.prototype.caller%",
+                      { alg := n%"%AsyncDisposableStack.prototype.defer%",
                         length := 1,
-                        name := u%"set caller" },
+                        name := u%"defer" }) true false true,
+                  .data (.string u%"disposeAsync")
+                    (.lit (.intrinsic n%"AsyncDisposableStack.prototype.disposeAsync")) true false
+                    true,
+                  .accessor (.string u%"disposed")
+                    (some
+                      (.function
+                        { alg := n%"%get AsyncDisposableStack.prototype.disposed%",
+                          length := 0,
+                          name := u%"get disposed" })) none false true,
+                  .data (.string u%"move")
+                    (.function
+                      { alg := n%"%AsyncDisposableStack.prototype.move%",
+                        length := 0,
+                        name := u%"move" }) true false true,
+                  .data (.string u%"use")
+                    (.function
+                      { alg := n%"%AsyncDisposableStack.prototype.use%",
+                        length := 1,
+                        name := u%"use" }) true false true,
+                  .data (.symbol n%"Symbol.asyncDispose")
+                    (.lit (.intrinsic n%"AsyncDisposableStack.prototype.disposeAsync")) true false
+                    true,
+                  .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"AsyncDisposableStack"))
+                    false false true] }
+              (.node n%"set Function.prototype.caller"
+                { id := n%"set Function.prototype.caller",
+                  clause := n%"get-functionprototypecaller",
+                  kind := .function
+                    { alg := n%"%set Function.prototype.caller%",
+                      length := 1,
+                      name := u%"set caller" },
+                  prototype := some n%"Function.prototype" }
+                (.node n%"get RegExp [ Symbol.species ]"
+                  { id := n%"get RegExp [ Symbol.species ]",
+                    clause := n%"sec-get-regexp-%symbol.species%",
+                    kind := .function
+                      { alg := n%"%get RegExp [ Symbol.species ]%",
+                        length := 0,
+                        name := u%"get [Symbol.species]" },
                     prototype := some n%"Function.prototype" } .leaf .leaf)
-                (.node n%"AsyncDisposableStack.prototype"
-                  { id := n%"AsyncDisposableStack.prototype",
-                    clause := n%"sec-properties-of-the-asyncdisposablestack-prototype-object",
+                (.node n%"AbstractModuleSource.prototype"
+                  { id := n%"AbstractModuleSource.prototype",
+                    clause := n%"sec-properties-of-the-%abstractmodulesource%-prototype-object",
                     prototype := some n%"Object.prototype",
                     properties := [
-                      .data (.string u%"adopt")
-                        (.function
-                          { alg := n%"%AsyncDisposableStack.prototype.adopt%",
-                            length := 2,
-                            name := u%"adopt" }) true false true,
-                      .data (.string u%"constructor") (.lit (.intrinsic n%"AsyncDisposableStack"))
+                      .data (.string u%"constructor") (.lit (.intrinsic n%"AbstractModuleSource"))
                         true false true,
-                      .data (.string u%"defer")
-                        (.function
-                          { alg := n%"%AsyncDisposableStack.prototype.defer%",
-                            length := 1,
-                            name := u%"defer" }) true false true,
-                      .data (.string u%"disposeAsync")
-                        (.lit (.intrinsic n%"AsyncDisposableStack.prototype.disposeAsync")) true
-                        false true,
-                      .accessor (.string u%"disposed")
+                      .accessor (.symbol n%"Symbol.toStringTag")
                         (some
                           (.function
-                            { alg := n%"%get AsyncDisposableStack.prototype.disposed%",
+                            { alg := n%"%get AbstractModuleSource.prototype [ Symbol.toStringTag ]%",
                               length := 0,
-                              name := u%"get disposed" })) none false true,
-                      .data (.string u%"move")
-                        (.function
-                          { alg := n%"%AsyncDisposableStack.prototype.move%",
-                            length := 0,
-                            name := u%"move" }) true false true,
-                      .data (.string u%"use")
-                        (.function
-                          { alg := n%"%AsyncDisposableStack.prototype.use%",
-                            length := 1,
-                            name := u%"use" }) true false true,
-                      .data (.symbol n%"Symbol.asyncDispose")
-                        (.lit (.intrinsic n%"AsyncDisposableStack.prototype.disposeAsync")) true
-                        false true,
-                      .data (.symbol n%"Symbol.toStringTag")
-                        (.lit (.string u%"AsyncDisposableStack")) false false true] } .leaf .leaf))
-              (.node n%"get RegExp.prototype.multiline"
-                { id := n%"get RegExp.prototype.multiline",
-                  clause := n%"sec-get-regexp.prototype.multiline",
-                  kind := .function
-                    { alg := n%"%get RegExp.prototype.multiline%",
-                      length := 0,
-                      name := u%"get multiline" },
-                  prototype := some n%"Function.prototype" }
-                (.node n%"FinalizationRegistry.prototype"
-                  { id := n%"FinalizationRegistry.prototype",
-                    clause := n%"sec-properties-of-the-finalization-registry-prototype-object",
-                    prototype := some n%"Object.prototype",
+                              name := u%"get [Symbol.toStringTag]" })) none false true] } .leaf
+                  .leaf))
+              (.node n%"FinalizationRegistry.prototype"
+                { id := n%"FinalizationRegistry.prototype",
+                  clause := n%"sec-properties-of-the-finalization-registry-prototype-object",
+                  prototype := some n%"Object.prototype",
+                  properties := [
+                    .data (.string u%"constructor") (.lit (.intrinsic n%"FinalizationRegistry"))
+                      true false true,
+                    .data (.string u%"register")
+                      (.function
+                        { alg := n%"%FinalizationRegistry.prototype.register%",
+                          length := 2,
+                          name := u%"register" }) true false true,
+                    .data (.string u%"unregister")
+                      (.function
+                        { alg := n%"%FinalizationRegistry.prototype.unregister%",
+                          length := 1,
+                          name := u%"unregister" }) true false true,
+                    .data (.symbol n%"Symbol.toStringTag") (.lit (.string u%"FinalizationRegistry"))
+                      false false true] }
+                (.node n%"AsyncFromSyncIteratorPrototype"
+                  { id := n%"AsyncFromSyncIteratorPrototype",
+                    clause := n%"sec-%asyncfromsynciteratorprototype%-object",
+                    prototype := some n%"AsyncIteratorPrototype",
                     properties := [
-                      .data (.string u%"constructor") (.lit (.intrinsic n%"FinalizationRegistry"))
-                        true false true,
-                      .data (.string u%"register")
+                      .data (.string u%"next")
                         (.function
-                          { alg := n%"%FinalizationRegistry.prototype.register%",
-                            length := 2,
-                            name := u%"register" }) true false true,
-                      .data (.string u%"unregister")
+                          { alg := n%"%AsyncFromSyncIteratorPrototype.next%",
+                            length := 0,
+                            name := u%"next" }) true false true,
+                      .data (.string u%"return")
                         (.function
-                          { alg := n%"%FinalizationRegistry.prototype.unregister%",
-                            length := 1,
-                            name := u%"unregister" }) true false true,
-                      .data (.symbol n%"Symbol.toStringTag")
-                        (.lit (.string u%"FinalizationRegistry")) false false true] } .leaf .leaf)
-                .leaf))
+                          { alg := n%"%AsyncFromSyncIteratorPrototype.return%",
+                            length := 0,
+                            name := u%"return" }) true false true,
+                      .data (.string u%"throw")
+                        (.function
+                          { alg := n%"%AsyncFromSyncIteratorPrototype.throw%",
+                            length := 0,
+                            name := u%"throw" }) true false true] } .leaf .leaf) .leaf))
             (.node n%"Temporal.PlainDateTime.prototype"
               { id := n%"Temporal.PlainDateTime.prototype",
                 clause := n%"sec-properties-of-the-temporal-plaindatetime-prototype-object",
@@ -9567,25 +9564,33 @@ def intrinsics : NameMap Intrinsic :=
                       { alg := n%"%Temporal.PlainDateTime.prototype.toPlainTime%",
                         length := 0,
                         name := u%"toPlainTime" }) true false true] }
-              (.node n%"AsyncGeneratorFunction.prototype"
-                { id := n%"AsyncGeneratorFunction.prototype",
-                  clause := n%"sec-properties-of-asyncgeneratorfunction-prototype",
-                  prototype := some n%"Function.prototype",
-                  properties := [
-                    .data (.string u%"constructor") (.lit (.intrinsic n%"AsyncGeneratorFunction"))
-                      false false true,
-                    .data (.string u%"prototype") (.lit (.intrinsic n%"AsyncGeneratorPrototype"))
-                      false false true,
-                    .data (.symbol n%"Symbol.toStringTag")
-                      (.lit (.string u%"AsyncGeneratorFunction")) false false true] }
-                (.node n%"get RegExp.prototype.ignoreCase"
-                  { id := n%"get RegExp.prototype.ignoreCase",
-                    clause := n%"sec-get-regexp.prototype.ignorecase",
+              (.node n%"get RegExp.prototype.ignoreCase"
+                { id := n%"get RegExp.prototype.ignoreCase",
+                  clause := n%"sec-get-regexp.prototype.ignorecase",
+                  kind := .function
+                    { alg := n%"%get RegExp.prototype.ignoreCase%",
+                      length := 0,
+                      name := u%"get ignoreCase" },
+                  prototype := some n%"Function.prototype" }
+                (.node n%"get RegExp.prototype.hasIndices"
+                  { id := n%"get RegExp.prototype.hasIndices",
+                    clause := n%"sec-get-regexp.prototype.hasIndices",
                     kind := .function
-                      { alg := n%"%get RegExp.prototype.ignoreCase%",
+                      { alg := n%"%get RegExp.prototype.hasIndices%",
                         length := 0,
-                        name := u%"get ignoreCase" },
-                    prototype := some n%"Function.prototype" } .leaf .leaf) .leaf)
+                        name := u%"get hasIndices" },
+                    prototype := some n%"Function.prototype" } .leaf .leaf)
+                (.node n%"AsyncGeneratorFunction.prototype"
+                  { id := n%"AsyncGeneratorFunction.prototype",
+                    clause := n%"sec-properties-of-asyncgeneratorfunction-prototype",
+                    prototype := some n%"Function.prototype",
+                    properties := [
+                      .data (.string u%"constructor") (.lit (.intrinsic n%"AsyncGeneratorFunction"))
+                        false false true,
+                      .data (.string u%"prototype") (.lit (.intrinsic n%"AsyncGeneratorPrototype"))
+                        false false true,
+                      .data (.symbol n%"Symbol.toStringTag")
+                        (.lit (.string u%"AsyncGeneratorFunction")) false false true] } .leaf .leaf))
               (.node n%"Temporal.ZonedDateTime.prototype"
                 { id := n%"Temporal.ZonedDateTime.prototype",
                   clause := n%"sec-properties-of-the-temporal-zoneddatetime-prototype-object",

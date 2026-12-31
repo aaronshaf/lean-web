@@ -1,0 +1,167 @@
+# What is generated differently from how the WebAssembly JavaScript Interface writes it, because the text contradicts itself, stops a run, or does what no engine does (spec 010 FR7, spec 016
+# FR5). Each has a page in docs/spec-issues/ and an entry in DIFFERENCES.md. The transcription itself says what the text says.
+
+correction wasm-js-negative-zero
+  in tojsvalue ToJSValue
+  step 5.3
+    return #toNumber(#toMath(f32))
+  becomes
+    return f32
+
+correction wasm-js-negative-zero
+  in tojsvalue ToJSValue
+  step 6.3
+    return #toNumber(#toMath(f64))
+  becomes
+    return f64
+
+correction wasm-js-memory-without-an-object
+  in refresh-the-memory-buffer RefreshTheMemoryBuffer
+  step 2
+    assert Exists(map, memaddr) is true
+  becomes
+    if Exists(map, memaddr) is false then return ~unused~
+
+correction wasm-js-store-is-a-value
+  in dom-table-grow Table.grow
+  step 8
+    let result = table_grow(store, tableaddr, delta64, ref)
+  becomes
+    set initialSize = table_size(store, tableaddr)
+    let result = table_grow(store, tableaddr, delta64, ref)
+
+# What a program can't be given, and what it is given otherwise.
+
+correction wasm-js-exnref-imports
+  in read-the-imports ReadTheImports
+  step 6.6.2.3
+    if valtype is ~v128~ then …
+  becomes
+    if MatchesV128OrExnref(valtype) is true then …
+
+correction wasm-js-custom-sections
+  in dom-module-customsections static Module.customSections
+  step 3.3.1
+    #append(? CreateAnArrayBufferFromAByteSequence(customSection.[[section]], #currentRealm()), customSections)
+  becomes
+    #append(? CreateAnArrayBufferFromAByteSequence(customSection.[[bytes]], #currentRealm()), customSections)
+
+# Compilation asks the host first (WebAssembly's proposal for Content Security Policy): once for each call that compiles, before anything else, and `validate` does not compile.
+
+correction wasm-js-asks-to-compile
+  in dom-module-module new Module
+  step 1
+    let stableBytes = ? GetACopyOfTheBytesHeldByTheBufferSource(bytes)
+  becomes
+    perform ? HostEnsureCanCompileWasmBytes()
+    let stableBytes = ? GetACopyOfTheBytesHeldByTheBufferSource(bytes)
+
+correction wasm-js-asks-to-compile
+  in dom-webassembly-compile WebAssembly.compile
+  step 1
+    let stableBytes = ? GetACopyOfTheBytesHeldByTheBufferSource(bytes)
+  becomes
+    perform ? HostEnsureCanCompileWasmBytes()
+    let stableBytes = ? GetACopyOfTheBytesHeldByTheBufferSource(bytes)
+
+correction wasm-js-asks-to-compile
+  in dom-webassembly-instantiate WebAssembly.instantiate
+  step 1
+    let stableBytes = ? GetACopyOfTheBytesHeldByTheBufferSource(bytes)
+  becomes
+    perform ? HostEnsureCanCompileWasmBytes()
+    let stableBytes = ? GetACopyOfTheBytesHeldByTheBufferSource(bytes)
+
+# What the proposal for JavaScript Promise Integration adds to the published steps (`promise-integration.notation` has the steps that are new).
+
+correction wasm-js-promise-integration
+  in read-the-imports ReadTheImports
+  step 6.5.1
+    if IsCallable(v) is false then throw LinkError
+  becomes
+    if IsCallable(v) is false and IsASuspendingObject(v) is false then throw LinkError
+
+correction wasm-js-promise-integration
+  in read-the-imports ReadTheImports
+  step 6.5.3.1
+    let funcaddr = CreateAHostFunction(v, functype)
+  becomes
+    let funcaddr = CreateAFunctionForTheImport(v, functype)
+
+correction wasm-js-promise-integration
+  in error-objects after creating WebAssembly
+  step 2
+    for each error in « "CompileError", "LinkError", "RuntimeError" » …
+  becomes
+    for each error in « "CompileError", "LinkError", "RuntimeError", "SuspendError" » …
+
+# Shared memories, which the threads proposal adds (`shared-memories.notation` has the steps that are new). Without the proposal no memory is shared, and these steps do what the text says.
+
+correction wasm-js-shared-memories
+  in create-a-fixed-length-memory-buffer CreateAFixedLengthMemoryBuffer
+  step 1
+    let block = TheDataBlockIdentifiedWithTheMemory(memaddr)
+  becomes
+    let block = TheDataBlockIdentifiedWithTheMemory(memaddr)
+    if block is a Shared Data Block then return AFixedLengthBufferOverASharedBlock(block)
+
+correction wasm-js-shared-memories
+  in create-a-resizable-memory-buffer CreateAResizableMemoryBuffer
+  step 1
+    let block = TheDataBlockIdentifiedWithTheMemory(memaddr)
+  becomes
+    let block = TheDataBlockIdentifiedWithTheMemory(memaddr)
+    if block is a Shared Data Block then return AGrowableBufferOverASharedBlock(memaddr, block, maxsize)
+
+correction wasm-js-shared-memories
+  in dom-memory-memory new Memory
+  step 4
+    let memtype = « addrtype, « initial, maximum » »
+  becomes
+    let memtype = « addrtype, « initial, maximum » »
+    if Exists(descriptor, "shared") is true and descriptor["shared"] is true then
+      if maximum is ~empty~ then throw TypeError
+      set memtype = « addrtype, « initial, maximum », ~shared~ »
+
+correction wasm-js-shared-memories
+  in refresh-the-memory-buffer RefreshTheMemoryBuffer
+  step 5.1
+    perform ! DetachArrayBuffer(buffer, "WebAssembly.Memory")
+  becomes
+    if IsSharedArrayBuffer(buffer) is false then perform ! DetachArrayBuffer(buffer, "WebAssembly.Memory")
+
+correction wasm-js-shared-memories
+  in refresh-the-memory-buffer RefreshTheMemoryBuffer
+  step 6.1
+    let block = TheDataBlockIdentifiedWithTheMemory(memaddr)
+  becomes
+    if IsSharedArrayBuffer(buffer) is true then return ~unused~
+    let block = TheDataBlockIdentifiedWithTheMemory(memaddr)
+
+correction wasm-js-shared-memories
+  in dom-memory-tofixedlengthbuffer Memory.toFixedLengthBuffer
+  step 1
+    let buffer = thisObject.[[BufferObject]]
+  becomes
+    let buffer = TheBufferOfTheMemoryObject(thisObject)
+
+correction wasm-js-shared-memories
+  in dom-memory-tofixedlengthbuffer Memory.toFixedLengthBuffer
+  step 5
+    perform ! DetachArrayBuffer(buffer, "WebAssembly.Memory")
+  becomes
+    if IsSharedArrayBuffer(buffer) is false then perform ! DetachArrayBuffer(buffer, "WebAssembly.Memory")
+
+correction wasm-js-shared-memories
+  in dom-memory-toresizablebuffer Memory.toResizableBuffer
+  step 10
+    perform ! DetachArrayBuffer(buffer, "WebAssembly.Memory")
+  becomes
+    if IsSharedArrayBuffer(buffer) is false then perform ! DetachArrayBuffer(buffer, "WebAssembly.Memory")
+
+correction wasm-js-shared-memories
+  in dom-memory-buffer get Memory.buffer
+  step 1
+    return thisObject.[[BufferObject]]
+  becomes
+    return TheBufferOfTheMemoryObject(thisObject)

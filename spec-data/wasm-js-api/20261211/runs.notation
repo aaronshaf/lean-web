@@ -1,0 +1,111 @@
+# Runs of WebAssembly between calls of the host, and the errors that a program sees (WebAssembly JavaScript Interface, 5.6, 7 and 8.4).
+
+# The core's `func_invoke` and `module_instantiate` come back when they are at their end. Here a run stands still where the host has something to do, and goes on with its answer.
+
+helper call-an-exported-function: the end of a run: a List of values, “exception _exnaddr_” or “error”. A function of the host is called where the run asks for it, and what is to be done “immediately after a WebAssembly memory.grow _x_ instruction executes” is done there. A thread that waits at a shared memory, or wakes others, does it here too; where the agent may not wait, that is a trap, as in V8 and JavaScriptCore
+
+  operation TheEndOfTheRun(began)
+    let place = began
+    while place[0] is one of (~calls~, ~grows~, ~waits~, ~notifies~)
+      let run = place[1]
+      if place[0] is ~grows~ then
+        perform AfterMemoryGrow(place[2])
+        set place = ResumeTheRun(run, ~unused~)
+      else if place[0] is ~waits~ then
+        let result = Completion(WaitAtTheMemory(place[2], place[3], place[4], place[5], place[6]))
+        if result is a throw then set place = ResumeTheRun(run, ~trap~)
+        else set place = ResumeTheRun(run, « « ~i32.const~, result.[[Value]] » »)
+      else if place[0] is ~notifies~ then
+        let woken = NotifyAtTheMemory(place[2], place[3], place[4])
+        set place = ResumeTheRun(run, « « ~i32.const~, woken » »)
+      else
+        let hostfunc = place[2]
+        let answer = hostfunc.(TheAssociatedStore(), place[3])
+        set place = ResumeTheRun(run, answer[1])
+    if place[0] is ~ends~ then return place[1]
+    if place[0] is ~throws~ then return « ~exception~, place[1] »
+    return ~error~
+
+helper call-an-exported-function: “func_invoke(_store_, _funcaddr_, _args_)” (core, Embedding)
+
+  operation func_invoke(store, funcaddr, args)
+    return « store, TheEndOfTheRun(BeginACall(funcaddr, args)) »
+
+helper instantiate-the-core-of-a-webassembly-module: “module_instantiate(_store_, _module_, _imports_)” (core, Embedding): an exception that nothing caught is an error here too, and `TheFailure` tells them apart
+
+  operation module_instantiate(store, module, imports)
+    let begun = BeginAnInstance(module, imports)
+    if begun is ~error~ then return « store, ~error~ »
+    let end = TheEndOfTheRun(begun[1])
+    if end is ~error~ or IsOfTheForm(end, ~exception~) is true then return « store, ~error~ »
+    return « store, begun[0] »
+
+# Errors. A realm keeps the prototypes of the classes with its intrinsics, although ECMA-262's table does not have them: so an error of one is made as any other. `SuspendError` comes with the proposal for JavaScript Promise
+# Integration.
+
+helper error-objects: “a new object, implementing the NativeError Object Structure, with _NativeError_ set to _error_” (ECMA-262 §20.5.6)
+
+  operation ANewNativeErrorConstructor(name)
+    let realm = #currentRealm()
+    let prototype = OrdinaryObjectCreate(%Error.prototype%)
+    if name is "CompileError" then set realm.[[Intrinsics]].[[%CompileError.prototype%]] = prototype
+    if name is "LinkError" then set realm.[[Intrinsics]].[[%LinkError.prototype%]] = prototype
+    if name is "RuntimeError" then set realm.[[Intrinsics]].[[%RuntimeError.prototype%]] = prototype
+    if name is "SuspendError" then set realm.[[Intrinsics]].[[%SuspendError.prototype%]] = prototype
+    let steps = closure(message, optional options)
+      if NewTarget is undefined then let newTarget = #activeFunction() else let newTarget = NewTarget
+      let O = ? OrdinaryCreateFromConstructor(newTarget, #stringConcat("%", name, ".prototype%"), « [[ErrorData]] »)
+      if message is not undefined then
+        let msg = ? ToString(message)
+        perform CreateNonEnumerableDataPropertyOrThrow(O, "message", msg)
+      perform ? InstallErrorCause(O, options)
+      return O
+    let constructor = CreateBuiltinFunction(steps, 1, name, « », realm, %Error%)
+    perform ! DefinePropertyOrThrow(constructor, "prototype", Property Descriptor { [[Value]]: prototype, [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+    perform CreateNonEnumerableDataPropertyOrThrow(prototype, "constructor", constructor)
+    perform CreateNonEnumerableDataPropertyOrThrow(prototype, "message", "")
+    perform CreateNonEnumerableDataPropertyOrThrow(prototype, "name", name)
+    return constructor
+
+helper read-the-imports: “If this operation throws a `TypeError`, catch it, and throw a `LinkError` exception.”
+
+  operation ALinkErrorInThePlaceOfATypeError(exception)
+    if exception is an Object and exception has slot [[ErrorData]] and exception.[[Prototype]] is %TypeError.prototype% then return #newError(~LinkError~)
+    return exception
+
+helper call-an-exported-function: “This exception should be a WebAssembly `RuntimeError` exception, unless otherwise indicated by the WebAssembly error mapping.” The mapping says it of the stack: “the same class of exception is thrown as for a stack overflow in JavaScript”
+
+  operation ARuntimeErrorUnlessTheErrorMappingSaysOtherwise()
+    let failure = TheFailure()
+    if IsOfTheForm(failure, ~exhausted~) is true then return #newError(failure[1])
+    return #newError(~RuntimeError~)
+
+helper instantiate-the-core-of-a-webassembly-module: “A `LinkError` exception for most cases which occur during linking.”, “If the error came when running the start function, throw a `RuntimeError` for most errors which occur from WebAssembly, or the error object propagated from inner ECMAScript code.” And a memory or a table that is too large, by §8: “An implementation must throw a `RuntimeError` if one of the following limits is exceeded during runtime”
+
+  operation TheAppropriateExceptionOfAFailedInstantiation()
+    let failure = TheFailure()
+    if IsOfTheForm(failure, ~link~) is true then return #newError(~LinkError~)
+    if IsOfTheForm(failure, ~limit~) is true then return #newError(~RuntimeError~)
+    if IsOfTheForm(failure, ~exception~) is true then return TheObjectOfAnException(failure[1])
+    return ARuntimeErrorUnlessTheErrorMappingSaysOtherwise()
+
+helper instantiate-the-core-of-a-webassembly-module: “the error object propagated from inner ECMAScript code”, as step 11 of calling an Exported Function finds it: what was thrown when the exception has the tag of the language, and an `Exception` object else
+
+  operation TheObjectOfAnException(exnaddr)
+    let store = TheAssociatedStore()
+    if exn_tag(store, exnaddr) is GetTheJavaScriptExceptionTag() then return ToJSValue(exn_read(store, exnaddr)[0])
+    return CreateAnExceptionObject(exnaddr)
+
+
+open asynchronously-instantiate-a-webassembly-module#6.1: Queue a task to perform the following steps: Note: Implementation-specific work may be performed here.
+  chosen: the JavaScript engine task source, which HTML has for the engine's own work
+
+  operation TheTaskSourceWhenNoneIsProvided()
+    return ~JavaScript engine task source~
+
+helper asynchronously-compile-a-webassembly-module: “Queue a task on _taskSource_, if provided”
+
+  operation QueueATaskOnTheSourceIfProvided(taskSource, steps)
+    let source = taskSource
+    if source is not present then set source = TheTaskSourceWhenNoneIsProvided()
+    perform QueueAGlobalTask(source, #currentRealm().[[GlobalObject]], steps)

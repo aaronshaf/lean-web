@@ -1,0 +1,202 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+CSP:_WebAssembly_Content_Security_Policy/1 reader
+  This note describes a recommendation to the WebAppSec WG to extend
+CSP:_Background:_WebAssembly,_Trust_and_Safety/1 reader
+  In order for a user to experience the benefits of using a particular
+CSP:_Background:_WebAssembly,_Trust_and_Safety/2 reader
+  Each party seeks some form of guarantee from the other parties that allow
+CSP:_Background:_WebAssembly,_Trust_and_Safety/3 reader
+  This trust centric modeling allows us to paint a more accurate picture of
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_WebAssembly_Sandbox/1 reader
+  WebAssembly has a sandbox-style security model which focuses on limiting
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_WebAssembly_Sandbox/2 text wasm-js-api#read-the-imports
+  For example, a WebAssembly module is not permitted to access any
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_WebAssembly_Sandbox/3 reader
+  Similarly, a WebAssembly module cannot directly access the evaluation
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_WebAssembly_Sandbox/4 reader
+  By imposing this sandbox on the execution of a WebAssembly model, the
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_WebAssembly_Sandbox/5 reader
+  This does not, however, provide any guarantees that WebAssembly modules
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_WebAssembly_Sandbox/6 reader
+  Since the memory used by a WebAssembly module may be shared via
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_WebAssembly_Sandbox/7 reader
+  Other memory faults - such as use-after-free and accessing uninitialized
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_WebAssembly_Sandbox/8 reader
+  We should also note that a malicious module may be completely safe in
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_WebAssembly_Sandbox/9 reader
+  A classic example of this would be a surruptiously loaded crypto-mining
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_WebAssembly_Sandbox/10 reader
+  In addition, the sandbox model does not manage which WebAssembly modules
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_WebAssembly_Sandbox/11 reader
+  Controlling which WebAssembly modules are executed is the primary focus
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_CSP_Resource_Control/1 reader
+  CSP, broadly, allows a publisher to control what resources can be loaded
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_CSP_Resource_Control/2 reader
+  These resources can include images, audio, video, or scripts.
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_CSP_Resource_Control/3 reader
+  In particular, a suitable CSP should allow the publisher to declare to
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_CSP_Resource_Control/4 reader
+  It is important to manage this as malicious WebAssembly modules could
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_CSP_Resource_Control/5 reader
+  Images could display misleading or incorrect information.
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_CSP_Resource_Control/6 reader
+  Fetching resources leaks information about the user to untrusted third
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_CSP_Resource_Control/7 reader
+  Viewed in terms of trust modeling, CSP allows the content publisher to
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_CSP_Resource_Control/8 reader
+  It does not, however, address the trust that a user must express when
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_CSP_Resource_Control/9 reader
+  This is crucially important; however, it is also beyond the scope of this
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_WebAssembly_Execution_API/1 reader
+  Executing WebAssembly has several steps.
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_WebAssembly_Execution_API/3 reader
+  First there are the raw WebAssembly bytes, which typically are loaded
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_WebAssembly_Execution_API/5 reader
+  Next, the bytes are compiled using WebAssembly.compile or
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_WebAssembly_Execution_API/6 reader
+  This module is not yet executable, but WebAssembly implementations may
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_WebAssembly_Execution_API/8 reader
+  Finally, a WebAssembly module is combined with an import object using
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_WebAssembly_Execution_API/9 reader
+  The import object, broadly, defines the capabilities of the resulting
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_WebAssembly_Execution_API/10 reader
+  Note that, via the start function, some functionality within a
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_WebAssembly_Execution_API/11 reader
+  However, for the most part, the host accesses WebAssembly functions
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_WebAssembly_Execution_API/12 reader
+  These steps provide the core of the WebAssembly API, but there are
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_WebAssembly_Execution_API/13 reader
+  These are summarized below along with their risks that are related to
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_Risk_Analysis_of_WebAssembly_API/1 reader
+  WebAssembly.validate checks whether the given bytes comprise a valid
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_Risk_Analysis_of_WebAssembly_API/2 reader
+  In other words, it checks whether the bytes are syntactically correct and
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_Risk_Analysis_of_WebAssembly_API/3 reader
+  Risks: Limited to certain denial of service style attacks.
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_Risk_Analysis_of_WebAssembly_API/4 reader
+  Currently the cost of validating a WebAssembly module is linear on the
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_Risk_Analysis_of_WebAssembly_API/5 reader
+  new WebAssembly.Module synchronously creates a WebAssembly.Module from
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_Risk_Analysis_of_WebAssembly_API/6 reader
+  This is a synchronous version of WebAssembly.compile.
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_Risk_Analysis_of_WebAssembly_API/7 reader
+  Risks: many implementations will generate machine code at this step, even
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_Risk_Analysis_of_WebAssembly_API/8 reader
+  WebAssembly.compile provides a Promise that resolves to a
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_Risk_Analysis_of_WebAssembly_API/9 reader
+  This is an asynchronous version of new WebAssembly.Module.
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_Risk_Analysis_of_WebAssembly_API/10 reader
+  Risks: equivalent to new WebAssembly.Module.
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_Risk_Analysis_of_WebAssembly_API/11 reader
+  WebAssembly.compileStreaming creates a WebAssembly.Module from the
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_Risk_Analysis_of_WebAssembly_API/12 reader
+  Risks: equivalent to new WebAssembly.Module.
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_Risk_Analysis_of_WebAssembly_API/13 reader
+  WebAssembly.instantiate accepts either WebAssembly bytes or a
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_Risk_Analysis_of_WebAssembly_API/14 reader
+  The function returns a WebAssembly.Instance that allows executing the
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_Risk_Analysis_of_WebAssembly_API/15 reader
+  If WebAssembly bytes are provided, instantiate will first perform the
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_Risk_Analysis_of_WebAssembly_API/16 reader
+  Risks: loads executable code into the running program and execute any
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_Risk_Analysis_of_WebAssembly_API/17 reader
+  As noted above, WebAssembly functions are only able to access objects
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_Risk_Analysis_of_WebAssembly_API/18 reader
+  The instance does not have unrestricted access to the JavaScript global
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_Risk_Analysis_of_WebAssembly_API/19 reader
+  WebAssembly.instantiateStreaming accepts a Response containing
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_Risk_Analysis_of_WebAssembly_API/20 reader
+  Risks: equivalent to WebAssembly.instantiate.
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_Out_of_Scope_Threats/1 reader
+  * Bugs in the browser.
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_Out_of_Scope_Threats/2 reader
+  We assume correct implementations of image decoders, script compilers,
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_Out_of_Scope_Threats/3 reader
+  * Resource exhaustion.
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_Out_of_Scope_Threats/4 reader
+  Computation performed by scripts uses memory and CPU time and can
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_Out_of_Scope_Threats/5 reader
+  Protecting against this is one reason site owners use CSP, but denial of
+CSP:_Background:_WebAssembly,_Trust_and_Safety,_Out_of_Scope_Threats/6 reader
+  Scripts are dangerous not because of their resource consumption but
+CSP:_WebAssembly_and_CSP/1 reader
+  As noted earlier, CSP allows publishers to control what resources are
+CSP:_WebAssembly_and_CSP/2 reader
+  This includes resources that are dynamically created as well as those
+CSP:_WebAssembly_and_CSP/3 reader
+  There is no direct equivalent of a script element for WebAssembly
+CSP:_WebAssembly_and_CSP/4 reader
+  Instead, WebAssembly modules are compiled and instantiated via a
+CSP:_WebAssembly_and_CSP/5 reader
+  Thus our focus on CSP for WebAssembly is on that API.
+CSP:_WebAssembly_and_CSP,_The_HostEnsureCanCompileWasmBytes_Policy_Point/1 text wasm-js-api#compile-a-webassembly-module; text wasm-web-api#dom-webassembly-compilestreaming; issue wasm-js-asks-to-compile
+  It is proposed that the above APIs are gated by a policy point:
+CSP:_WebAssembly_and_CSP,_The_HostEnsureCanCompileWasmBytes_Policy_Point/2 text wasm-js-api#compile-a-webassembly-module
+  (This is sometimes referred to as an abstract operation that must be
+CSP:_WebAssembly_and_CSP,_The_HostEnsureCanCompileWasmBytes_Policy_Point,_HostEnsureCanCompileWasmBytes/1 text wasm-js-api#dom-webassembly-compile; text wasm-web-api#dom-webassembly-compilestreaming; text csp#can-compile-wasm-bytes
+  If HostEnsureCanCompileWasmBytes is not enabled, then the
+CSP:_WebAssembly_and_CSP,_The_HostEnsureCanCompileWasmBytes_Policy_Point,_HostEnsureCanCompileWasmBytes/2 text wasm-js-api#dom-webassembly-compile; text wasm-web-api#compile-a-potential-webassembly-response
+  Otherwise, these API functions return results depending on the internal
+CSP:_WebAssembly_and_CSP,_The_wasm-unsafe-eval_source_directive/1 text csp#grammardef-wasm-unsafe-eval
+  We recommend that a new CSP policy directive wasm-unsafe-eval be created.
+CSP:_WebAssembly_and_CSP,_The_wasm-unsafe-eval_source_directive/2 text csp#can-compile-wasm-bytes
+  If set in the headers of a page, then the HostEnsureCanCompileWasmBytes
+CSP:_WebAssembly_and_CSP,_The_wasm-unsafe-eval_source_directive/3 text wasm-js-api#dom-webassembly-compile; text wasm-web-api#dom-webassembly-compilestreaming
+  This would apply to both the inline APIs (WebAssembly.compile etc.) and
+CSP:_WebAssembly_and_CSP,_The_wasm-unsafe-eval_source_directive/4 reader
+  The details of these abstract operations will be incorporated into a
+CSP:_WebAssembly_and_CSP,_The_wasm-unsafe-eval_source_directive/5 text csp#can-compile-wasm-bytes; text csp#can-compile-strings
+  Given the current usage of the CSP policy unsafe-eval to gate both
+CSP:_WebAssembly_and_CSP,_The_wasm-unsafe-eval_source_directive/6 reader
+  NOTE: Providing a directive to allow JavaScript eval without WebAssembly
+CSP:_WebAssembly_and_CSP,_The_wasm-unsafe-eval_source_directive,_Proposed_Policy_Behavior/1 reader
+  With the wasm-unsafe-eval source, there are two options for managing
+CSP:_WebAssembly_and_CSP,_The_wasm-unsafe-eval_source_directive,_Proposed_Policy_Behavior/2 reader
+  The former is primarily intended to govern JavaScript execution --
+CSP:_WebAssembly_and_CSP,_The_wasm-unsafe-eval_source_directive,_Proposed_Policy_Behavior/3 text csp#can-compile-wasm-bytes
+  However, it has been extended to allow WebAssembly execution.
+CSP:_WebAssembly_and_CSP,_The_wasm-unsafe-eval_source_directive,_Proposed_Policy_Behavior/4 text csp#can-compile-wasm-bytes; text csp#can-compile-strings
+  The second is a more targeted source keyword that only applies to
+CSP:_WebAssembly_and_CSP,_The_wasm-unsafe-eval_source_directive,_Proposed_Policy_Behavior/5 text csp#can-compile-wasm-bytes
+  * If the unsafe-eval source keyword is used, then this overrides any
+CSP:_WebAssembly_and_CSP,_The_wasm-unsafe-eval_source_directive,_Proposed_Policy_Behavior/6 text csp#can-compile-wasm-bytes
+  * If the wasm-unsafe-eval source keyword is used, and the unsafe-eval
+CSP:_WebAssembly_and_CSP,_The_wasm-unsafe-eval_source_directive,_Proposed_Policy_Behavior/7 reader
+  One advantage of this is that a website can permit WebAssembly modules to
+CSP:_WebAssembly_and_CSP,_The_wasm-unsafe-eval_source_directive,_Proposed_Policy_Behavior/8 text csp#can-compile-wasm-bytes; text wasm-js-api#dom-webassembly-compile
+  On the event of failure, then a CompileError should be thrown by the
+CSP:_WebAssembly_and_CSP,_Using_existing_CSP_script-src_policies/1 reader
+  Currently, WebAssembly modules are anomolous within the Web platform
+CSP:_WebAssembly_and_CSP,_Using_existing_CSP_script-src_policies/2 reader
+  It is reasonable to suggest that the existing script element may one day
+CSP:_WebAssembly_and_CSP,_Using_existing_CSP_script-src_policies/3 reader
+  In that event, it is also reasonable to consider the use of the CSP
+CSP:_WebAssembly_and_CSP,_Using_existing_CSP_script-src_policies/4 reader
+  However, it may not be wise to extend the scope of CSP's script-src
+CSP:_WebAssembly_and_CSP,_Using_existing_CSP_script-src_policies/5 reader
+  The reasons for this are that it could break existing websites and that
+CSP:_WebAssembly_and_CSP,_Using_existing_CSP_script-src_policies/6 reader
+  * Extending script-src to include WebAssembly has the potential to
+CSP:_WebAssembly_and_CSP,_Using_existing_CSP_script-src_policies/7 reader
+  * Using a white list approach for allowable domains to source executable
+CSP:_WebAssembly_and_CSP,_Using_existing_CSP_script-src_policies/8 reader
+  This is especially true for JavaScript, but is also true for WebAssembly.
+CSP:_WebAssembly_and_CSP,_Using_existing_CSP_script-src_policies/9 reader
+  * The primary issue with white listing a domain is that it allows all
+CSP:_WebAssembly_and_CSP,_Using_existing_CSP_script-src_policies/10 reader
+  However, many domains -- such as CDNs -- host many code modules; many
+js-api/index:_The_WebAssembly_Namespace/1 text wasm-js-api#compile-a-webassembly-module; text wasm-js-api#dom-module-module; text wasm-js-api#dom-webassembly-compile; issue wasm-js-asks-to-compile
+  To compile a WebAssembly module from source bytes bytes, perform the
+js-api/index:_The_WebAssembly_Namespace/2 text wasm-js-api#dom-webassembly-instantiate; issue wasm-js-asks-to-compile
+  The instantiate(bytes, importObject, options) method, when invoked,
+js-api/index:_The_WebAssembly_Namespace/3 text wasm-js-api#compile-a-webassembly-module; text wasm-js-api#dom-webassembly-instantiate
+  It takes out: To compile a WebAssembly module from source bytes bytes,
+js-api/index:_Implementation-defined_Operations,_HostEnsureCanCompileWasmBytes()/1 text wasm-js-api#compile-a-webassembly-module
+  HostEnsureCanCompileWasmBytes() is an implementation-defined abstract
+js-api/index:_Implementation-defined_Operations,_HostEnsureCanCompileWasmBytes()/2 text wasm-js-api#compile-a-webassembly-module
+  An implementation of HostEnsureCanCompileWasmBytes may complete normally
+js-api/index:_Implementation-defined_Operations,_HostEnsureCanCompileWasmBytes()/3 text wasm-js-api#dom-module-module; text wasm-js-api#dom-webassembly-compile; text wasm-js-api#dom-webassembly-instantiate; text wasm-web-api#dom-webassembly-compilestreaming
+  Any abrupt completions will be propagated to its callers.
+js-api/index:_Implementation-defined_Operations,_HostEnsureCanCompileWasmBytes()/4 text wasm-js-api#compile-a-webassembly-module
+  The default implementation of HostEnsureCanCompileWasmBytes is to

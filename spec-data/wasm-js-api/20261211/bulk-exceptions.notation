@@ -1,0 +1,84 @@
+clause initialize-an-exception-object: To initialize an Exception object _exn_ from an Exception address _exnAddress_, perform the following steps:
+
+  operation InitializeAnExceptionObject(exn, exnAddress)
+    let map = TheObjectCache(~Exception object cache~)
+    assert MapHas(map, exnAddress) is false
+    set exn.[[Address]] = exnAddress
+    set map[exnAddress] = exn
+    let store = TheAssociatedStore()
+    let tagaddr = exn_tag(store, exnAddress)
+    let payload = exn_read(store, exnAddress)
+    set exn.[[Type]] = tagaddr
+    set exn.[[Payload]] = payload
+    set exn.[[Stack]] = undefined
+
+clause create-an-exception-object: To create an Exception object from a exception address _exnAddress_, perform the following steps:
+
+  operation CreateAnExceptionObject(exnAddress)
+    let map = TheObjectCache(~Exception object cache~)
+    if Exists(map, exnAddress) is true then
+      return map[exnAddress]
+    let exn = NewObjectImplementing(TheInterface("Exception"), #currentRealm())
+    perform InitializeAnExceptionObject(exn, exnAddress)
+    return exn
+
+clause dom-exception-exception: The `new` `Exception`(_exceptionTag_, _payload_, _options_) constructor steps are:
+
+  operation new Exception(thisObject, exceptionTag, payload, options)
+    let JSTagAddr = GetTheJavaScriptExceptionTag()
+    if exceptionTag.[[Address]] is JSTagAddr then
+      throw TypeError
+    let store = TheAssociatedStore()
+    let types = TheExpansionOf(tag_type(store, exceptionTag.[[Address]]))[0]
+    if #listLength(types) is not #listLength(payload) then
+      throw TypeError
+    let wasmPayload = « »
+    for each tuple (value, resultType) in Paired(payload, types)
+      if MatchesV128OrExnref(resultType) is true then
+        throw TypeError
+      #append(? ToWebAssemblyValue(value, resultType), wasmPayload)
+    let (store, exceptionAddr) = exn_alloc(store, exceptionTag.[[Address]], wasmPayload)
+    perform SetTheAssociatedStore(store)
+    perform InitializeAnExceptionObject(thisObject, exceptionAddr)
+    if options["traceStack"] is true then
+      set thisObject.[[Stack]] = undefined
+
+clause dom-exception-getarg: The `getArg`(_exceptionTag_, _index_) method steps are:
+
+  operation Exception.getArg(thisObject, exceptionTag, index)
+    let store = TheAssociatedStore()
+    if thisObject.[[Type]] is not exceptionTag.[[Address]] then
+      throw TypeError
+    let tagaddr = exn_tag(store, thisObject.[[Address]])
+    let payload = exn_read(store, thisObject.[[Address]])
+    assert tagaddr is thisObject.[[Type]]
+    if index >= #listLength(payload) then
+      throw RangeError
+    let types = TheExpansionOf(tag_type(store, tagaddr))[0]
+    if MatchesV128OrExnref(types[index]) is true then
+      throw TypeError
+    return ToJSValue(payload[index])
+
+clause dom-exception-is: The `is`(_exceptionTag_) method steps are:
+
+  operation Exception.is(thisObject, exceptionTag)
+    if thisObject.[[Type]] is not exceptionTag.[[Address]] then
+      return false
+    return true
+
+clause dom-exception-stack: The `stack` getter steps are:
+
+  operation get Exception.stack(thisObject)
+    return thisObject.[[Stack]]
+
+clause get-the-javascript-exception-tag: To get the JavaScript exception tag, perform the following steps:
+
+  operation GetTheJavaScriptExceptionTag()
+    if #agentRecord() has field [[JavaScript exception tag]] then
+      return #agentRecord().[[JavaScript exception tag]]
+    let tagtype = TheDefinedTypeWithTheExpansion(« « ~ref~, ~null~, ~extern~ » », « »)
+    let store = TheAssociatedStore()
+    let (store, tagAddress) = tag_alloc(store, tagtype)
+    perform SetTheAssociatedStore(store)
+    set #agentRecord().[[JavaScript exception tag]] = tagAddress
+    return tagAddress

@@ -20,17 +20,17 @@ open Ecma Ecma.Machine Host
 variable {M : Model} {P : Program}
 
 /-- spec 014 FR3, spec 050 FR3: an operation accepts a choice exactly when `need` allows it. -/
-theorem need_exact {more : StoreOps M} {alg : AlgId} {args : List (Value M)} {step : Nat} {σ : M.Store} {s : State M} {answer}
-    (h : (environment M more).op alg args step σ s = .choose answer) (ch : Choice) :
+theorem need_exact {more : StoreOps M} {assembly : AssemblyOps M} {alg : AlgId} {args : List (Value M)} {step : Nat} {σ : M.Store} {s : State M} {answer}
+    (h : (environment M more assembly).op alg args step σ s = .choose answer) (ch : Choice) :
     (answer ch).isSome = (need alg args σ).allows s ch :=
-  (good_op more alg args).exact_ h ch
+  (good_op more assembly alg args).exact_ h ch
 
 /-- spec 050 FR3: where the run waits, there is a call that says what it needs, and a choice is accepted exactly when it is that. -/
-theorem choices_complete {more : StoreOps M} {c c₀ : Config M (environment M more).toOps}
-    {k : Choice → Option (Config M (environment M more).toOps)} (h : step P (environment M more).toOps c = .needs c₀ k) :
+theorem choices_complete {more : StoreOps M} {assembly : AssemblyOps M} {c c₀ : Config M (environment M more assembly).toOps}
+    {k : Choice → Option (Config M (environment M more assembly).toOps)} (h : step P (environment M more assembly).toOps c = .needs c₀ k) :
     ∃ (alg : AlgId) (args : List (Value M)) (σ : M.Store), ∀ ch, (k ch).isSome = (need alg args σ).allows c.host ch := by
   obtain ⟨alg, args, σ, answer, ho, hk⟩ := needs_from_op h
-  exact ⟨alg, args, σ, fun ch => (hk ch).trans ((good_op more alg args).exact_ ho ch)⟩
+  exact ⟨alg, args, σ, fun ch => (hk ch).trans ((good_op more assembly alg args).exact_ ho ch)⟩
 
 namespace State
 

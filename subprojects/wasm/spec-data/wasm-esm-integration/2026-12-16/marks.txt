@@ -1,0 +1,426 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling/1 reader
+  Some imports are challenging to handle in the current WebAssembly
+EXAMPLES:_Examples_and_explanation_of_import/export_handling/2 reader
+  In this section, we will discuss each kind of export and what the
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports/1 text wasm-js-api#read-the-imports
+  When the Wasm module is evaluated, the exported value of the JS module is
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports/2 text wasm-js-api#read-the-imports; text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  | import type | behavior | | global | If the exported value is a
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports/3 reader
+  While WebAssembly only has the concept of globals, JS could export either
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports/4 head
+  The sequence of operations for a wasm module which depends on a JS module
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports/5 text wasm-js-api#construct-a-webassembly-module-object
+  1. wasm module is parsed
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports/7 text ecma262#sec-parsemodule
+  JS module is parsed
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports/9 text ecma262#sec-source-text-module-record-initialize-environment
+  JS module is instantiated.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports/10 text ecma262#sec-source-text-module-record-initialize-environment
+  Function declaration exports are initialized.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports/11 text ecma262#sec-source-text-module-record-initialize-environment
+  Other exports are set to undefined or are in TDZ.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports/12 text wasm-js-api#create-an-exports-object
+  1. wasm module has an exports lexical environment created.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports/13 text wasm-js-api#create-an-exports-object
+  Imports are bound to memory locations but values are not snapshotted yet.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports/15 text ecma262#sec-source-text-module-record-execute-module
+  JS module is evaluated.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports/16 text ecma262#sec-source-text-module-record-execute-module
+  All of its remaining exports (i.e. non-function values) are initialized.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports/17 text ecma262#sec-source-text-module-record-execute-module
+  Any top-level statements are executed.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports/18 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  1. wasm module is instantiated and its start function runs.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports/19 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  All imports are snapshotted.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports/20 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  All exports are initialized.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports/21 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  Note: because these are snapshots of values, this does not maintain the
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports/22 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  For example, let's say JS module exports a function, called foo.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports/23 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  The WebAssembly module imports foo.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports/24 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  Then, after evaluation, the JS module sets foo to a different function.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports/25 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  Other JS modules would see this update.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports/26 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  However, WebAssembly modules will not.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports,_Examples,_Function_imports/1 text wasm-js-api#read-the-imports; issue wasm-modules-in-a-graph
+  ;; main.wat --> main.wasm (module (import "./counter.js" "getCount" (func
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports,_Examples,_Function_imports/2 text wasm-js-api#read-the-imports
+  // counter.js let count = 42; function getCount() { return count; }
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports,_Examples,_Value_imports/1 head
+  Constant:
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports,_Examples,_Value_imports/2 text wasm-js-api#read-the-imports
+  ;; main.wat --> main.wasm (module (import "./counter.js" "count" (global
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports,_Examples,_Value_imports/3 text wasm-js-api#read-the-imports
+  // counter.js let count = 42; export {count};
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports,_Examples,_Value_imports/4 head
+  Mutable:
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports,_Examples,_Value_imports/5 text wasm-js-api#read-the-imports
+  ;; main.wat --> main.wasm (module (import "./counter.js" "count" (global
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports,_Examples,_Value_imports/6 text wasm-js-api#read-the-imports
+  // counter.js export const count = new WebAssembly.Global({ value: 'i32',
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports,_Examples,_Value_imports/7 text wasm-js-api#read-the-imports; issue wasm-modules-in-a-graph
+  Note that counter.js could equivalently be written:
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports,_Examples,_Value_imports/8 text wasm-js-api#read-the-imports; issue wasm-modules-in-a-graph
+  // counter.js export let count = 42;
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports,_Examples,_Value_imports/9 text wasm-js-api#read-the-imports; issue wasm-modules-in-a-graph
+  Which would still be picked up as a global import value, although changes
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports,_Examples,_External_type_imports/1 text wasm-js-api#read-the-imports
+  ;; main.wat --> main.wasm (module (import "./buffer.js" "buffer" (memory
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_exports,_Examples,_External_type_imports/2 text wasm-js-api#read-the-imports
+  // buffer.js export const buffer = new WebAssembly.Memory({ initial: 1,
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_imports_<-_wasm_exports/1 text wasm-js-api#instantiate-the-core-of-a-webassembly-module; text wasm-js-api#dom-global-value
+  | export type | imported value | | global | The corresponding JS value
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_imports_<-_wasm_exports/2 text wasm-js-api#create-an-exports-object
+  Wasm bindings cannot be reassigned as it can in JS, so the exported value
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_imports_<-_wasm_exports/3 text wasm-js-api#dom-global-value; issue wasm-modules-in-a-graph
+  But the value that it points to (e.g. .value in the case of
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_imports_<-_wasm_exports/5 text ecma262#sec-parsemodule
+  JS module is parsed
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_imports_<-_wasm_exports/6 text wasm-js-api#construct-a-webassembly-module-object
+  1. wasm module is parsed
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_imports_<-_wasm_exports/7 text wasm-js-api#create-an-exports-object
+  1. wasm module has a lexical environment created for its exports.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_imports_<-_wasm_exports/8 text wasm-js-api#create-an-exports-object
+  All exports are initially in TDZ.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_imports_<-_wasm_exports/10 text ecma262#sec-source-text-module-record-initialize-environment
+  JS module is instantiated.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_imports_<-_wasm_exports/11 text ecma262#sec-source-text-module-record-initialize-environment
+  Imports are bound to the same memory locations.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_imports_<-_wasm_exports/12 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  1. wasm module is instantiated evaluated.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_imports_<-_wasm_exports/13 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  Functions are initialized.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_imports_<-_wasm_exports/14 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  Memories and tables are initialized and filled with data/elem sections.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_imports_<-_wasm_exports/15 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  Globals are initialized and initializer expressions are evaluated.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_imports_<-_wasm_exports/16 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  The start function runs.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_imports_<-_wasm_exports/18 text ecma262#sec-source-text-module-record-execute-module
+  JS module is evaluated.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_imports_<-_wasm_exports/19 text ecma262#sec-source-text-module-record-execute-module
+  All values are available.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_imports_<-_wasm_exports/20 text wasm-js-api#dom-global-value
+  The value of the export for WebAssembly.Global is provided directly on
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_imports_<-_wasm_exports,_Example/1 text wasm-js-api#dom-global-value
+  // main.js import {count, increment} from "./counter.wasm";
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_imports_<-_wasm_exports,_Example/2 text wasm-js-api#dom-global-value
+  ;; counter.wat --> counter.wasm (module (func (export "increment")
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_wasm_exports/1 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  Wasm exports can be imported as accurate, immutable bindings to other
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_wasm_exports/2 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  Types between imports and exports must match.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_wasm_exports/3 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  Types are checked in the "evaluation" phase, when they undergo Wasm
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_wasm_exports,_Example/1 text wasm-js-api#instantiate-the-core-of-a-webassembly-module; issue wasm-modules-in-a-graph
+  ;; main.wat --> main.wasm (module (import "./counter.wasm" "count"
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_re-exports_<-_wasm_exports/1 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  Any wasm exports that are re-exported via a JS module will be available
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_re-exports_<-_wasm_exports/2 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  The wasm export gets wrapped into a JS object (e.g. WebAssembly.Global)
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_re-exports_<-_wasm_exports/3 text wasm-js-api#create-a-memory-object; text wasm-js-api#create-a-table-object; text wasm-js-api#a-new-exported-function
+  When imported from JS, the first and second Wasm modules will yield the
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_re-exports_<-_wasm_exports,_Example/1 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  ;; main.wat --> main.wasm (module (import "./a.js" "memoryExport" (memory
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_re-exports_<-_wasm_exports,_Example/2 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  // a.js export {memoryExport} from "./b.wasm";
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_imports_<-_JS_re-exports_<-_wasm_exports,_Example/3 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  ;; b.wat --> b.wasm (module (memory 1) (export "memoryExport" (memory 0))
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_<->_wasm_cycle_(where_JS_is_higher_in_the_module_graph),_JS_exports/1 text wasm-js-api#instantiate-the-core-of-a-webassembly-module; text ecma262#sec-source-text-module-record-initialize-environment
+  | export type | value (not a WebAssembly.Global) | global | memory |
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_<->_wasm_cycle_(where_JS_is_higher_in_the_module_graph),_wasm_exports/1 text wasm-js-api#create-an-exports-object
+  | export type | global | memory | table | function | | | accurate binding
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_<->_wasm_cycle_(where_JS_is_higher_in_the_module_graph),_wasm_exports/3 text ecma262#sec-parsemodule
+  JS module is parsed
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_<->_wasm_cycle_(where_JS_is_higher_in_the_module_graph),_wasm_exports/4 text wasm-js-api#construct-a-webassembly-module-object
+  1. wasm module is parsed
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_<->_wasm_cycle_(where_JS_is_higher_in_the_module_graph),_wasm_exports/5 text wasm-js-api#create-an-exports-object
+  1. wasm module has a lexical environment created for its exports.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_<->_wasm_cycle_(where_JS_is_higher_in_the_module_graph),_wasm_exports/6 text wasm-js-api#create-an-exports-object
+  All exports are initially in TDZ.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_<->_wasm_cycle_(where_JS_is_higher_in_the_module_graph),_wasm_exports/8 text ecma262#sec-source-text-module-record-initialize-environment
+  JS module is instantiated.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_<->_wasm_cycle_(where_JS_is_higher_in_the_module_graph),_wasm_exports/9 text wasm-js-api#create-an-exports-object; issue wasm-modules-in-a-graph
+  All imports (including functions) from the wasm module are memory
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_<->_wasm_cycle_(where_JS_is_higher_in_the_module_graph),_wasm_exports/10 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  1. wasm module is instantiated and evaluated.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_<->_wasm_cycle_(where_JS_is_higher_in_the_module_graph),_wasm_exports/11 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  Snapshots of imports are taken.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_<->_wasm_cycle_(where_JS_is_higher_in_the_module_graph),_wasm_exports/12 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  Export bindings are initialized.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_<->_wasm_cycle_(where_JS_is_higher_in_the_module_graph),_wasm_exports/14 text ecma262#sec-source-text-module-record-execute-module
+  JS module is evaluated.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_<->_wasm_cycle_(where_JS_is_higher_in_the_module_graph),_Example/1 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  // a.js import {memoryExport} from "./b.wasm"; export function
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_JS_<->_wasm_cycle_(where_JS_is_higher_in_the_module_graph),_Example/2 text wasm-js-api#instantiate-the-core-of-a-webassembly-module; issue wasm-modules-in-a-graph
+  ;; b.wat --> b.wasm (module (memory 1) (export "memoryExport" (memory 0))
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_<->_JS_cycle_(where_wasm_is_higher_in_the_module_graph),_wasm_exports/1 text wasm-js-api#create-an-exports-object
+  | export type | global | memory | table | function | | | accurate binding
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_<->_JS_cycle_(where_wasm_is_higher_in_the_module_graph),_JS_exports/1 text wasm-js-api#read-the-imports
+  | export type | value (not a WebAssembly.Global) | global | memory |
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_<->_JS_cycle_(where_wasm_is_higher_in_the_module_graph),_JS_exports/2 text wasm-js-api#construct-a-webassembly-module-object
+  1. wasm module is parsed
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_<->_JS_cycle_(where_wasm_is_higher_in_the_module_graph),_JS_exports/4 text ecma262#sec-parsemodule
+  JS module is parsed
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_<->_JS_cycle_(where_wasm_is_higher_in_the_module_graph),_JS_exports/6 text ecma262#sec-source-text-module-record-initialize-environment
+  JS module is instantiated.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_<->_JS_cycle_(where_wasm_is_higher_in_the_module_graph),_JS_exports/7 text wasm-js-api#create-an-exports-object
+  1. wasm module has a lexical environment created for its exports.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_<->_JS_cycle_(where_wasm_is_higher_in_the_module_graph),_JS_exports/8 text wasm-js-api#create-an-exports-object
+  All exports are initially in TDZ.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_<->_JS_cycle_(where_wasm_is_higher_in_the_module_graph),_JS_exports/10 text ecma262#sec-source-text-module-record-execute-module; text wasm-js-api#create-an-exports-object
+  JS module is evaluated. wasm exports lead to a ReferenceError if used.
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_<->_JS_cycle_(where_wasm_is_higher_in_the_module_graph),_JS_exports/11 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  1. wasm module is instantiated and evaluated; wasm-exported bindings are
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_<->_JS_cycle_(where_wasm_is_higher_in_the_module_graph),_Examples/1 text wasm-js-api#instantiate-the-core-of-a-webassembly-module; issue wasm-modules-in-a-graph
+  ;; a.wat --> a.wasm (module (memory 1) (export "memoryExport" (memory 0))
+EXAMPLES:_Examples_and_explanation_of_import/export_handling,_wasm_<->_JS_cycle_(where_wasm_is_higher_in_the_module_graph),_Examples/2 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  // b.js import {memoryExport} from "./a.wasm"; export function
+README:_WebAssembly/ES_Module_Integration/1 reader
+  This page describes WebAssembly as an ES Module.
+README:_WebAssembly/ES_Module_Integration/2 text wasm-js-api#construct-a-webassembly-module-object; text html#creating-a-webassembly-module-script
+  With this proposal, WebAssembly may be loaded with a JavaScript import
+README:_WebAssembly/ES_Module_Integration/3 reader
+  This proposal is at Phase 3 in WebAssembly's process.
+README:_Motivation,_Improve_Ergonomics_of_WebAssembly_Module_Instantiation/1 reader
+  Currently, there is an imperative JS API for instantiating WebAssembly
+README:_Motivation,_Improve_Ergonomics_of_WebAssembly_Module_Instantiation/2 reader
+  This requires users to manually fetch a module file, wire up imports, and
+README:_Motivation,_Improve_Ergonomics_of_WebAssembly_Module_Instantiation/3 reader
+  let req = fetch("./myModule.wasm"); let imports = { aModule: { anImport }
+README:_Motivation,_Improve_Ergonomics_of_WebAssembly_Module_Instantiation/4 reader
+  A declarative API would improve the ergonomics by making this work happen
+README:_Motivation,_Improve_Ergonomics_of_WebAssembly_Module_Instantiation/5 text wasm-js-api#construct-a-webassembly-module-object; text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  import { foo } from "./myModule.wasm"; foo();
+README:_Motivation,_Improve_Ergonomics_of_WebAssembly_Module_Instantiation/6 text tc39-source-phase-imports#sec-source-text-module-record-initialize-environment; text wasm-js-api#dom-instance-instance-moduleobject-importobject
+  Then by integrating with Source Phase Imports, arbitrary instantiations
+README:_Motivation,_Improve_Ergonomics_of_WebAssembly_Module_Instantiation/7 text tc39-source-phase-imports#sec-source-text-module-record-initialize-environment; text wasm-js-api#dom-instance-instance-moduleobject-importobject
+  import source myModule from "./myModule.wasm"; const { foo: foo1 } = new
+README:_Motivation,_Improve_Ergonomics_of_WebAssembly_Module_Instantiation/8 text ecma262#sec-import-calls; text tc39-source-phase-imports#sec-import-calls
+  For dynamically loaded modules, dynamic import() integration is also
+README:_Motivation,_Improve_Ergonomics_of_WebAssembly_Module_Instantiation/9 text ecma262#sec-import-calls; text tc39-source-phase-imports#sec-import-calls
+  const { foo: foo1 } = await import("./myModule.wasm"); const myModule =
+README:_Motivation,_Unify_WebAssembly_Tooling_Implementations/1 reader
+  The need for WebAssembly modules integrated with the ES module graph has
+README:_Motivation,_Unify_WebAssembly_Tooling_Implementations/2 reader
+  For example, support for WebAssembly modules has been implemented in
+README:_Motivation,_Unify_WebAssembly_Tooling_Implementations/3 reader
+  By standardizing the integration, tools can support building WebAssembly
+README:_Motivation,_Unify_WebAssembly_Tooling_Implementations/4 reader
+  For server runtimes, Deno has implemented this proposal and Node.js'
+README:_Implementation,_Source_Phase_Imports/1 reader
+  Source phase imports expose the source phase of the module loading
+README:_Implementation,_Source_Phase_Imports/2 reader
+  For WebAssembly, the benefit of this import phase is being able to
+README:_Implementation,_Host_Instance_Linking/1 reader
+  While the source phase import model provides a flexible ESM integration
+README:_Implementation,_Host_Instance_Linking/2 reader
+  While many WebAssembly modules may not be functional under this linking
+README:_Implementation,_Import_&_Export_Embedding/1 head
+  Fetching and parsing modules is a recursive process, which can be thought
+README:_Implementation,_Import_&_Export_Embedding/3 text html#resolve-a-module-specifier; text html#fetch-a-single-module-script
+  Figure out what the module specifier is pointing to, and fetch the
+README:_Implementation,_Import_&_Export_Embedding/5 text wasm-js-api#construct-a-webassembly-module-object
+  Parse the module, to find further dependencies.
+README:_Implementation,_Import_&_Export_Embedding/7 text ecma262#sec-InnerModuleLoading; text html#hostloadimportedmodule
+  Fetch and parse all modules that are imported by this parsed module, if
+README:_Implementation,_Import_&_Export_Embedding/8 text wasm-js-api#construct-a-webassembly-module-object
+  If any syntax error is reached, the algorithm fails, throwing the error.
+README:_Implementation,_Import_&_Export_Embedding/9 text wasm-js-api#create-an-exports-object
+  Module parsing identifies the named exports that this module defines.
+README:_Implementation,_Import_&_Export_Embedding/10 text wasm-js-api#instantiate-the-core-of-a-webassembly-module; issue wasm-modules-in-a-graph
+  In WebAssembly, exports can be functions, WebAssembly.Table objects,
+README:_Implementation,_Import_&_Export_Embedding/11 reader
+  When future WebAssembly types are exposed through the WebAssembly JS API,
+README:_Implementation,_Import_&_Export_Embedding/12 text wasm-js-api#construct-a-webassembly-module-object; text html#resolve-a-module-specifier
+  In the proposed HTML integration of WebAssembly modules, the module name
+README:_Implementation,_Import_&_Export_Embedding/13 reader
+  The import maps proposal adds more expressiveness to module specifiers.
+README:_Implementation,_"Snapshotting"_imports/1 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  When imports are provided to WebAssembly modules in the host instance
+README:_Implementation,_"Snapshotting"_imports/2 text wasm-js-api#instantiate-the-core-of-a-webassembly-module
+  - This handling of imports could be called a "snapshotting" process:
+README:_Implementation,_"Snapshotting"_imports/3 text wasm-js-api#instantiate-the-core-of-a-webassembly-module; issue wasm-modules-in-a-graph
+  - Circular WebAssembly modules are not supported: One of them will run
+README:_Implementation,_"Snapshotting"_imports/4 reader
+  See the FAQ for more explanation of the rationale for this design
+README:_Implementation,_Progressive_Implementation_Support/1 reader
+  It is possible to implement the Wasm-ESM integration in two stages:
+README:_Implementation,_Progressive_Implementation_Support/3 reader
+  In the first stage only source phase imports of Wasm are supported
+README:_Implementation,_Progressive_Implementation_Support/5 reader
+  In the second stage, evaluation phase imports would be supported too
+README:_Implementation,_Progressive_Implementation_Support/6 text wasm-js-api#create-an-exports-object; issue wasm-modules-in-a-graph
+  If initially implementing just source phase imports, the
+README:_Implementation,_Progressive_Implementation_Support/7 text html#fetch-a-single-module-script; text csp#script-src-elem
+  In this case, module fetch and CSP integration is still required to be
+README:_Implementation,_Progressive_Implementation_Support/8 reader
+  Implementers are encouraged to ship both stages at once, but it is deemed
+README:_Implementation,_Content_Security_Policy/1 text html#fetch-a-single-module-script; text csp#script-src-elem
+  Wasm modules imported through the ES Module system should be verified for
+README:_Implementation,_Content_Security_Policy/2 reader
+  This allows Wasm and JS to be equally supported in the ESM integration
+README:_Implementation,_Content_Security_Policy/3 reader
+  While Wasm is currently fully sandboxed, having equal access to imports
+README:_FAQ,_Does_the_source_phase_replace_the_instance_linking?/1 reader
+  Originally the ESM integration only provided the direct host instance
+README:_FAQ,_Does_the_source_phase_replace_the_instance_linking?/2 reader
+  Supporting the source phase ESM integration is therefore a more general
+README:_FAQ,_Does_the_source_phase_replace_the_instance_linking?/3 reader
+  While the source phase does not replace the instance linking model, is
+README:_FAQ,_How_does_this_relate_to_the_Component_Model?/1 reader
+  The Component Model has its own ESM integration embedding, which is
+README:_FAQ,_How_does_this_relate_to_the_Component_Model?/2 reader
+  In components it is possible to import both other components and core
+README:_FAQ,_How_does_this_relate_to_the_Component_Model?/3 reader
+  This linking model of the component model is therefore fully compatible
+README:_FAQ,_How_does_this_relate_to_the_Component_Model?/4 reader
+  Components are distinguished from core Wasm in their leading bytes.
+README:_FAQ,_How_does_this_relate_to_the_Component_Model?/5 reader
+  Components may be more likely to support a highly usable host instance
+README:_FAQ,_Why_does_this_proposal_not_use_import_attributes?/1 reader
+  Import attributes parameterize module imports in the module system.
+README:_FAQ,_Why_does_this_proposal_not_use_import_attributes?/2 reader
+  Currently HTML specifies a "type" attribute which is a requirement for
+README:_FAQ,_Why_does_this_proposal_not_use_import_attributes?/3 text wasm-js-api#construct-a-webassembly-module-object; text html#fetch-a-single-module-script; text html#module-type-allowed
+  When importing WebAssembly from JavaScript, no "type" should be required
+README:_FAQ,_Why_does_this_proposal_not_use_import_attributes?/4 reader
+  Future Wasm extensions may include supporting attributes for imports from
+README:_FAQ,_How_would_host_instantiation_work,_in_some_concrete_examples?/1 reader
+  See some examples of these semantics in EXAMPLES.md.
+README:_FAQ,_Does_this_proposal_expose_named_exports_from_WebAssembly?/1 reader
+  Yes.
+README:_FAQ,_Does_this_proposal_expose_named_exports_from_WebAssembly?/2 text wasm-js-api#create-an-exports-object
+  In this proposal, each WebAssembly export has its own named binding.
+README:_FAQ,_Does_this_proposal_expose_named_exports_from_WebAssembly?/3 text wasm-js-api#create-an-exports-object
+  To expose a default export from a WebAssembly module, simply make an
+README:_FAQ,_How_are_imports_and_exports_converted_from_JavaScript_values?/1 text wasm-js-api#read-the-imports; text wasm-js-api#tojsvalue
+  The conversion is based on the type that the import and export was
+README:_FAQ,_How_are_imports_and_exports_converted_from_JavaScript_values?/2 text wasm-js-api#read-the-imports; text wasm-js-api#tojsvalue
+  The conversion algorithm is the same as the JS API's instantiate a
+README:_FAQ,_When_one_WebAssembly_module_imports_another_one,_will_there_be_overhead_due_to_converting_back_and_forth_to_JS_values?/1 reader
+  Note that exports of ES Module Records always have values that can be
+README:_FAQ,_When_one_WebAssembly_module_imports_another_one,_will_there_be_overhead_due_to_converting_back_and_forth_to_JS_values?/2 reader
+  Although we're talking about conversions to and from JavaScript for these
+README:_FAQ,_Why_are_WebAssembly_modules_instantiated_during_the_"Evaluation"_phase?/1 reader
+  WebAssembly module instantiation is when imports are passed in.
+README:_FAQ,_Why_are_WebAssembly_modules_instantiated_during_the_"Evaluation"_phase?/2 reader
+  Even if it's possible to make a trampoline for functions in some cases,
+README:_FAQ,_Why_are_WebAssembly_modules_instantiated_during_the_"Evaluation"_phase?/3 reader
+  It may be possible to hoist the definition of Globals, Memory or Tables
+README:_FAQ,_Why_are_WebAssembly_modules_instantiated_during_the_"Evaluation"_phase?/4 reader
+  This is even more accute in the context of the WebAssembly GC proposal:
+README:_FAQ,_Why_are_WebAssembly_modules_instantiated_during_the_"Evaluation"_phase?/5 reader
+  At they same time, they are exported as a value from another module.
+README:_FAQ,_Why_are_WebAssembly_modules_instantiated_during_the_"Evaluation"_phase?/6 reader
+  If instantiation took place earlier (e.g., during the Parse or Link
+README:_FAQ,_Even_if_not_some_imports_have_a_snapshot,_could_we_use_a_trampoline_for_functions?/1 reader
+  The snapshotting semantics may be the biggest difference between this
+README:_FAQ,_Even_if_not_some_imports_have_a_snapshot,_could_we_use_a_trampoline_for_functions?/2 reader
+  As explained above, live bindings are simply not possible for many types
+README:_FAQ,_Even_if_not_some_imports_have_a_snapshot,_could_we_use_a_trampoline_for_functions?/3 reader
+  One frequent feature request is for functions among WebAssembly modules
+README:_FAQ,_Even_if_not_some_imports_have_a_snapshot,_could_we_use_a_trampoline_for_functions?/4 reader
+  The idea here would be to use a trampoline: in the Link phase, create a
+README:_FAQ,_Even_if_not_some_imports_have_a_snapshot,_could_we_use_a_trampoline_for_functions?/5 reader
+  The main problem with this proposal is, for detailed reasons, it would be
+README:_FAQ,_Even_if_not_some_imports_have_a_snapshot,_could_we_use_a_trampoline_for_functions?/6 reader
+  In practice, it may behave like a nested function call.
+README:_FAQ,_Even_if_not_some_imports_have_a_snapshot,_could_we_use_a_trampoline_for_functions?/7 reader
+  In a future with many small WebAssembly modules, doubling the
+README:_FAQ,_Even_if_not_some_imports_have_a_snapshot,_could_we_use_a_trampoline_for_functions?/8 reader
+  Instead of including this check in the default semantics of functions, a
+README:_FAQ,_Even_if_not_some_imports_have_a_snapshot,_could_we_use_a_trampoline_for_functions?/9 reader
+  Initially, this trampoline can be constructed by bundlers.
+README:_FAQ,_Even_if_not_some_imports_have_a_snapshot,_could_we_use_a_trampoline_for_functions?/10 reader
+  In a potential follow-on proposal, the trampoline may be generated
+README:_FAQ,_Even_if_not_some_imports_have_a_snapshot,_could_we_use_a_trampoline_for_functions?/11 reader
+  See https://github.com/WebAssembly/esm-integration/issues/17 for further
+README:_FAQ,_What_does_snapshotting_imports_mean_for_importing_globals?/1 reader
+  When a WebAssembly module imports a Global, there are two possible modes
+README:_FAQ,_What_does_snapshotting_imports_mean_for_importing_globals?/2 text wasm-js-api#read-the-imports
+  - If the Global type is immutable (as declared in the importing module),
+README:_FAQ,_What_does_snapshotting_imports_mean_for_importing_globals?/3 text wasm-js-api#read-the-imports
+  - If the Global type is mutable, then the exporting module must export a
+README:_FAQ,_What_does_snapshotting_imports_mean_for_importing_globals?/4 text wasm-js-api#read-the-imports
+  The snapshot here is "shallow" in the sense that modifications within
+README:_FAQ,_Can_Web_APIs_be_imported_via_modules?/1 reader
+  In general, Web APIs are exposed through properties of the JavaScript
+README:_FAQ,_Can_Web_APIs_be_imported_via_modules?/2 reader
+  See this WebIDL issue for some early discussion about exposing Web APIs
+README:_FAQ,_Can_Web_APIs_be_imported_via_modules?/3 reader
+  To start using this proposal ahead of that change, create a JavaScript
+README:_FAQ,_Is_WebAssembly.instantiateStreaming_still_recommended_for_custom_instantiation?/1 reader
+  In many cases, the source phase import can replace instantiate streaming
+README:_FAQ,_Is_WebAssembly.instantiateStreaming_still_recommended_for_custom_instantiation?/2 reader
+  In addition, for dynamically loaded Wasm modules, import() and
+README:_FAQ,_Is_WebAssembly.instantiateStreaming_still_recommended_for_custom_instantiation?/3 reader
+  If custom compilation options are needed or if custom streams need to be
+README:_FAQ,_Where_is_the_specification_for_this_proposal?/1 reader
+  If you want to dig into the details, see the updated WebAssembly JS API
+js-api/index:_The_WebAssembly_Namespace/2 text wasm-js-api#webassembly-namespace
+  * [[ModuleRecord]] : the WebAssembly Module Record if this WebAssembly
+js-api/index:_The_WebAssembly_Namespace/3 text wasm-js-api#construct-a-webassembly-module-object; text wasm-js-api#webassembly-namespace
+  To construct a WebAssembly module object from a module module, source
+js-api/index:_The_WebAssembly_Namespace/4 text wasm-js-api#read-the-imports
+  To read the imports from a WebAssembly module module from imports object
+js-api/index:_The_WebAssembly_Namespace/5 text wasm-js-api#read-the-imports
+  To instantiate the builtin and string imports of a WebAssembly module
+js-api/index:_The_WebAssembly_Namespace/6 text wasm-js-api#read-the-imports
+  To read an import value v of type externtype into imports list imports,
+js-api/index:_The_WebAssembly_Namespace/7 text wasm-js-api#webassembly-namespace
+  The namespaceInstance(namespace) method, when invoked, performs the
+js-api/index:_The_WebAssembly_Namespace/8 text wasm-js-api#construct-a-webassembly-module-object; text wasm-js-api#webassembly-namespace
+  It takes out: To construct a WebAssembly module object from a module
+js-api/index:_The_WebAssembly_Namespace,_Modules/3 text wasm-js-api#dom-module-imports
+  To get the external imports of a Module moduleObject, perform the
+js-api/index:_The_WebAssembly_Namespace,_Modules/4 text wasm-js-api#dom-module-imports
+  The imports(moduleObject) method, when invoked, performs the following
+js-api/index:_The_WebAssembly_Namespace,_Modules/5 text wasm-js-api#dom-module-imports
+  It takes out: The imports(moduleObject) method, when invoked, performs
+js-api/index:_Integration_with_ECMAScript_modules/1 reader
+  WebAssembly modules can be used in a module graph with ECMAScript modules
+js-api/index:_Integration_with_ECMAScript_modules/2 reader
+  Note: While this specification is not yet merged into the main Wasm
+js-api/index:_Integration_with_ECMAScript_modules/3 text wasm-js-api#create-an-exports-object; issue wasm-modules-in-a-graph
+  In this case, the ResolveExport abstract operation should be implemented
+js-api/index:_Integration_with_ECMAScript_modules/4 reader
+  This note will be removed when this proposal is upstreamed.
+js-api/index:_Integration_with_ECMAScript_modules/5 text wasm-js-api#construct-a-webassembly-module-object
+  WebAssembly Module Records are a subclass of Cyclic Module Record which
+js-api/index:_Integration_with_ECMAScript_modules/6 text wasm-js-api#construct-a-webassembly-module-object; issue wasm-modules-in-a-graph
+  To parse a WebAssembly module given a byte sequence bytes, a Realm realm
+js-api/index:_Integration_with_ECMAScript_modules/7 reader
+  Note: From HTML, it's not observable when parse a WebAssembly module
+js-api/index:_Integration_with_ECMAScript_modules/8 text wasm-js-api#create-an-exports-object
+  The export name list of a WebAssembly Module Record record is defined by
+js-api/index:_Integration_with_ECMAScript_modules/9 head
+  WebAssembly Module Records have the following methods:
+js-api/index:_Integration_with_ECMAScript_modules,_GetExportedNames_(_exportStarSet_)_Concrete_Method/1 text wasm-js-api#create-an-exports-object
+  1. Let record be this WebAssembly Module Record. 1. Return the export
+js-api/index:_Integration_with_ECMAScript_modules,_ResolveExport_(_exportName,_resolveSet_)_Concrete_Method/1 text wasm-js-api#create-an-exports-object
+  1. Let record be this WebAssembly Module Record. 1. If the export name
+js-api/index:_Integration_with_ECMAScript_modules,_GetModuleSourceKind_(_)_Concrete_Method/1 text wasm-js-api#module
+  1. Return "WebAssembly.Module".
+js-api/index:_Integration_with_ECMAScript_modules,_InitializeEnvironment_(_)_Concrete_Method/1 text wasm-js-api#create-an-exports-object; text wasm-js-api#dom-global-value; issue wasm-modules-in-a-graph
+  1. Let record be this WebAssembly Module Record. 1. For each
+js-api/index:_Integration_with_ECMAScript_modules,_ExecuteModule_(_[_promiseCapability_]_)_Concrete_Method/1 text wasm-js-api#instantiate-the-core-of-a-webassembly-module; text wasm-js-api#read-the-imports; text wasm-js-api#dom-global-value; text wasm-js-api#dom-memory-grow; issue wasm-modules-in-a-graph
+  1. Assert: promiseCapability was not provided. 1. Let record be this
+js-api/index:_Integration_with_ECMAScript_modules,_ExecuteModule_(_[_promiseCapability_]_)_Concrete_Method/2 reader
+  Note: The linking semantics here for Wasm to Wasm modules are identical
+js-api/index:_Integration_with_ECMAScript_modules,_ExecuteModule_(_[_promiseCapability_]_)_Concrete_Method/3 reader
+  When linking Wasm module imports to JS module exports, the JS API
+js-api/index:_Integration_with_ECMAScript_modules,_ExecuteModule_(_[_promiseCapability_]_)_Concrete_Method/4 reader
+  It is only in the case of importing Wasm from JS that WebAssembly.Global
+js-api/index:_Integration_with_ECMAScript_modules,_HostGetModuleSourceModuleRecord_(_specifier_)/1 text wasm-js-api#module; issue wasm-modules-in-a-graph
+  1. If specifier is a WebAssembly Module object with a [[Module]] internal
+js-api/index:_Integration_with_ECMAScript_modules,_HostGetModuleSourceModuleRecord_(_specifier_)/2 reader
+  Note: See corresponding modifications to HTML in PR #10380.

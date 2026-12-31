@@ -1,0 +1,238 @@
+clause name-of-the-webassembly-function: The name of the WebAssembly function _funcaddr_ is found by performing the following steps:
+
+  operation NameOfTheWebAssemblyFunction(funcaddr)
+    let store = TheAssociatedStore()
+    let funcinst = TheFunctionInstance(store, funcaddr)
+    if funcinst.[[code]] is ~host function~ then
+      let index = TheIndexOfTheHostFunction(funcaddr)
+    else
+      let moduleinst = funcinst.[[module]]
+      assert moduleinst.[[funcs]] contains funcaddr
+      let index = #indexOf(moduleinst.[[funcs]], funcaddr)
+    return ! ToString(#toNumber(index))
+
+clause a-new-exported-function: To create a new Exported Function from a WebAssembly function address _funcaddr_, perform the following steps:
+
+  operation ANewExportedFunction(funcaddr)
+    let map = TheObjectCache(~Exported Function cache~)
+    if Exists(map, funcaddr) is true then
+      return map[funcaddr]
+    let steps = steps(given rest passedArguments: return ? CallAnExportedFunction(funcaddr, passedArguments))
+    let realm = #currentRealm()
+    let store = TheAssociatedStore()
+    let functype = func_type(store, funcaddr)
+    let (paramTypes, resultTypes) = TheExpansionOf(functype)
+    let arity = #listLength(paramTypes)
+    let name = NameOfTheWebAssemblyFunction(funcaddr)
+    let function = CreateBuiltinFunction(steps, arity, name, « [[FunctionAddress]] », realm)
+    set function.[[FunctionAddress]] = funcaddr
+    set map[funcaddr] = function
+    return function
+
+clause call-an-exported-function: To call an Exported Function with function address _funcaddr_ and a list of JavaScript arguments _argValues_, perform the following steps:
+
+  operation CallAnExportedFunction(funcaddr, argValues): normal | throw
+    let store = TheAssociatedStore()
+    let functype = func_type(store, funcaddr)
+    let (parameters, results) = TheExpansionOf(functype)
+    if some one in #listConcat(parameters, results) satisfies (MatchesV128OrExnref(one) is true) then throw TypeError
+    let args = « »
+    let i = 0
+    for each t in parameters
+      if #listLength(argValues) > i then let arg = argValues[i]
+      else let arg = undefined
+      #append(? ToWebAssemblyValue(arg, t), args)
+      set i = i + 1
+    let (store, ret) = func_invoke(store, funcaddr, args)
+    perform SetTheAssociatedStore(store)
+    if ret is ~error~ then return ThrowCompletion(ARuntimeErrorUnlessTheErrorMappingSaysOtherwise())
+    if IsOfTheForm(ret, ~exception~) is true then let exnaddr = ret[1] and then
+      let tagaddr = exn_tag(store, exnaddr)
+      let payload = exn_read(store, exnaddr)
+      let jsTagAddr = GetTheJavaScriptExceptionTag()
+      if tagaddr is jsTagAddr then
+        return ThrowCompletion(ToJSValue(payload[0]))
+      else
+        let exception = CreateAnExceptionObject(exnaddr)
+        return ThrowCompletion(exception)
+    let outArity = #listLength(ret)
+    if outArity is 0 then return undefined
+    else if outArity is 1 then return ToJSValue(ret[0])
+    else
+      let values = « »
+      for each r in ret
+        #append(ToJSValue(r), values)
+      return CreateArrayFromList(values)
+
+clause run-a-host-function: To run a host function from the JavaScript object _func_, type _functype_, and list of WebAssembly values _arguments_, perform the following steps:
+
+  operation RunAHostFunction(func, functype, arguments): normal | throw
+    let (parameters, results) = TheExpansionOf(functype)
+    if some one in #listConcat(parameters, results) satisfies (MatchesV128OrExnref(one) is true) then throw TypeError
+    let jsArguments = « »
+    for each arg in arguments
+      #append(ToJSValue(arg), jsArguments)
+    let ret = ? Call(func, undefined, jsArguments)
+    let resultsSize = #listLength(results)
+    if resultsSize is 0 then return « »
+    else if resultsSize is 1 then return « ? ToWebAssemblyValue(ret, results[0]) »
+    else
+      let method = ? GetMethod(ret, %Symbol.iterator%)
+      if method is undefined then throw TypeError
+      let values = ? IteratorToList(? GetIteratorFromMethod(ret, method))
+      let wasmValues = « »
+      if #listLength(values) is not resultsSize then throw TypeError
+      for each tuple (value, resultType) in Paired(values, results)
+        #append(? ToWebAssemblyValue(value, resultType), wasmValues)
+      return wasmValues
+
+clause create-a-host-function: To create a host function from the JavaScript object _func_ and type _functype_, perform the following steps:
+
+  operation CreateAHostFunction(func, functype)
+    assert IsCallable(func) is true
+    let storedSettings = TheIncumbentSettingsObject()
+    let hostfunc = closure(store, arguments)
+      perform SetTheAssociatedStore(store)
+      let realm = AssociatedRealm(func, storedSettings)
+      let relevantSettings = realm.[[HostDefined]]
+      perform PrepareToRunScript(relevantSettings)
+      perform PrepareToRunACallback(storedSettings)
+      let result = Completion(RunAHostFunction(func, functype, arguments))
+      perform CleanUpAfterRunningACallback(storedSettings)
+      perform CleanUpAfterRunningScript(relevantSettings)
+      assert result is a (throw | normal)
+      let store = TheAssociatedStore()
+      if result is a throw then
+        let v = result.[[Value]]
+        if v is an Object and Implements(v, TheInterface("Exception")) is true then
+          let address = v.[[Address]]
+        else
+          let type = GetTheJavaScriptExceptionTag()
+          let payload = ! ToWebAssemblyValue(v, « ~ref~, ~null~, ~extern~ »)
+          let (store, address) = exn_alloc(store, type, « payload »)
+          perform SetTheAssociatedStore(store)
+        return « store, « ~exception~, address » »
+      else return « store, result.[[Value]] »
+    let store = TheAssociatedStore()
+    let (store, funcaddr) = func_alloc(store, functype, hostfunc)
+    perform SetTheAssociatedStore(store)
+    return funcaddr
+
+clause tojsvalue: The algorithm ToJSValue(_w_) coerces a WebAssembly value to a JavaScript value by performing the following steps:
+
+  operation ToJSValue(w)
+    assert IsOfTheForm(w, ~v128.const~) is false
+    assert IsOfTheForm(w, ~ref.exn~) is false
+    if IsOfTheForm(w, ~i64.const~) is true then let u64 = w[1] and then
+      let i64 = Signed(64, u64)
+      return #toBigInt(i64)
+    if IsOfTheForm(w, ~i32.const~) is true then let u32 = w[1] and then
+      let i32 = Signed(32, u32)
+      return #toNumber(i32)
+    if IsOfTheForm(w, ~f32.const~) is true then let f32 = w[1] and then
+      if f32 is one of (+∞𝔽, -∞𝔽) then return f32
+      if IsOfTheForm(f32, ~nan~) is true then return NaN𝔽
+      return #toNumber(#toMath(f32))
+    if IsOfTheForm(w, ~f64.const~) is true then let f64 = w[1] and then
+      if f64 is one of (+∞𝔽, -∞𝔽) then return f64
+      if IsOfTheForm(f64, ~nan~) is true then return NaN𝔽
+      return #toNumber(#toMath(f64))
+    if IsOfTheForm(w, ~ref.null~) is true then return null
+    if IsOfTheForm(w, ~ref.i31~) is true then let u31 = w[1] and then
+      let i31 = Signed(31, u31)
+      return #toNumber(i31)
+    if IsOfTheForm(w, ~ref.struct~) is true then return ANewExportedGCObject(w[1], "struct")
+    if IsOfTheForm(w, ~ref.array~) is true then return ANewExportedGCObject(w[1], "array")
+    if IsOfTheForm(w, ~ref.func~) is true then return ANewExportedFunction(w[1])
+    if IsOfTheForm(w, ~ref.host~) is true then return RetrievingAHostValue(w[1])
+    if IsOfTheForm(w, ~ref.extern~) is true then return ToJSValue(w[1])
+
+clause retrieving-a-host-value: For retrieving a host value from an host address _hostaddr_, perform the following steps:
+
+  operation RetrievingAHostValue(hostaddr)
+    let map = TheObjectCache(~host value cache~)
+    assert Exists(map, hostaddr) is true
+    return map[hostaddr]
+
+clause towebassemblyvalue: The algorithm ToWebAssemblyValue(_v_, _type_) coerces a JavaScript value to a WebAssembly value by performing the following steps:
+
+  operation ToWebAssemblyValue(v, type): normal | throw
+    assert type is not ~v128~
+    assert match_valtype(type, « ~ref~, ~null~, ~exn~ ») is false
+    if type is ~i64~ then
+      let i64 = ? ToBigInt64(v)
+      let u64 = TheUnsignedIntegerWithTheSignedValue(64, #toMath(i64))
+      return « ~i64.const~, u64 »
+    if type is ~i32~ then
+      let i32 = ? ToInt32(v)
+      let u32 = TheUnsignedIntegerWithTheSignedValue(32, #toMath(i32))
+      return « ~i32.const~, u32 »
+    if type is ~f32~ then
+      let number = ? ToNumber(v)
+      if number is NaN𝔽 then
+        let f32 = AnImplementationDefinedArithmeticNaN(32)
+      else
+        let f32 = #convert(number, ~binary32~)
+      return « ~f32.const~, f32 »
+    if type is ~f64~ then
+      let number = ? ToNumber(v)
+      if number is NaN𝔽 then
+        let f64 = AnImplementationDefinedArithmeticNaN(64)
+      else
+        let f64 = number
+      return « ~f64.const~, f64 »
+    if IsOfTheForm(type, ~ref~) is true then let nullValue = type[1]; let heaptype = type[2] and then
+      if v is null then
+        let r = « ~ref.null~ »
+      else if match_valtype(type, « ~ref~, nullValue, ~extern~ ») is true then
+        let ref = ! ToWebAssemblyValue(v, « ~ref~, ~empty~, ~any~ »)
+        let r = « ~ref.extern~, ref »
+      else if IsAnExportedFunction(v) is true and match_valtype(type, « ~ref~, nullValue, ~func~ ») is true then
+        let funcaddr = v.[[FunctionAddress]]
+        let r = « ~ref.func~, funcaddr »
+      else if v is a Number and v is ? ToInt32(v) and #toMath(v) < 2 ^ 30 and #toMath(v) >= - (2 ^ 30) then
+        let i31 = ? ToInt32(v)
+        let u31 = TheUnsignedIntegerWithTheSignedValue(31, #toMath(i31))
+        let r = « ~ref.i31~, u31 »
+      else if IsAnExportedGCObject(v) is true then
+        let objectaddr = v.[[ObjectAddress]]
+        let objectkind = v.[[ObjectKind]]
+        if objectkind is "array" then
+          let r = « ~ref.array~, objectaddr »
+        else if objectkind is "struct" then
+          let r = « ~ref.struct~, objectaddr »
+      else
+        let map = TheObjectCache(~host value cache~)
+        if some hostaddr in MapKeys(map) satisfies (map[hostaddr] is v) then
+          let r = « ~ref.host~, hostaddr »
+        else
+          let hostaddr = TheSmallestHostAddressWithoutAValue(map)
+          set map[hostaddr] = v
+          let r = « ~ref.host~, hostaddr »
+      let store = TheAssociatedStore()
+      let actualtype = ref_type(store, r)
+      if match_valtype(actualtype, type) is false then
+        throw TypeError
+      return r
+    assert false is true
+
+clause addressvaluetou64: The algorithm AddressValueToU64(_v_, _addrtype_) converts an IDL value to a WebAssembly u64 for use in embedding operations. It is designed to act like [EnforceRange] unsigned long for `AddressType` *"i32"*, and to extend these semantics to `AddressType` *"i64"*, by performing the following steps:
+
+  operation AddressValueToU64(v, addrtype): normal | throw
+    let jsValue = ! ConvertAnyToJavaScript(v)
+    if addrtype is ~i32~ then
+      let n = ? ConvertToInt(jsValue, 32, "unsigned", Record { [[annotations]]: « "EnforceRange" » })
+      return n
+    if addrtype is ~i64~ then
+      let n = ? ToBigInt(jsValue)
+      let r = #toMath(n)
+      if r < 0 or r > 2 ^ 64 - 1 then throw TypeError
+      return r
+    assert false is true
+
+clause u64toaddressvalue: The algorithm U64ToAddressValue(_v_, _addrtype_) converts a u64 value from a WebAssembly embedding operation to the correct variant of `AddressValue` for an `AddressType`, by performing the following steps:
+
+  operation U64ToAddressValue(v, addrtype)
+    if addrtype is ~i32~ then return #toNumber(v)
+    else if addrtype is ~i64~ then return #toBigInt(v)
+    assert false is true

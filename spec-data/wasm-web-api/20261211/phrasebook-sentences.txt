@@ -1,0 +1,27 @@
+# What sentences of `wasm-web-api` say, one by one.
+
+[line]
+return InstantiateAPromiseOfAModule(promiseOfModule, importObject)
+  Return the result of instantiating the promise of a module _promiseOfModule_ with imports _importObject_.
+set mimeType = WithoutLeadingAndTrailingBytes(mimeType, « 0x09, 0x20 »)
+  Remove all HTTP tab or space byte from the start and end of _mimeType_.
+if IsAByteCaseInsensitiveMatch(mimeType, `application/wasm`) is false then perform Reject(returnValue, #newError(~TypeError~)); return ~unused~
+  If _mimeType_ is not a byte-case-insensitive match for ``application/wasm``, reject _returnValue_ with a `TypeError` and abort these substeps.
+if IsCORSSameOrigin(response) is false then perform Reject(returnValue, #newError(~TypeError~)); return ~unused~
+  If _response_ is not CORS-same-origin, reject _returnValue_ with a `TypeError` and abort these substeps.
+let bodyPromise = ? algorithm "Body.arrayBuffer".(unwrappedSource)
+  Consume _response_'s body as an `ArrayBuffer`, and let _bodyPromise_ be the result.
+if WasRejected(bodyPromise) is true then let reason = ReasonOfTheRejectedPromise(bodyPromise) and then
+  If _bodyPromise_ was rejected with reason _reason_:
+if WasRejected(source) is true then let reason = ReasonOfTheRejectedPromise(source) and then
+  If _source_ was rejected with reason _reason_:
+set serialized.[[AgentCluster]] = TheAgentClusterOf(#currentRealm())
+  Set _serialized_.[[AgentCluster]] to the current Realm's corresponding agent cluster.
+if TheAgentClusterOf(targetRealm) is not serialized.[[AgentCluster]] then return ThrowCompletion(NewDOMException("DataCloneError"))
+  If _targetRealm_'s corresponding agent cluster is not _serialized_.[[AgentCluster]], then throw a *"DataCloneError"* `DOMException`.
+let mimeType = GetAHeader(`Content-Type`, response.[[header list]])
+  Let _mimeType_ be the result of getting ``Content-Type`` from _response_'s header list.
+if IsAnOKStatus(response.[[status]]) is false then perform Reject(returnValue, #newError(~TypeError~)); return ~unused~
+  If _response_'s status is not an ok status, reject _returnValue_ with a `TypeError` and abort these substeps.
+perform ? AsynchronouslyCompileAWebAssemblyModule(stableBytes, options, ~networking task source~); perform Resolve(returnValue, #result())
+  Asynchronously compile the WebAssembly module _stableBytes_ using the networking task source and _options_ and resolve _returnValue_ with the result.

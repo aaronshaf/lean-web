@@ -1,0 +1,45 @@
+# The internal slots of the objects of the JavaScript API. Web IDL makes an object with all that the texts say its interface has (`MakeAnObjectThatImplements`), for no slot can be added
+# later (ECMA-262 §6.1.7.2). A module, an instance and an address are numbers here.
+
+helper webassembly-namespace: “Each `Module` object has the following internal slots:”
+
+  fields Module
+    [[Module]]: Number
+    [[Bytes]]: Data Block
+    [[BuiltinSets]]: List
+    [[ImportedStringModule]]: (null | String)
+
+helper initialize-an-instance-object: “Set _instanceObject_.[[Instance]] to _instance_.”, “Set _instanceObject_.[[Exports]] to _exportsObject_.”
+
+  fields Instance
+    [[Instance]]: Number
+    [[Exports]]: Object
+
+helper memories: “Each `Memory` object has the following internal slots:”
+
+  fields Memory
+    [[Memory]]: Number
+    [[BufferObject]]: Object
+
+helper tables: “Each `Table` object has a [[Table]] internal slot, which is a table address.”
+
+  fields Table
+    [[Table]]: Number
+
+helper globals: “Each `Global` object has one internal slot:”
+
+  fields Global
+    [[Global]]: Number
+
+helper initialize-a-tag-object: “Set _tag_.[[Address]] to _tagAddress_.”
+
+  fields Tag
+    [[Address]]: Number
+
+helper initialize-an-exception-object: “Set _exn_.[[Address]] to _exnAddress_.”, and what the steps after it set. Nothing sets [[Stack]] without the option `traceStack`, and the getter `stack` returns it
+
+  fields Exception
+    [[Address]]: Number
+    [[Type]]: Number
+    [[Payload]]: List
+    [[Stack]]: (undefined | String) default undefined

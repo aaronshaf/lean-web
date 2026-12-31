@@ -723,6 +723,13 @@ theorem good_onStore {need : M.Store → Need} (f : StoreOp M) : Good (onStore f
   event {step σ s answer} hf := by unfold onStore at hf; split at hf <;> cases hf
   exact_ {step σ s answer} hf := by unfold onStore at hf; split at hf <;> cases hf
 
+/-- An operation on what the agent has of WebAssembly changes nothing else of the page, and takes no choice. -/
+theorem good_onAssembly {need : M.Store → Need} (f : AssemblyOp M) : Good (onAssembly f) need := .value fun step σ s => by
+  unfold onAssembly
+  split
+  · exact .inr ⟨_, _, _, rfl, .of (.refl _) (fun hv => hv.ledger) (fun _ hc => .inl hc) rfl (fun hv => .same hv rfl (Nat.le_refl _))⟩
+  · exact .inl ⟨_, rfl⟩
+
 /-- What the implementation of a text answers is nothing of the page's either. -/
 theorem good_ofImplementation {need : M.Store → Need} (alg : AlgId) (args : List (Value M)) : Good (Op.ofImplementation alg args) need where
   keeps {step σ s s'} hl := by
@@ -735,8 +742,8 @@ theorem good_ofImplementation {need : M.Store → Need} (alg : AlgId) (args : Li
   event {step σ s answer} hf := by unfold Op.ofImplementation at hf; split at hf <;> cases hf
   exact_ {step σ s answer} hf := by unfold Op.ofImplementation at hf; split at hf <;> cases hf
 
-theorem good_op (more : StoreOps M) (alg : AlgId) (args : List (Value M)) :
-    Good ((environment M more).op alg args) (need alg args) := by
+theorem good_op (more : StoreOps M) (assembly : AssemblyOps M) (alg : AlgId) (args : List (Value M)) :
+    Good ((environment M more assembly).op alg args) (need alg args) := by
   unfold Environment.op
   split
   · next f hf =>
@@ -750,15 +757,17 @@ theorem good_op (more : StoreOps M) (alg : AlgId) (args : List (Value M)) :
       dsimp only [environment] at hf
       split at hf
       · next ho => cases hf; exact good_own ho
-      · obtain ⟨g, _, rfl⟩ := Option.map_eq_some_iff.mp hf
-        exact good_onStore g
+      · split at hf
+        · cases hf; exact good_onAssembly _
+        · obtain ⟨g, _, rfl⟩ := Option.map_eq_some_iff.mp hf
+          exact good_onStore g
     · exact good_ofImplementation alg args
 
 /-- spec 014 FR2: the page keeps ECMA-262's requirements on hosts, and its ledger only grows. -/
-theorem hostLaws (more : StoreOps M) : Laws (environment M more) State.Valid where
-  valid_keeps alg args _ _ _ _ hv hl := ((good_op more alg args).keeps hl).valid hv
+theorem hostLaws (more : StoreOps M) (assembly : AssemblyOps M) : Laws (environment M more assembly) State.Valid where
+  valid_keeps alg args _ _ _ _ hv hl := ((good_op more assembly alg args).keeps hl).valid hv
   enqueue_schedules _ _ _ _ _ _ hl := hl.elim
-  jobs_are_fifo alg args _ _ _ _ hl := ((good_op more alg args).keeps hl).fifo
+  jobs_are_fifo alg args _ _ _ _ hl := ((good_op more assembly alg args).keeps hl).fifo
   makeJobCallback_returns _ _ _ _ _ _ _ h := nomatch h
   callJobCallback_calls _ _ _ _ _ _ _ hl := hl.elim
   supportedAttributes_fixed := ⟨[], by simp, fun _ _ _ _ _ _ h => nomatch h⟩
@@ -768,14 +777,14 @@ theorem hostLaws (more : StoreOps M) : Laws (environment M more) State.Valid whe
     simp only [Op.pure, HostAnswer.value.injEq] at h h₂
     exact h.1.symm.trans h₂.1
   ledger_wf _ hv := hv.ledger
-  ledger_grows alg args _ _ _ _ hl := ((good_op more alg args).keeps hl).grows
-  event_is_a_cause alg args _ _ _ _ hf _ _ _ _ h := (good_op more alg args).event hf h
+  ledger_grows alg args _ _ _ _ hl := ((good_op more assembly alg args).keeps hl).grows
+  event_is_a_cause alg args _ _ _ _ hf _ _ _ _ h := (good_op more assembly alg args).event hf h
 
 /-- The page as a host. -/
-def host (M : Model) (more : StoreOps M := fun _ _ => none) : Host M where
-  toEnvironment := environment M more
+def host (M : Model) (more : StoreOps M := fun _ _ => none) (assembly : AssemblyOps M := fun _ _ => none) : Host M where
+  toEnvironment := environment M more assembly
   valid := State.Valid
-  laws := hostLaws more
+  laws := hostLaws more assembly
 
 /-- A page starts with one cause, the load, and nothing waiting. -/
 theorem valid_start (page : PageSource) (events : List (UserEvent × Nat)) (server : List Route) :

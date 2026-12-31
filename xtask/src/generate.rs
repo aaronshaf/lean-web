@@ -1300,6 +1300,7 @@ mod tests {
                 "tzdb",
                 "unicode",
                 "uts35",
+                "wasm",
                 "webidl",
                 "zig"
             ])

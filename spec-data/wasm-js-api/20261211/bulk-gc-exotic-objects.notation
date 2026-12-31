@@ -1,0 +1,78 @@
+clause getprototypeof-internal-method-of-an-exported-gc-object: The [[GetPrototypeOf]] internal method of an Exported GC Object _O_ takes no arguments and returns null. It performs the following steps when called:
+
+  operation GetPrototypeOfInternalMethodOfAnExportedGCObject(O)
+    return null
+
+clause setprototypeof-internal-method-of-an-exported-gc-object: The [[SetPrototypeOf]] internal method of an Exported GC Object _O_ takes argument _V_ (an Object or null) and returns a boolean. It performs the following steps when called:
+
+  operation SetPrototypeOfInternalMethodOfAnExportedGCObject(O, V)
+    return false
+
+clause isextensible-internal-method-of-an-exported-gc-object: The [[IsExtensible]] internal method of an Exported GC Object _O_ takes no arguments and returns a boolean. It performs the following steps when called:
+
+  operation IsExtensibleInternalMethodOfAnExportedGCObject(O)
+    return false
+
+clause preventextensions-internal-method-of-an-exported-gc-object: The [[PreventExtensions]] internal method of an Exported GC Object _O_ takes no arguments and returns a boolean. It performs the following steps when called:
+
+  operation PreventExtensionsInternalMethodOfAnExportedGCObject(O)
+    return false
+
+clause getownproperty-internal-method-of-an-exported-gc-object: The [[GetOwnProperty]] internal method of an Exported GC Object _O_ takes argument _P_ (a property key) and returns undefined. It performs the following steps when called:
+
+  operation GetOwnPropertyInternalMethodOfAnExportedGCObject(O, P)
+    return undefined
+
+clause defineownproperty-internal-method-of-an-exported-gc-object: The [[DefineOwnProperty]] internal method of an Exported GC Object _O_ takes arguments _P_ (a property key) and _Desc_ (a property descriptor) and returns a boolean. It performs the following steps when called:
+
+  operation DefineOwnPropertyInternalMethodOfAnExportedGCObject(O, P, Desc)
+    return false
+
+clause hasproperty-internal-method-of-an-exported-gc-object: The [[HasProperty]] internal method of an Exported GC Object _O_ takes argument _P_ (a property key) and returns a boolean. It performs the following steps when called:
+
+  operation HasPropertyInternalMethodOfAnExportedGCObject(O, P)
+    return false
+
+clause get-internal-method-of-an-exported-gc-object: The [[Get]] internal method of an Exported GC Object _O_ takes arguments _P_ (a property key) and _Receiver_ (an ECMAScript language value) and returns undefined. It performs the following steps when called:
+
+  operation GetInternalMethodOfAnExportedGCObject(O, P, Receiver)
+    return undefined
+
+clause set-internal-method-of-an-exported-gc-object: The [[Set]] internal method of an Exported GC Object _O_ takes arguments _P_ (a property key), _V_ (an ECMAScript language value), and _Receiver_ (an ECMAScript language value) and throws an exception. It performs the following steps when called:
+
+  operation SetInternalMethodOfAnExportedGCObject(O, P, V, Receiver): normal | throw
+    throw TypeError
+
+clause delete-internal-method-of-an-exported-gc-object: The [[Delete]] internal method of an Exported GC Object _O_ takes argument _P_ (a property key) and throws an exception. It performs the following steps when called:
+
+  operation DeleteInternalMethodOfAnExportedGCObject(O, P): normal | throw
+    throw TypeError
+
+clause ownpropertykeys-internal-method-of-an-exported-gc-object: The [[OwnPropertyKeys]] internal method of an Exported GC Object _O_ takes no arguments and returns a list. It performs the following steps when called:
+
+  operation OwnPropertyKeysInternalMethodOfAnExportedGCObject(O)
+    return « »
+
+clause a-new-exported-gc-object: To create a new Exported GC Object from a WebAssembly object address _objectaddr_ and a string _objectkind_, perform the following steps:
+
+  operation ANewExportedGCObject(objectaddr, objectkind)
+    assert objectkind is one of ("array", "struct")
+    if objectkind is "array" then let map = TheObjectCache(~Exported Array cache~) else let map = TheObjectCache(~Exported Struct cache~)
+    if Exists(map, objectaddr) is true then
+      return map[objectaddr]
+    let object = MakeBasicObject(« [[ObjectAddress]], [[ObjectKind]] »)
+    set object.[[ObjectAddress]] = objectaddr
+    set object.[[ObjectKind]] = objectkind
+    set object.[[GetPrototypeOf]] = algorithm "GetPrototypeOfInternalMethodOfAnExportedGCObject"
+    set object.[[SetPrototypeOf]] = algorithm "SetPrototypeOfInternalMethodOfAnExportedGCObject"
+    set object.[[IsExtensible]] = algorithm "IsExtensibleInternalMethodOfAnExportedGCObject"
+    set object.[[PreventExtensions]] = algorithm "PreventExtensionsInternalMethodOfAnExportedGCObject"
+    set object.[[GetOwnProperty]] = algorithm "GetOwnPropertyInternalMethodOfAnExportedGCObject"
+    set object.[[DefineOwnProperty]] = algorithm "DefineOwnPropertyInternalMethodOfAnExportedGCObject"
+    set object.[[HasProperty]] = algorithm "HasPropertyInternalMethodOfAnExportedGCObject"
+    set object.[[Get]] = algorithm "GetInternalMethodOfAnExportedGCObject"
+    set object.[[Set]] = algorithm "SetInternalMethodOfAnExportedGCObject"
+    set object.[[Delete]] = algorithm "DeleteInternalMethodOfAnExportedGCObject"
+    set object.[[OwnPropertyKeys]] = algorithm "OwnPropertyKeysInternalMethodOfAnExportedGCObject"
+    set map[objectaddr] = object
+    return object

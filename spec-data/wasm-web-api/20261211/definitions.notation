@@ -1,0 +1,55 @@
+# What the steps of the WebAssembly Web API ask for in words (spec 010 FR2, spec 016 FR6).
+
+helper compile-a-potential-webassembly-response: “Remove all HTTP tab or space byte from the start and end of _mimeType_.”: a byte sequence without those of these bytes that are at its start and its end
+
+  operation WithoutLeadingAndTrailingBytes(sequence, taken)
+    let bytes = BytesOf(sequence)
+    let start = 0
+    let end = #listLength(bytes)
+    while start < end and taken contains bytes[start]
+      set start = start + 1
+    while start < end and taken contains bytes[end - 1]
+      set end = end - 1
+    let kept = « »
+    while start < end
+      #append(bytes[start], kept)
+      set start = start + 1
+    return ByteSequenceOf(kept)
+
+helper compile-a-potential-webassembly-response: “If _source_ was fulfilled with value _unwrappedSource_:”, for a value that is no `Response`: the promise that the caller has is rejected with the TypeError of the conversion
+
+  operation TheResponseOrARejection(source, returnValue)
+    let value = Completion(ValueOfTheFulfilledPromise(source))
+    if value is a throw then
+      perform Reject(returnValue, value.[[Value]])
+      return ~unused~
+    return value.[[Value]]
+
+prose dom-webassembly-compilestreaming: The `compileStreaming`(_source_, _options_) method, when invoked, returns the result of compiling a potential WebAssembly response with _source_ using _options_.
+  ignores thisObject: the namespace, which the sentence does not name
+
+  operation WebAssembly.compileStreaming(thisObject, source, options): normal(anything) | throw
+    return ? CompileAPotentialWebAssemblyResponse(source, options)
+
+# A shared `Memory` can be sent to another agent of its cluster: the example of the threads proposal's overview does it (Example, 7), and no text has the steps. They are those of a `Module`, with what such an object
+# has. A clone is another object on the same memory, as in V8, SpiderMonkey and JavaScriptCore (docs/open-points.md).
+
+helper serialization: “the current Realm's corresponding agent cluster”: no Record stands for a cluster, and ECMA-262 (§9.7) says that all agents of one share the same candidate execution, which no other cluster has. The steps run in the agent of the realm that they name
+
+  operation TheAgentClusterOf(realm)
+    assert realm.[[AgentSignifier]] is AgentSignifier()
+    return #agentRecord().[[CandidateExecution]]
+
+helper serialization: the serialization steps of a shared `Memory`; one that is not shared cannot be cloned
+
+  operation TheSerializationStepsOfMemory(value, serialized, forStorage): normal | throw
+    if forStorage is true or IsSharedArrayBuffer(value.[[BufferObject]]) is false then return ThrowCompletion(NewDOMException("DataCloneError"))
+    set serialized.[[Memory]] = value.[[Memory]]
+    set serialized.[[AgentCluster]] = TheAgentClusterOf(#currentRealm())
+
+helper serialization: the deserialization steps of a shared `Memory`
+
+  operation TheDeserializationStepsOfMemory(serialized, value, targetRealm): normal | throw
+    if TheAgentClusterOf(targetRealm) is not serialized.[[AgentCluster]] then return ThrowCompletion(NewDOMException("DataCloneError"))
+    set value.[[Memory]] = serialized.[[Memory]]
+    set value.[[BufferObject]] = CreateAFixedLengthMemoryBuffer(serialized.[[Memory]])

@@ -1,0 +1,251 @@
+clause compile-a-webassembly-module: To compile a WebAssembly module from source bytes _bytes_, perform the following steps:
+
+  operation CompileAWebAssemblyModule(bytes)
+    in one step
+      let module = module_decode(bytes)
+      if module is ~error~ then return ~error~
+    if module_validate(module) is ~error~ then return ~error~
+    return module
+
+clause validate-builtins-and-imported-string-for-a-webassembly-module: To validate builtins and imported string for a WebAssembly module from module _module_, enabled builtins _builtinSetNames_, and _importedStringModule_, perform the following steps:
+
+  operation ValidateBuiltinsAndImportedStringForAWebAssemblyModule(module, builtinSetNames, importedStringModule)
+    if ValidateBuiltinSetNames(builtinSetNames) is false then return false
+    for each import in module_imports(module)
+      if importedStringModule is not null and import[0] is importedStringModule then
+        let importExternType = import[2]
+        let stringExternType = « ~global~, « ~empty~, « ~ref~, ~empty~, ~extern~ » » »
+        if match_externtype(stringExternType, importExternType) is false then return false
+      else
+        if ValidateAnImportForBuiltins(import, builtinSetNames) is false then return false
+    return true
+
+clause dom-webassembly-validate: The `validate`(_bytes_, _options_) method, when invoked, performs the following steps:
+
+  operation WebAssembly.validate(thisObject, bytes, options)
+    let stableBytes = ? GetACopyOfTheBytesHeldByTheBufferSource(bytes)
+    let module = CompileAWebAssemblyModule(stableBytes)
+    if module is ~error~ then return false
+    let builtinSetNames = options["builtins"]
+    let importedStringModule = options["importedStringConstants"]
+    if ValidateBuiltinsAndImportedStringForAWebAssemblyModule(module, builtinSetNames, importedStringModule) is false then return false
+    return true
+
+clause construct-a-webassembly-module-object: To construct a WebAssembly module object from a module _module_, source bytes _bytes_, enabled builtins _builtinSetNames_, and _importedStringModule_, perform the following steps:
+
+  operation ConstructAWebAssemblyModuleObject(module, bytes, builtinSetNames, importedStringModule)
+    let moduleObject = NewObjectImplementing(TheInterface("Module"), #currentRealm())
+    set moduleObject.[[Module]] = module
+    set moduleObject.[[Bytes]] = bytes
+    set moduleObject.[[BuiltinSets]] = builtinSetNames
+    set moduleObject.[[ImportedStringModule]] = importedStringModule
+    return moduleObject
+
+clause asynchronously-compile-a-webassembly-module: To asynchronously compile a WebAssembly module from source bytes _bytes_ and `WebAssemblyCompileOptions` _options_ using optional task source _taskSource_, perform the following steps:
+
+  operation AsynchronouslyCompileAWebAssemblyModule(bytes, options, optional taskSource): normal | throw
+    let promise = ? ANewPromise(#currentRealm())
+    perform InParallel(closure())
+      let module = CompileAWebAssemblyModule(bytes)
+      perform QueueATaskOnTheSourceIfProvided(taskSource, closure())
+        if module is ~error~ then perform Reject(promise, #newError(~CompileError~)); return ~unused~
+        let builtinSetNames = options["builtins"]
+        let importedStringModule = options["importedStringConstants"]
+        if ValidateBuiltinsAndImportedStringForAWebAssemblyModule(module, builtinSetNames, importedStringModule) is false then perform Reject(promise, #newError(~CompileError~))
+        else
+          let moduleObject = ConstructAWebAssemblyModuleObject(module, bytes, builtinSetNames, importedStringModule)
+          perform Resolve(promise, moduleObject)
+    return promise
+
+clause dom-webassembly-compile: The `compile`(_bytes_, _options_) method, when invoked, performs the following steps:
+
+  operation WebAssembly.compile(thisObject, bytes, options)
+    let stableBytes = ? GetACopyOfTheBytesHeldByTheBufferSource(bytes)
+    perform ? AsynchronouslyCompileAWebAssemblyModule(stableBytes, options); return #result()
+
+clause instantiate-imported-strings: To instantiate imported strings with module _module_ and _importedStringModule_, perform the following steps:
+
+  operation InstantiateImportedStrings(module, importedStringModule)
+    assert importedStringModule is not null
+    let exportsObject = OrdinaryObjectCreate(null)
+    for each (moduleName, componentName, externtype) in module_imports(module)
+      if moduleName is not importedStringModule then continue
+      let stringConstant = componentName
+      let status = ! CreateDataProperty(exportsObject, stringConstant, stringConstant)
+      assert status is true
+    return exportsObject
+
+clause read-the-imports: To read the imports from a WebAssembly module _module_ from imports object _importObject_, enabled builtins _builtinSetNames_, and _importedStringModule_, perform the following steps:
+
+  operation ReadTheImports(module, importObject, builtinSetNames, importedStringModule): normal | throw
+    if not #isEmpty(module_imports(module)) and importObject is not present then throw TypeError
+    let builtinOrStringImports = MapOf()
+    for each builtinSetName in builtinSetNames
+      let builtinSetQualifiedName = #stringConcat("wasm:", builtinSetName)
+      assert MapHas(builtinOrStringImports, builtinSetQualifiedName) is false
+      if RefersToABuiltinSet(builtinSetName) is false then continue
+      let exportsObject = InstantiateABuiltinSet(builtinSetName)
+      set builtinOrStringImports[builtinSetQualifiedName] = exportsObject
+    if importedStringModule is not null then
+      let exportsObject = InstantiateImportedStrings(module, importedStringModule)
+      set builtinOrStringImports[importedStringModule] = exportsObject
+    let imports = « »
+    for each (moduleName, componentName, externtype) in module_imports(module)
+      if Exists(builtinOrStringImports, moduleName) is true then
+        let o = builtinOrStringImports[moduleName]
+        if o is not an Object or ? HasProperty(o, componentName) is false then
+          set o = ? Get(importObject, moduleName)
+      else
+        let o = ? Get(importObject, moduleName)
+      if o is not an Object then throw TypeError
+      let v = ? Get(o, componentName)
+      if IsOfTheForm(externtype, ~func~) is true then let functype = externtype[1] and then
+        if IsCallable(v) is false then throw LinkError
+        if v is an Object and v has slot [[FunctionAddress]] then
+          let funcaddr = v.[[FunctionAddress]]
+        else
+          let funcaddr = CreateAHostFunction(v, functype)
+          in one step
+            let index = #listLength(all one in imports satisfying (IsOfTheForm(one, ~func~) is true))
+            perform KeepTheIndexOfTheHostFunction(funcaddr, index)
+        let externfunc = « ~func~, funcaddr »
+        #append(externfunc, imports)
+      if IsOfTheForm(externtype, ~global~) is true then let mut = externtype[1][0]; let valtype = externtype[1][1] and then
+        if v is an Object and Implements(v, TheInterface("Global")) is true then
+          let globaladdr = v.[[Global]]
+        else
+          if valtype is ~i64~ and v is not a BigInt then
+            throw LinkError
+          if valtype is one of (~i32~, ~f32~, ~f64~) and v is not a Number then
+            throw LinkError
+          if valtype is ~v128~ then
+            throw LinkError
+          in one step
+            let value = ? ToWebAssemblyValue(v, valtype)
+            if #threw(e) then return ThrowCompletion(ALinkErrorInThePlaceOfATypeError(e))
+          let store = TheAssociatedStore()
+          let (store, globaladdr) = global_alloc(store, « ~empty~, valtype », value)
+          perform SetTheAssociatedStore(store)
+        let externglobal = « ~global~, globaladdr »
+        #append(externglobal, imports)
+      if IsOfTheForm(externtype, ~mem~) is true then let memtype = externtype[1] and then
+        if v is not an Object or Implements(v, TheInterface("Memory")) is false then throw LinkError
+        let externmem = « ~mem~, v.[[Memory]] »
+        #append(externmem, imports)
+      if IsOfTheForm(externtype, ~table~) is true then let tabletype = externtype[1] and then
+        if v is not an Object or Implements(v, TheInterface("Table")) is false then throw LinkError
+        let tableaddr = v.[[Table]]
+        let externtable = « ~table~, tableaddr »
+        #append(externtable, imports)
+      if IsOfTheForm(externtype, ~tag~) is true then let functype = externtype[1] and then
+        if v is not an Object or Implements(v, TheInterface("Tag")) is false then throw LinkError
+        let tagaddr = v.[[Address]]
+        let externtag = « ~tag~, tagaddr »
+        #append(externtag, imports)
+    return imports
+
+clause create-an-exports-object: To create an exports object from a WebAssembly module _module_ and instance _instance_, perform the following steps:
+
+  operation CreateAnExportsObject(module, instance)
+    let exportsObject = OrdinaryObjectCreate(null)
+    for each tuple (name, externtype) in module_exports(module)
+      let externval = instance_export(instance, name)
+      assert externval is not ~error~
+      if IsOfTheForm(externtype, ~func~) is true then let functype = externtype[1] and then
+        assert IsOfTheForm(externval, ~func~) is true
+        let funcaddr = externval[1]
+        let func = ANewExportedFunction(funcaddr)
+        let value = func
+      if IsOfTheForm(externtype, ~global~) is true then let mut = externtype[1][0]; let globaltype = externtype[1][1] and then
+        assert IsOfTheForm(externval, ~global~) is true
+        let globaladdr = externval[1]
+        let global = CreateAGlobalObject(globaladdr)
+        let value = global
+      if IsOfTheForm(externtype, ~mem~) is true then let memtype = externtype[1] and then
+        assert IsOfTheForm(externval, ~mem~) is true
+        let memaddr = externval[1]
+        let memory = CreateAMemoryObject(memaddr)
+        let value = memory
+      if IsOfTheForm(externtype, ~table~) is true then let tabletype = externtype[1] and then
+        assert IsOfTheForm(externval, ~table~) is true
+        let tableaddr = externval[1]
+        let table = CreateATableObject(tableaddr)
+        let value = table
+      if IsOfTheForm(externtype, ~tag~) is true then let functype = externtype[1] and then
+        assert IsOfTheForm(externval, ~tag~) is true
+        let tagaddr = externval[1]
+        let tag = CreateATagObject(tagaddr)
+        let value = tag
+      let status = ! CreateDataProperty(exportsObject, name, value)
+      assert status is true
+    perform ! SetIntegrityLevel(exportsObject, ~frozen~)
+    return exportsObject
+
+clause initialize-an-instance-object: To initialize an instance object _instanceObject_ from a WebAssembly module _module_ and instance _instance_, perform the following steps:
+
+  operation InitializeAnInstanceObject(instanceObject, module, instance)
+    let exportsObject = CreateAnExportsObject(module, instance)
+    set instanceObject.[[Instance]] = instance
+    set instanceObject.[[Exports]] = exportsObject
+
+clause instantiate-the-core-of-a-webassembly-module: To instantiate the core of a WebAssembly module from a module _module_ and imports _imports_, perform the following steps:
+
+  operation InstantiateTheCoreOfAWebAssemblyModule(module, imports): normal | throw
+    let store = TheAssociatedStore()
+    let (store, result) = module_instantiate(store, module, imports)
+    if result is ~error~ then return ThrowCompletion(TheAppropriateExceptionOfAFailedInstantiation())
+    perform SetTheAssociatedStore(store)
+    return result
+
+clause asynchronously-instantiate-a-webassembly-module: To asynchronously instantiate a WebAssembly module from a `Module` _moduleObject_ and imports _importObject_, perform the following steps:
+
+  operation AsynchronouslyInstantiateAWebAssemblyModule(moduleObject, importObject)
+    let promise = ? ANewPromise(#currentRealm())
+    let module = moduleObject.[[Module]]
+    let builtinSetNames = moduleObject.[[BuiltinSets]]
+    let importedStringModule = moduleObject.[[ImportedStringModule]]
+    in one step
+      let imports = ? ReadTheImports(module, importObject, builtinSetNames, importedStringModule)
+      if #threw(e) then perform Reject(promise, e); return promise
+    perform InParallel(closure())
+      perform QueueAGlobalTask(TheTaskSourceWhenNoneIsProvided(), #currentRealm().[[GlobalObject]], closure())
+        in one step
+          let instance = ? InstantiateTheCoreOfAWebAssemblyModule(module, imports)
+          if #threw(e) then perform Reject(promise, e); return ~unused~
+        let instanceObject = NewObjectImplementing(TheInterface("Instance"), #currentRealm())
+        in one step
+          perform InitializeAnInstanceObject(instanceObject, module, instance)
+          if #threw(e) then perform Reject(promise, e); return ~unused~
+        perform Resolve(promise, instanceObject)
+    return promise
+
+clause instantiate-a-promise-of-a-module: To instantiate a promise of a module _promiseOfModule_ with imports _importObject_, perform the following steps:
+
+  operation InstantiateAPromiseOfAModule(promiseOfModule, importObject)
+    let promise = ? ANewPromise(#currentRealm())
+    perform ? ReactInEitherCase(promiseOfModule, closure())
+      if WasFulfilled(promiseOfModule) is true then let module = ? ValueOfTheFulfilledPromise(promiseOfModule) and then
+        let innerPromise = AsynchronouslyInstantiateAWebAssemblyModule(module, importObject)
+        perform ? ReactInEitherCase(innerPromise, closure())
+          if WasFulfilled(innerPromise) is true then let instance = ? ValueOfTheFulfilledPromise(innerPromise) and then
+            let result = NewDictionary("WebAssemblyInstantiatedSource", MapOf(« "module", module », « "instance", instance »))
+            perform Resolve(promise, result)
+          if WasRejected(innerPromise) is true then let reason = ReasonOfTheRejectedPromise(innerPromise) and then
+            perform Reject(promise, reason)
+      if WasRejected(promiseOfModule) is true then let reason = ReasonOfTheRejectedPromise(promiseOfModule) and then
+        perform Reject(promise, reason)
+    return promise
+
+clause dom-webassembly-instantiate: The `instantiate`(_bytes_, _importObject_, _options_) method, when invoked, performs the following steps:
+
+  operation WebAssembly.instantiate(thisObject, bytes, optional importObject, options)
+    let stableBytes = ? GetACopyOfTheBytesHeldByTheBufferSource(bytes)
+    let promiseOfModule = ? AsynchronouslyCompileAWebAssemblyModule(stableBytes, options)
+    return InstantiateAPromiseOfAModule(promiseOfModule, importObject)
+
+clause dom-webassembly-jstag: The getter of the `JSTag` attribute of the `WebAssembly` Namespace, when invoked, performs the following steps:
+
+  operation get WebAssembly.JSTag(thisObject)
+    let JSTagAddr = GetTheJavaScriptExceptionTag()
+    let JSTagObject = CreateATagObject(JSTagAddr)
+    return JSTagObject

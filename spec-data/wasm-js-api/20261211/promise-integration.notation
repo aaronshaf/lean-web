@@ -1,0 +1,177 @@
+# WebAssembly that waits for a promise (WebAssembly's proposal for JavaScript Promise Integration, `document/js-api/index.bs`, JavaScript Promise Integration, Execution Context Status Map and Error
+# Objects). The words are quoted from there, and each entry stands beside the definition of the published text that it goes with. What `read the imports` and the error objects have more is in
+# `corrections.txt`, and where these steps are not what the proposal says, docs/spec-issues/wasm-js-promise-integration.md says why.
+#
+# A run of WebAssembly that waits is a call of `Await` inside of the loop that `TheEndOfTheRun` is. What waits is the execution context that `AsyncFunctionStart` made for the call, with all that runs on it.
+
+helper object-caches: “The Execution Context Status map is used to map execution contexts to stack status values.” An execution context that is not in it may not be paused
+
+  operation TheStatusOf(executionContext)
+    return MapGet(TheObjectCache(~Execution Context Status map~), executionContext, ~none~)
+
+# What marks a function.
+
+helper webassembly-namespace: “Each `Suspending` marker object has a [[WrappedFunction]] internal slot which holds a JavaScript function.”
+
+  fields Suspending
+    [[WrappedFunction]]: Object
+
+helper webassembly-namespace: “The Suspending(_jsFun_) constructor, when invoked, performs the following steps:” The object is the one that Web IDL has made (§3.7.1), and _jsFun_ a callback function value with the function in it
+
+  operation new Suspending(thisObject, jsFun)
+    let function = jsFun.[[object]]
+    if IsCallable(function) is false then throw TypeError
+    set thisObject.[[WrappedFunction]] = function
+
+helper webassembly-namespace: “The promising(_wasmFunc_) function, when invoked, performs the following steps:” What it gives back is declared as a `Function`, a callback function value with the function in it
+  ignores thisObject: the namespace `WebAssembly`, which the steps do not name
+
+  operation WebAssembly.promising(thisObject, wasmFunc): normal | throw
+    let function = wasmFunc.[[object]]
+    if IsCallable(function) is false then throw TypeError
+    if IsAnExportedFunction(function) is false then throw TypeError
+    let builder = steps(given rest passedArguments: return ? RunAPromisingFunction(function, passedArguments))
+    return ? ConvertToIDL(CreateBuiltinFunction(builder, 1, "", « »), TheIDLType("Function"))
+
+# A call that returns a promise.
+
+helper call-an-exported-function: “The algorithm to run a Promising function from the JavaScript object _wasmFunc_ and a list of WebAssembly values _arguments_ consists of the following steps:”
+
+  operation RunAPromisingFunction(wasmFunc, arguments): normal | throw
+    let promise = ? NewPromiseCapability(%Promise%)
+    let funcaddr = wasmFunc.[[FunctionAddress]]
+    let runner = closure()
+      return ? EvaluateAPromisingFunction(promise, funcaddr, arguments)
+    perform AsyncFunctionStart(promise, runner)
+    return promise.[[Promise]]
+
+helper call-an-exported-function: “The algorithm to evaluate a Promising function(_promise_, _funcaddr_, _arguments_) consists of the following steps:” Who runs it rejects the promise with what it throws, and resolves it with undefined when it returns (ECMA-262, AsyncBlockStart)
+
+  operation EvaluateAPromisingFunction(promise, funcaddr, arguments): normal | throw
+    let store = TheAssociatedStore()
+    let functype = func_type(store, funcaddr)
+    let args = ? CoerceJavaScriptArguments(functype, arguments)
+    let map = TheObjectCache(~Execution Context Status map~)
+    let ec = #runningContext()
+    assert MapHas(map, ec) is false
+    perform MapSet(map, ec, ~active~)
+    let (store, result) = func_invoke(store, funcaddr, args)
+    if TheStatusOf(ec) is not ~active~ then throw SuspendError
+    perform MapRemove(map, ec)
+    perform SetTheAssociatedStore(store)
+    if result is ~error~ then return ThrowCompletion(ARuntimeErrorUnlessTheErrorMappingSaysOtherwise())
+    if IsOfTheForm(result, ~exception~) is true then return ThrowCompletion(TheObjectOfAnException(result[1]))
+    let outArity = #listLength(result)
+    if outArity is 0 then return ~unused~
+    if outArity is 1 then
+      let jsReturnValue = ToJSValue(result[0])
+    else
+      let values = « »
+      for each r in result
+        #append(ToJSValue(r), values)
+      let jsReturnValue = CreateArrayFromList(values)
+    perform ! Call(promise.[[Resolve]], undefined, « jsReturnValue »)
+    return ~unused~
+
+helper call-an-exported-function: “To coerce JavaScript arguments from a _functype_ and a list of JavaScript arguments _argValues_, perform the following steps”
+
+  operation CoerceJavaScriptArguments(functype, argValues): normal | throw
+    let (parameters, results) = TheExpansionOf(functype)
+    if some one in #listConcat(parameters, results) satisfies (MatchesV128OrExnref(one) is true) then throw TypeError
+    let args = « »
+    let i = 0
+    for each t in parameters
+      if #listLength(argValues) > i then let arg = argValues[i]
+      else let arg = undefined
+      #append(? ToWebAssemblyValue(arg, t), args)
+      set i = i + 1
+    return args
+
+# An import that waits.
+
+helper create-a-host-function: “To create a suspending function from a JavaScript function _func_, with type _functype_ perform the following steps:”
+
+  operation CreateASuspendingFunction(func, functype)
+    assert IsCallable(func) is true
+    let storedSettings = TheIncumbentSettingsObject()
+    let hostfunc = closure(store, arguments)
+      perform SetTheAssociatedStore(store)
+      let result = Completion(RunASuspendingFunction(func, functype, arguments, storedSettings))
+      if result is a throw then
+        let address = TheWebAssemblyExceptionFor(result.[[Value]])
+        return « TheAssociatedStore(), « ~exception~, address » »
+      return « TheAssociatedStore(), result.[[Value]] »
+    let (store, funcaddr) = func_alloc(TheAssociatedStore(), functype, hostfunc)
+    perform SetTheAssociatedStore(store)
+    return funcaddr
+
+helper create-a-host-function: “Let _hostfunc_ be a host function which performs the following steps when called with arguments _arguments_:” What these steps throw, WebAssembly can catch
+
+  operation RunASuspendingFunction(func, functype, arguments, storedSettings): normal | throw
+    let relevantSettings = AssociatedRealm(func, storedSettings).[[HostDefined]]
+    let asyncContext = #runningContext()
+    let map = TheObjectCache(~Execution Context Status map~)
+    if TheStatusOf(asyncContext) is not ~active~ then throw SuspendError
+    perform PrepareToRunScript(relevantSettings)
+    perform PrepareToRunACallback(storedSettings)
+    let ret = Completion(CallTheWrappedFunction(func, functype, arguments))
+    perform CleanUpAfterRunningACallback(storedSettings)
+    perform CleanUpAfterRunningScript(relevantSettings)
+    if ret is a throw then return ret
+    let promise = ? PromiseResolve(%Promise%, ret.[[Value]])
+    perform MapSet(map, asyncContext, ~paused~)
+    let awaitResult = Completion(Await(promise))
+    if TheStatusOf(asyncContext) is not ~paused~ then throw SuspendError
+    perform MapSet(map, asyncContext, ~active~)
+    if awaitResult is a throw then return awaitResult
+    let (parameters, results) = TheExpansionOf(functype)
+    return ? CoerceAJavaScriptReturn(awaitResult.[[Value]], results)
+
+helper run-a-host-function: “Let _jsArguments_ be the result of coerce WebAssembly arguments(_parameters_,_arguments_).”, “Let _ret_ be Completion(Call(_func_, undefined, _jsArguments_)).” A type that JavaScript has no value for is a `TypeError` before the call, among the results too, as the published steps have it for every function of the host
+
+  operation CallTheWrappedFunction(func, functype, arguments): normal | throw
+    let (parameters, results) = TheExpansionOf(functype)
+    if some one in #listConcat(parameters, results) satisfies (MatchesV128OrExnref(one) is true) then throw TypeError
+    let jsArguments = « »
+    for each arg in arguments
+      #append(ToJSValue(arg), jsArguments)
+    return ? Call(func, undefined, jsArguments)
+
+helper run-a-host-function: “To coerce a JavaScript return from a JavaScript _ret_ and a list of _results_ types, perform the following steps:”
+
+  operation CoerceAJavaScriptReturn(ret, results): normal | throw
+    let resultsSize = #listLength(results)
+    if resultsSize is 0 then return « »
+    if resultsSize is 1 then return « ? ToWebAssemblyValue(ret, results[0]) »
+    let method = ? GetMethod(ret, %Symbol.iterator%)
+    if method is undefined then throw TypeError
+    let values = ? IteratorToList(? GetIteratorFromMethod(ret, method))
+    let wasmValues = « »
+    if #listLength(values) is not resultsSize then throw TypeError
+    for each tuple (value, resultType) in Paired(values, results)
+      #append(? ToWebAssemblyValue(value, resultType), wasmValues)
+    return wasmValues
+
+helper create-a-host-function: “To throw a JavaScript exception from the JavaScript object _v_, perform the following steps:”, up to the address of the exception
+
+  operation TheWebAssemblyExceptionFor(v)
+    if v is an Object and Implements(v, TheInterface("Exception")) is true then return v.[[Address]]
+    let type = GetTheJavaScriptExceptionTag()
+    let payload = ! ToWebAssemblyValue(v, « ~ref~, ~null~, ~extern~ »)
+    let (store, address) = exn_alloc(TheAssociatedStore(), type, « payload »)
+    perform SetTheAssociatedStore(store)
+    return address
+
+# An import of a module.
+
+helper read-the-imports: “Otherwise, if _v_ has a [[WrappedFunction]] internal slot,”
+
+  operation IsASuspendingObject(v)
+    if v is an Object and v has slot [[WrappedFunction]] then return true
+    return false
+
+helper read-the-imports: “Create a host function from _v_ and _functype_, and let _funcaddr_ be the result.”, “create a suspending function from _func_ and _functype_, and let _funcaddr_ be the result.”
+
+  operation CreateAFunctionForTheImport(v, functype)
+    if IsASuspendingObject(v) is true then return CreateASuspendingFunction(v.[[WrappedFunction]], functype)
+    return CreateAHostFunction(v, functype)

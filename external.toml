@@ -697,7 +697,7 @@ license = "W3C Software and Document License for document/; Apache-2.0 for test/
 
 [wasm-js-promise-integration]
 title = "WebAssembly's JS Promise Integration proposal"
-read-by = "people"
+used-by = ["coverage"]
 latest = { head = "https://github.com/WebAssembly/js-promise-integration" }
 
 [wasm-js-promise-integration.versions.2026-06-23]
@@ -709,7 +709,7 @@ license = "W3C Software and Document License for document/; Apache-2.0 for test/
 
 [wasm-content-security-policy]
 title = "WebAssembly's Content Security Policy proposal"
-read-by = "people"
+used-by = ["coverage"]
 latest = { head = "https://github.com/WebAssembly/content-security-policy" }
 
 [wasm-content-security-policy.versions.2026-06-23]
@@ -721,7 +721,7 @@ license = "W3C Software and Document License for document/; Apache-2.0 for test/
 
 [wasm-esm-integration]
 title = "WebAssembly's ES module integration proposal"
-read-by = "people"
+used-by = ["coverage"]
 latest = { head = "https://github.com/WebAssembly/esm-integration" }
 
 [wasm-esm-integration.versions.2026-12-16]

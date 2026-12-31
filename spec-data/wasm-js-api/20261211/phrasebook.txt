@@ -1,0 +1,139 @@
+# The words of the WebAssembly JavaScript Interface. The words that every web standard uses are in the phrasebook of the Infra Standard.
+#
+# What the core defines is data here (`lean/Web/Assembly/Values.lean` has it both ways). A type, a value or an external address is a List that begins with its form, as the text writes it:
+# `« ~i32.const~, u32 »`, `« ~ref~, ~null~, ~extern~ »`, `« ~func~, funcaddr »`. A type of one word is that word, `~i32~`, and what is not there is `~empty~`. Two such Lists are the
+# same when their items are (`AreTheSame`), so that no step asks with “is” whether one is another one. An address is a number, and so are a defined type, a module and an instance of a module, which
+# the host knows. The store is `~associated store~`, for the agent has one, and `~error~` is the error of the embedding interface.
+
+[typenames]
+WebAssembly Module Record | a WebAssembly Module Record | WebAssembly Module Records
+WebAssembly Module Environment Record | a WebAssembly Module Environment Record | WebAssembly Module Environment Records
+
+[parents]
+WebAssembly Module Record: Cyclic Module Record
+WebAssembly Module Environment Record: Module Environment Record
+
+[host]
+associated-store: host operation TheAssociatedStore()
+associated-store: host operation SetTheAssociatedStore(store)
+identified-with: host operation TheDataBlockIdentifiedWithTheMemory(memaddr)
+identified-with: host operation TheMemoryIdentifiedWithTheDataBlock(block)
+create-a-resizable-memory-buffer: host operation TheLengthBlockOfTheMemory(memaddr)
+compile-a-webassembly-module: host operation module_decode(bytes)
+compile-a-webassembly-module: host operation module_validate(module)
+instantiate-the-core-of-a-webassembly-module: host operation BeginAnInstance(module, imports)
+instantiate-the-core-of-a-webassembly-module: host operation TheFailure()
+dom-module-imports: host operation module_imports(module)
+dom-module-exports: host operation module_exports(module)
+dom-module-customsections: host operation CustomSectionsOf(bytes)
+create-an-exports-object: host operation instance_export(instance, name)
+create-a-host-function: host operation func_alloc(store, functype, hostfunc)
+a-new-exported-function: host operation func_type(store, funcaddr)
+a-new-exported-function: host operation TheExpansionOf(functype)
+name-of-the-webassembly-function: host operation TheFunctionInstance(store, funcaddr)
+call-an-exported-function: host operation BeginACall(funcaddr, args)
+call-an-exported-function: host operation ResumeTheRun(run, answer)
+memories/9: host operation TheTopOfTheStack()
+memories/9: host operation TheCurrentFrame()
+dom-memory-memory: host operation mem_alloc(store, memtype)
+dom-memory-memory: host operation IsAValidMemoryType(memtype)
+dom-memory-grow: host operation mem_type(store, memaddr)
+grow-the-memory-buffer: host operation mem_size(store, memaddr)
+grow-the-memory-buffer: host operation mem_grow(store, memaddr, delta)
+dom-table-table: host operation table_alloc(store, type, ref)
+dom-table-table: host operation IsAValidTableType(type)
+dom-table-grow: host operation table_type(store, tableaddr)
+dom-table-grow: host operation table_size(store, tableaddr)
+dom-table-grow: host operation table_grow(store, tableaddr, delta, ref)
+dom-table-get: host operation table_read(store, tableaddr, index)
+dom-table-set: host operation table_write(store, tableaddr, index, ref)
+defaultvalue: host operation val_default(valuetype)
+dom-global-global: host operation global_alloc(store, globaltype, value)
+getglobalvalue: host operation global_type(store, globaladdr)
+getglobalvalue: host operation global_read(store, globaladdr)
+globals/8: host operation global_write(store, globaladdr, value)
+towebassemblyvalue: host operation ref_type(store, ref)
+towebassemblyvalue: host operation match_valtype(type, other)
+validate-builtins-and-imported-string-for-a-webassembly-module: host operation match_externtype(type, other)
+dom-tag-tag: host operation tag_alloc(store, tagtype)
+dom-tag-tag: host operation TheDefinedTypeWithTheExpansion(parameters, results)
+dom-exception-exception: host operation tag_type(store, tagaddr)
+dom-exception-exception: host operation exn_alloc(store, tagaddr, payload)
+initialize-an-exception-object: host operation exn_tag(store, exnaddr)
+initialize-an-exception-object: host operation exn_read(store, exnaddr)
+js-string-fromCharCodeArray: host operation TheArrayTypeOfCharCodes()
+abstract-opdef-arraylength: host operation TheNumberOfFieldsOfTheArray(store, arrayaddr)
+abstract-opdef-arraycharcodeat: host operation TheFieldOfTheArray(store, arrayaddr, index)
+abstract-opdef-setarraycharcodeat: host operation WithTheFieldOfTheArray(store, arrayaddr, index, value)
+
+[test]
+$x is an Object and Implements($x, TheInterface("$i")) is true
+  $x implements `$i`
+$x is not an Object or Implements($x, TheInterface("$i")) is false
+  $x does not implement `$i`
+
+[single]
+NewObjectImplementing(TheInterface("$i"), #currentRealm())
+  a new `$i`
+DefaultValueOfAValueType($t)
+  DefaultValue($t)
+#byteCount($b)
+  the length of $b:single {block}
+Signed(31, $u)
+  signed_31($u)
+Signed(32, $u)
+  signed_32($u)
+Signed(64, $u)
+  signed_64($u)
+
+[line]
+set $b.[[ArrayBufferByteLength]] = #byteCount($d)
+  Set $b.[[ArrayBufferByteLength]] to the length of $d.
+let $x = #stringConcat($s, $t)
+  Let $x be the concatenation of $s and $t.
+let result = #stringConcat(result, charCodeString)
+  Let _result_ be the concatenation of _result_ and _charCodeString_.
+perform ! SetIntegrityLevel(exportsObject, ~frozen~)
+  Perform ! SetIntegrityLevel(_exportsObject_, *"frozen"*).
+return ! ToString(#toNumber(index))
+  Return ! ToString(_index_).
+
+[callers]
+ParseAWebAssemblyModule: html#creating-a-webassembly-module-script
+
+[definitions]
+towebassemblyvalue: operation ToWebAssemblyValue(v, type): normal(anything) | throw
+tojsvalue: operation ToJSValue(w)
+tovaluetype: operation ToValueType(s)
+defaultvalue: operation DefaultValueOfAValueType(valuetype)
+getglobalvalue: operation GetGlobalValue(global): normal(anything) | throw
+addressvaluetou64: operation AddressValueToU64(v, addrtype): normal(anything) | throw
+u64toaddressvalue: operation U64ToAddressValue(v, addrtype)
+a-new-exported-function: operation ANewExportedFunction(funcaddr)
+a-new-exported-gc-object: operation ANewExportedGCObject(objectaddr, objectkind)
+create-a-host-function: operation CreateAHostFunction(func, functype)
+create-a-builtin-function: operation CreateABuiltinFunction(funcType, steps)
+instantiate-a-builtin-set: operation InstantiateABuiltinSet(builtinSetName)
+create-an-exports-object: operation CreateAnExportsObject(module, instance)
+instantiate-a-promise-of-a-module: operation InstantiateAPromiseOfAModule(promiseOfModule, importObject)
+asynchronously-instantiate-a-webassembly-module: operation AsynchronouslyInstantiateAWebAssemblyModule(moduleObject, importObject)
+string-value-of-the-extern-type: operation StringValueOfTheExternType(type)
+memories/9: operation AfterMemoryGrow(x)
+globals/8: operation set Global.value(thisObject, givenValue)
+error-objects: operation after creating WebAssembly(createdObject)
+abstract-opdef-setarraycharcodeat: operation SetArrayCharCodeAt(array, index, charCode)
+HostResizeArrayBuffer: operation HostResizeArrayBuffer(buffer, newLength): normal(anything) | throw
+dom-instance-instance-moduleobject-importobject: operation new Instance(thisObject, moduleObject, optional importObject)
+js-string-cast: operation JSStringCast(v): normal(anything) | throw
+js-string-test: operation JSStringTest(v)
+js-string-fromCharCodeArray: operation JSStringFromCharCodeArray(array, start, end): normal(anything) | throw
+js-string-intoCharCodeArray: operation JSStringIntoCharCodeArray(string, array, start): normal(anything) | throw
+js-string-fromCharCode: operation JSStringFromCharCode(v)
+js-string-fromCodePoint: operation JSStringFromCodePoint(v): normal(anything) | throw
+js-string-charCodeAt: operation JSStringCharCodeAt(string, index): normal(anything) | throw
+js-string-codePointAt: operation JSStringCodePointAt(string, index): normal(anything) | throw
+js-string-length: operation JSStringLength(v): normal(anything) | throw
+js-string-concat: operation JSStringConcat(first, second): normal(anything) | throw
+js-string-substring: operation JSStringSubstring(string, start, end): normal(anything) | throw
+js-string-equals: operation JSStringEquals(first, second): normal(anything) | throw
+js-string-compare: operation JSStringCompare(first, second): normal(anything) | throw

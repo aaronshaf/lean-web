@@ -1,0 +1,7 @@
+clause error-objects: When the namespace object for the `WebAssembly` namespace is created, the following steps must be run:
+
+  operation after creating WebAssembly(createdObject)
+    let namespaceObject = createdObject
+    for each error in « "CompileError", "LinkError", "RuntimeError" »
+      let constructor = ANewNativeErrorConstructor(error)
+      perform ! DefineMethodProperty(namespaceObject, error, constructor, false)

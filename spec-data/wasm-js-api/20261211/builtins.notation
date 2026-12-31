@@ -1,0 +1,54 @@
+# The builtins of the JavaScript API (8.3), a triple for each: its name, its _funcType_ and its steps.
+
+prose builtin-set-name: All builtin functions are grouped into sets.
+
+  operation RefersToABuiltinSet(name)
+    if name is one of ("js/string", "js-string") then return true
+    return false
+
+helper get-the-builtins-for-a-builtin-set: “a list of (_name_, _funcType_, _steps_) for the set with name _builtinSetName_ defined within this section”: both names are of the String builtins. Each type is `(rec (type (func …))).0`
+
+  operation TheBuiltinsOfTheSet(name)
+    assert RefersToABuiltinSet(name) is true
+    let externref = « ~ref~, ~null~, ~extern~ »
+    let string = « ~ref~, ~empty~, ~extern~ »
+    let array = « ~ref~, ~null~, TheArrayTypeOfCharCodes() »
+    let builtins = « »
+    #append(« "cast", TheDefinedTypeWithTheExpansion(« externref », « string »), algorithm "JSStringCast" », builtins)
+    #append(« "test", TheDefinedTypeWithTheExpansion(« externref », « ~i32~ »), algorithm "JSStringTest" », builtins)
+    #append(« "fromCharCodeArray", TheDefinedTypeWithTheExpansion(« array, ~i32~, ~i32~ », « string »), algorithm "JSStringFromCharCodeArray" », builtins)
+    #append(« "intoCharCodeArray", TheDefinedTypeWithTheExpansion(« externref, array, ~i32~ », « ~i32~ »), algorithm "JSStringIntoCharCodeArray" », builtins)
+    #append(« "fromCharCode", TheDefinedTypeWithTheExpansion(« ~i32~ », « string »), algorithm "JSStringFromCharCode" », builtins)
+    #append(« "fromCodePoint", TheDefinedTypeWithTheExpansion(« ~i32~ », « string »), algorithm "JSStringFromCodePoint" », builtins)
+    #append(« "charCodeAt", TheDefinedTypeWithTheExpansion(« externref, ~i32~ », « ~i32~ »), algorithm "JSStringCharCodeAt" », builtins)
+    #append(« "codePointAt", TheDefinedTypeWithTheExpansion(« externref, ~i32~ », « ~i32~ »), algorithm "JSStringCodePointAt" », builtins)
+    #append(« "length", TheDefinedTypeWithTheExpansion(« externref », « ~i32~ »), algorithm "JSStringLength" », builtins)
+    #append(« "concat", TheDefinedTypeWithTheExpansion(« externref, externref », « string »), algorithm "JSStringConcat" », builtins)
+    #append(« "substring", TheDefinedTypeWithTheExpansion(« externref, ~i32~, ~i32~ », « string »), algorithm "JSStringSubstring" », builtins)
+    #append(« "equals", TheDefinedTypeWithTheExpansion(« externref, externref », « ~i32~ »), algorithm "JSStringEquals" », builtins)
+    #append(« "compare", TheDefinedTypeWithTheExpansion(« externref, externref », « ~i32~ »), algorithm "JSStringCompare" », builtins)
+    return builtins
+
+helper instantiate-a-builtin-set: the place of a builtin in its set. A set's functions are made one behind the other, and no other function of the host is without an index, so it is how many such functions stand right in front of this one, without those of whole sets
+
+  operation ThePlaceOfTheBuiltinInItsSet(funcaddr)
+    let place = 0
+    while place < funcaddr and IsTheFunctionOfABuiltin(funcaddr - place - 1) is true
+      set place = place + 1
+    return place modulo #listLength(TheBuiltinsOfTheSet("js-string"))
+
+helper instantiate-a-builtin-set: whether “create a builtin function” made the function at an address: a function of the host without an index
+
+  operation IsTheFunctionOfABuiltin(funcaddr)
+    let funcinst = TheFunctionInstance(TheAssociatedStore(), funcaddr)
+    if funcinst.[[code]] is not ~host function~ then return false
+    if MapHas(TheObjectCache(~indices of host functions~), funcaddr) is true then return false
+    return true
+
+helper create-a-builtin-function: “the result of performing _steps_ given _jsArguments_”: a builtin has one to three parameters
+
+  operation PerformTheStepsOfABuiltin(steps, jsArguments): normal(anything) | throw
+    if #listLength(jsArguments) is 1 then return ? steps.(jsArguments[0])
+    if #listLength(jsArguments) is 2 then return ? steps.(jsArguments[0], jsArguments[1])
+    assert #listLength(jsArguments) is 3
+    return ? steps.(jsArguments[0], jsArguments[1], jsArguments[2])

@@ -1,0 +1,188 @@
+# What makes true what this text says outside of its lists of steps: a unit with its mark, and under it how its words begin
+# (docs/notation.md, "Sentences outside the lists"). `notation web mark` writes the words, and `gen --check` compares them.
+intro/prose-1 reader
+  By design, the scope of the WebAssembly core specification does not
+notation/prose-1 reader
+  This specification depends on the Infra Standard.
+notation/prose-2 Web.Assembly.list, Web.Assembly.items
+  The WebAssembly sequence type is equivalent to the list type defined
+identified-with Web.Assembly.dataBlock, Web.Assembly.withBytes, Web.Assembly.handBytes
+  Elements of the WebAssembly store may be identified with JavaScript
+object-caches/prose-1 steps memory-object-cache
+  Each agent is associated with the following ordered maps:
+webassembly-namespace/prose-1 steps construct-a-webassembly-module-object, dom-module-module
+  A `Module` object represents a single WebAssembly module. Each `Module`
+webassembly-namespace/prose-2 steps construct-a-webassembly-module-object, dom-module-module
+  [[Module]]: a WebAssembly module
+webassembly-namespace/prose-3 steps construct-a-webassembly-module-object, dom-module-module
+  [[Bytes]]: the source bytes of [[Module]].
+webassembly-namespace/prose-4 steps construct-a-webassembly-module-object, dom-module-module
+  [[BuiltinSets]]: an ordered set of names of builtin sets
+webassembly-namespace/requirement-1 steps construct-a-webassembly-module-object, dom-module-module
+  [[ImportedStringModule]]: an optional module specifier string where any
+webassembly-namespace/prose-5 steps dom-webassembly-instantiate-moduleobject-importobject
+  Asynchronously instantiate the WebAssembly module _moduleObject_
+modules/prose-1 steps string-value-of-the-extern-type
+  *"function"* if _type_ is of the form func _functype_
+modules/prose-2 steps string-value-of-the-extern-type
+  *"table"* if _type_ is of the form table _tabletype_
+modules/prose-3 steps string-value-of-the-extern-type
+  *"memory"* if _type_ is of the form mem _memtype_
+modules/prose-4 steps string-value-of-the-extern-type
+  *"global"* if _type_ is of the form global _globaltype_
+modules/prose-5 steps string-value-of-the-extern-type
+  *"tag"* if _type_ is of the form tag _tag_
+memories/prose-1 steps initialize-a-memory-object
+  A `Memory` object represents a single memory instance which can be
+memories/prose-2 steps initialize-a-memory-object
+  [[Memory]]: a memory address
+memories/prose-3 steps initialize-a-memory-object, create-a-fixed-length-memory-buffer
+  [[BufferObject]]: an `ArrayBuffer` whose Data Block is identified with
+memories/prose-4 Wasm.Embedding.run, Web.Assembly.goOn; steps memories/9
+  Immediately after a WebAssembly memory.grow _x_ instruction executes,
+memories/requirement-1 steps HostResizeArrayBuffer
+  `ArrayBuffer` objects returned by a `Memory` object must have a size that
+tables/prose-1 steps initialize-a-table-object
+  A `Table` object represents a single table instance which can be
+globals/prose-1 steps initialize-a-global-object
+  A `Global` object represents a single global instance which can be
+globals/prose-2 steps initialize-a-global-object
+  [[Global]]: a global address
+globals/prose-3 steps globals/8
+  The setter of the value attribute of `Global`, when invoked, performs the
+tag-types/prose-1 steps initialize-a-tag-object
+  A `Tag` value represents an exception tag.
+gc-exotic-objects/prose-1 steps a-new-exported-gc-object
+  An Exported GC Object contains an [[ObjectAddress]] internal slot, which
+gc-exotic-objects/prose-2 steps a-new-exported-gc-object
+  The internal methods of an Exported GC Object use the following
+exceptions/prose-1 steps initialize-an-exception-object
+  An `Exception` value represents an exception.
+javascript-exception-tag steps get-the-javascript-exception-tag
+  The JavaScript exception tag is a tag address associated with the
+exceptiondef-compileerror steps error-objects
+  WebAssembly defines the following Error classes: `CompileError`,
+exceptiondef-linkerror steps error-objects
+  WebAssembly defines the following Error classes: `CompileError`,
+exceptiondef-runtimeerror steps error-objects
+  WebAssembly defines the following Error classes: `CompileError`,
+builtins/prose-1 steps get-the-builtins-for-a-builtin-set, create-a-builtin-function
+  The JS-API defines sets of builtin functions which can be imported
+builtin-set-name steps get-the-builtins-for-a-builtin-set, validate-builtin-set-names
+  All builtin functions are grouped into sets. Every builtin set has a
+builtin-set-qualified-name steps find-a-builtin, read-the-imports
+  All builtin functions are grouped into sets. Every builtin set has a
+builtins-js-string/prose-1 steps get-the-builtins-for-a-builtin-set, find-a-builtin
+  String builtins adapt the interface of the String builtin object. The
+js-string-cast/prose-1 Web.Assembly.functionType; steps get-the-builtins-for-a-builtin-set
+  The _funcType_ of this builtin is `(rec (type (func (param externref)
+js-string-test/prose-1 Web.Assembly.functionType; steps get-the-builtins-for-a-builtin-set
+  The _funcType_ of this builtin is `(rec (type (func (param externref)
+js-string-fromCharCodeArray/prose-1 Web.Assembly.charCodes
+  Let _arrayType_ be `(rec (type (array (mut i16)))).0`.
+js-string-fromCharCodeArray/prose-2 Web.Assembly.functionType; steps get-the-builtins-for-a-builtin-set
+  The _funcType_ of this builtin is `(rec (type (func (param (ref null
+js-string-intoCharCodeArray/prose-1 Web.Assembly.charCodes
+  Let _arrayType_ be `(rec (type (array (mut i16)))).0`.
+js-string-intoCharCodeArray/prose-2 Web.Assembly.functionType; steps get-the-builtins-for-a-builtin-set
+  The _funcType_ of this builtin is `(rec (type (func (param externref (ref
+js-string-fromCharCode/prose-1 Web.Assembly.functionType; steps get-the-builtins-for-a-builtin-set
+  The _funcType_ of this builtin is `(rec (type (func (param i32) (result
+js-string-fromCodePoint/prose-1 Web.Assembly.functionType; steps get-the-builtins-for-a-builtin-set
+  The _funcType_ of this builtin is `(rec (type (func (param i32) (result
+js-string-charCodeAt/prose-1 Web.Assembly.functionType; steps get-the-builtins-for-a-builtin-set
+  The _funcType_ of this builtin is `(rec (type (func (param externref i32)
+js-string-codePointAt/prose-1 Web.Assembly.functionType; steps get-the-builtins-for-a-builtin-set
+  The _funcType_ of this builtin is `(rec (type (func (param externref i32)
+js-string-length/prose-1 Web.Assembly.functionType; steps get-the-builtins-for-a-builtin-set
+  The _funcType_ of this builtin is `(rec (type (func (param externref)
+js-string-concat/prose-1 Web.Assembly.functionType; steps get-the-builtins-for-a-builtin-set
+  The _funcType_ of this builtin is `(rec (type (func (param externref
+js-string-substring/prose-1 Web.Assembly.functionType; steps get-the-builtins-for-a-builtin-set
+  The _funcType_ of this builtin is `(rec (type (func (param externref i32
+js-string-equals/prose-1 Web.Assembly.functionType; steps get-the-builtins-for-a-builtin-set
+  The _funcType_ of this builtin is `(rec (type (func (param externref
+js-string-compare/prose-1 Web.Assembly.functionType; steps get-the-builtins-for-a-builtin-set
+  The _funcType_ of this builtin is `(rec (type (func (param externref
+errors/prose-1 steps call-an-exported-function
+  Running WebAssembly programs encounter certain events which halt
+errors/prose-2 Wasm.Embedding.thrown; steps create-a-host-function, call-an-exported-function
+  If WebAssembly calls JavaScript via import and the JavaScript throws an
+errors/prose-3 Web.Assembly.goOn; steps call-an-exported-function
+  Because JavaScript exceptions can be handled, and JavaScript can continue
+stack-overflow/prose-1 Web.Assembly.theFailure; steps call-an-exported-function
+  Whenever a stack overflow occurs in WebAssembly code, the same class of
+out-of-memory/prose-1 choice
+  Whenever validation, compilation or instantiation run out of memory, the
+out-of-memory/requirement-1 head
+  A failed allocation of a large table or memory may either result in
+out-of-memory/prose-2 steps grow-the-memory-buffer, dom-table-grow
+  a `RangeError`, as specified in the `Memory` `grow()` and `Table`
+out-of-memory/prose-3 Wasm.Machine.growth
+  returning -1 as the memory.grow instruction
+out-of-memory/prose-4 choice
+  UA-specific OOM behavior as described in this section.
+out-of-memory/requirement-2 reader
+  In a future revision, we may reconsider more reliable and recoverable
+out-of-memory/prose-5 reader
+  See Issue 879 for further discussion.
+limits/requirement-1 Web.Assembly.isWithinTheLimits, Web.Assembly.moduleValidate; steps compile-a-webassembly-module
+  The WebAssembly core specification allows an implementation to define
+limits/prose-1 Web.Assembly.limitsOf
+  The maximum size of a module is 1,073,741,824 bytes (1 GiB).
+limits/prose-2 Web.Assembly.limitsOf
+  The maximum number of types defined in the types section is 1,000,000.
+limits/prose-3 Web.Assembly.limitsOf
+  The maximum number of recursion groups defined in the types sections is
+limits/prose-4 Web.Assembly.limitsOf
+  The maximum number of types defined in a recursion group is 1,000,000.
+limits/prose-5 Web.Assembly.limitsOf, Web.Assembly.depths
+  The maximum depth of a defined subtype hierarchy is 63 (where a type
+limits/prose-6 Web.Assembly.limitsOf
+  The maximum number of functions defined in a module is 1,000,000.
+limits/prose-7 Web.Assembly.limitsOf
+  The maximum number of imports declared in a module is 1,000,000.
+limits/prose-8 Web.Assembly.limitsOf
+  The maximum number of exports declared in a module is 1,000,000.
+limits/prose-9 Web.Assembly.limitsOf
+  The maximum number of globals defined in a module is 1,000,000.
+limits/prose-10 Web.Assembly.limitsOf
+  The maximum number of tags defined in a module is 1,000,000.
+limits/prose-11 Web.Assembly.limitsOf
+  The maximum number of data segments defined in a module is 100,000.
+limits/prose-12 Web.Assembly.limitsOf
+  The maximum number of tables, including declared or imported tables, is
+limits/prose-13 Web.Assembly.limitsOf
+  The maximum size of a table is 10,000,000.
+limits/prose-14 Web.Assembly.limitsOf
+  The maximum number of table entries in any table initialization is
+limits/prose-15 Web.Assembly.limitsOf
+  The maximum number of memories, including defined and imported memories,
+limits/prose-16 Web.Assembly.limitsOf
+  The maximum `min` or `max` field of a 32-bit memory is 65,536 pages (4
+limits/prose-17 Web.Assembly.limitsOf
+  The maximum `min` or `max` field of a 64-bit memory is 2^37-1 pages (2^53
+limits/prose-18 Web.Assembly.limitsOf
+  The maximum number of parameters to any function or block is 1,000.
+limits/prose-19 Web.Assembly.limitsOf
+  The maximum number of return values for any function or block is 1,000.
+limits/prose-20 Web.Assembly.limitsOf
+  The maximum size of a function body, including locals declarations, is
+limits/prose-21 Web.Assembly.limitsOf
+  The maximum number of locals declared in a function, including implicitly
+limits/prose-22 Web.Assembly.limitsOf
+  The maximum number of fields in a struct is 10,000.
+limits/prose-23 Web.Assembly.limitsOf
+  The maximum number of operands to `array.new_fixed` is 10,000.
+limits/requirement-2 Web.Assembly.profile; steps instantiate-the-core-of-a-webassembly-module
+  An implementation must throw a `RuntimeError` if one of the following
+limits/prose-24 Web.Assembly.profile
+  The maximum size of a table is 10,000,000.
+limits/prose-25 Web.Assembly.profile
+  The maximum size of a 32-bit memory is 65,536 pages (4 GiB).
+limits/prose-26 Web.Assembly.profile
+  The maximum size of a 64-bit memory is 262,144 pages (16 GiB).
+w3c-conformant-algorithms/requirement-1 reader
+  Requirements phrased in the imperative as part of algorithms (such as
+w3c-conformant-algorithms/prose-1 reader
+  Conformance requirements phrased as algorithms or specific steps can be

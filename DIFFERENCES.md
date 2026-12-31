@@ -1640,6 +1640,93 @@ The reference is the source of the core specification in SpecTec, at the commit 
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
 - **Tests**: `Wasm.Test.Conversions.negative_numbers_have_several_bytes`, `sN_differs`, `rest_of_a_fraction`, `fraction_of_a_number`; `cargo xtask gen`, which stops at a conversion of which no theorem says that it changes nothing.
 
+## WebAssembly JavaScript Interface
+
+The reference is the W3C's Candidate Recommendation Draft of Dec 11 2026, and for one entry the Web API's of the same day. Each difference here is a correction in `spec-data/wasm-js-api/20261211/corrections.txt`, or in the Web API's file where the entry says so, and holds in every profile unless its entry names one that does otherwise. The engines are V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672, run on Dec 30 2026 where an entry has no other day.
+
+### WebAssembly keeps -0 for JavaScript (§5.6, ToJSValue, steps 5.3 and 6.3)
+
+- **The reference**: a float becomes 𝔽 of the mathematical value that it stands for, and that of -0 is 0, so +0𝔽 comes out.
+- **Here** ([wasm-js-negative-zero](docs/spec-issues/wasm-js-negative-zero.md)): the float is the Number.
+- **Who does so**: all three engines, for `f32` and `f64`, in globals and in the results of functions.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### A memory without an object can grow (§5.3, “refresh the memory buffer”, step 2)
+
+- **The reference**: asserts that the grown memory is in the Memory object cache. One that a module neither imports nor exports never is, and an exported one isn't yet while the start function runs.
+- **Here** ([wasm-js-memory-without-an-object](docs/spec-issues/wasm-js-memory-without-an-object.md)): without an object there is no buffer to refresh, and the algorithm ends.
+- **Why**: read as written, `memory.grow` stops the run for such a memory.
+- **Who does so**: all three engines.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### There is one store, and a conversion can change it (§4 “associated store”; §5.4, `grow`, step 3)
+
+- **The reference**: an operation of the core takes a store and returns another one. A step that reads the agent's store, converts a value of the program and puts back a store that was made of the first one loses all that the conversion changed.
+- **Here** ([wasm-js-store-is-a-value](docs/spec-issues/wasm-js-store-is-a-value.md)): the agent has one store, on which every operation works as it is then, and `Table.prototype.grow` returns the size that the table had when it grew.
+- **Why**: read as written, a table loses entries, and a global its value, while objects still have addresses that are no longer there.
+- **Who does so**: all three engines, for `grow`, `get` and `set` of a table, the setter of a global, the call of an Exported Function and the constructor of `Exception`.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### A global of type `exnref` that gets no `Global` (§5, “read the imports”, step 6.6.2.3)
+
+- **The reference**: a value that is no `Global` is a `LinkError` for a global of type `v128`. For `exnref` and `(ref exn)` nothing is said, and ToWebAssemblyValue asserts that it is never asked for them.
+- **Here** ([wasm-js-exnref-imports](docs/spec-issues/wasm-js-exnref-imports.md)): a `LinkError` for these types too.
+- **Why**: read as written, such an import stops the run at the assertion.
+- **Who does so**: V8 and JavaScriptCore, run on Dec 31 2026. SpiderMonkey throws a `TypeError` for both types, and for `v128` too, against the words of the text, unless the value is *null*. Its profile is to do the same, which it does not yet ([disagreements](docs/disagreements.md#webassembly-javascript-interface), `wasm/globals-without-a-javascript-value`). WPT's `wasm/jsapi` has no test of it.
+- **Approval**: the rule above for a text that contradicts itself (Dec 31 2026), by the coordinator's decision of the same day: the assertion of ToWebAssemblyValue holds only when these steps refuse the value first, and each refusal of a value in step 6.6.2 is a `LinkError`, that of `v128` by name.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`; `tests/profiles/wasm/globals-without-a-javascript-value.js`.
+
+### `customSections` gives what stands behind the name (§5.1, `customSections`, step 3.3.1)
+
+- **The reference**: the buffer has the bytes that the production `customsec` matches, which begin at the id of the section.
+- **Here** ([wasm-js-custom-sections](docs/spec-issues/wasm-js-custom-sections.md)): it has the bytes behind the name.
+- **Who does so**: all three engines, run on Dec 31 2026, and the suite asserts it (`wasm/jsapi/module/customSections.any.js`).
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### A source that is no `Response` rejects the promise (WebAssembly Web API, §2, “compile a potential WebAssembly response”, step 2)
+
+- **The reference**: the value of the promise is converted to a `Response` inside of the reaction. When that throws, the promise that the program has got stays pending.
+- **Here** ([wasm-web-source-without-a-response](docs/spec-issues/wasm-web-source-without-a-response.md)): it is rejected with the `TypeError` of the conversion. The correction is in `spec-data/wasm-web-api/20261211/corrections.txt`.
+- **Who does so**: Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 2413, run on Dec 31 2026, for `compileStreaming` and `instantiateStreaming`. The suite asserts it (`wasm/webapi/invalid-args.any.js`).
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### Compilation asks the host first (WebAssembly's proposal for Content Security Policy, `document/js-api/index.bs`, The WebAssembly Namespace)
+
+- **The reference**: the published text asks nobody. The proposal at its commit of Jun 23 2026 asks in “compile a WebAssembly module” and once more in `instantiate`, so that `validate` would throw, `instantiate` ask twice, and `compileStreaming` ask only behind its checks of the response.
+- **Here** ([wasm-js-asks-to-compile](docs/spec-issues/wasm-js-asks-to-compile.md)): `new Module`, `compile`, `instantiate` with bytes, `compileStreaming` and `instantiateStreaming` ask once, as the first of their steps, and `validate` does not.
+- **Who does so**: Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 2413, run on Dec 31 2026 with a policy that blocks; Chromium and Firefox also with one that only reports, which shows how often each call asks.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### WebAssembly that waits for a promise (WebAssembly's proposal for JavaScript Promise Integration, `document/js-api/index.bs`, JavaScript Promise Integration, 16 to 19, and Exported Functions, 4 to 7)
+
+- **The reference**: the proposal at its commit of Jun 23 2026. Its steps give the program a Record in the place of the promise, reject with the core's exception, throw the promise and not what it was rejected with, and convert a Completion Record. Their exceptions have no address, and `v128` and `exnref` end at an assertion.
+- **Here** ([wasm-js-promise-integration](docs/spec-issues/wasm-js-promise-integration.md)): the program gets the promise, fulfilled with the converted result or rejected with the value that JavaScript has for the exception. WebAssembly can catch what the promise was rejected with, what the function threw and what the conversion threw. `v128` and `exnref` are a `TypeError` before the call.
+- **Who does so**: all three engines, asked on Dec 31 2026. SpiderMonkey calls the function before it refuses a `v128` among the results.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### Imports of one WebAssembly module from another (WebAssembly's proposal for ECMAScript modules, `document/js-api/index.bs`, Integration with ECMAScript modules)
+
+- **The reference**: the proposal at its commit of Dec 16 2026. ExecuteModule wants the type that is asked for to be a subtype of the exported one, and takes the exported one from the module's declarations. Its Records have fields and values that ES2026 does not have, and names where ES2026 has ModuleRequest Records.
+- **Here** ([wasm-modules-in-a-graph](docs/spec-issues/wasm-modules-in-a-graph.md)): what is exported has to match what is asked for, by the type that it has when the import is read, so that a memory that has grown counts with its pages. The Records and requests are those of ES2026.
+- **Who does so**: both engines that load such modules, Node 26.15.1 and JavaScriptCore 331672, run on Dec 31 2026.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### Buffers of a shared memory (the threads proposal, `document/js-api/index.bs`, Memories, 6, 8, 12, 17 and 19)
+
+- **The reference**: the proposal at its commit of Jul 30 2026, cited by section and place. A growable buffer of a shared memory has no block with its length, so ECMA-262 takes it for no growable one; `toFixedLengthBuffer` gives back a growable buffer; and growing a buffer that no memory has as its object stops the run.
+- **Here** ([wasm-js-shared-memories](docs/spec-issues/wasm-js-shared-memories.md)): a growable buffer has the block with the length, `toFixedLengthBuffer` makes one of fixed length, growing finds the memory by its block, and a buffer that is no memory's is left to ECMA-262.
+- **Who does so**: all three engines, asked on Dec 31 2026.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
 ## WebAssembly's proposals
 
 The reference for each is the proposal's own document or source at its pin. Each difference is in the change that brings the proposal into the core's source, `subprojects/wasm/spec-data/wasm/20261211/proposals.txt`. None of them is in what release 3.0 has.
