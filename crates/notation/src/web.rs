@@ -4583,6 +4583,35 @@ mod tests {
         has(&lean, ".perform 0x03 (.call n%\"the steps of A at 3\"", 2);
     }
 
+    /// spec 020 FR1, spec 010 FR4: a row of a table keeps the headings of its columns, also where another operation gets it, and a lookup has their numbers.
+    #[test]
+    fn a_row_is_the_same_in_every_operation() {
+        let entries = parse(
+            "data a: a table\n\n  table hats (\"Name\", \"Initial value\")\n    \"cap\" => 1\n    \"top\" => 2\n\nown b: b\n\n  operation Row(name)\n    \
+             for each row in #tableRows(~hats~)\n      if row.[[Name]] is name then return row\n    return null\n\nown c: c\n\n  \
+             operation Value(name)\n    if #isInTable(~hats~, \"Name\", name) then return Row(name).[[Initial value]]\n    return 0\n",
+        )
+        .expect("it reads");
+        let web = Web {
+            name: "a".into(),
+            title: "A".into(),
+            version: "1".into(),
+            standard: None,
+            data: PathBuf::new(),
+            book: Phrasebook::parse(BOOK).expect("it reads"),
+        };
+        let files =
+            web.generated(vec![transcribed(Section { name: "a".into(), entries })]).expect("it generates");
+        let lean: String =
+            files.values().flat_map(|text| text.split_whitespace()).collect::<Vec<_>>().join(" ");
+        let has = |expected: &str| assert!(lean.contains(expected), "`{expected}` in {lean}");
+        has(
+            ".record n%\"Record\" [n%\"Name\", n%\"Initial value\"] [.lit (.string u%\"cap\"), .lit (.math 1 1)]",
+        );
+        has(".field (.call n%\"Row\" [.var n%\"name\"]) n%\"Initial value\"");
+        has(".enum n%\"hats:1\"");
+    }
+
     /// spec 020 FR1, spec 010 FR4, spec 002 FR13: no steps get lost on the way to the generated Lean: a closure without steps and steps that belong
     /// to nothing are errors, where the notation is read and in the generator, and what only tells something counts for nothing.
     #[test]

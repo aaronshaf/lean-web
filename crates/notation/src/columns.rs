@@ -3,6 +3,9 @@
 //! In the notation a step names a column by its heading, or by the number that it has in the text. What is generated has the number only:
 //! `table-a:1:3` for a lookup, and a field `3` in the Record that a row is. Then the headings of a text whose words may not be here are not in
 //! what is made from it, and nothing depends on whose text it is.
+//!
+//! The texts of the web are different in one thing (`Rows::ByHeading`): their rows have the headings as the names of their fields, `row.[[Initial value]]`. An operation there
+//! gives a row to another one, puts a table's rows into a Record, or returns one, and which table a row is of can't be seen where a step reads it.
 
 use std::collections::BTreeMap;
 
@@ -16,49 +19,71 @@ use crate::term::{Line, SEVERAL, Term};
 /// The number of each column in its text, by the id of the table and the heading.
 type Numbers = BTreeMap<String, BTreeMap<String, String>>;
 
+/// The heading of each column by its number, for the tables whose rows have fields with these names.
+pub type Headings = BTreeMap<String, BTreeMap<String, String>>;
+
+/// What the fields of a row are called.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Rows {
+    ByNumber,
+    ByHeading,
+}
+
+/// The columns of the tables of some parts.
+struct Columns {
+    numbers: Numbers,
+    rows: Rows,
+}
+
 /// The aliases for the rows of tables, with the tables.
-type Rows = BTreeMap<String, String>;
+type Known = BTreeMap<String, String>;
 
 /// Say the numbers of the columns in the place of their headings, wherever steps, types and tables have these. This comes before everything that
-/// looks something up.
-pub fn numbered(parts: &mut [Transcribed], looked: &[Looked]) -> Result<()> {
+/// looks something up. The headings come back for a text whose rows have them as the names of their fields.
+pub fn numbered(parts: &mut [Transcribed], looked: &[Looked], rows: Rows) -> Result<Headings> {
     let mut numbers = Numbers::new();
     for item in parts.iter().flat_map(|part| &part.clauses).flat_map(|clause| &clause.items) {
         if let Some(table) = item.table() {
             numbers.insert(table.id.clone(), of_table(table, looked)?);
         }
     }
+    let columns = Columns { numbers, rows };
     for item in parts.iter_mut().flat_map(|part| &mut part.clauses).flat_map(|clause| &mut clause.items) {
         match item {
             Item::Algorithm(header, steps) => {
                 let terms = |terms: &[Term]| -> Result<Vec<Term>> {
-                    terms.iter().map(|term| in_term(term, &numbers, &mut Rows::new())).collect()
+                    terms.iter().map(|term| in_term(term, &columns, &mut Known::new())).collect()
                 };
                 header.params = terms(&header.params)?;
                 header.returns =
-                    header.returns.as_ref().map(|r| in_term(r, &numbers, &mut Rows::new())).transpose()?;
-                *steps = lines(steps, &numbers, &mut Rows::new())?;
+                    header.returns.as_ref().map(|r| in_term(r, &columns, &mut Known::new())).transpose()?;
+                *steps = lines(steps, &columns, &mut Known::new())?;
             }
             Item::Property(_, facts, steps) => {
                 for fact in facts {
-                    *fact = in_term(fact, &numbers, &mut Rows::new())?;
+                    *fact = in_term(fact, &columns, &mut Known::new())?;
                 }
-                *steps = lines(steps, &numbers, &mut Rows::new())?;
+                *steps = lines(steps, &columns, &mut Known::new())?;
             }
-            Item::Rule(_, steps) => *steps = lines(steps, &numbers, &mut Rows::new())?,
+            Item::Rule(_, steps) => *steps = lines(steps, &columns, &mut Known::new())?,
             Item::Members(members) => {
                 for member in &mut members.all {
-                    *member = in_term(member, &numbers, &mut Rows::new())?;
+                    *member = in_term(member, &columns, &mut Known::new())?;
                 }
             }
             _ => {}
         }
         if let Item::Table(table) | Item::Members(crate::file::Members { table: Some(table), .. }) = item {
-            let own = &numbers[&table.id];
+            let own = &columns.numbers[&table.id];
             table.columns = table.columns.iter().map(|heading| own[heading].clone()).collect();
         }
     }
-    Ok(())
+    let headings =
+        |own: BTreeMap<String, String>| own.into_iter().map(|(heading, number)| (number, heading)).collect();
+    Ok(match columns.rows {
+        Rows::ByNumber => Headings::new(),
+        Rows::ByHeading => columns.numbers.into_iter().map(|(table, own)| (table, headings(own))).collect(),
+    })
 }
 
 fn of_table(table: &Table, looked: &[Looked]) -> Result<BTreeMap<String, String>> {
@@ -81,15 +106,15 @@ const UNCLEAR: &str = "several tables";
 
 /// The steps of a block. An alias for a row is known in what follows, and in what stands under the step that has it. After a block that gives it something
 /// else, no column can be read from it.
-fn lines(steps: &[Line], numbers: &Numbers, rows: &mut Rows) -> Result<Vec<Line>> {
-    let one = |line: &Line, rows: &mut Rows| {
-        let step = in_term(&line.step, numbers, rows)?;
+fn lines(steps: &[Line], columns: &Columns, rows: &mut Known) -> Result<Vec<Line>> {
+    let one = |line: &Line, rows: &mut Known| {
+        let step = in_term(&line.step, columns, rows)?;
         // Steps that a correction puts in the place of one are no block.
         if line.step.is(SEVERAL) {
-            return Ok(Line { label: line.label.clone(), step, body: lines(&line.body, numbers, rows)? });
+            return Ok(Line { label: line.label.clone(), step, body: lines(&line.body, columns, rows)? });
         }
         let mut within = rows.clone();
-        let body = lines(&line.body, numbers, &mut within)?;
+        let body = lines(&line.body, columns, &mut within)?;
         for alias in rows.keys().chain(within.keys()).cloned().collect::<Vec<_>>() {
             if rows.get(&alias) != within.get(&alias) {
                 rows.insert(alias, UNCLEAR.to_string());
@@ -101,7 +126,7 @@ fn lines(steps: &[Line], numbers: &Numbers, rows: &mut Rows) -> Result<Vec<Line>
 }
 
 /// The table whose rows a term gives: all of them, or the one of which something holds.
-fn table_of(term: &Term, rows: &Rows) -> Option<String> {
+fn table_of(term: &Term, rows: &Known) -> Option<String> {
     match term {
         Term::Node("prim", parts) if parts[0].text() == "tableRows" => Some(name(&parts[1].parts()[0])),
         Term::Node("find" | "filter", parts) => table_of(&parts[1], rows),
@@ -114,9 +139,9 @@ fn name(term: &Term) -> String {
     term.parts().first().map(Term::text).unwrap_or_default().to_string()
 }
 
-fn in_term(term: &Term, numbers: &Numbers, rows: &mut Rows) -> Result<Term> {
+fn in_term(term: &Term, columns: &Columns, rows: &mut Known) -> Result<Term> {
     // An alias that gets something else is no row any more.
-    let alias = |alias: &Term, of: &Term, rows: &mut Rows| match table_of(of, rows) {
+    let alias = |alias: &Term, of: &Term, rows: &mut Known| match table_of(of, rows) {
         Some(table) => drop(rows.insert(alias.text().to_string(), table)),
         None => drop(rows.remove(alias.text())),
     };
@@ -127,21 +152,27 @@ fn in_term(term: &Term, numbers: &Numbers, rows: &mut Rows) -> Result<Term> {
         Term::Node("set", parts) if parts[0].is("var") => alias(&parts[0].parts()[0], &parts[1], rows),
         // The alias of a row is known in the condition alone.
         Term::Node(head @ ("find" | "filter"), parts) => {
-            let of = in_term(&parts[1], numbers, rows)?;
+            let of = in_term(&parts[1], columns, rows)?;
             let mut within = rows.clone();
             alias(&parts[0], &parts[1], &mut within);
-            let condition = in_term(&parts[2], numbers, &mut within)?;
+            let condition = in_term(&parts[2], columns, &mut within)?;
             return Ok(Term::node(head, vec![parts[0].clone(), of, condition]));
         }
         Term::Node("field", parts) => {
-            if let Some(table) = table_of(&parts[0], rows) {
-                let base = in_term(&parts[0], numbers, rows)?;
-                let own = numbers.get(&table);
+            if let Some(table) = table_of(&parts[0], rows)
+                && (table != UNCLEAR || columns.rows == Rows::ByNumber)
+            {
+                let base = in_term(&parts[0], columns, rows)?;
+                let own = columns.numbers.get(&table);
                 let own = own.with_context(|| format!("a column of {table}, “{}”", parts[1].text()))?;
                 let number = own.get(parts[1].text());
                 let number =
                     number.with_context(|| format!("{table} has no column “{}”", parts[1].text()))?;
-                return Ok(Term::node("field", vec![base, Term::word(number)]));
+                let name = match columns.rows {
+                    Rows::ByNumber => Term::word(number),
+                    Rows::ByHeading => parts[1].clone(),
+                };
+                return Ok(Term::node("field", vec![base, name]));
             }
         }
         // A column, a Record with the names that the first column has, and a lookup by two of the columns, or by one.
@@ -153,7 +184,7 @@ fn in_term(term: &Term, numbers: &Numbers, rows: &mut Rows) -> Result<Term> {
             let at = usize::from(parts[0].text() == "recordOfColumn");
             let table = &args[at];
             // A table of another text is there when the program runs, and a step names its columns by their numbers.
-            let own = numbers.get(&name(table));
+            let own = columns.numbers.get(&name(table));
             let column = |column: &Term| -> Result<Term> {
                 let said = name(column);
                 let number = match own {
@@ -168,14 +199,14 @@ fn in_term(term: &Term, numbers: &Numbers, rows: &mut Rows) -> Result<Term> {
             let mut out = args.to_vec();
             for (i, arg) in out.iter_mut().enumerate().skip(at + 1) {
                 // What is looked up stands between the columns.
-                *arg = if i == 2 && at == 0 { in_term(arg, numbers, rows)? } else { column(arg)? };
+                *arg = if i == 2 && at == 0 { in_term(arg, columns, rows)? } else { column(arg)? };
             }
             return Ok(Term::Node(head, vec![parts[0].clone(), Term::List(out)]));
         }
         _ => {}
     }
     let mut each =
-        |parts: &[Term]| parts.iter().map(|part| in_term(part, numbers, rows)).collect::<Result<Vec<_>>>();
+        |parts: &[Term]| parts.iter().map(|part| in_term(part, columns, rows)).collect::<Result<Vec<_>>>();
     Ok(match term {
         Term::Node(head, parts) => Term::Node(head, each(parts)?),
         Term::List(parts) => Term::List(each(parts)?),
@@ -192,6 +223,10 @@ mod tests {
 
     /// The steps, or why they are refused, with the columns 1, 2 and 4 of a table looked at.
     fn made(steps: &str) -> Result<String> {
+        made_with(Rows::ByNumber, steps)
+    }
+
+    fn made_with(rows: Rows, steps: &str) -> Result<String> {
         let looked = [Looked {
             id: "table-hats".into(),
             columns: vec![0, 1, 3],
@@ -206,7 +241,8 @@ mod tests {
             layout: String::new(),
             words: crate::layout::Words::default(),
         }];
-        numbered(&mut parts, &looked)?;
+        let headings = numbered(&mut parts, &looked, rows)?;
+        assert_eq!(headings.contains_key("table-hats"), rows == Rows::ByHeading);
         let shown = file::show(&parts[0].clauses);
         assert!(shown.contains("table table-hats (\"1\", \"2\", \"4\")"), "{shown}");
         Ok(shown.split_once("): String\n").expect("an operation").1.to_string())
@@ -251,6 +287,11 @@ mod tests {
         assert!(why(ways).contains("several tables"), "{}", why(ways));
         let ways = "    if x is \"cap\" then\n      let hat = the r in #tableRows(~table-hats~) satisfying (r.[[Name]] is x)\n    else\n      let hat = x\n    return hat.[[Name]]\n";
         assert!(why(ways).contains("several tables"), "{}", why(ways));
+        // What a row has by the headings is there whichever row it is.
+        assert!(made_with(Rows::ByHeading, ways).expect("it is made").ends_with("return hat.[[Name]]\n"));
+        let of_none = "    for each row in #tableRows(~table-hats~)\n      return row.[[Size]]\n";
+        let why = format!("{:#}", made_with(Rows::ByHeading, of_none).expect_err("it is refused"));
+        assert!(why.contains("“Size”"), "{why}");
         let later = "    let hat = the r in #tableRows(~table-hats~) satisfying (r.[[Name]] is x)\n    let hat = x\n    return hat.[[Name]]\n";
         assert!(made(later).expect("it is made").ends_with("return hat.[[Name]]\n"));
     }

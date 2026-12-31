@@ -18,7 +18,7 @@ use crate::code::{
     Code, Definitions, Module, apply, atom, boolean, define, definition, mentions, module, module_of, name,
     table,
 };
-use crate::columns;
+use crate::columns::{self, Rows};
 use crate::constants::Constants;
 use crate::corrections;
 use crate::edition::Transcribed;
@@ -43,6 +43,13 @@ pub struct Target<'a> {
     pub namespace: &'a str,
     /// `ECMA-262, ES2026`, for the comments.
     pub title: &'a str,
+}
+
+impl Target<'_> {
+    /// Whether it is a standard of the web, whose texts call each other's operations.
+    fn is_of_the_web(&self) -> bool {
+        self.namespace.starts_with("Web.")
+    }
 }
 
 /// A definition of the generated Lean, and the clause it comes from.
@@ -551,12 +558,13 @@ fn only_changed(outer: &Around, inner: &str, docs: Docs, whole: Modules) -> Modu
 const AMONG: &[&str] = &["Grammar", "Clauses", "Productions", "Program"];
 
 /// The parts with what they say of several things at once said of each, and with the tables and constants that their steps look something up in.
-fn readied(book: &Phrasebook, parts: &[&Transcribed]) -> Result<Vec<Transcribed>> {
+fn readied(target: &Target, book: &Phrasebook, parts: &[&Transcribed]) -> Result<Vec<Transcribed>> {
     let mut parts = families(parts);
-    columns::numbered(&mut parts, &book.tables)?;
+    let rows = if target.is_of_the_web() { Rows::ByHeading } else { Rows::ByNumber };
+    let headings = columns::numbered(&mut parts, &book.tables, rows)?;
     look_up(&mut parts)?;
     instances::put_in(&mut parts)?;
-    Constants::of(&parts)?.put_in(&mut parts)?;
+    Constants::of(&parts)?.with_headings(headings).put_in(&mut parts)?;
     Ok(parts)
 }
 
@@ -585,7 +593,7 @@ fn writer<'a>(target: &Target, book: &'a Phrasebook, parts: &[&'a Transcribed]) 
         errors,
         types: &book.types,
         on_symbols: on_symbols(parts),
-        web: target.namespace.starts_with("Web."),
+        web: target.is_of_the_web(),
         within: Default::default(),
         scopes: Default::default(),
     })
@@ -597,7 +605,7 @@ pub fn calls(
     book: &Phrasebook,
     parts: &[&Transcribed],
 ) -> Result<BTreeMap<String, BTreeSet<Name>>> {
-    let parts = readied(book, parts)?;
+    let parts = readied(target, book, parts)?;
     let parts: Vec<&Transcribed> = parts.iter().collect();
     let writer = writer(target, book, &parts)?;
     let mut out = BTreeMap::new();
@@ -698,7 +706,7 @@ fn check_marked(parts: &[&Transcribed]) -> Result<()> {
 
 /// The modules of a program.
 fn modules(target: &Target, book: &Phrasebook, parts: &[&Transcribed], with: With) -> Result<Modules> {
-    let parts = readied(book, parts)?;
+    let parts = readied(target, book, parts)?;
     let parts: &[&Transcribed] = &parts.iter().collect::<Vec<_>>();
     let writer = writer(target, book, parts)?;
     check_loops(parts)?;

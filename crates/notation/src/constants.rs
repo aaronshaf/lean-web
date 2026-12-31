@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, bail, ensure};
 
+use crate::columns::Headings;
 use crate::edition::Transcribed;
 use crate::file::{Header, Item, Members};
 use crate::lean::literal;
@@ -22,6 +23,8 @@ pub struct Constants {
     fields: BTreeMap<String, Vec<Term>>,
     /// The steps that create a function of each kind that has no name of its own, by the clause that says what it does.
     functions: BTreeMap<String, Term>,
+    /// What the fields of a row are called where they don't have the numbers of the columns.
+    headings: Headings,
 }
 
 fn record(of: &str, fields: Vec<(String, Term)>) -> Term {
@@ -131,6 +134,11 @@ impl Constants {
         Ok(out)
     }
 
+    /// The same, with rows whose fields are called by the headings of the columns.
+    pub fn with_headings(self, headings: Headings) -> Constants {
+        Constants { headings, ..self }
+    }
+
     /// Calculate a constant, and before it those that it is calculated from: they can stand further down. `above` are those whose
     /// calculation asks for this one.
     fn define<'a>(
@@ -230,11 +238,15 @@ impl Constants {
             }
             // “each row of” a table: a Record with a field for each column that is looked at.
             Term::Node("prim", parts) if parts[0].text() == "tableRows" => {
-                let rows = self.rows(&parts[1].parts()[0])?;
-                Term::node(
-                    "list",
-                    vec![Term::List(rows.into_iter().map(|row| record("Record", row)).collect())],
-                )
+                let table = &parts[1].parts()[0];
+                let headings = self.headings.get(&named(table));
+                let name =
+                    |number: String| headings.and_then(|own| own.get(&number)).cloned().unwrap_or(number);
+                let of = |row: Vec<(String, Term)>| {
+                    record("Record", row.into_iter().map(|(number, cell)| (name(number), cell)).collect())
+                };
+                let rows = self.rows(table)?;
+                Term::node("list", vec![Term::List(rows.into_iter().map(of).collect())])
             }
             // “a _r_ with the fields that _table_ calculates”: the names are in its first column.
             Term::Node("prim", parts) if parts[0].text() == "recordOfColumn" => {
