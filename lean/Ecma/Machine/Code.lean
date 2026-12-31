@@ -263,6 +263,8 @@ inductive Shortcut where
   | identifierName
   /-- IsInTailPosition (§15.10.1) -/
   | tailPosition
+  /-- CalendarDateUntil of Temporal, for dates of the ISO 8601 calendar -/
+  | dateUntil
 deriving DecidableEq, Repr, Inhabited
 
 /-- An algorithm as the machine runs it. -/

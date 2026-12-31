@@ -350,6 +350,113 @@ def isInTailPosition (P : Program) (σ : M.Store) (t : Ref) (n : ParseNode) : Op
           | true => some false
           | false => saysOf P n.id deepest n%"HasCallInTailPosition" true body
 
+/-! ## How far it is from one date to another
+
+CalendarDateUntil (Temporal, `sec-temporal-calendardateuntil`) counts years, months, weeks and days one by one, each time asking whether the date that
+it comes to is past the other one. Between the first and the last day that there is are 200 million. How often it can go on follows from the two dates. -/
+
+/-- A date of the ISO 8601 calendar; its month counts from 1. -/
+structure IsoDate where
+  year : Int
+  month : Nat
+  day : Nat
+deriving DecidableEq, Repr
+
+namespace IsoDate
+
+/-- How many days its month has. -/
+def daysInMonth (year : Int) (month : Nat) : Int :=
+  match month with
+  | 12 => 31
+  | m => Calendar.daysBeforeMonth year m - Calendar.daysBeforeMonth year (m - 1)
+
+/-- Whether there is this date, in a year with six digits. -/
+def isValid (d : IsoDate) : Bool :=
+  Nat.ble 1 d.month && Nat.ble d.month 12 && Nat.ble 1 d.day && decide ((d.day : Int) ≤ daysInMonth d.year d.month) && Nat.ble d.year.natAbs 999999
+
+/-- The day that it is, counted from 1 January 1970. -/
+def toDay (d : IsoDate) : Int := Calendar.monthStart d.year (d.month - 1) + d.day - 1
+
+/-- Whether `a` comes before `b`: the same year, month and day do not. -/
+def isBefore (a b : IsoDate) : Bool :=
+  decide (a.year < b.year) || (a.year == b.year && (Nat.blt a.month b.month || (Nat.beq a.month b.month && Nat.blt a.day b.day)))
+
+/-- Whether `a` is past `b` on the way forward, or on the way back. There need not be such a date as `a`, 30 February for example. -/
+def isPast (forward : Bool) (a b : IsoDate) : Bool :=
+  match forward with
+  | true => b.isBefore a
+  | false => a.isBefore b
+
+/-- `n` forward, or back. -/
+def signed (forward : Bool) (n : Nat) : Int :=
+  match forward with
+  | true => n
+  | false => -n
+
+/-- How often a step can be taken when it is `n` steps to a place that the last one may be past. -/
+def stepsTo (n : Nat) (isPast : Bool) : Nat :=
+  match isPast with
+  | true => n - 1
+  | false => n
+
+/-- How many whole years it is from `a` to `b`. -/
+def yearsTo (forward : Bool) (a b : IsoDate) : Nat := stepsTo (a.year - b.year).natAbs (isPast forward { a with year := b.year } b)
+
+/-- The month that is `n` months after that of `a`, and its day, which it may not have. -/
+def addMonths (a : IsoDate) (n : Int) : IsoDate :=
+  let m := 12 * a.year + (a.month - 1 : Nat) + n
+  { year := m / 12, month := (m % 12).toNat + 1, day := a.day }
+
+/-- How many whole months it is from `a` to `b`. -/
+def monthsTo (forward : Bool) (a b : IsoDate) : Nat :=
+  stepsTo (12 * (a.year - b.year) + a.month - b.month).natAbs (isPast forward { b with day := a.day } b)
+
+/-- The last day of the month in place of one that it doesn't have. -/
+def constrain (d : IsoDate) : IsoDate := { d with day := Nat.min d.day (daysInMonth d.year d.month).toNat }
+
+/-- `n`, if that unit is counted. -/
+def ifCounted (is : Bool) (n : Nat) : Nat :=
+  match is with
+  | true => n
+  | false => 0
+
+/-- What is counted from one date to another: so many years, months, weeks and days, all forward or all back. -/
+structure Count where
+  forward : Bool
+  years : Nat
+  months : Nat
+  weeks : Nat
+  days : Nat
+deriving DecidableEq, Repr
+
+/-- The date that `a` becomes with the years and months of a count, on the last day of the month when that is shorter. -/
+def moved (a : IsoDate) (forward : Bool) (years months : Nat) : IsoDate :=
+  (addMonths { a with year := a.year + signed forward years } (signed forward months)).constrain
+
+/-- The years, months, weeks and days from `a` to `b`, none larger than `unit`: as many of each as there are before the next one goes past `b`. -/
+def countTo (unit : Name) (a b : IsoDate) : Count :=
+  let forward := a.isBefore b
+  let years := ifCounted (Nat.beq unit n%"year") (yearsTo forward a b)
+  let months := ifCounted (Nat.beq unit n%"year" || Nat.beq unit n%"month") (monthsTo forward { a with year := a.year + signed forward years } b)
+  let days := ((a.moved forward years months).toDay - b.toDay).natAbs
+  let weeks := ifCounted (Nat.beq unit n%"week") (Nat.div days 7)
+  { forward, years, months, weeks, days := Nat.sub days (Nat.mul 7 weeks) }
+
+end IsoDate
+
+/-- The fields of the Date Duration Record of a count. -/
+def IsoDate.Count.fields (c : IsoDate.Count) : List (Name × Value M) :=
+  let of (n : Nat) : Value M := .math (.int (IsoDate.signed c.forward n))
+  [(n%"Years", of c.years), (n%"Months", of c.months), (n%"Weeks", of c.weeks), (n%"Days", of c.days)]
+
+/-- The date that an ISO Date Record has, if there is one. -/
+def dateIn (σ : M.Store) (r : Ref) : Option IsoDate :=
+  match M.field σ r n%"Year", M.field σ r n%"Month", M.field σ r n%"Day" with
+  | .math (.int y), .math (.int (.ofNat m)), .math (.int (.ofNat d)) => match (⟨y, m, d⟩ : IsoDate).isValid with
+    | true => some ⟨y, m, d⟩
+    | false => none
+  | _, _, _ => none
+
 /-! ## Asking -/
 
 /-- What an algorithm with these arguments returns when the execution context stack is `cx`, if that is known, and the store after it. Without an answer
@@ -364,6 +471,13 @@ def Shortcut.answer (s : Shortcut) (P : Program) (_cx : List Ref) (args : List (
     | [.node t n] => match isInTailPosition P σ t n with
       | some b => (some (.bool b), σ)
       | none => (none, σ)
+    | _ => (none, σ)
+  | .dateUntil => match args with
+    | [.str calendar, .record one, .record two, .enum unit] =>
+      match M.strIs calendar (M.strLit u%"iso8601") && Nat.ble 64 M.limits.bigIntBits && Nat.ble 3 M.limits.stringLength, dateIn σ one, dateIn σ two with
+      | true, some a, some b => match M.alloc σ n%"Date Duration Record" (a.countTo unit b).fields with
+        | (r, σ) => (some (.record r), σ)
+      | _, _, _ => (none, σ)
     | _ => (none, σ)
 
 end Ecma.Machine

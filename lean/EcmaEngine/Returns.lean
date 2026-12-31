@@ -190,14 +190,26 @@ theorem findOnly_term {table : SdoTable} {u v : Nat} {ks : List ParseNode} : fin
 
 /-! ## What lowering puts in place of the steps -/
 
-/-- Two answers say the same: they are the same value, or Strings with the same code units. A model can have a String in more than one way, and no step
-can tell. -/
-def SaySame (v w : Value M) : Prop := v = w ∨ ∃ s s', v = .str s ∧ w = .str s' ∧ M.strUnits s = M.strUnits s'
+/-- Two answers to the same call say the same, `v` with the store `σ'` after it and `w` with the store `σ''`; `σ` is the store before the call. They are the same value, or
+Strings with the same code units: a model can have a String in more than one way, and no step can tell. Or each is a Record that was not in `σ`, with the same fields and nothing
+else, and `σ'` has nothing else that is new or changed. Whatever they refer to was in `σ`. -/
+inductive SaySame (σ : M.Store) : (v : Value M) → (σ' : M.Store) → (w : Value M) → (σ'' : M.Store) → Prop where
+  | same {v : Value M} (there : ∀ s ∈ v.refs, M.contents σ s ≠ .none M.toOps) (σ'' : M.Store) : SaySame σ v σ v σ''
+  | string {s s' : M.Str} (h : M.strUnits s = M.strUnits s') (σ'' : M.Store) : SaySame σ (.str s) σ (.str s') σ''
+  | record {r r' : Ref} {σ' σ'' : M.Store} {k : Name} {fs : List (Name × Value M)} (new : M.contents σ r = .none M.toOps) (new' : M.contents σ r' = .none M.toOps)
+      (has : M.contents σ' r = { Contents.none M.toOps with kind := some k, fields := fs }) (has' : M.contents σ'' r' = { Contents.none M.toOps with kind := some k, fields := fs })
+      (there : ∀ p ∈ fs, ∀ s ∈ p.2.refs, M.contents σ s ≠ .none M.toOps) (only : ∀ s, s ≠ r → M.contents σ' s = M.contents σ s) :
+      SaySame σ (.record r) σ' (.record r') σ''
 
-/-- The steps of `P` for the algorithm `a` return `v` for these values of its parameters, wherever the call comes from, and leave everything in the store
-as it was. They are the steps alone: none of them has an answer in their place. -/
-def StepsGive (P : Machine.Program) (H : HostOps M) (σ : M.Store) (a : AlgId) (vs : List (Value M)) (v : Value M) : Prop :=
-  ∃ q, P.def? a = some (.proc q) ∧ q.shortcut = none ∧ Returns P H σ q.id 0 (initialLocals vs q.size) fun w _ => SaySame v w
+theorem SaySame.bool (σ σ'' : M.Store) (b : Bool) : SaySame σ (.bool b) σ (.bool b) σ'' := by
+  refine .same (v := .bool b) (fun s h => ?_) σ''
+  have h : s ∈ ([] : List Ref) := h
+  exact absurd h List.not_mem_nil
+
+/-- The steps of `P` for the algorithm `a` return what `v` in the store `σ'` says, for these values of its parameters and wherever the call comes from, and leave everything in the
+store `σ` as it was. They are the steps alone: none of them has an answer in their place. -/
+def StepsGive (P : Machine.Program) (H : HostOps M) (σ : M.Store) (a : AlgId) (vs : List (Value M)) (v : Value M) (σ' : M.Store) : Prop :=
+  ∃ q, P.def? a = some (.proc q) ∧ q.shortcut = none ∧ Returns P H σ q.id 0 (initialLocals vs q.size) (SaySame σ v σ')
 
 /-! ## A program without shortcuts -/
 

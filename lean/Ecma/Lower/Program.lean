@@ -48,7 +48,7 @@ def fillPassed (locals : List Local) : List Local → List Line
 /-- The algorithms that something has the result of without their steps, each with what does (`EcmaEngine.ShortcutCorrect.answers_are_the_steps`). -/
 def shortcuts : List (AlgId × Shortcut) :=
   [(n%"StringValue@IdentifierName.1", .identifierName), (n%"StringValue@Identifier.1", .identifierName),
-    (n%"IsInTailPosition", .tailPosition)]
+    (n%"IsInTailPosition", .tailPosition), (n%"CalendarDateUntil", .dateUntil)]
 
 /-- The code of steps, as an algorithm whose first locals are `first` and take their values from the
 arguments as `modes` says, and the algorithms of the closures in it. -/

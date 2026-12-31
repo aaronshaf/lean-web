@@ -1,26 +1,32 @@
 import EcmaEngine.NameCorrect
 import EcmaEngine.TailCorrect
+import EcmaEngine.UntilCorrect
 
 /-!
 # What is known without the steps is what the steps return
 
-A call can have its result from a function in place of the steps of the text (`Ecma.Machine.Shortcut.answer`). `EcmaEngine.NameCorrect` and `EcmaEngine.TailCorrect` run the
-steps, in every model, with every host and store: they return what the function answers, and everything that was in the store is there unchanged.
+A call can have its result from a function in place of the steps of the text (`Ecma.Machine.Shortcut.answer`). `EcmaEngine.NameCorrect`, `EcmaEngine.TailCorrect` and
+`EcmaEngine.UntilCorrect` run the steps, in every model, with every host and store: they return what the function answers, and everything that was in the store is there
+unchanged.
 -/
 
 namespace EcmaEngine.ShortcutCorrect
 
 open Ecma Ecma.Machine KernelTest
+open Dates (HasDates dates_are_the_steps)
 
 variable {M : Model} {H : HostOps M}
 
-/-- A program has the steps of ES2026 for all algorithms that lowering puts a shortcut in, and for what the proofs read of the ones that they call. -/
+/-- A program has the steps of the texts for all algorithms that lowering puts a shortcut in, and for what the proofs read of the ones that they call. Those about dates
+are in no edition yet, and a program without them has nothing to say here. -/
 structure HasShortcuts (P : Machine.Program) : Prop where
   names : HasNames P.plain
   tails : HasTails P.plain
+  dates : P.def? n%"CalendarDateUntil" ≠ none → HasDates P.plain
 
 theorem shortcuts_are {a : AlgId} {s : Shortcut} (h : find? a Lower.shortcuts = some s) :
-    ((a = n%"StringValue@IdentifierName.1" ∨ a = n%"StringValue@Identifier.1") ∧ s = .identifierName) ∨ (a = n%"IsInTailPosition" ∧ s = .tailPosition) := by
+    ((a = n%"StringValue@IdentifierName.1" ∨ a = n%"StringValue@Identifier.1") ∧ s = .identifierName) ∨ (a = n%"IsInTailPosition" ∧ s = .tailPosition) ∨
+      (a = n%"CalendarDateUntil" ∧ s = .dateUntil) := by
   unfold Lower.shortcuts at h
   simp only [find?] at h
   split at h
@@ -28,24 +34,37 @@ theorem shortcuts_are {a : AlgId} {s : Shortcut} (h : find? a Lower.shortcuts = 
   split at h
   · next e => cases h; exact .inl ⟨.inr (Nat.eq_of_beq_eq_true e), rfl⟩
   split at h
-  · next e => cases h; exact .inr ⟨Nat.eq_of_beq_eq_true e, rfl⟩
+  · next e => cases h; exact .inr (.inl ⟨Nat.eq_of_beq_eq_true e, rfl⟩)
+  split at h
+  · next e => cases h; exact .inr (.inr ⟨Nat.eq_of_beq_eq_true e, rfl⟩)
   · cases h
 
 /-- spec 011 FR4, spec 002 FR3: where lowering puts something in place of the steps of an algorithm, and that has an answer, the steps that the standard writes return the
-same, in every model, with every host and store, for all arguments. `P` is the program that runs, and `P.plain` the same with the steps alone. -/
+same, in every model, with every host and store, for all arguments. `P` is the program that runs, `P.plain` the same with the steps alone, and `q` the algorithm in it. -/
 theorem answers_are_the_steps {P : Machine.Program} (has : HasShortcuts P) {a : AlgId} {s : Shortcut} (h : find? a Lower.shortcuts = some s)
-    {q : Proc} (hq : Es2026.def? a = some (.proc q)) {cx : List Ref} {vs : List (Value M)} (hv : vs.length = q.params.length) {σ σ' : M.Store} {v : Value M}
+    {q : Proc} (hq : P.def? a = some (.proc q)) {cx : List Ref} {vs : List (Value M)} (hv : vs.length = q.params.length) {σ σ' : M.Store} {v : Value M}
     (ha : s.answer P cx vs σ = (some v, σ')) :
-    σ' = σ ∧ StepsGive P.plain H σ a vs v := by
-  rcases shortcuts_are h with ⟨which, rfl⟩ | ⟨rfl, rfl⟩
-  · exact names_are_the_steps has.names which hq hv ha
-  · cases hq
+    StepsGive P.plain H σ a vs v σ' := by
+  -- its parameters are those of the text
+  have params {d : Machine.Program} {q' : Proc} (hd : P.plain.def? a = (d.def? a).map Def.plain) (hq' : d.def? a = some (.proc q')) : q.params = q'.params := by
+    rw [def?_plain, hq, hq'] at hd
+    exact congrArg (fun | some (Def.proc q) => q.params | _ => []) hd
+  rcases shortcuts_are h with ⟨which, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · obtain ⟨q', hq'⟩ : ∃ q', Es2026.def? a = some (.proc q') := by rcases which with rfl | rfl <;> exact ⟨_, rfl⟩
+    have hd : P.plain.def? a = (Es2026.def? a).map Def.plain := by rcases which with rfl | rfl <;> exact has.names.steps _ (by decide)
+    exact names_are_the_steps has.names which hq' (by rw [hv, params hd hq']) ha
+  · rw [params (has.tails n%"IsInTailPosition" (by decide)) rfl] at hv
     exact tails_are_the_steps (reads_plain P) has.tails hv ha
+  · exact dates_are_the_steps (has.dates (by rw [hq]; exact nofun)) ha
 
 /-- spec 011 FR4, spec 005 FR3: ES2026 as a whole has these steps, as the notation has them and as lowering makes them. What the runner makes of it with a host and
 with the later texts has them, too (`Run.ShortcutsTest`). -/
 theorem the_standard_has_shortcuts : HasShortcuts es2026 where
   names := the_standard_has_names
   tails a _ := by rw [def?_plain, show es2026 = Es2026 from Es2026.eq_lower]
+  dates h := absurd (by rw [show es2026 = Es2026 from Es2026.eq_lower]; decide +kernel) h
+
+/-- spec 011 FR4, spec 005 FR3: the texts after ES2026 have those about dates, too. -/
+theorem the_later_texts_have_dates : HasDates later.plain := fun a _ => by rw [def?_plain, show later = Later from Later.eq_lower]
 
 end EcmaEngine.ShortcutCorrect

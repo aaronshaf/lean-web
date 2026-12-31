@@ -666,8 +666,7 @@ has, for all arguments: also for a name with `\u0061` or `\u{61}` in it, and for
 theorem names_are_the_steps {P : Machine.Program} (has : HasNames P) {a : AlgId} (which : a = n%"StringValue@IdentifierName.1" ∨ a = n%"StringValue@Identifier.1")
     {q : Proc} (hq : Es2026.def? a = some (.proc q)) {P' : Machine.Program} {cx : List Ref} {vs : List (Value M)} (hv : vs.length = q.params.length)
     {σ σ' : M.Store} {v : Value M}
-    (ha : Shortcut.identifierName.answer P' cx vs σ = (some v, σ')) :
-    σ' = σ ∧ StepsGive P H σ a vs v := by
+    (ha : Shortcut.identifierName.answer P' cx vs σ = (some v, σ')) : StepsGive P H σ a vs v σ' := by
   have said : ∀ {w : Value M}, (nameOfNode σ w, σ) = (some v, σ') → ∃ t n s, w = .node t n ∧ nameOf σ t n = some s ∧ v = .str s ∧ σ' = σ := by
     intro w h
     injection h with h hσ
@@ -683,13 +682,12 @@ theorem names_are_the_steps {P : Machine.Program} (has : HasNames P) {a : AlgId}
     match vs, hv with
     | [w], _ =>
       obtain ⟨t, n, s, rfl, hn, rfl, rfl⟩ := said ha
-      exact ⟨rfl, _, has.steps n%"StringValue@IdentifierName.1" (by decide), rfl,
-        (name_gives has hn).imp fun w _ ⟨s', e, h⟩ => .inr ⟨s, s', rfl, e, h.symm⟩⟩
+      exact ⟨_, has.steps n%"StringValue@IdentifierName.1" (by decide), rfl, (name_gives has hn).imp fun w _ ⟨s', e, h⟩ => by rw [e]; exact .string h.symm _⟩
   · cases hq
     match vs, hv with
     | [first, w], _ =>
     obtain ⟨t, n, s, rfl, hn, rfl, rfl⟩ := said ha
-    refine ⟨rfl, _, has.steps n%"StringValue@Identifier.1" (by decide), rfl, ?_⟩
+    refine ⟨_, has.steps n%"StringValue@Identifier.1" (by decide), rfl, ?_⟩
     have at_ := has.fetch (a := n%"StringValue@Identifier.1") (by decide)
     have inner : Does P H σ' n%"StringValue" t n fun v _ => IsString s v := by
       have alt := alternative_of hn
@@ -699,7 +697,7 @@ theorem names_are_the_steps {P : Machine.Program} (has : HasNames P) {a : AlgId}
       · exact does_rule has (proc := n%"StringValue@IdentifierName.1") (kids := []) (by decide) (by decide) (by decide) rfl rfl rfl rfl rfl steps
     refine .sdo (at_ 0) rfl inner fun v σ₁ _ ⟨s', e, h⟩ => ?_
     subst e
-    exact .ret (at_ 1) (fun E => rfl) (.refl _) (.inr ⟨s, s', rfl, rfl, h.symm⟩)
+    exact .ret (at_ 1) (fun E => rfl) (.refl _) (.string h.symm _)
 
 /-- spec 011 FR4, spec 005 FR3: ES2026 as a whole has these steps, as the notation has them and as lowering makes them. -/
 theorem the_standard_has_names : HasNames es2026.plain where
