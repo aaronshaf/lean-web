@@ -267,6 +267,7 @@ Which slices run is in the specs that name them as `suite <name>/<slice>`, and i
 | Suite | Its input | A run is | It passes when | |
 |---|---|---|---|---|
 | `test262` | `test262` | a file in one mode | FR1 | |
+| `json` | `json-test-suite`, `json-checker`, `jansson`, `yajl` | a file | it is taken for a JSON text exactly when ECMA-404 has it as one (spec 015 FR9) | |
 | `wpt` | `wpt` | a file in one scope and one variant; under it, each subtest | FR2 | to be built, M3 |
 | `node` | `node`, its tests | a file with its flags | FR3 | to be built, M4 |
 | `ts-emit` | `typescript` | a case with one set of options; with `--parse`, a case | FR21 | to be built, M5 |
@@ -289,6 +290,7 @@ The suites of the sub-projects are cases of their crates (spec 060 FR3), and the
 | `node --numbers` | an operation on Numbers, with its operands as bits | the result, bit by bit or as a String (spec 012 FR10) | |
 | `temporal` | calls of Temporal, from `crates/differential/src/temporal.txt`: every way to make one of its objects, and what their methods do with them; not `Temporal.Now`, whose answer is the time, and not `toLocaleString`, which is ECMA-402's | the text that each call gives, or the name of what it throws, in all three engines and here. One of the engines at least has to do as the semantics does; what another does is explained by a row of the disagreements only when it is what the row says (`rows.rs`) (spec 010 FR10) | |
 | `calendars` | every year from -2500 to 3500 in all calendars that Temporal has besides that of ISO 8601, then others up to 270,000 years away | its first day, its length, whether it is a leap year, and the code and length of each month, in all three engines and here (spec 010 FR10) | |
+| `json` | texts from the grammar of ECMA-404, half of them with characters changed, behind simdjson's 1,457 adversarial ones | whether `JSON.parse` takes each, and every value that it has, with its key and its part of the text, in all three engines and here (spec 015 FR9) | |
 | `<engine> --regexp` | patterns from the grammar of §22.2.1 and Annex B, with flags, and strings that nearly match | what `exec`, `match`, `matchAll`, `replace`, `search`, `split` and `test` give, with groups, indices and `lastIndex` (spec 013 FR4) | to be built |
 | `<engine> --intl` | calls of ECMA-402's constructors and functions, over option values, boundary values and every locale of the profile | the exact strings, the parts and the resolved options (spec 017 FR25) | to be built |
 | `node --env` | module graphs, timers, `nextTick`, promises, scripts on a file system | the output, the effects, the file system at the end and the exit code; where Node may choose the order, the semantics is given the one that Node took (spec 021 FR12) | to be built |

@@ -1,0 +1,9 @@
+# A number of more digits than any type of a machine has (ECMA-404, §8), and one with such an exponent. ECMA-404 has no greatest number; ECMA-262 makes *Infinity* of the second one. Jansson, simdjson and yajl say of
+# such a text that it is none: their own tests have `too-big-positive-integer`, `real-positive-overflow`, `fail41_toolarge`, `fail60`, `fail73` and `high_overflow` for it.
+
+json 5b31383434363734343037333730393535313631362c2031652b313131315d
+
+standard:
+a text
+jansson, simdjson, yajl:
+no text

@@ -47,7 +47,7 @@ license = "Ecma International text and software policies (LICENSE.md)"
 # commit with the text that was published. The page has the ordinal, so with a fourth edition `fetch --latest` finds nothing.
 [ecma404]
 title = "ECMA-404, The JSON Data Interchange Syntax"
-used-by = ["gen", "coverage"]
+used-by = ["gen", "coverage", "differential json"]
 latest = { page = "https://ecma-international.org/publications-and-standards/standards/ecma-404/", pattern = "ecma-item-edition\">{version}rd edition, " }
 
 [ecma404.versions.edition-3]
@@ -68,6 +68,60 @@ git = "https://github.com/tc39/test262"
 commit = "3bdf15a6e251c469fea90cc613486b84272785a7"
 hash = "sha256:dcc98a375cc0424ce1f17dd9e1ce36e3399041d7ce6874ce82dbccdb6ba503c3"
 license = "BSD-3-Clause (LICENSE)"
+
+# What measures the reader of JSON (spec 015 FR9).
+
+[jansson]
+title = "Jansson, whose tests have texts of JSON that a reader has to take or to refuse"
+used-by = ["conformance json"]
+latest = { head = "https://github.com/akheron/jansson" }
+
+# Its releases are far apart: a version is the newest commit of the day it is named for.
+[jansson.versions.2026-12-31]
+git = "https://github.com/akheron/jansson"
+commit = "035c1b00d3ea5fc9a21486a91b9f87df5fe500f1"
+paths = ["LICENSE", "test/suites/invalid", "test/suites/invalid-unicode", "test/suites/valid"]
+hash = "sha256:3cb32b79922f833a727105d0f4b1a1cf02376945508b78ac973411129ed7871d"
+license = "MIT (LICENSE)"
+
+[json-checker]
+title = "The files of JSON_checker, of json.org, with those that simdjson has added"
+used-by = ["conformance json", "differential json"]
+latest = { head = "https://github.com/simdjson/simdjson-data" }
+
+# No releases: a version is the newest commit of the day it is named for.
+[json-checker.versions.2026-12-31]
+git = "https://github.com/simdjson/simdjson-data"
+commit = "4197c425e857f0ec38e89822fdd0bd9ea21f4daf"
+paths = ["README.md", "jsonchecker"]
+hash = "sha256:4e7fc65586dbaf255dd38584295ba520bf575364f5bcb4b990dbe919ff95c7fc"
+license = "not named: \"provided for educational and testing purposes\" (README.md); json.org's are under the JSON License"
+
+[json-test-suite]
+title = "JSONTestSuite, texts that readers of JSON have to take, to refuse, or can do either with"
+used-by = ["conformance json"]
+latest = { head = "https://github.com/nst/JSONTestSuite" }
+
+# No releases: a version is the newest commit of the day it is named for.
+[json-test-suite.versions.2026-12-31]
+git = "https://github.com/nst/JSONTestSuite"
+commit = "1ef36fa01286573e846ac449e8683f8833c5b26a"
+paths = ["LICENSE", "README.md", "test_parsing", "test_transform"]
+hash = "sha256:30ff09cd3482d0a07c4e6b7a89448849724e1304faf471123209dc5a6c257dd7"
+license = "MIT (LICENSE)"
+
+[yajl]
+title = "yajl, whose tests have texts of JSON and what it says of each"
+used-by = ["conformance json"]
+latest = { head = "https://github.com/lloyd/yajl" }
+
+# A version is the newest commit of the day it is named for, and the last one is of 2015.
+[yajl.versions.2026-12-31]
+git = "https://github.com/lloyd/yajl"
+commit = "5e3a7856e643b4d6410ddc3f84bc2f38174f2872"
+paths = ["COPYING", "test/parsing/cases"]
+hash = "sha256:d414bbd62264f06272aa17767e7fa1e9cfa6d173ba2d653ec21712e840825d05"
+license = "ISC (COPYING)"
 
 # The WHATWG standards (spec 020 FR1). A version is a Review Draft: the WHATWG publishes one of each
 # standard every six months, and it does not change afterwards.

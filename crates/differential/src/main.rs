@@ -17,6 +17,7 @@
 mod compare;
 mod garbage;
 mod grammar;
+mod json;
 mod lines;
 mod parse;
 mod productions;
@@ -84,6 +85,9 @@ struct Settings {
     known: Option<PathBuf>,
     /// The files of the time zone database, whose names the lines about time zones have.
     zones: Option<PathBuf>,
+    /// The source of ECMA-404, whose grammar writes the lines about JSON, and texts of others for them.
+    json: Option<PathBuf>,
+    texts: PathBuf,
     directory: PathBuf,
     seed: u64,
     seconds: u64,
@@ -116,6 +120,8 @@ fn settings(args: &[String]) -> Result<Settings> {
             "--edition" => settings.edition = value.into(),
             "--known" => settings.known = Some(value.into()),
             "--zones" => settings.zones = Some(value.into()),
+            "--json" => settings.json = Some(value.into()),
+            "--texts" => settings.texts = value.into(),
             _ => bail!("no option {arg}"),
         }
     }
@@ -155,7 +161,10 @@ fn run(args: &[String]) -> Result<bool> {
         remove_programs(&settings.directory)?;
         let search = (settings.seed, settings.seconds, settings.jobs);
         let zones = settings.zones.as_deref().map_or(Ok(Vec::new()), lines::names_of_zones)?;
-        return lines::search(*about, (&ours, &engines), (&settings.directory, zones), search);
+        let texts =
+            settings.json.as_ref().map(|source| json::Texts::load(source, &settings.texts)).transpose()?;
+        let from = lines::From { zones, texts };
+        return lines::search(*about, (&ours, &engines), (&settings.directory, from), search);
     }
     let programs_of = match &settings.parse {
         Some(suite) => Programs::Parsed(parse::Programs::load(suite, &settings.skips, &settings.edition)?),

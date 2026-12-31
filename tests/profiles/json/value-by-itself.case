@@ -1,0 +1,8 @@
+# A value that is no object and no array, alone (ECMA-404, §4: |JSONText| is any |JSONValue|). Jansson takes it only with an option, as RFC 4627 had it: its own tests have `null` for it.
+
+json 6e756c6c
+
+standard:
+a text
+jansson:
+no text

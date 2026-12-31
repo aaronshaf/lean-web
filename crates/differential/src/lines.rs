@@ -1,5 +1,5 @@
-//! Cases that are a line each (spec 004 FR6, spec 006 FR16): calls of Temporal, which `temporal.txt` writes, the years of its calendars, and
-//! what it knows of time zones, with calls around the changes of their clocks, which `zones.txt` writes. All engines say what comes of a line,
+//! Cases that are a line each (spec 004 FR6, spec 006 FR16): calls of Temporal, which `temporal.txt` writes, the years of its calendars,
+//! what it knows of time zones, with calls around the changes of their clocks, which `zones.txt` writes, and texts of JSON (`json.rs`). All engines say what comes of a line,
 //! and so does the semantics, with the profile of each of them in turn: no profile has a Temporal of its own. But each has time zones of its
 //! own, those of its engine's version of the database, so for them every engine is held against its own profile.
 //! Where an engine does something else, a row of `docs/disagreements.md` may say so: which lines that is about is in `rows.rs`.
@@ -16,13 +16,14 @@ use numbers::Random;
 
 use crate::compare::{Engine, with_profile};
 use crate::grammar::{Grammar, Writer};
-use crate::rows;
+use crate::{json, rows};
 
 const GRAMMAR: &str = include_str!("temporal.txt");
 const ZONES: &str = include_str!("zones.txt");
 /// What the lines use.
 const PRELUDE: &str = include_str!("temporal.js");
 const ZONES_PRELUDE: &str = include_str!("zones.js");
+const JSON_PRELUDE: &str = include_str!("json.js");
 
 /// What the lines are about.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -33,11 +34,13 @@ pub enum About {
     Years,
     /// Every change of the clocks in every time zone, which names are the same one, and then calls around these changes.
     Zones,
+    /// Texts of JSON, first those of others.
+    Json,
 }
 
 /// Their names, as the command line has them.
-pub const ABOUT: [(&str, About); 3] =
-    [("temporal", About::Calls), ("calendars", About::Years), ("zones", About::Zones)];
+pub const ABOUT: [(&str, About); 4] =
+    [("temporal", About::Calls), ("calendars", About::Years), ("zones", About::Zones), ("json", About::Json)];
 
 /// How many lines come from one seed. An engine is asked for all of them at once.
 const LINES: usize = 40;
@@ -45,6 +48,8 @@ const LINES: usize = 40;
 /// What stops a line of ours. Most take some ten thousand steps. The text counts the days between two dates one by one, so a line about ten
 /// thousand years takes too many, and is told apart.
 const LIMITS: Limits = Limits { steps: 4_000_000, time: Duration::from_secs(120), memory: 4096 };
+/// The same for a line about JSON: the texts of others have up to 36,000 characters.
+const JSON_LIMITS: Limits = Limits { steps: 100_000_000, ..LIMITS };
 
 /// The calendars but for that of ISO 8601.
 pub const CALENDARS: [&str; 15] = [
@@ -92,11 +97,37 @@ struct Lines {
     first: u64,
     /// The names of all time zones.
     zones: Vec<String>,
+    texts: Option<json::Texts>,
+}
+
+/// What the lines are made from that is not here: the names of the time zones, and the texts of JSON.
+#[derive(Default)]
+pub struct From {
+    pub zones: Vec<String>,
+    pub texts: Option<json::Texts>,
 }
 
 impl Lines {
     /// The lines of a seed.
-    fn of(&self, seed: u64) -> Vec<String> {
+    fn of(&self, seed: u64) -> Result<Vec<String>> {
+        Ok(match &self.texts {
+            Some(texts) => self.of_texts(texts, seed)?,
+            None => self.of_calls(seed),
+        })
+    }
+
+    /// The lines about JSON: those of others first, and then new ones.
+    fn of_texts(&self, texts: &json::Texts, seed: u64) -> Result<Vec<String>> {
+        let mut random = Random(seed);
+        let before = usize::try_from(seed - self.first).unwrap_or(usize::MAX).saturating_mul(LINES);
+        let line = |at: usize| match texts.kept(before.saturating_add(at)) {
+            Some(text) => Ok(json::line(text)),
+            None => Ok(json::line(&texts.text(&mut Random(random.bits()))?)),
+        };
+        (0..LINES).map(line).collect()
+    }
+
+    fn of_calls(&self, seed: u64) -> Vec<String> {
         let mut random = Random(seed);
         if self.about == About::Calls {
             let case = |_| Writer::thing(&self.grammar, "case", Random(random.bits())).to_string();
@@ -227,6 +258,7 @@ pub enum Said {
 /// A runner that is asked for lines.
 struct Asked<'a> {
     worker: Worker,
+    steps: u64,
     /// The file for its programs, and the one with what these use.
     file: &'a Path,
     prelude: &'a str,
@@ -263,7 +295,7 @@ impl Asked<'_> {
             test: self.file.to_str().context("a path is not UTF-8")?.to_string(),
             mode: "strict",
             preludes: vec![self.prelude.to_string()],
-            steps: LIMITS.steps,
+            steps: self.steps,
             can_block: None,
             parse: false,
         };
@@ -390,21 +422,24 @@ const SHOWN: usize = 30;
 pub fn search(
     about: About,
     (ours, engines): (&Program, &[(Engine, Program)]),
-    (directory, zones): (&Path, Vec<String>),
+    (directory, from): (&Path, From),
     (first, seconds, jobs): (u64, u64, usize),
 ) -> Result<bool> {
     let work = directory.join("work");
     let prelude = work.join("temporal.js");
+    let From { zones, texts } = from;
     let text = prelude_of(about, &zones);
     std::fs::write(&prelude, &text).with_context(|| format!("writing {}", prelude.display()))?;
     let prelude = prelude.to_str().context("a path is not UTF-8")?;
     let grammar = Grammar::read(if about == About::Zones { ZONES } else { GRAMMAR })?;
-    let lines = Lines { about, grammar, first, zones };
+    let lines = Lines { about, grammar, first, zones, texts };
+    let limits = if about == About::Json { JSON_LIMITS } else { LIMITS };
     let (next, tally, started) = (AtomicU64::new(first), Mutex::<Tally>::default(), Instant::now());
     let look = |thread: usize| -> Result<()> {
         let file = work.join(format!("{thread}.js"));
         let asked = |program: Program, at_once: usize| Asked {
-            worker: Worker::new(program, LIMITS),
+            worker: Worker::new(program, limits),
+            steps: limits.steps,
             file: &file,
             prelude,
             at_once,
@@ -415,7 +450,7 @@ pub fn search(
             engines.iter().map(|(engine, program)| (*engine, asked(program.clone(), LINES))).collect();
         while started.elapsed() < Duration::from_secs(seconds) {
             let seed = next.fetch_add(1, Ordering::Relaxed);
-            let lines = lines.of(seed);
+            let lines = lines.of(seed)?;
             let case = |line: &String| Case { line: line.clone(), ours: Vec::new(), theirs: Vec::new() };
             let mut cases: Vec<Case> = lines.iter().map(case).collect();
             let turn = usize::try_from(seed).unwrap_or(0) % ours.len();
@@ -446,8 +481,10 @@ pub fn search(
 
 /// What runs before the lines.
 fn prelude_of(about: About, zones: &[String]) -> String {
-    if about != About::Zones {
-        return PRELUDE.to_string();
+    match about {
+        About::Calls | About::Years => return PRELUDE.to_string(),
+        About::Json => return format!("{PRELUDE}{JSON_PRELUDE}"),
+        About::Zones => {}
     }
     let names: Vec<String> = zones.iter().map(|zone| format!("'{zone}'")).collect();
     format!("{PRELUDE}{ZONES_PRELUDE}\nvar names = [{}];\n", names.join(", "))
@@ -504,15 +541,15 @@ mod tests {
     fn lines(about: About) -> Lines {
         let grammar = Grammar::read(if about == About::Zones { ZONES } else { GRAMMAR }).unwrap();
         let zones = ["Asia/Gaza", "Europe/Paris", "UTC"].map(str::to_string).to_vec();
-        Lines { about, grammar, first: 5, zones }
+        Lines { about, grammar, first: 5, zones, texts: None }
     }
 
     /// spec 004 FR6: the same seed writes the same calls, another seed others, and every kind of call comes up.
     #[test]
     fn calls_depend_on_the_seed_only() {
         let calls = lines(About::Calls);
-        assert_eq!(calls.of(7), calls.of(7));
-        let all: BTreeSet<String> = (0..50).flat_map(|seed| calls.of(seed)).collect();
+        assert_eq!(calls.of_calls(7), calls.of_calls(7));
+        let all: BTreeSet<String> = (0..50).flat_map(|seed| calls.of_calls(seed)).collect();
         assert!(all.len() > 1900, "{} calls of 2000 are different", all.len());
         for word in
             ["add", "subtract", "until", "since", "with", "from", "round", "total", "toString", "compare"]
@@ -527,13 +564,13 @@ mod tests {
     fn every_year_is_looked_at_once() {
         let years = lines(About::Years);
         let seeds = (CALENDARS.len() * YEARS.count()).div_ceil(LINES) as u64;
-        let all: Vec<String> = (5..5 + seeds).flat_map(|seed| years.of(seed)).collect();
+        let all: Vec<String> = (5..5 + seeds).flat_map(|seed| years.of_calls(seed)).collect();
         let first: BTreeSet<&String> = all.iter().take(90_015).collect();
         assert_eq!(first.len(), 90_015);
         for (calendar, year) in [("buddhist", -2500), ("roc", 3500), ("hebrew", 0)] {
             assert!(first.contains(&format!("year('{calendar}', {year})")));
         }
-        assert_eq!(years.of(5 + seeds).len(), LINES);
+        assert_eq!(years.of_calls(5 + seeds).len(), LINES);
     }
 
     /// spec 002 FR13, spec 004 FR6: lines that took too long are told by what they call.
@@ -556,7 +593,7 @@ mod tests {
     #[test]
     fn every_change_and_name_comes_first() {
         let zones = lines(About::Zones);
-        let all: Vec<String> = (5..6).flat_map(|seed| zones.of(seed)).collect();
+        let all: Vec<String> = (5..6).flat_map(|seed| zones.of_calls(seed)).collect();
         assert_eq!(all.iter().filter(|line| line.starts_with("changes(")).count(), 3 * TIMES.len());
         assert_eq!(all.iter().filter(|line| line.starts_with("same(")).count(), 3);
         assert!(all[3 * TIMES.len() + 3..].iter().all(|line| !line.contains(ZONE) && !line.contains('$')));

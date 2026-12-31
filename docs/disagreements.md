@@ -234,6 +234,17 @@ What the same three do otherwise than Adobe's Technical Notes #5176 and #5177 sa
 | – | A charstring can compute, with 20 operators from `and` to `roll`, and one of them, `random`, gives it a number (#5177 §4.4 to §4.6) | as the text says | knows none of them, and leaves them out with the numbers before them | does not know `random` |
 | – | A FontMatrix leads from the units of charstrings to the em, so it can slant a glyph (#5176 Table 9) | as the text says | reads no FontMatrix, and draws no slant | as the text says |
 
+## ECMA-404, JSON
+
+What three libraries of JSON do otherwise than ECMA-404 says, by the tests that come with them (Jansson and yajl at their newest commits of Dec 31 2026, and simdjson's of the same day). The suite `json` runs these tests, and holds the cases to what the text says. The three engines take all of these texts.
+
+| Case | What the text says | What they do | Not yet here |
+|---|---|---|---|
+| `json/number-without-a-limit` | A number has as many digits as somebody writes, and any exponent (§8) | all three refuse a text with a number that no type of theirs holds: beyond 64 bits, or beyond the greatest binary64 | |
+| `json/half-of-a-pair` | “Any code point may be represented as a hexadecimal escape sequence” (§9), and four hexadecimal digits behind `\u` are all that the production asks for | Jansson refuses half of a surrogate pair by itself | |
+| `json/zero-in-a-string` | The same, for U+0000 | Jansson refuses it unless an option is on | |
+| `json/value-by-itself` | A text is any value, `null` too (§4) | Jansson takes only an object or an array, unless an option is on | |
+
 ## RFC 1951, DEFLATE
 
 What decoders of the compressed formats do otherwise than the RFCs, or than each other: Node, whose zlib, Brotli and Zstandard are the reference decoders, and `DecompressionStream`, responses with a content coding and images in the browsers. Seen with the zlib 1.4, the Brotli 1.2.1 and the Zstandard 1.6.0 in Node 26.15.1, and in Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 2413, on Dec 29 2026. WebKit's build for Linux decodes no Zstandard. In a case, `standard` is the text, with its corrections ([DIFFERENCES.md](../DIFFERENCES.md#compression-formats)).

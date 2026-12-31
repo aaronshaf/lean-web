@@ -1,0 +1,23 @@
+[package]
+name = "json-tests"
+description = "The public suites of JSON, for the parser of `JSON.parse` (spec 015 FR9)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+# Texts of others that a reader of JSON has to take or to refuse.
+[package.metadata.suites.json]
+runner = "lean-web-json"
+subsystem = "ECMA-262"
+inputs = ["json-test-suite", "json-checker", "jansson", "yajl"]
+seconds = 60
+
+[dependencies]
+anyhow.workspace = true
+conformance.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

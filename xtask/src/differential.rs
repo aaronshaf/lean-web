@@ -26,14 +26,15 @@ pub const OWN: &[(&str, &[&str])] = &[
     (LINES[0], &["node", "spidermonkey", "javascriptcore"]),
     (LINES[1], &["node", "spidermonkey", "javascriptcore"]),
     (LINES[2], &["node", "spidermonkey", "javascriptcore", "tzdb"]),
+    (LINES[3], &["node", "spidermonkey", "javascriptcore", "ecma404", "json-checker"]),
 ];
 /// Whether texts are programs, for all engines, and one operation on numbers at a time.
 const PARSE: &str = "parse";
 const NUMERIC: &str = "numbers";
-/// Calls of Temporal, every year of its calendars, and its time zones, in all engines: a line each.
-const LINES: [&str; 3] = ["temporal", "calendars", "zones"];
+/// Calls of Temporal, every year of its calendars, its time zones, and texts of JSON, in all engines: a line each.
+const LINES: [&str; 4] = ["temporal", "calendars", "zones", "json"];
 /// What the command line can name.
-pub const NAMED: &[&str] = &[ENGINES[0], ENGINES[1], ENGINES[2], LINES[0], LINES[1], LINES[2]];
+pub const NAMED: &[&str] = &[ENGINES[0], ENGINES[1], ENGINES[2], LINES[0], LINES[1], LINES[2], LINES[3]];
 
 /// The Lean program that calculates: a Lake executable, and where Lake puts it.
 const NUMBERS: (&str, &str) = ("lean-web-numbers", ".lake/build/bin/lean-web-numbers");
@@ -193,6 +194,12 @@ fn programs(repo: &Repo, set: &str, what: What, options: Vec<&str>) -> Result<bo
     }
     if let What::Lines(2) = what {
         command.arg("--zones").arg(picked.directory("tzdb")?.join("tzdata"));
+    }
+    if let What::Lines(3) = what {
+        command.arg("--json").arg(picked.directory("ecma404")?.join("spec.html"));
+        command
+            .arg("--texts")
+            .arg(picked.directory("json-checker")?.join("jsonchecker/adversarial/issue150"));
     }
     command.args(["--jobs", &suites::default_jobs().to_string()]).args(options);
     // The time zone is the host's (§21.4.1.19), and the semantics' runner has UTC.

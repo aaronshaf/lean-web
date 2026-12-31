@@ -1,0 +1,9 @@
+# Half of a surrogate pair by itself (ECMA-404, §9): "Any code point may be represented as a hexadecimal escape sequence", and what a reader makes of it is its own matter. Jansson takes no such text: its own
+# tests have `lone-second-surrogate`, `truncated-unicode-surrogate` and `invalid-second-surrogate` for it.
+
+json 5b225c7544464141225d
+
+standard:
+a text
+jansson:
+no text

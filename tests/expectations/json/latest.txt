@@ -1,0 +1,46 @@
+# json with the version set `latest`: the slices that run, and every run in them that does not
+# pass, or not while a landing waits (spec 004 FR4, FR5, FR10), under what it says.
+# `cargo xtask conformance json --update` writes this file from a run with the cycle's budget;
+# a commit that adds runs says why in its message.
+#
+# <status>: <why>
+# <status> (<what explains it>): <why>
+#   <test> [<modes>], or only the name of a case that has none
+#   <directory>/ (<all its runs> runs)
+#
+# What explains a run is a page of this repository, a requirement, or `after <version>` for a test
+# of what came after that version (spec 004 FR16). It is written by hand, and stays as long as the
+# run says the same.
+
+run JSONTestSuite
+run JSON_checker
+run jansson
+run rows
+run yajl
+
+fail (docs/disagreements.md, json/number-without-a-limit): JSON_checker refuses a JSON text: a number that is too large for it
+  JSON_checker/fail41_toolarge
+  JSON_checker/fail60
+  JSON_checker/fail73
+
+fail (docs/disagreements.md, json/zero-in-a-string): jansson refuses a JSON text: U+0000 as an escape
+  jansson/invalid/null-byte-in-object-key
+  jansson/invalid/null-escape-in-string
+
+fail (docs/disagreements.md, json/number-without-a-limit): jansson refuses a JSON text: a number that is too large for it
+  jansson/invalid/real-negative-overflow
+  jansson/invalid/real-positive-overflow
+  jansson/invalid/too-big-negative-integer
+  jansson/invalid/too-big-positive-integer
+
+fail (docs/disagreements.md, json/value-by-itself): jansson refuses a JSON text: a value by itself
+  jansson/invalid/null
+
+fail (docs/disagreements.md, json/half-of-a-pair): jansson refuses a JSON text: half of a surrogate pair
+  jansson/invalid/invalid-second-surrogate
+  jansson/invalid/lone-second-surrogate
+  jansson/invalid/truncated-unicode-surrogate
+
+fail (docs/disagreements.md, json/number-without-a-limit): yajl refuses a JSON text: a number that is too large for it
+  yajl/high_overflow
+  yajl/low_overflow

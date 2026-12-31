@@ -1,0 +1,8 @@
+# U+0000 as an escape (ECMA-404, §9). Jansson takes no such text unless an option is on, for its strings end there: its own tests have `null-escape-in-string` and `null-byte-in-object-key` for it.
+
+json 5b225c7530303030225d
+
+standard:
+a text
+jansson:
+no text

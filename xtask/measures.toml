@@ -37,10 +37,10 @@ numbers = "one operation on Numbers at a time, in V8"
 lean = ["EcmaParse.Json", "Ecma.Gen.Ecma404"]
 
 [ecma404.suites]
-"json" = "318 texts of nst/JSONTestSuite: 95 that every reader has to take, 188 that none may, and 35 that are left to each"
+json = "611 texts of the suites that are published: JSONTestSuite's 340, JSON_checker's 108 with those that simdjson has added, Jansson's 105 and yajl's 58; and the 4 cases of the rows of docs/disagreements.md"
 
 [ecma404.comparisons]
-"json/engines" = "texts that its productions write, with one character changed in half of them, in `JSON.parse` of V8, SpiderMonkey and JavaScriptCore: whether each is a JSON text, and what it is"
+json = "simdjson's 1,457 adversarial texts, then texts that its productions write, half of them with characters changed, in `JSON.parse` of V8, SpiderMonkey and JavaScriptCore: whether each is a JSON text, and every value that it has with its part of the text"
 
 [temporal]
 lean = ["Ecma", "EcmaParse", "EcmaEngine"]

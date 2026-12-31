@@ -37,6 +37,7 @@
 "the ICC's, which permits using and copying it (its section \"Copyright notice\")" = "yes: version 2 of the ICC's profile format"
 "Unicode-3.0 (https://www.unicode.org/license.txt)" = "yes: an open license"
 "MPL-2.0 (LICENSE)" = "yes: an open license"
+"ISC (COPYING)" = "yes: an open license"
 "MPL-2.0 (in the files)" = "yes: an open license"
 "Public domain (LICENSE)" = "yes: an open license"
 "Public domain (LICENSE), but for `date.c`, `newstrftime.3` and `strftime.c`, which are not read: BSD 3-Clause" = "yes: an open license"
@@ -86,6 +87,7 @@
 "none that the repository names" = "no: nobody has decided on a text without a license"
 "the FIDO Alliance's, which keeps its rights" = "no: nobody has decided on it"
 "not named in the text" = "no: the texts of SM2, SM3 and SM4"
+"not named: \"provided for educational and testing purposes\" (README.md); json.org's are under the JSON License" = "no: the texts of JSON of json.org and of simdjson"
 
 # Single texts, where their license says something else for others: an Internet-Draft needs a line of its own, once somebody has read its
 # "Copyright Notice".

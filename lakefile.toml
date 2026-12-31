@@ -212,6 +212,12 @@ name = "lean-web-numbers"
 srcDir = "lean"
 root = "Run.Numbers"
 
+# Whether files are JSON texts, for the suites of ECMA-404 (spec 015 FR9).
+[[lean_exe]]
+name = "lean-web-json"
+srcDir = "lean"
+root = "Run.Json"
+
 # Node's libraries of C, for the comparison with their C (spec 021 FR25).
 [[lean_exe]]
 name = "lean-web-libraries"
