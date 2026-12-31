@@ -127,8 +127,9 @@ pub fn tokens(text: &str) -> Vec<String> {
     out
 }
 
+/// Whether a character can stand in a word. Outside of ASCII that is all that is no white space: `℘` is a letter there and none by its general category, and what can't be in a name can be nowhere else either.
 fn is_part_of_a_word(c: char) -> bool {
-    c.is_alphanumeric() || matches!(c, '_' | '$' | '\\' | '\u{200c}' | '\u{200d}')
+    c.is_ascii_alphanumeric() || matches!(c, '_' | '$' | '\\') || !c.is_ascii() && !c.is_whitespace()
 }
 
 /// How long the word at the start of a text is, `\u{61}` in it included.
@@ -198,7 +199,7 @@ fn plain(token: &str) -> Option<&'static str> {
     }
 }
 
-/// A text by its tokens, when it does not matter which names it has. Two programs with one shape differ for one reason.
+/// A text by its tokens, when it does not matter which names it has. Two programs with one shape differ for one reason. What is all in parentheses is the value of a name, as `reduce` writes it.
 pub fn shape(text: &str) -> String {
     let mut out: Vec<String> = Vec::new();
     for token in tokens(text) {
@@ -216,7 +217,11 @@ pub fn shape(text: &str) -> String {
     while out.last().is_some_and(|last| last == "\n" || last == ";") {
         out.pop();
     }
-    out.join(" ")
+    let text = out.join(" ");
+    match text.strip_prefix("( ").and_then(|rest| rest.strip_suffix(" )")) {
+        Some(inside) if is_balanced(&tokens(inside)) => format!("a = {inside}"),
+        _ => text,
+    }
 }
 
 /// The bracket that a bracket goes with.
@@ -368,6 +373,19 @@ impl<F: FnMut(&str) -> bool> Reduction<F> {
         }
     }
 
+    /// Put one name in the place of another everywhere: a private name has to be declared, so its places can only change together.
+    fn rename(&mut self, name: &str, by: &[&str]) -> bool {
+        let [by] = by else { return false };
+        let is_twice = self.tokens.iter().filter(|token| *token == name).nth(1).is_some();
+        is_twice
+            && self.take(
+                self.tokens
+                    .iter()
+                    .map(|token| if token == name { by.to_string() } else { token.clone() })
+                    .collect(),
+            )
+    }
+
     /// Put something plain in the place of each token that is not.
     fn simplify(&mut self) {
         let mut at = 0;
@@ -396,7 +414,7 @@ impl<F: FnMut(&str) -> bool> Reduction<F> {
                 _ => &[],
             };
             for simple in simpler {
-                if [&token] == *simple || self.replace(at..at + 1, simple) {
+                if [&token] == *simple || self.replace(at..at + 1, simple) || self.rename(&token, simple) {
                     break;
                 }
             }
@@ -469,6 +487,9 @@ mod tests {
         assert_eq!(shape("foo( 12 , 'x')/* c */ = this ;\n"), shape("b(3,\"yz\")=this"));
         assert_eq!(shape("class C{\n\n g\\u0065t // x\n b }"), "class a { \n \\get \n a }");
         assert_eq!(shape("\\u{61}wait"), "\\await");
+        assert_eq!(shape("class ℘{e\u{301}}"), "class a { a }");
+        assert_eq!(shape("({ set b(c,) {} });"), shape("a={set a(a,){}}"));
+        assert_ne!(shape("(a)=(b)"), shape("a=a)=(a"));
         assert_ne!(shape("await"), shape("a"));
         assert_ne!(shape("a\nb"), shape("a b"));
         assert_ne!(shape("'use strict'"), shape("'x'"));
@@ -501,6 +522,17 @@ mod tests {
         let is_let = |text: &str| unescaped(text) == "let";
         assert_eq!(reduce("l\\u{65}t", 1000, is_let), "let");
         assert_eq!(reduce("l\\u{65}t", 1000, |text| is_let(text) && has_an_escape(text)), "l\\u0065t");
+        // A private name is the same in all of its places.
+        let is_declared = |text: &str| {
+            let names: Vec<String> =
+                tokens(text).into_iter().filter(|token| token.starts_with('#')).collect();
+            text.starts_with("class a{") && names.len() == 2 && names[0] == names[1] && text.ends_with("=a}}")
+        };
+        let text = "class a{#ZW_\\u200D_J(){a?.#ZW_\\u200D_J=a}}";
+        assert_eq!(
+            reduce(text, 1000, |text| is_declared(text) && text.contains("(){a?.")),
+            "class a{#a(){a?.#a=a}}"
+        );
         // Two tokens go that neither can go without, and a declaration is plainer. No two words become one.
         let is_sum = |text: &str| ["a+b", "c=a+b"].contains(&text);
         assert_eq!(reduce("c=a+b", 1000, is_sum), "a+b");

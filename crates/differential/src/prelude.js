@@ -1,8 +1,9 @@
 // What the generated programs use. It runs before each of them, on all sides, and is a program like others: what it
 // calls is compared too. The runners keep the realm it leaves, so only what a program calls takes time.
 
-// Every call of a function costs one, so a program that calls itself ends, at the same place on both sides.
-var ticks = 300;
+// Every call of a function costs one, so a program that calls itself ends, at the same place on both sides, and before it is too
+// deep for an engine: V8 does not call `JSON.stringify` two hundred times inside of itself, nor SpiderMonkey `eval`.
+var ticks = 100;
 function tick() {
   if ((ticks -= 1) < 0) throw 'out of ticks';
 }
@@ -31,6 +32,8 @@ for (const [name, instance] of [
   ['AsyncFunction', async function () {}], ['ArrayIterator', [].values()], ['SetIterator', new Set().values()],
   ['MapIterator', new Map().values()], ['StringIterator', ''[Symbol.iterator]()],
   ['IteratorHelper', [].values().map((value) => value)], ['RegExpStringIterator', ''.matchAll(new RegExp('', 'g'))],
+  // It goes by its name for JavaScriptCore too, where it has a property more (known: prototype-of-a-wrapped-iterator).
+  ['WrapForValidIterator', Iterator.from({ next() {} })],
   ['TypedArray', Uint8Array.prototype],
 ]) {
   const prototype = Reflect.getPrototypeOf(instance);
@@ -124,7 +127,6 @@ Error.prototype.toString = function toString() {
 var traces = new WeakSet();
 function trace(name, object) {
   const isFunction = typeof object === 'function';
-  const target = !isFunction ? listable(object) : builtIn.has(object) ? class extends object {} : object;
   const handler = {};
   for (const trap of Reflect.ownKeys(Reflect)) {
     if (typeof trap === 'symbol') continue;
@@ -141,35 +143,25 @@ function trace(name, object) {
       ];
     };
   }
-  const proxy = new Proxy(target, handler);
-  named.set(proxy, name);
-  traces.add(proxy);
-  return proxy;
+  const result = proxy(object, handler);
+  named.set(result, name);
+  return result;
 }
 
 // Called as a function, `Date` says what time it is, and that is another one on each side.
 delete Date.prototype.constructor;
 
-// A Proxy with these traps.
-function proxy(object, handler) {
-  // SpiderMonkey asks for `toSource` to write a message (known: to-source-for-a-message).
-  const { get } = handler;
-  if (get) {
-    handler.get = function (target, key) {
-      return key === 'toSource' ? () => '' : Reflect.apply(get, this, arguments);
-    };
-  }
-  const result = new Proxy(typeof object === 'function' ? object : listable(object), handler);
-  traces.add(result);
-  return result;
+// What a Proxy is around. Below a built-in function there is a class, for the order of a built-in function's properties is the implementation's own (§18; `docs/open-points.md`).
+function targetFor(object) {
+  if (typeof object !== 'function') return listable(object);
+  return builtIn.has(object) ? class extends object {} : object;
 }
 
-// What `for-in` can go over: the standard leaves the order open in which it asks a Proxy, also for a prototype
-// (known: for-in-over-a-proxy).
-function ordinary(value) {
-  let object = Object(value);
-  while (object !== null && !traces.has(object)) object = Reflect.getPrototypeOf(object);
-  return object === null ? value : {};
+// A Proxy with these traps.
+function proxy(object, handler) {
+  const result = new Proxy(targetFor(object), handler);
+  traces.add(result);
+  return result;
 }
 
 // Something to iterate over that says when it is asked, closed or thrown into.

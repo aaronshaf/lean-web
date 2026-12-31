@@ -619,7 +619,7 @@ pub fn measure(repo: &Repo, args: &Args) -> Result<Verdict> {
     let mut verdict = Verdict::Pass;
     for name in names {
         let measure = &measures.0[name];
-        for (comparison, what) in measure.comparisons.named() {
+        for (comparison, what) in chosen(name, measure, args.value("only"))? {
             let Some(inputs) = built.get(comparison) else {
                 println!("{name}: {comparison} is to be built: {what}");
                 verdict = Verdict::Fail;
@@ -645,6 +645,17 @@ pub fn measure(repo: &Repo, args: &Args) -> Result<Verdict> {
         }
     }
     Ok(verdict)
+}
+
+/// The comparisons of an entry, or the one of them that is asked for.
+fn chosen<'a>(name: &str, measure: &'a Measure, only: Option<&str>) -> Result<Vec<(&'a String, &'a String)>> {
+    let mut all: Vec<_> = measure.comparisons.named().collect();
+    if let Some(only) = only {
+        let known = all.iter().map(|(own, _)| own.as_str()).collect::<Vec<_>>().join(", ");
+        all.retain(|(own, _)| *own == only);
+        ensure!(!all.is_empty(), "`{name}` has no comparison `{only}`: there are {known}");
+    }
+    Ok(all)
 }
 
 /// Compare for as long as a record asks for.
@@ -1029,6 +1040,22 @@ pub mod tests {
     /// The entries with something more for AV1.
     pub fn by_lane(more: &str) -> String {
         MEASURES.replace("[vp8]", &format!("{more}[vp8]"))
+    }
+
+    /// spec 006 FR16: one comparison of an entry can be done again by itself, and a name that the entry has not is refused.
+    #[test]
+    fn one_comparison_can_be_asked_for() {
+        let measures: Measures = toml::from_str(
+            "[ecma262]\nlean = [\"Ecma\"]\nsuites = \"none: x\"\n[ecma262.comparisons]\nnode = \"a\"\nparse = \"b\"\n",
+        )
+        .unwrap();
+        let measure = &measures.0["ecma262"];
+        let names = |only| -> Vec<&str> {
+            chosen("ecma262", measure, only).unwrap().into_iter().map(|(own, _)| own.as_str()).collect()
+        };
+        assert_eq!((names(None), names(Some("parse"))), (vec!["node", "parse"], vec!["parse"]));
+        let refused = chosen("ecma262", measure, Some("chromium")).unwrap_err().to_string();
+        assert!(refused.contains("there are node, parse"), "{refused}");
     }
 
     /// spec 006 FR16: an entry can say which lane measures it, where several write its text, or which does one of its suites; and a run of test262 that ends at the limit of

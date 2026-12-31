@@ -43,6 +43,8 @@ use tree::{Kind, Node};
 /// The engines' side of the protocol, and what runs before each program.
 const ENGINE: &str = include_str!("engine.js");
 const PRELUDE: &str = include_str!("prelude.js");
+/// What the grammar puts around what an engine is known to do otherwise: only the programs that it writes have that.
+const WRITTEN: &str = include_str!("written.js");
 
 /// What stops a program that nobody wrote. Most of them take less than a million steps, of which the prelude is the
 /// larger part.
@@ -52,7 +54,9 @@ const CHOSEN: Limits = Limits { steps: 30_000_000, time: Duration::from_secs(120
 
 /// How many programs that show a difference are made small, and in how many tries each. A text that is only parsed always
 /// is: a try takes no time, and its shape says whether the difference is known.
-const REDUCED: usize = 10;
+const REDUCED: usize = 400;
+/// How many of them are shown, the smallest first.
+const SHOWN: usize = 10;
 const TRIES: usize = 600;
 const PARSED_TRIES: usize = 2000;
 
@@ -141,7 +145,11 @@ fn run(args: &[String]) -> Result<bool> {
         std::fs::write(&path, text).with_context(|| format!("writing {}", path.display()))?;
         Ok(path.to_str().context("a path is not UTF-8")?.to_string())
     };
-    let (adapter, prelude) = (write("engine.js", ENGINE)?, write("prelude.js", PRELUDE)?);
+    let adapter = write("engine.js", ENGINE)?;
+    let prelude = write(
+        "prelude.js",
+        &if settings.engine == PROFILES { PRELUDE.to_string() } else { format!("{PRELUDE}\n{WRITTEN}") },
+    )?;
     let engines = engines(&settings, &adapter)?;
     let ours =
         Program { path: settings.lean.clone(), args: ["--host", "test262"].map(str::to_string).to_vec() };
@@ -376,11 +384,11 @@ impl Search<'_> {
             println!("  {count} need {what}");
         }
         tally.different.sort_by_key(|different| different.text.len());
-        for Different { seed, text, difference } in tally.different.iter().take(REDUCED) {
+        for Different { seed, text, difference } in tally.different.iter().take(SHOWN) {
             show(&self.file(*seed), text, difference);
         }
-        if tally.different.len() > REDUCED {
-            let more = tally.different.len() - REDUCED;
+        if tally.different.len() > SHOWN {
+            let more = tally.different.len() - SHOWN;
             println!("\n… and {more} more, in {}", self.settings.directory.display());
         }
         Ok(tally.different.is_empty())

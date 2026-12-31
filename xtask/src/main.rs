@@ -209,13 +209,20 @@ pub const COMMANDS: &[Command] = &[
         name: "measure",
         summary: "Compare the Lean of a text with what does the same, for ten minutes each, and write the record that `next` asks for.",
         serves: &[Req(6, 16)],
-        args: &[Arg::Positional {
-            name: "text",
-            help: "an entry of xtask/measures.toml",
-            min: 1,
-            max: usize::MAX,
-            one_of: &[],
-        }],
+        args: &[
+            Arg::Value {
+                name: "only",
+                value: "comparison",
+                help: "only this comparison, as when the others have their records already",
+            },
+            Arg::Positional {
+                name: "text",
+                help: "an entry of xtask/measures.toml",
+                min: 1,
+                max: usize::MAX,
+                one_of: &[],
+            },
+        ],
         run: measures::measure,
     },
     Command {

@@ -5,9 +5,11 @@
 #   $[word]   enters what `word` is about (a function, a loop, ...), up to the matching `$]`
 #   $1, $2    is the first name that this line has declared, the second
 #   $$        is a dollar
-# `sort@word` is only taken inside of such a thing, and `sort@!word` only outside. Everything is inside of the
-# profile whose engine it is compared with: `v8`, `spidermonkey` or `javascriptcore`. The sorts `let`, `var`, `fun`, `class`, `param` and `count`
-# declare a name, `letobject`, `letarray` and `letfunction` one for such a thing, and `label` a label; `name` is one that is declared, `tag` a string that no other has, `code` a
+# `sort@word` is only taken inside of such a thing, and `sort@!word` only outside; with a comma between several, all of them hold. Everything is inside of the
+# profile whose engine it is compared with: `v8`, `spidermonkey` or `javascriptcore`; what is in the initializer of a field and in no function there is inside of `field`, a function there of `infield`,
+# and its parameters of `fieldparams`; the constructor of a class that extends another one of `derived`. The sorts `let`, `var`, `fun`, `class`, `param` and `count`
+# declare a name, `letobject`, `letarray` and `letfunction` one for such a thing, and `label` a label; `name` is one that is declared, `written` one that an assignment can
+# write, `changed` one that it reads first, and `deleted` one that `delete` can have, `tag` a string that no other has, `code` a
 # string that is itself a program, and `nothing` nothing.
 #
 # An expression has parentheses around it unless nothing could bind to a part of it, so any expression can
@@ -45,7 +47,8 @@ plain 1 Symbol('s')
 
 plainmember 3 $property: $plain
 plainmember 1 0: $plain
-plainmember 1 get $property() { tick(); log('get'); return $plain; }
+plainmember@!javascriptcore 1 get $property() { tick(); log('get'); return $plain; }
+plainmember@javascriptcore 1 get ['$property']() { tick(); log('get'); return $plain; }
 plainmember 1 $property($[function]$param) { tick(); log('called', $1); return this; }$]
 plainmember 1 [Symbol.iterator]: function* () { tick(); yield $plain; yield $plain; }
 
@@ -80,20 +83,24 @@ statement 2 class $class $classrest
 statement 3 if ($expression) { $[block]$statement*$] } else { $[block]$statement*$] }
 statement 2 if ($expression) { $[block]$statement*$] }
 statement 2 for (let $count = 0; $1 < 3; $1++) { $[loop]$statement*$] }
-statement 1 { const $let = []; for (let $[block]$let = 0, $count = 0; $3 < 3; $3++, $2++) { $[loop]$1.push(() => $2); $statement*$] }$] log(...$1.map((each) => each())); }
+statement 1 { $[block]const $let = []; for (let $[block]$let = 0, $count = 0; $3 < 3; $3++, $2++) { $[loop]$1.push(() => $2); $statement*$] }$] log(...$1.map((each) => each())); $] }
 statement 2 { let $count = 0; do { $[loop]$statement*$] } while ($1++ < 2 && $expression); }
 statement 2 { let $count = 0; for (const $[block]$let of $iterable) { $[loop]if ($1++ > 3) break; $statement*$] }$] }
 statement 1 { let $count = 0; for (const $[block]$binding of $iterable) { $[loop]if ($1++ > 3) break; $statement*$] }$] }
 statement 1 { let $count = 0; for ($target of $iterable) { $[loop]if ($1++ > 3) break; $statement*$] } }
-# known: for-in-over-a-proxy
-statement 2 { let $count = 0; for (const $[block]$let in ordinary($object)) { $[loop]if ($1++ > 5) break; $statement*$] }$] }
+# What the loop deletes before it is there is left out.
+statement 1 { $[block]let $count = 0; const $let = Object.preventExtensions(listed($object)); for (const $[block]$let in $2) { $[loop]if ($1++ > 5) break; log($3, delete $2[$plainkey]); $statement*$] }$] $] }
+# known: for-in-over-a-proxy, for-in-while-the-prototype-changes, for-in-below-a-typed-array
+statement 2 { let $count = 0; for (const $[block]$let in listed($object)) { $[loop]if ($1++ > 5) break; $statement*$] }$] }
 statement@async 1 { let $count = 0; for await (const $[block]$let of $iterable) { $[loop]if ($1++ > 3) break; $statement*$] }$] }
 statement 1 $label: for (let $count = 0; $2 < 3; $2++) { $[loop]$statement* if ($expression) continue $1; $statement* if ($expression) break $1; $] }
 statement 1 $label: { $[block]$statement* if ($expression) break $1; $statement*$] }
 statement 2 switch ($expression) { $[switch]case $expression: $statement* case $expression: $statement* break; default: $statement* case $expression: $statement*$] }
 statement 3 try { $[block]$statement*$] } catch ($[block]$param) { log('caught', $1); $statement*$] }
 statement 2 try { $[block]$statement*$] } finally { $[block]$statement*$] }
-statement 1 try { $[block]$statement*$] } catch { $[block]$statement*$] } finally { $[block]$statement*$] }
+# known: value-of-a-block-that-threw
+statement@!v8 1 try { $[block]$statement*$] } catch { $[block]$statement*$] } finally { $[block]$statement*$] }
+statement@v8 1 try { $[block]$statement*$] } catch { $[block]undefined; $statement*$] } finally { $[block]$statement*$] }
 statement 1 if ($expression) throw $expression;
 statement 1 { $[block]$statement*$] }
 # known: with-initializer-first, with-asks-once
@@ -125,13 +132,15 @@ expression 2 $iterable
 expression 1 $promise
 expression 2 ($expression, $expression)
 expression 6 ($expression $binary $expression)
+# known: right-side-before-a-symbol-is-refused
+expression@javascriptcore 1 (same($expression) + $expression)
 expression 2 ($expression && $expression)
 expression 2 ($expression || $expression)
 expression 2 ($expression ?? $expression)
 expression 2 ($expression ? $expression : $expression)
 expression 3 ($unary $expression)
 expression 1 (typeof $name)
-expression@sloppy 1 (delete $name)
+expression@sloppy 1 (delete $deleted)
 expression 4 ($target = $expression)
 # known: key-converted-twice, key-before-a-base-that-is-none
 expression@javascriptcore 1 ($object[$key]$update)
@@ -146,29 +155,48 @@ expression 1 $object?.[$key]
 expression 1 $object?.$property?.($argument*)
 expression 1 $expression?.[$key].$property
 expression 3 ($object[$key] = $expression)
-expression 2 (delete $object[$key])
-expression 1 (delete $object?.[$key])
+# known: key-that-replaces-the-object
+expression@!javascriptcore 2 (delete $object[$key])
+expression@javascriptcore 1 (delete $object[$plainkey])
+expression@javascriptcore 1 (delete same($object)[$key])
+# known: delete-in-a-field
+expression@!javascriptcore 1 (delete $object?.[$key])
+expression@javascriptcore,!field 1 (delete same($object)?.[$key])
 expression 2 ($key in $object)
-expression 2 ($expression instanceof $function)
+# known: instanceof-with-no-function
+expression@!javascriptcore 2 ($expression instanceof $function)
+expression@javascriptcore 2 ($expression instanceof own($function))
 expression 6 $function($argument*)
 expression 1 $function?.($argument*)
 expression 2 $object[$key]($argument*)
 expression 2 new $constructor($argument*)
 expression 1 $function.call($expression, $argument*)
-expression 1 $function.apply($expression, $array)
+# known: length-before-the-arguments-are-read
+expression 1 $function.apply($expression, short($array))
 expression 2 `a${$expression}b${$expression}c`
 expression 1 $function`a${$expression}b\u{61}`
 # known: value-before-a-false-if
-expression@!spidermonkey 1 eval($code)
+
+expression@v8 1 eval($code)
+# known: eval-in-a-parameter
+expression@javascriptcore,!parameters 1 eval($code)
 expression 3 $builtin
-expression@function 2 this
-expression@function 2 arguments
-expression@function 1 arguments.length
-expression@function 1 (arguments[0] = $expression)
+# In sloppy code it can be the global object, which is up to the host.
+expression@function,!sloppy 2 this
+expression@function,sloppy 2 unlessGlobal(this)
+# known: arguments-inside-of-a-field, properties-of-arguments
+expression@function,v8 2 arguments
+expression@function,!v8,!fieldparams 2 Object.preventExtensions(arguments)
+expression@function,!fieldparams 1 arguments.length
+expression@function,!fieldparams 1 (arguments[0] = $expression)
 expression@function 1 new.target
-expression@method 2 super.$property
-expression@method 1 super[$key]
-expression@method 1 (super.$property = $expression)
+# known: super-before-super-of-a-proxy
+expression@method,!javascriptcore 2 super.$property
+expression@method,!javascriptcore 1 super[$key]
+expression@method,!javascriptcore 1 (super.$property = $expression)
+expression@method,javascriptcore,!derived 2 super.$property
+expression@method,javascriptcore,!derived 1 super[$key]
+expression@method,javascriptcore,!derived 1 (super.$property = $expression)
 expression@private 2 $object.#a
 expression@private 1 this.#a
 expression@private 1 (this.#a = $expression)
@@ -194,6 +222,14 @@ number 1 NaN
 number 1 Infinity
 number 1 0x1F
 number 1 1_000
+
+radix 2 2
+radix 2 16
+radix 1 32
+radix 1 10
+radix 1 undefined
+radix 1 1
+radix 1 37
 
 small 1 0
 small 1 1
@@ -239,7 +275,7 @@ symbol 1 Symbol($string)
 conversion! 4 prim($tag, $expression)
 conversion 2 conv($tag, $expression, $expression)
 
-binary 4 +
+binary@!javascriptcore 4 +
 binary 2 -
 binary 2 *
 binary 1 /
@@ -319,13 +355,19 @@ object 1 $iterable
 object 1 $conversion
 object 1 Object.create($object)
 object 1 Object.create(null)
-object 1 Object.freeze(listable($object))
+# known: length-of-a-frozen-array
+object@!v8 1 Object.freeze(listable($object))
+object@v8 1 Object.freeze(extensible($object))
 object 1 Object.preventExtensions($object)
 object 1 Object.setPrototypeOf($object, $object)
 object 1 Object.defineProperty($object, $key, $descriptor)
 object 2 new $constructor($argument*)
-object 1 Object($expression)
-object 2 proxy($object, { $trap* })
+# known: index-of-a-string-below
+object@!javascriptcore 1 Object($expression)
+object@javascriptcore 1 boxed($expression)
+# known: to-source-for-a-message
+object@!spidermonkey 2 proxy($object, { $trap* })
+object@spidermonkey 2 proxyWithGet($object, { $trap* })
 object 1 $typed
 object 1 $regexp
 object 1 $date
@@ -335,12 +377,17 @@ datamember 1 [$key]: $expression
 datamember 1 $name
 
 member 5 $property: $expression
-member 2 [$key]: $expression
+# known: key-converted-after-the-value
+member@!javascriptcore 2 [$key]: $expression
+member@javascriptcore 2 [$plainkey]: $expression
 member 2 0: $expression
 member 1 'a': $expression
 member 1 1: $expression
-member 2 get $property() { $[method function]tick(); log('get'); $statement*$] }
-member 2 set $property($[method function]$param) { tick(); log('set', $1); $statement*$] }
+# known: getter-written-twice
+member@!javascriptcore 2 get $property() { $[method function]tick(); log('get'); $statement*$] }
+member@javascriptcore 2 get ['$property']() { $[method function]tick(); log('get'); $statement*$] }
+member@!javascriptcore 2 set $property($[method function]$param) { tick(); log('set', $1); $statement*$] }
+member@javascriptcore 2 set ['$property']($[method function]$param) { tick(); log('set', $1); $statement*$] }
 member 1 get [$key]() { $[method function]tick(); $statement*$] }
 member 2 $property($[method function]$params) { tick(); $statement*$] }
 member 1 *$property($[method generator function]$params) { tick(); $statement*$] }
@@ -557,12 +604,15 @@ iterable 1 $array.keys()
 iterable 1 $typed
 iterable 1 $subject.matchAll(new RegExp($regexp, 'g'))
 iterable 1 Iterator.from($iterable)
-iterable 1 Iterator.concat($iterable, $iterable)
+# known: concat-closes-what-failed
+iterable@!v8 1 Iterator.concat($iterable, $iterable)
+iterable@v8 1 Iterator.concat([...$iterable], [...$iterable])
 iterable 1 Iterator.from($iterable).map($function)
 iterable 1 Iterator.from($iterable).filter($function)
 iterable 1 Iterator.from($iterable).take($number)
 iterable 1 Iterator.from($iterable).drop($number)
-iterable 1 Iterator.from($iterable).flatMap($function)
+# An async generator is an iterator, too, and never done.
+iterable 1 Iterator.from($iterable).flatMap($function).take(20)
 iterable 2 $name
 iterable 1 $expression
 
@@ -600,7 +650,7 @@ constructor 1 (trace($tag, $constructor))
 constructor@!javascriptcore 1 ($constructor.bind($argument*))
 
 classrest 4 { $[class base]#a = $expression; #b($[method function]$params) { tick(); $statement* }$] $classmember*$] }
-classrest 3 extends $constructor { $[class]#a = $expression; #b() { return this; } constructor($[method function]$params) { tick(); $statement* super($argument*); $statement* }$] $classmember*$] }
+classrest 3 extends $constructor { $[class]#a = $expression; #b() { return this; } constructor($[method function derived]$params) { tick(); $statement* super($argument*); $statement* }$] $classmember*$] }
 classrest 2 extends $constructor { $[class]#a; #b() { return super.a; } $classmember*$] }
 classrest 1 extends null { $[class]#a; #b() { } $classmember*$] }
 
@@ -663,9 +713,12 @@ parambinding 2 { $property: $param, [$key]: $param = $expression }
 parambinding 1 { $property: $param, ...$param }
 
 pattern 2 [$patternelement*]
-pattern 2 { $patternproperty* }
+# known: target-before-the-value-is-looked-at
+pattern@!v8 2 { $patternproperty* }
+pattern@v8 2 { $property: $written, $patternproperty* }
 pattern 1 [$patternelement, ...$target]
-pattern 1 { $patternproperty, ...$target }
+pattern@!v8 1 { $patternproperty, ...$target }
+pattern@v8 1 { $property: $written, ...$target }
 patternelement 4 $target
 patternelement 2 $target = $expression
 patternelement 1 $pattern = $source
@@ -675,21 +728,28 @@ patternproperty 2 $property: $target = $expression
 patternproperty 2 [$key]: $target = $expression
 patternproperty 1 $property: $pattern = $source
 
-stable 6 $name
+stable 6 $changed
 stable 2 $object.$property
 stable 2 $object[$plainkey]
 stable 1 $object[$number]
 
-target 6 $name
+target 6 $written
 target 2 $object.$property
-target 2 $object[$key]
+# known: index-found-below-another-one
+target@!javascriptcore 2 $object[$key]
+target@javascriptcore 1 near($object)[$key]
+target@javascriptcore 1 $object[$plainkey]
 
 promise 3 Promise.resolve($expression)
 promise 2 Promise.reject($expression)
 promise 2 new Promise((resolve, reject) => { $[arrow]$statement* resolve($expression); reject($expression); $] })
-promise 2 $promise.then($function)
-promise 1 $promise.then($function, $function)
-promise 1 $promise.catch($function)
+# known: second-look-at-then
+promise@!spidermonkey 2 $promise.then($function)
+promise@spidermonkey 2 same($promise.then($function))
+promise@!spidermonkey 1 $promise.then($function, $function)
+promise@spidermonkey 1 same($promise.then($function, $function))
+promise@!spidermonkey 1 $promise.catch($function)
+promise@spidermonkey 1 same($promise.catch($function))
 # known: finally-takes-other-jobs
 promise@!javascriptcore 1 $promise.finally($function)
 promise 1 Promise.all($iterable)
@@ -809,7 +869,9 @@ builtin 1 Boolean($expression)
 builtin 1 Symbol($expression)
 builtin 2 JSON.stringify($expression)
 builtin 1 JSON.stringify($object, $function)
-builtin 1 JSON.stringify($object, $array, $number)
+# known: indent-below-one
+builtin@!v8 1 JSON.stringify($object, $array, $number)
+builtin@v8 1 JSON.stringify($object, $array, Math.floor($number))
 builtin 1 JSON.parse(JSON.stringify($object), $function)
 builtin 1 JSON.parse('$json')
 builtin 1 JSON.parse('$json', $function)
@@ -832,8 +894,9 @@ builtin 1 Reflect.set($object, $key, $expression, $object)
 builtin 1 Reflect.has($object, $key)
 builtin 1 Reflect.deleteProperty($object, $key)
 builtin 1 Reflect.defineProperty($object, $key, $descriptor)
-builtin 1 Reflect.construct($constructor, $array, $constructor)
-builtin 1 Reflect.apply($function, $expression, $array)
+# known: length-before-the-arguments-are-read
+builtin 1 Reflect.construct($constructor, short($array), $constructor)
+builtin 1 Reflect.apply($function, $expression, short($array))
 builtin 1 $array.push($argument*)
 builtin 1 $array.pop()
 builtin 1 $array.shift()
@@ -869,7 +932,9 @@ builtin 1 $string.toUpperCase()
 builtin 1 $string.isWellFormed()
 builtin 1 String.raw`a${$expression}\n`
 builtin 1 String.fromCharCode($argument*)
-builtin 1 ($number).toString($number)
+# known: digits-in-other-radixes
+builtin 1 ($number).toString($radix)
+builtin 1 ($small).toString($number)
 builtin 1 ($number).toFixed($number)
 builtin 1 Math.max($argument*)
 builtin 1 Math.min($argument*)
@@ -907,7 +972,9 @@ builtin 1 $subject.split($regexp)
 builtin 1 $subject.split($regexp, $small)
 builtin 1 $subject.search($regexp)
 builtin 1 RegExp.escape($string)
-builtin 1 $string.normalize()
+# known: normalize-replaces-lone-surrogates
+builtin@!spidermonkey 1 $string.normalize()
+builtin@spidermonkey 1 $string.toWellFormed().normalize()
 builtin 1 $string.toLowerCase()
 builtin 1 $string.trimStart()
 builtin 1 $string.padEnd($number, $string)
