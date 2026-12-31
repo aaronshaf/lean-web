@@ -12,7 +12,7 @@ use notation::grammar::{self, Production};
 
 use crate::corrections::Correction;
 use crate::edition::{Gone, Transcribed};
-use crate::file::{self, Clause, Header, Item, Kind};
+use crate::file::{self, Clause, Header, Item, Kind, Of};
 use crate::instances;
 use crate::places;
 use crate::print;
@@ -42,9 +42,13 @@ pub struct Later {
     pub elsewhere: Vec<Correction>,
     /// The clauses of which it shows only a part, by their own ids, as `about.txt` says. None of a whole standard that is read for some clauses: it shows all.
     pub shows_some: Option<BTreeSet<String>>,
-    /// The clauses that were written for another edition of the one that they change (`older` in `about.txt`): they add what is new in them, and a correction puts
-    /// each of their other changes onto what is there.
+    /// The clauses that were written for another edition of the one that they change (`older` in `about.txt`): they add the items that the text puts into them, a rule or a table that neither
+    /// they had before nor the clause has that is there, and a correction puts each of their other changes onto what is there.
     pub older: BTreeSet<String>,
+    /// Those of them whose changes the clause of today has already, each with the reason (`there-by-now: <clause>, <why>` in `about.txt`).
+    pub there_by_now: BTreeSet<String>,
+    /// The clause of today that such a one stands for, where neither its id nor its heading says so (`stands-for: <clause> <clause of today>`).
+    pub stands_for: BTreeMap<String, String>,
     /// The clauses that show only the rows that a table gets (`adds-rows` in `about.txt`), and not by a mark that these are new.
     pub adds_rows: BTreeSet<String>,
     /// What it shows of each clause with its changes undone (`defined_in`): what is there, and not in the clause any more, is taken out.
@@ -341,21 +345,45 @@ fn put_in(parts: &mut Vec<Part>, text: &Later, changed: &mut Changed) -> Result<
         let mut new = Vec::new();
         for clause in &part.clauses {
             let one = Clause { of: None, ..clause.clone() };
-            let Some(what) = &clause.of else {
+            // `about.txt` can say which clause of today an older one stands for.
+            let named = text.stands_for.get(&clause.id);
+            let named = named.map(|of| Of { clause: of.clone(), adds: false, is_said: false });
+            let Some(what) = clause.of.as_ref().or(named.as_ref()) else {
                 new.push(one);
                 continue;
             };
-            let adds = what.adds || text.adds_rows.contains(&clause.id);
+            // What is there by now is no change, and another text can change it.
+            if text.there_by_now.contains(&clause.id) {
+                let corrected = text.elsewhere.iter().find(|correction| correction.clause == what.clause);
+                ensure!(
+                    corrected.is_none(),
+                    "about.txt says that all changes of {} are there by now, and a correction changes it",
+                    clause.id
+                );
+                continue;
+            }
+            // One that only gets rows by a correction adds, too.
+            let mut own =
+                text.elsewhere.iter().filter(|correction| correction.clause == what.clause).peekable();
+            let only_rows =
+                text.older.contains(&clause.id) && own.peek().is_some() && own.all(Correction::adds_rows);
+            let adds = what.adds || only_rows || text.adds_rows.contains(&clause.id);
             let of = change(changed, text, &what.clause, &what.clause, adds)?;
             // What the other text only has in words is nothing that something could take the place of.
             let Some((part, at)) = place_of(parts, of.as_deref(), &what.clause) else {
-                new.push(one);
+                // What an older clause has can be in another one by now.
+                match text.older.contains(&clause.id) && !one.items.is_empty() {
+                    true => stands_elsewhere(parts, text, &one)?,
+                    false => new.push(one),
+                }
                 continue;
             };
             let part = &mut parts[part];
             if text.older.contains(&clause.id) {
                 let old = &mut part.part.clauses[at].items;
-                let new = not_among(&defined_in(old)?, &one.items)?;
+                // It shows a rule of |ImportDeclaration| as that was without its |WithClause|: this is nothing new.
+                let shown = text.names_shown.get(&clause.id).into_iter().flatten().cloned();
+                let new = not_among(&defined_in(old)?.into_iter().chain(shown).collect(), &one.items)?;
                 let is_changed = text.elsewhere.iter().any(|correction| correction.clause == what.clause);
                 ensure!(
                     is_changed || !new.is_empty(),
@@ -424,8 +452,14 @@ fn put_in(parts: &mut Vec<Part>, text: &Later, changed: &mut Changed) -> Result<
     own.extend(text.ours.clone().map(|ours| Part::new(Some(text.name.clone()), ours)));
     parts.extend(own.into_iter().filter(|one| !one.part.clauses.is_empty()));
     for correction in &text.elsewhere {
-        let of = text.whose.get(&correction.clause).filter(|of| text.after.first() != Some(of));
-        let (part, _) = place_of(parts, of.map(String::as_str), &correction.clause).with_context(|| {
+        // The last text that has something there: one after it can have the clause only for those that are in it.
+        let of = text.whose.get(&correction.clause);
+        let mut texts = of.into_iter().chain(text.after.iter().rev());
+        let place = texts.find_map(|of| {
+            let of = (text.after.first() != Some(of)).then_some(of.as_str());
+            place_of(parts, of, &correction.clause)
+        });
+        let (part, _) = place.with_context(|| {
             format!(
                 "nothing is left of {}, which the correction {} is about",
                 correction.clause, correction.name
@@ -433,6 +467,25 @@ fn put_in(parts: &mut Vec<Part>, text: &Later, changed: &mut Changed) -> Result<
         })?;
         let one = std::slice::from_mut(&mut parts[part].part);
         correction.apply(one).with_context(|| format!("the correction {}", correction.name))?;
+    }
+    Ok(())
+}
+
+/// Fail unless clauses that are there have all that an older clause defines, and corrections change these.
+fn stands_elsewhere(parts: &[Part], text: &Later, older: &Clause) -> Result<()> {
+    for name in defined_in(&older.items)? {
+        let mut clauses = parts.iter().flat_map(|one| &one.part.clauses);
+        let has = |clause: &&Clause| defined_in(&clause.items).is_ok_and(|names| names.contains(&name));
+        let now = clauses.find(has).with_context(|| {
+            format!("{} was written for an older edition, and nothing has {name} now", older.id)
+        })?;
+        ensure!(
+            text.elsewhere.iter().any(|correction| correction.clause == now.id),
+            "{} is in {} now, and no correction of that has what {} changes: a change got lost",
+            name,
+            now.id,
+            older.id
+        );
     }
     Ok(())
 }
@@ -611,7 +664,7 @@ pub fn keeps_corrections(text: &Later, corrections: &BTreeMap<String, Vec<Correc
 }
 
 /// Add an item to a clause of the edition: the rows of a table that it has to those, and anything else after the others.
-fn add(old: &mut Clause, item: &Item) -> Result<()> {
+pub fn add(old: &mut Clause, item: &Item) -> Result<()> {
     if let Item::Members(more) = item {
         let known = old.items.iter_mut().find_map(|old| match old {
             Item::Members(members) if members.kind == more.kind && members.of == more.of => Some(members),
@@ -627,6 +680,17 @@ fn add(old: &mut Clause, item: &Item) -> Result<()> {
         if let (Some(known), Some(more)) = (&mut known.table, &more.table) {
             known.rows.extend(more.rows.iter().cloned());
         }
+        return Ok(());
+    }
+    if let Item::Abstract(of, more) = item
+        && let Some(known) = old.items.iter_mut().find_map(|old| match old {
+            Item::Abstract(known, methods) if known == of => Some(methods),
+            _ => None,
+        })
+    {
+        let twice = more.iter().find(|new| known.iter().any(|old| old.name == new.name));
+        ensure!(twice.is_none(), "{of} has {} already", twice.map_or("", |method| &method.name));
+        known.extend(more.iter().cloned());
         return Ok(());
     }
     let Item::Table(more) = item else {
@@ -1220,6 +1284,116 @@ $n - 2
         assert!(ids.is_sorted() && made.contains("0x63") && made.contains("0x62"), "{made}");
     }
 
+    /// spec 010 FR10: what a clause for an older edition shows as it was is nothing new, also when the clause of today has it no more; what the text puts into it is. When the clause of today has
+    /// its changes already, `about.txt` says so with the reason, and nothing changes: no correction is about it then.
+    #[test]
+    fn what_an_older_clause_shows_is_not_new() {
+        let texts = Texts::new("shows");
+        let letters = |new: &str| {
+            let grammar = format!(
+                "<emu-grammar type=\"definition\">\n  Letter :::\n    `a`\n  Rune :::\n    `r`\n{new}</emu-grammar>\n"
+            );
+            format!("<emu-clause id=\"sec-letters\">\n<h1>Letters</h1>\n{grammar}</emu-clause>\n")
+        };
+        let made = |new: &str, about: &str, corrections: &str| {
+            let clauses = chapter("sec-seals", &[letters(new)]);
+            let seals = texts.another("seals", &[&texts.edition], &clauses, about);
+            texts.write(&seals.data.join("corrections.txt"), corrections);
+            let made = texts.made_of(&[&seals], "Later: seals")?;
+            Ok::<_, anyhow::Error>(made.values().map(String::as_str).collect::<String>())
+        };
+        let new = "  <ins>Seal :::\n    `s`</ins>\n";
+        let all = made(new, "older: sec-letters\n", "").expect("the new production is there");
+        assert!(all.contains("«Seal» : Production") && !all.contains("«Rune»"), "{all}");
+        let says = "older: sec-letters\nthere-by-now: sec-letters, both are in Word\n";
+        let all = made(new, says, "").expect("nothing changes");
+        assert!(!all.contains("«Seal»") && !all.contains("«Rune»"), "{all}");
+        let correction = format!(
+            "correction x\n  in sec-letters\n  production Letter, alternative 1 #{}\n  becomes\n    `c`\n",
+            places::number_of("`a`")
+        );
+        let error = format!("{:#}", made(new, says, &correction).unwrap_err());
+        assert!(error.contains("are there by now, and a correction changes it"), "{error}");
+        for (about, why) in [
+            ("older: sec-letters\nthere-by-now: sec-letters\n", "not `<clause>, <why>`"),
+            (
+                "there-by-now: sec-letters, both are in Word\n",
+                "sec-letters is no clause for an older edition",
+            ),
+        ] {
+            let error = format!("{:#}", made(new, about, "").unwrap_err());
+            assert!(error.contains(why), "{error}");
+        }
+    }
+
+    /// spec 010 FR10: what a clause for an older edition has can be in another one by now. Where only the words of the clause are left, a correction of the other one has the change, and
+    /// nothing that it defines is forgotten. Where another clause has taken its place, `about.txt` says which.
+    #[test]
+    fn what_an_older_clause_changes_is_somewhere() {
+        let texts = Texts::new("somewhere");
+        let words = "<emu-clause id=\"sec-writing\">\n<h1>Writing</h1>\n<p>A letter is a letter.</p>\n</emu-clause>\n";
+        let caps = texts.another("caps", &[&texts.edition], &chapter("sec-caps", &[words.to_string()]), "");
+        texts.write(&caps.data.join("marks.txt"), "");
+        let after = [&texts.edition, &caps];
+        let made = |id: &str, production: &str, about: &str, corrections: &str| {
+            let grammar = format!(
+                "<emu-grammar type=\"definition\">\n  {production} :::\n    `a`\n    <ins>`c`</ins>\n</emu-grammar>\n"
+            );
+            let writing = format!("<emu-clause id=\"{id}\">\n<h1>Writing</h1>\n{grammar}</emu-clause>\n");
+            let seals = texts.another("seals", &after, &chapter("sec-seals", &[writing]), about);
+            texts.write(&seals.data.join("corrections.txt"), corrections);
+            let made = texts.made_of(&[&caps, &seals], "Later: caps, seals");
+            made.map(|made| lean(&made, "AnnexB/Later/Grammar.lean")).map_err(|error| format!("{error:#}"))
+        };
+        let correction = format!(
+            "correction x\n  in sec-letters\n  production Letter, alternative 1 #{}\n  becomes\n    `a`\n    `c`\n",
+            places::number_of("`a`")
+        );
+        let older = "older: sec-writing\n";
+        let grammar =
+            made("sec-writing", "Letter", older, &correction).expect("the correction has the change");
+        assert!(grammar.contains("0x63"), "{grammar}");
+        let error = made("sec-writing", "Letter", older, "").unwrap_err();
+        assert!(
+            error.contains(
+                "|Letter| is in sec-letters now, and no correction of that has what sec-writing changes"
+            ),
+            "{error}"
+        );
+        let error = made("sec-writing", "Rune", older, &correction).unwrap_err();
+        assert!(
+            error.contains("sec-writing was written for an older edition, and nothing has |Rune| now"),
+            "{error}"
+        );
+        // A text between the two can have the other clause only for what stands in it.
+        let inside = operation("sec-in-letters", "Inside ( _n_: an integer )", "Return _n_.");
+        let shown = format!("<emu-clause id=\"sec-letters\">\n<h1>Letters</h1>\n{inside}</emu-clause>\n");
+        let caps =
+            texts.another("caps", &[&texts.edition], &chapter("sec-caps", &[words.to_string(), shown]), "");
+        let after = [&texts.edition, &caps];
+        let grammar =
+            "<emu-grammar type=\"definition\">\n  Letter :::\n    `a`\n    <ins>`c`</ins>\n</emu-grammar>\n";
+        let writing = format!("<emu-clause id=\"sec-writing\">\n<h1>Writing</h1>\n{grammar}</emu-clause>\n");
+        let seals = texts.another("seals", &after, &chapter("sec-seals", &[writing]), older);
+        texts.write(&seals.data.join("corrections.txt"), &correction);
+        let all =
+            texts.made_of(&[&caps, &seals], "Later: caps, seals").expect("the edition's clause is corrected");
+        assert!(lean(&all, "AnnexB/Later/Grammar.lean").contains("0x63"));
+        texts.another("caps", &[&texts.edition], &chapter("sec-caps", &[words.to_string()]), "");
+        // A clause that no text has any more.
+        let about = "older: sec-written\nstands-for: sec-written sec-letters\n";
+        let grammar =
+            made("sec-written", "Letter", about, &correction).expect("it stands for the one of today");
+        assert!(grammar.contains("0x63"), "{grammar}");
+        let error = made("sec-written", "Letter", about, "").unwrap_err();
+        assert!(error.contains("sec-written is older than sec-letters there"), "{error}");
+        let error = made("sec-written", "Letter", "stands-for: sec-written sec-letters\n", "").unwrap_err();
+        assert!(error.contains("sec-written is no clause for an older edition"), "{error}");
+        let error =
+            made("sec-written", "Letter", &about.replace("sec-letters", "sec-runes"), "").unwrap_err();
+        assert!(error.contains("no text before it has sec-runes"), "{error}");
+    }
+
     /// spec 010 FR10: two texts can add rows to the same table, although neither was written for the other. A text need not mark the rows as new: then `about.txt` says that it
     /// shows only these.
     #[test]
@@ -1247,6 +1421,22 @@ $n - 2
             "[(.enum n%\"small\", .math 1 1), (.enum n%\"huge\", .math 3 1), (.enum n%\"tiny\", .math 3 1)]";
         assert!(clauses.contains(rows), "{clauses}");
         let error = made("").unwrap_err();
+        assert!(
+            error.contains("in the text caps: it changes sec-sizes of the edition, and seals does too"),
+            "{error}"
+        );
+        // One for an older edition, whose correction adds the row. When it changes something else, too, the other text has to be written for it.
+        let older = |corrections: &str| {
+            let seals = texts.another("seals", &[&texts.edition], &sizes("", "huge"), "older: sec-sizes\n");
+            texts.write(&seals.data.join("corrections.txt"), corrections);
+            let caps = texts.another("caps", &[&texts.edition], &sizes("", "tiny"), "adds-rows: sec-sizes\n");
+            let made = texts.made_of(&[&seals, &caps], "Later: seals, caps");
+            made.map(|made| lean(&made, "AnnexB/Later/Clauses.lean")).map_err(|error| format!("{error:#}"))
+        };
+        let row = "correction x\n  in sec-sizes\n  adds\n    table table-sizes\n      ~huge~ => 3\n";
+        assert!(older(row).expect("both add rows").contains(rows));
+        let rule = "correction x\n  in sec-sizes\n  adds\n    grammar\n      Rune :::\n        `r`\n";
+        let error = older(&format!("{row}\n{rule}")).unwrap_err();
         assert!(
             error.contains("in the text caps: it changes sec-sizes of the edition, and seals does too"),
             "{error}"
@@ -1834,6 +2024,8 @@ $n - 2
             elsewhere: vec![],
             shows_some: None,
             older: BTreeSet::new(),
+            there_by_now: BTreeSet::new(),
+            stands_for: BTreeMap::new(),
             adds_rows: BTreeSet::new(),
             names_shown: BTreeMap::new(),
         };
@@ -2150,6 +2342,27 @@ $n - 2
         );
         let marked = state(&whole, "sec-old/prose-1 head\n");
         assert_eq!(marked[0], ("sec-old/prose-1".to_string(), false, true));
+        // What a phrasebook says of a sentence wherever it stands is asked of one that is new, and not of one that the edition has.
+        let table = |cell: &str| {
+            format!(
+                "  <emu-table id=\"table-counts\" caption=\"Counts\">\n    <table>\n      <tr>\n        <th>Size</th>\n        <th>What it does</th>\n      </tr>\n      <tr>\n        <td>~small~</td>\n        <td>{cell}</td>\n      </tr>\n    </table>\n  </emu-table>\n"
+            )
+        };
+        let old = edition::read(&path).expect("it reads");
+        texts.write(&path, &old.replacen(steps, &format!("{steps}{}", table("It counts sheep.")), 1));
+        let counted = |cell: &str| {
+            let text = clause("Old ( )", said, &format!("{steps}{}", table(cell)));
+            let text = texts.another("seals", &[&texts.edition], &text, "");
+            texts.write(
+                &text.data.join("phrasebook.txt"),
+                "[tables]\ntable-counts: 1\n\n[sentences]\nsteps sec-nowhere\n  It counts ….\n",
+            );
+            texts.write(&text.data.join("marks.txt"), "");
+            Units::new(&Known::default(), &text).and_then(|units| units.all()).map(|units| units.len())
+        };
+        assert_eq!(counted("It counts sheep.").expect("nobody asks what its mark names"), 4);
+        let error = format!("{:#}", counted("It counts goats.").unwrap_err());
+        assert!(error.contains("the text has no `sec-nowhere`"), "{error}");
         // Only the heading, and a clause in it.
         let inside = operation("sec-inside", "Inside ( _n_: an integer )", "Return _n_.");
         assert_eq!(state(&clause("Old ( )", "", &inside), ""), is(&[("sec-old", true, false)]));
@@ -2188,6 +2401,26 @@ $n - 2
         };
         assert_eq!(uses(thing), [format!("{}:sec-things/definition-1", texts.edition.input)]);
         assert!(uses(other).contains(&"example-seals:sec-things/definition-1".to_string()));
+    }
+
+    /// spec 004 FR25, spec 010 FR10: what a step calls is some unit's, or nobody knows what the step needs. But for the steps that a clause for an older edition shows, which no longer run, and for a
+    /// method that only the Records of other texts have, which the phrasebook says.
+    #[test]
+    fn what_nothing_defines_is_named() {
+        let texts = Texts::new("unknown");
+        let units = |step: &str, about: &str, words: &str| {
+            let old = operation("sec-old", "Old ( )", step);
+            let text = texts.another("seals", &[&texts.edition], &chapter("sec-seals", &[old]), about);
+            texts.write(&text.data.join("phrasebook.txt"), words);
+            let units = Units::new(&Known::default(), &text).and_then(|units| units.all());
+            units.map(|units| units.len()).map_err(|error| format!("{error:#}"))
+        };
+        let words = "[atom]\n$x.$m()\n  $x.$m()\n";
+        let why = "what no unit defines:\nsec-old calls (Method, \"Hide\")";
+        assert_eq!(units("Return _x_.Hide().", "", words).unwrap_err(), why);
+        assert!(units("Return _x_.Hide().", "", &format!("{words}\n[without]\nHat Record.Hide\n")).is_ok());
+        assert!(units("Return _x_.Hide().", "", &format!("{words}\n[without]\nHat Record.Lift\n")).is_err());
+        assert!(units("Return _x_.Hide().", "older: sec-old\n", words).is_ok());
     }
 
     /// spec 010 FR10: a chapter that `about.txt` leaves to another text of the same file takes nothing away, and has taken in nothing.

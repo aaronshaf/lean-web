@@ -11,10 +11,10 @@ open Ecma EcmaEngine EcmaEngine.KernelTest
 open Intl.Zones (withZones)
 
 theorem withLaterTexts (parser : ParserOps) :
-    linkedParts Ecma.Gen.Es2026.AnnexB.Next.Later.program parser Host.Test.programWithText = some (partsOf Es2026, datesOf Later) := by kernel_computes
+    linkedParts Ecma.Gen.Es2026.AnnexB.Next.Later.program parser Host.Test.programOfLaterTexts = some (partsOf Es2026, datesOf Later) := by kernel_computes
 
 theorem withLaterTexts_with_zones (parser : ParserOps) :
-    linkedParts (withZones Ecma.Gen.Es2026.AnnexB.Next.Later.program) parser Host.Test.programWithText = some (partsOf Es2026, datesOf Later) := by kernel_computes
+    linkedParts (withZones Ecma.Gen.Es2026.AnnexB.Next.Later.program) parser Host.Test.programOfLaterTexts = some (partsOf Es2026, datesOf Later) := by kernel_computes
 
 
 end Run.ShortcutsTest

@@ -11,7 +11,7 @@
 use std::collections::BTreeMap;
 
 use crate::file::{Header, Item};
-use crate::term::{Line, Term};
+use crate::term::{Line, Term, in_chains};
 
 /// What is known of a value.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -144,6 +144,7 @@ fn is_ended(lines: &[Line]) -> bool {
             _ => false,
         }
     }
+    let lines: Vec<&Line> = in_chains(lines).into_iter().map(|(_, line)| line).collect();
     let Some(last) = lines.last() else { return false };
     match &last.step {
         Term::Node("repeat", _) => true,
@@ -155,7 +156,7 @@ fn is_ended(lines: &[Line]) -> bool {
                 _ => is_ended(&line.body),
             };
             let first = lines.iter().rposition(|line| line.step.is("if") || line.step.is("ifthen"));
-            first.is_some_and(|first| lines[first..].iter().all(ends))
+            first.is_some_and(|first| lines[first..].iter().copied().all(ends))
         }
         step => step_ends(step),
     }

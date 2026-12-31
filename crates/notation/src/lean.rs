@@ -11,7 +11,7 @@ use notation::grammar::{self, Lookahead, Production, Symbol};
 use crate::alternatives::{Alternatives, alternative_id};
 use crate::before::FOLLOWING;
 use crate::code::{Code, apply, atom, boolean, code_points, name, quoted};
-use crate::term::{BEFORE, Line, NOT_GIVEN, SEVERAL, Term, UNTRANSCRIBED, untranscribed};
+use crate::term::{BEFORE, Line, NOT_GIVEN, SEVERAL, Term, UNTRANSCRIBED, in_chains, is_else, untranscribed};
 
 // Grammars
 
@@ -1052,25 +1052,24 @@ impl Writer<'_> {
         place: &dyn Fn(usize) -> Vec<usize>,
         are_steps: bool,
     ) -> Result<Code> {
-        let is_else = |line: &Line| {
-            matches!(line.step, Term::Node("elseif" | "elseifthen" | "elseifgoeson" | "else" | "elsedo", _))
-        };
+        let lines = in_chains(lines);
         let mut out: Vec<Code> = Vec::new();
         let mut i = 0;
         while i < lines.len() {
-            ensure!(!is_else(&lines[i]), "an “else” without “if”");
-            let more = lines[i + 1..].iter().take_while(|line| is_else(line)).count();
+            let (at, line) = lines[i];
+            ensure!(!is_else(line), "an “else” without “if”");
+            let more = lines[i + 1..].iter().take_while(|(_, line)| is_else(line)).count();
             let end = i + 1 + more;
-            if are_steps {
-                out.extend(self.tests_before(&place(i + 1))?);
+            if are_steps && (i == 0 || lines[i - 1].0 != at) {
+                out.extend(self.tests_before(&place(at + 1))?);
             }
-            match lines[i].step {
+            match line.step {
                 Term::Node("if" | "ifthen" | "ifgoeson", _) => {
-                    out.push(self.branches(&lines[i..end], place, i + 1)?)
+                    out.push(self.branches(&lines[i..end], place)?)
                 }
                 _ => {
                     ensure!(more == 0, "an “else” after something that is no “if”");
-                    out.extend(self.step(&lines[i].step, &lines[i].body, &place(i + 1))?);
+                    out.extend(self.step(&line.step, &line.body, &place(at + 1))?);
                 }
             }
             i = end;
@@ -1078,10 +1077,10 @@ impl Writer<'_> {
         Ok(Code::List(out))
     }
 
-    /// An “if” with the “else”s after it, the first of them the step `at`.
-    fn branches(&self, lines: &[Line], place_of: &dyn Fn(usize) -> Vec<usize>, at: usize) -> Result<Code> {
-        let (first, rest) = lines.split_first().context("a branch")?;
-        let place = place_of(at);
+    /// An “if” with the “else”s after it, each with its place in the list.
+    fn branches(&self, lines: &[(usize, &Line)], place_of: &dyn Fn(usize) -> Vec<usize>) -> Result<Code> {
+        let ((at, first), rest) = lines.split_first().context("a branch")?;
+        let place = place_of(at + 1);
         let yes = |then: Option<&Term>| match then {
             Some(then) => Ok(Code::List(self.step(then, &first.body, &under(&place, 0))?)),
             None => self.lines(&first.body, &place),
@@ -1098,13 +1097,13 @@ impl Writer<'_> {
             (Term::Node("elsedo", _), [then]) => return yes(Some(then)),
             _ => bail!("not a branch: {:?}", first.step),
         };
-        let no = match rest.first().map(|line| &line.step) {
+        let no = match rest.first().map(|(_, line)| &line.step) {
             None => Code::List(vec![]),
             Some(Term::Node("else" | "elsedo", _)) => {
                 ensure!(rest.len() == 1, "something after “else”");
-                self.branches(rest, place_of, at + 1)?
+                self.branches(rest, place_of)?
             }
-            Some(_) => Code::List(vec![self.branches(rest, place_of, at + 1)?]),
+            Some(_) => Code::List(vec![self.branches(rest, place_of)?]),
         };
         Ok(apply(".if_", vec![path_of(&place)?, self.cond(condition)?, yes, no]))
     }

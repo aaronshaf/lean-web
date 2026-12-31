@@ -437,6 +437,33 @@ impl Edition {
         Ok(named.iter().flat_map(|line| line.split(", ")).map(str::to_string).collect())
     }
 
+    /// The clauses for older editions whose changes are there by now: `there-by-now: sec-hats, a List of Hat Records is what the edition has`.
+    pub fn there_by_now(&self) -> Result<BTreeSet<String>> {
+        let older = self.clauses_that("older")?;
+        let one = |line: String| {
+            let (clause, why) =
+                line.split_once(", ").with_context(|| format!("not `<clause>, <why>`: {line}"))?;
+            ensure!(
+                !why.trim().is_empty() && older.contains(clause),
+                "{clause} is no clause for an older edition"
+            );
+            Ok(clause.to_string())
+        };
+        self.about("there-by-now")?.into_iter().map(one).collect()
+    }
+
+    /// The clauses for older editions that stand for one of today by another id: `stands-for: sec-old-hats sec-hats`.
+    pub fn stands_for(&self) -> Result<BTreeMap<String, String>> {
+        let older = self.clauses_that("older")?;
+        let one = |line: String| {
+            let (clause, now) =
+                line.split_once(' ').with_context(|| format!("not `<clause> <clause of today>`: {line}"))?;
+            ensure!(older.contains(clause), "{clause} is no clause for an older edition");
+            Ok((clause.to_string(), now.to_string()))
+        };
+        self.about("stands-for")?.into_iter().map(one).collect()
+    }
+
     /// What each clause defines with the changes of the text undone, by the names that `later::defined_in` gives. Only the headings of what is there
     /// matter: a step that is older than the edition does not have to be read.
     pub fn names_shown(&self, book: &Phrasebook) -> Result<BTreeMap<String, BTreeSet<String>>> {

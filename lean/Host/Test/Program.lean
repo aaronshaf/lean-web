@@ -195,7 +195,7 @@ def newHostDefined : Expr := .record n%"Record" [n%"Base", n%"Modules"] [undef, 
 
 /-- "Create any host-defined global object properties on _realm_.[[GlobalObject]]." (§9.3.1, step 17) The
 realm's [[HostDefined]] field starts here too: this is the first host-defined operation that runs in it. -/
-def defineGlobalProperties : Alg := operation n%"HostDefineGlobalProperties" [n%"global"] [
+def defineGlobalProperties (more : List Step) : Alg := operation n%"HostDefineGlobalProperties" [n%"global"] ([
   defineGlobal 1 u%"print" (newFunction print u%"print"),
   .let_ 2 n%"$262" (.call n%"OrdinaryObjectCreate"
     [.lit (.intrinsic n%"Object.prototype")]),
@@ -217,8 +217,11 @@ def defineGlobalProperties : Alg := operation n%"HostDefineGlobalProperties" [n%
     define n%"agent" 0x0C06 u%"leaving" (newFunction agentLeaving u%"leaving")],
   define n%"$262" 13 u%"agent" (var n%"agent"),
   defineGlobal 14 u%"$262" (var n%"$262"),
-  .set 15 (.field realm n%"HostDefined") newHostDefined,
-  .return_ 16 unused]
+  .set 15 (.field realm n%"HostDefined") newHostDefined] ++ more ++ [
+  .return_ 16 unused])
+
+/-- "**`AbstractModuleSource`** - a reference to the `%AbstractModuleSource%` constructor which does not appear as a property of the global object": in a program that has it. -/
+def defineAbstractModuleSource : Step := define n%"$262" 0x0F01 u%"AbstractModuleSource" (.lit (.intrinsic n%"AbstractModuleSource"))
 
 /-- "If the host requires use of an exotic object to serve as _realm_'s global object" (§9.3.1, step 10):
 this one does not. -/
@@ -261,6 +264,35 @@ def loadAsWithText : Alg := operation n%"TestHost.LoadAs" [n%"type", n%"path"] (
   .let_ 3 n%"text" (.returnIfAbrupt (.call n%"TestHost.ReadFile" [var n%"path"])),
   .return_ 4 (.returnIfAbrupt (.call n%"ParseJSONModule" [var n%"text"]))]
 
+/-- "Implementers should resolve the specifier `<module source>` to a module that provides a valid Module Source": an object whose [[Prototype]] is an object whose [[Prototype]] is
+%AbstractModuleSource%.prototype (`sec-module-source-objects` of Source Phase Imports). The module is one that exports nothing. Its source object says in [[ModuleRecord]] whose it is. -/
+def moduleWithSource : Alg := operation n%"TestHost.ModuleWithSource" [n%"realm"] [
+  .let_ 1 n%"source" (.call n%"OrdinaryObjectCreate" [.call n%"OrdinaryObjectCreate" [.lit (.intrinsic n%"AbstractModuleSource.prototype")], .list [.lit (.field n%"ModuleRecord")]]),
+  .let_ 2 n%"nothing" (.closure false [{ name := n%"module" }] [] [.return_ 1 (.call n%"NormalCompletion" [unused])]),
+  .let_ 3 n%"empty" (.lit (.enum n%"empty")),
+  .let_ 4 n%"module" (.record n%"Module Record With Source"
+    [n%"Realm", n%"Environment", n%"Namespace", n%"DeferredNamespace", n%"ModuleSource", n%"HostDefined", n%"ExportNames", n%"EvaluationSteps"]
+    [var n%"realm", var n%"empty", var n%"empty", var n%"empty", var n%"source", undef, .list [], var n%"nothing"]),
+  .set 5 (.field (var n%"source") n%"ModuleRecord") (var n%"module"),
+  .return_ 6 (var n%"module")]
+
+/-- Such a module is a Synthetic Module Record that has a source, and says of what kind this is. -/
+def moduleWithSourceSchema : Schema where
+  id := n%"Module Record With Source"
+  parent := some n%"Synthetic Module Record"
+  methods := [(n%"GetModuleSourceKind", n%"Module Record With Source.GetModuleSourceKind")]
+
+/-- HostGetModuleSourceModuleRecord (`sec-hostgetmodulesourcemodulerecord`): "Defines any host-specific module sources, by returning their concrete Module Record. For all other objects,
+returns ~not-a-source~." -/
+def moduleOfSource : Alg := operation n%"HostGetModuleSourceModuleRecord" [n%"specifier"] [
+  .if_ 1 (.hasSlot (var n%"specifier") n%"ModuleRecord") [.return_ 0x0101 (.field (var n%"specifier") n%"ModuleRecord")] [],
+  .return_ 2 (.lit (.enum n%"not-a-source"))]
+
+/-- GetModuleSourceKind of that module: "a constant string for each concrete module record that exposes a source representation". -/
+def moduleSourceKind : Alg :=
+  { operation n%"Module Record With Source.GetModuleSourceKind" [] [.return_ 1 (.lit (.string u%"TestModuleSource"))] with
+    kind := .method n%"Module Record With Source" n%"GetModuleSourceKind", receiver := some n%"module" }
+
 /-- The Module Record that a script, module or realm imports with a request. A realm has one for each path
 and type, so asking again gives the same one: "with the same _result_ each time" (§16.2.1.10). -/
 def loadModule : Alg := operation n%"TestHost.LoadModule" [n%"referrer", n%"moduleRequest"]
@@ -291,6 +323,21 @@ def loadModule : Alg := operation n%"TestHost.LoadModule" [n%"referrer", n%"modu
     .let_ 0x0901 n%"module" (.returnIfAbrupt (.call n%"TestHost.LoadAs" [var n%"type", var n%"path"]))],
   .act 10 .append [loaded (var n%"path") (var n%"type") (var n%"module"), var n%"modules"],
   .return_ 11 (var n%"module")]
+
+/-- `loadModule` for a program with the proposal Source Phase Imports, under another name: `loadModuleOrSource` calls it for a file. -/
+def loadModuleOfFile : Alg := { loadModule with id := n%"TestHost.LoadModuleOfFile" }
+
+/-- `TestHost.LoadModule` in such a program: `<module source>` is no file, and a realm has one module for it, as for any other. -/
+def loadModuleOrSource : Alg := operation n%"TestHost.LoadModule" [n%"referrer", n%"moduleRequest"] (completion := true) [
+  .if_ 1 (.is (.field (var n%"moduleRequest") n%"Specifier") (.lit (.string u%"<module source>"))) [] [
+    .return_ 0x0101 (.returnIfAbrupt (.call n%"TestHost.LoadModuleOfFile" [var n%"referrer", var n%"moduleRequest"]))],
+  .if_ 2 (.isA (var n%"referrer") (.record n%"Realm Record")) [.let_ 0x0201 n%"realm" (var n%"referrer")] [.let_ 0x0202 n%"realm" (.field (var n%"referrer") n%"Realm")],
+  .let_ 3 n%"modules" (.field (.field (var n%"realm") n%"HostDefined") n%"Modules"),
+  .forEach 4 n%"record" (var n%"modules") [
+    .if_ 0x0401 (.is (.field (var n%"record") n%"Path") (.lit (.string u%"<module source>"))) [.return_ 0x040101 (.field (var n%"record") n%"Module")] []],
+  .let_ 5 n%"module" (.call n%"TestHost.ModuleWithSource" [var n%"realm"]),
+  .act 6 .append [loaded (.lit (.string u%"<module source>")) undef (var n%"module"), var n%"modules"],
+  .return_ 7 (var n%"module")]
 
 /-- HostLoadImportedModule (§16.2.1.10): "The host environment must perform
 FinishLoadingImportedModule(_referrer_, _moduleRequest_, _payload_, _result_) … either synchronously or
@@ -468,18 +515,23 @@ def atoms : List Alg := [
   atomic n%"HostRetrieve" [n%"AR"], atomic n%"HostReport" [n%"AR", n%"text"], atomic n%"HostTakeReport" [n%"AR"],
   atomic n%"HostMonotonicNow" [], atomic n%"HostTimeAfter" [n%"milliseconds"], atomic n%"HostSleepUntil" [n%"time"]]
 
-/-- The test host as a program: to be linked with an edition of ECMA-262. `loadAs` says how it loads a file that is imported with a type. -/
-def programWith (loadAs : Alg) : Program where
+/-- The test host as a program: to be linked with an edition of ECMA-262. `loadAs` says how it loads a file that is imported with a type, `loading` is what loads a module, and `more` are
+the last steps of `defineGlobalProperties`. -/
+def programWith (loadAs : Alg) (loading : List Alg := [loadModule]) (more : List Step := []) : Program where
   algs := .ofEntries (([print, createRealm, detachArrayBuffer, evalScript, gc, callIsHTMLDDA, agentStart, agentBroadcast,
-    agentGetReport, agentSleep, agentMonotonicNow, agentReceiveBroadcast, agentReport, agentLeaving, readFile, loadAs, loadModule,
-    newRealm, runScript, parse, loadMain, linkMain, evaluateMain, runJob, runTasks, runAgent] ++ atoms).map fun a => (a.id, a))
-  fills := [defineGlobalProperties, requiresGlobalObject, requiresGlobalThis, loadImportedModule,
+    agentGetReport, agentSleep, agentMonotonicNow, agentReceiveBroadcast, agentReport, agentLeaving, readFile, loadAs,
+    newRealm, runScript, parse, loadMain, linkMain, evaluateMain, runJob, runTasks, runAgent] ++ loading ++ atoms).map fun a => (a.id, a))
+  fills := [defineGlobalProperties more, requiresGlobalObject, requiresGlobalThis, loadImportedModule,
     supportedImportAttributes, enqueuePromiseJob, enqueueCleanupJob]
 
 /-- The test host of an edition alone. -/
 def program : Program := programWith loadAs
 
-/-- The test host of a program with the proposal Import Text. -/
-def programWithText : Program := programWith loadAsWithText
+/-- The test host of a program with the proposals, Import Text and Source Phase Imports among them. -/
+def programOfLaterTexts : Program :=
+  let host := programWith loadAsWithText [loadModuleOfFile, loadModuleOrSource, moduleWithSource, moduleSourceKind] [defineAbstractModuleSource]
+  { host with
+    schemas := .ofEntries [(moduleWithSourceSchema.id, moduleWithSourceSchema)]
+    fills := host.fills ++ [moduleOfSource] }
 
 end Host.Test

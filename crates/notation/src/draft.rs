@@ -551,6 +551,7 @@ impl Drafter<'_> {
                 INTERNAL.iter().find(|of| spec::attribute(tag, "caption") == Some(&internal_caption(of)));
             let item = match (spec::attribute(tag, "type"), of_objects) {
                 (Some("abstract methods"), _) => self.abstract_methods(i, end).map(Some),
+                _ if self.lists_methods(i).is_some() => self.named_methods(i, end).map(Some),
                 (_, Some(of)) => self.internal_methods(i, end, of).map(Some),
                 _ => self.members(i, end),
             };
@@ -854,6 +855,8 @@ impl Drafter<'_> {
             }
             return;
         };
+        // `sdo` is short for what a text can also write out.
+        let kind = if kind == "syntax-directed operation" { "sdo" } else { kind };
         let Some((kind, ..)) = KINDS.iter().find(|(_, _, name)| *name == kind) else {
             self.problem(start, format!("no clause type `{kind}`"));
             return;
@@ -866,10 +869,12 @@ impl Drafter<'_> {
 
     fn header(&mut self, start: usize, end: usize, kind: Kind) -> Result<Drafted> {
         let line = self.lines[start].clone();
-        let one_line = end == start + 1;
+        // A heading can also have its one line between the lines of its tags.
+        let is_apart = end == start + 3 && line.trim() == "<h1>";
+        let one_line = end == start + 1 || is_apart;
         let second = self.lines[start + 1].clone();
         let last = self.lines[end.saturating_sub(2)].clone();
-        let text = match one_line {
+        let text = match one_line && !is_apart {
             true => {
                 line.trim().strip_prefix("<h1>").and_then(|t| t.strip_suffix("</h1>")).context("a heading")?
             }
@@ -970,6 +975,9 @@ impl Drafter<'_> {
         let mut item = Drafted::new(Item::Algorithm(header, vec![]));
         item.words = words;
         item.holes.push(match one_line {
+            _ if is_apart => {
+                (start + 1, end - 1, vec![format!("{}{prefix}{{{{header line}}}}", indent(&second))])
+            }
             true => {
                 let hole = format!("{}<h1>{prefix}{{{{header}}}}{end_of_link}</h1>", indent(&line));
                 (start, end, vec![hole])
@@ -1533,6 +1541,40 @@ impl Drafter<'_> {
             let is_interface = kind.ends_with("properties");
             (is_interface == name.ends_with(" interface")).then(|| (*kind, name, format!("{before}*{after}")))
         })
+    }
+
+    /// What the table that starts on a line is about when its caption says that it has the abstract methods of some Records and nothing else does: “Abstract
+    /// Methods of Module Records”.
+    fn lists_methods(&self, start: usize) -> Option<String> {
+        let caption = spec::attribute(&self.lines[start], "caption")?;
+        caption.strip_prefix("Abstract Methods of ")?.strip_suffix('s').map(str::to_string)
+    }
+
+    /// The methods of such a table, as older editions have it: names with parameters and no types, `ResolveExport(_exportName_ [, _resolveSet_])`. The phrasebook knows
+    /// the header of each (`[headers]`).
+    fn named_methods(&mut self, start: usize, end: usize) -> Result<Drafted> {
+        let of = self.lists_methods(start).context("no caption")?;
+        // The first cell of each row, whatever the row has more: a cell without a heading is there, too.
+        let tags: Vec<&str> = self.lines[..end].iter().map(|line| line.trim()).collect();
+        let first = (start..end).filter(|&i| tags[i].starts_with("<td") && tags[i - 1].starts_with("<tr"));
+        let first = first.map(|i| Cell::at(&self.lines, i)).collect::<Result<Vec<_>>>()?;
+        let tag = self.lines[start].replacen(&format!("Methods of {of}s\""), "Methods of {{abstract}}s\"", 1);
+        let mut holes = vec![(start, start + 1, vec![tag])];
+        let mut methods = Vec::new();
+        for cell in &first {
+            let named = |(known, named): &(Header, Option<String>)| {
+                known.kind == Kind::Method && named.as_deref().unwrap_or("") == cell.text
+            };
+            let known = self.book.headers.iter().find(|one| named(one));
+            let (known, _) = known.with_context(|| {
+                format!("`{}` is no header of a method in `[headers]` of the phrasebook", cell.text)
+            })?;
+            methods.push(known.clone());
+            holes.push(cell.hole("{{method named}}"));
+        }
+        let mut item = Drafted::new(Item::Abstract(of, methods));
+        item.holes = holes;
+        Ok(item)
     }
 
     /// The abstract methods of the Records of a schema.

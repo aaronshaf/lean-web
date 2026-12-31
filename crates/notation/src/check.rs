@@ -403,6 +403,49 @@ $s
         );
     }
 
+    /// spec 010 FR3, FR10: a table of abstract methods can have their names and no types, and the phrasebook has the header of each. A method that it doesn't have is refused. The heading of an
+    /// operation can stand between two lines with tags, and its kind can be written out.
+    #[test]
+    fn methods_without_types_have_headers() {
+        let row = |cell: &str| {
+            format!(
+                "      <tr>\n        <td>\n          {cell}\n        </td>\n        <td>\n        </td>\n      </tr>\n"
+            )
+        };
+        let table = |rows: &str| {
+            format!(
+                "<emu-clause id=\"sec-hats\">\n  <h1>Hats</h1>\n  <emu-table id=\"table-hats\" caption=\"Abstract Methods of Hat Records\">\n    <table>\n      <tr>\n        <th>\n          Method\n        </th>\n        \
+                 <th>\n          Purpose\n        </th>\n      </tr>\n{rows}    </table>\n  </emu-table>\n</emu-clause>\n"
+            )
+        };
+        let lines = "[headers]\nLift() | method Lift(): String\nTip( _n_ [ , _to_ ] ) | method Tip(n: integer, optional to: String): String\n";
+        let book = format!("{BOOK}\n{lines}");
+        let standard = standard_of(&book, &table(&(row("Lift()") + &row("Tip( _n_ [ , _to_ ] )"))));
+        assert_eq!(wrong(&standard), Vec::<String>::new());
+        let shown = file::show(&standard.parts[0].clauses);
+        assert!(
+            shown.contains(
+                "abstract Hat Record\n    Lift(): String\n    Tip(n: integer, optional to: String): String\n"
+            ),
+            "{shown}"
+        );
+        let problems = |spec: &str| {
+            let book = Phrasebook::parse(&book).expect("it reads");
+            let spec = Spec::parse(spec).expect("it has a clause");
+            let names = Names::new(&spec, &book).expect("the headings have names");
+            let found = draft(&book, &names, parts(&spec)[0].text(&spec));
+            found.problems.iter().map(|problem| problem.message.clone()).collect::<Vec<_>>()
+        };
+        assert!(problems(&table(&row("Doff()")))[0].contains("`Doff()` is no header of a method"));
+        // A heading on a line of its own.
+        let apart = "<emu-clause id=\"sec-pad\" type=\"abstract operation\">\n  <h1>\n    Pad ( _x_: a String, _n_: an integer ): a String\n  </h1>\n  <emu-alg>\n    1. Return _x_.\n  </emu-alg>\n</emu-clause>\n";
+        let standard = standard_of(BOOK, apart);
+        assert_eq!(wrong(&standard), Vec::<String>::new());
+        assert!(
+            file::show(&standard.parts[0].clauses).contains("operation Pad(x: String, n: integer): String\n")
+        );
+    }
+
     /// spec 010 FR3: what is read from the standard prints back to it, and is written in the notation.
     #[test]
     fn a_clause_goes_around() {

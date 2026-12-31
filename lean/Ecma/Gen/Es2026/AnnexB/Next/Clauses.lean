@@ -290,6 +290,12 @@ def «module namespace exotic object.[[Get]]» : Alg :=
             .return_ 0x0901
               (.call n%"GetModuleNamespace" [.var n%"targetModule", .lit (.enum n%"evaluation")])]
           [],
+        .if_ 0x0A (.is (.field (.var n%"binding") n%"BindingName") (.lit (.enum n%"source")))
+          [
+            .let_ 0x0A01 n%"moduleSourceObject" (.field (.var n%"targetModule") n%"ModuleSource"),
+            .if_ 0x0A02 (.is (.var n%"moduleSourceObject") (.lit (.enum n%"empty")))
+              [.throw_ 0x0A0200 n%"ReferenceError"] [],
+            .return_ 0x0A03 (.var n%"moduleSourceObject")] [],
         .if_ 0x0A
           (.is (.field (.var n%"binding") n%"BindingName") (.lit (.enum n%"deferred-namespace")))
           [
@@ -1238,6 +1244,7 @@ def «table-well-known-intrinsic-objects» : List (Lit × Lit) :=
     (.intrinsic n%"WeakRef", .string u%"WeakRef"),
     (.intrinsic n%"WeakSet", .string u%"WeakSet"),
     (.intrinsic n%"WrapForValidIteratorPrototype", .enum n%"empty"),
+    (.intrinsic n%"AbstractModuleSource", .enum n%"empty"),
     (.intrinsic n%"ErrorCaptureStackTraceGetter", .enum n%"empty"),
     (.intrinsic n%"ErrorCaptureStackTraceSetter", .enum n%"empty")]
 
@@ -2011,6 +2018,9 @@ def «ForIn/OfBodyEvaluation» : Alg :=
 def «EarlyErrors@ImportCall.2» : List EarlyRule :=
   [.syntaxErrorIf (.pred .has [.lit (.enum n%"no-deferred-imports")])]
 
+def «EarlyErrors@ImportCall.3» : List EarlyRule :=
+  [.syntaxErrorIf (.pred .has [.lit (.enum n%"no-source-phase-imports")])]
+
 def «Evaluation@CallExpression.1» : Body :=
   .steps
     [
@@ -2069,12 +2079,20 @@ def «Evaluation@ImportCall.2» : Body :=
         (.returnIfAbrupt
           (.call n%"EvaluateImportCall" [.child n%"ImportCallArguments" 0, .lit (.enum n%"defer")]))]
 
+def «Evaluation@ImportCall.3» : Body :=
+  .steps
+    [
+      .return_ 0x01
+        (.returnIfAbrupt
+          (.call n%"EvaluateImportCall" [.child n%"AssignmentExpression" 0, .lit (.enum n%"source")]))]
+
 def «EvaluateImportCall» : Alg :=
   { id := n%"EvaluateImportCall",
     clause := n%"sec-evaluate-import-call",
     params := [
       { name := n%"args", type := .kind .parseNode },
-      { name := n%"phase", type := .either [.lit (.enum n%"defer"), .lit (.enum n%"evaluation")] }],
+      { name := n%"phase",
+        type := .either [.lit (.enum n%"source"), .lit (.enum n%"defer"), .lit (.enum n%"evaluation")] }],
     returns := .either [.completion .normal (.kind .promise), .completion .abrupt .any],
     completion := true,
     body := .steps
@@ -2082,10 +2100,19 @@ def «EvaluateImportCall» : Alg :=
         .let_ 0x01 n%"referrer" (.call n%"GetActiveScriptOrModule" []),
         .if_ 0x02 (.is (.var n%"referrer") (.lit .null))
           [.set 0x0200 (.var n%"referrer") (.prim .currentRealm [])] [],
-        .let_ 0x03 n%"specifier"
-          (.returnIfAbrupt (.sdo n%"EvaluateImportCallSpecifier" (.var n%"args") [])),
-        .let_ 0x04 n%"options"
-          (.returnIfAbrupt (.sdo n%"EvaluateImportCallOptions" (.var n%"args") [])),
+        .if_ 0x03 (.is (.var n%"phase") (.lit (.enum n%"source")))
+          [
+            .let_ 0x0301 n%"specifierRef" (.returnIfAbrupt (.sdo n%"Evaluation" (.var n%"args") [])),
+            .let_ 0x0302 n%"specifier"
+              (.returnIfAbrupt (.call n%"GetValue" [.var n%"specifierRef"]))]
+          [
+            .let_ 0x0301 n%"specifier"
+              (.returnIfAbrupt (.sdo n%"EvaluateImportCallSpecifier" (.var n%"args") []))],
+        .if_ 0x04 (.is (.var n%"phase") (.lit (.enum n%"source")))
+          [.let_ 0x0400 n%"options" (.lit .undefined)]
+          [
+            .let_ 0x0400 n%"options"
+              (.returnIfAbrupt (.sdo n%"EvaluateImportCallOptions" (.var n%"args") []))],
         .let_ 0x05 n%"promiseCapability"
           (.mustBeNormal (.call n%"NewPromiseCapability" [.lit (.intrinsic n%"Promise")])),
         .let_ 0x06 n%"specifierString"
@@ -2213,7 +2240,8 @@ def «ContinueDynamicImport» : Alg :=
       { name := n%"promiseCapability", type := .record n%"PromiseCapability Record" },
       { name := n%"moduleCompletion",
         type := .either [.completion .normal (.record n%"Module Record"), .completion .throw_ .any] },
-      { name := n%"phase", type := .either [.lit (.enum n%"defer"), .lit (.enum n%"evaluation")] }],
+      { name := n%"phase",
+        type := .either [.lit (.enum n%"source"), .lit (.enum n%"defer"), .lit (.enum n%"evaluation")] }],
     returns := .lit (.enum n%"unused"),
     body := .steps
       [
@@ -2228,6 +2256,27 @@ def «ContinueDynamicImport» : Alg :=
                     .list [.field (.var n%"moduleCompletion") n%"Value"]])),
             .return_ 0x0102 (.lit (.enum n%"unused"))] [],
         .let_ 0x02 n%"module" (.field (.var n%"moduleCompletion") n%"Value"),
+        .if_ 0x02 (.is (.var n%"phase") (.lit (.enum n%"source")))
+          [
+            .let_ 0x0201 n%"moduleSource" (.field (.var n%"module") n%"ModuleSource"),
+            .if_ 0x0202 (.is (.var n%"moduleSource") (.lit (.enum n%"empty")))
+              [
+                .perform 0x020201
+                  (.mustBeNormal
+                    (.call n%"Call"
+                      [
+                        .field (.var n%"promiseCapability") n%"Reject",
+                        .lit .undefined,
+                        .list [.prim .newError [.lit (.enum n%"SyntaxError")]]]))]
+              [
+                .perform 0x020301
+                  (.mustBeNormal
+                    (.call n%"Call"
+                      [
+                        .field (.var n%"promiseCapability") n%"Resolve",
+                        .lit .undefined,
+                        .list [.var n%"moduleSource"]]))],
+            .return_ 0x0204 (.lit (.enum n%"unused"))] [],
         .let_ 0x03 n%"loadPromise" (.method (.var n%"module") n%"LoadRequestedModules" []),
         .let_ 0x04 n%"rejectedClosure"
           (.closure false [{ name := n%"reason" }] [n%"promiseCapability"]
@@ -2424,7 +2473,7 @@ def «ModuleRequests@ImportDeclaration.1+3» : Body :=
             .record n%"ModuleRequest Record" [n%"Specifier", n%"Attributes", n%"Phase"]
               [.var n%"specifier", .var n%"attrs", .lit (.enum n%"evaluation")]])]
 
-def «ModuleRequests@ImportDeclaration.3-2» : Body :=
+def «ModuleRequests@ImportDeclaration.4-2» : Body :=
   .steps
     [
       .let_ 0x01 n%"specifier" (.sdo n%"SV" (.child n%"ModuleSpecifier" 0) []),
@@ -2434,7 +2483,7 @@ def «ModuleRequests@ImportDeclaration.3-2» : Body :=
             .record n%"ModuleRequest Record" [n%"Specifier", n%"Attributes", n%"Phase"]
               [.var n%"specifier", .list [], .lit (.enum n%"evaluation")]])]
 
-def «ModuleRequests@ImportDeclaration.3+2» : Body :=
+def «ModuleRequests@ImportDeclaration.4+2» : Body :=
   .steps
     [
       .let_ 0x01 n%"specifier" (.sdo n%"SV" (.child n%"ModuleSpecifier" 0) []),
@@ -2487,6 +2536,16 @@ def «ModuleRequests@ExportDeclaration.1+3» : Body :=
             .record n%"ModuleRequest Record" [n%"Specifier", n%"Attributes", n%"Phase"]
               [.var n%"specifier", .var n%"attrs", .lit (.enum n%"evaluation")]])]
 
+def «ModuleRequests@ImportDeclaration.3» : Body :=
+  .steps
+    [
+      .let_ 0x01 n%"specifier" (.sdo n%"SV" (.child n%"FromClause" 0) []),
+      .return_ 0x02
+        (.list
+          [
+            .record n%"ModuleRequest Record" [n%"Specifier", n%"Attributes", n%"Phase"]
+              [.var n%"specifier", .list [], .lit (.enum n%"source")]])]
+
 def «EvaluateModuleSync» : Alg :=
   { id := n%"EvaluateModuleSync",
     clause := n%"sec-EvaluateModuleSync",
@@ -2513,12 +2572,41 @@ def «EvaluateModuleSync» : Alg :=
               (.call n%"ThrowCompletion" [.field (.var n%"promise") n%"PromiseResult"])] [],
         .return_ 0x05 (.lit (.enum n%"unused"))] }
 
+def «Cyclic Module Record.LoadRequestedModules» : Alg :=
+  { id := n%"Cyclic Module Record.LoadRequestedModules",
+    clause := n%"sec-LoadRequestedModules",
+    kind := .method n%"Cyclic Module Record" n%"LoadRequestedModules",
+    receiver := some n%"module",
+    params := [{ name := n%"hostDefined", mode := .optional }],
+    returns := .kind .promise,
+    body := .steps
+      [
+        .if_ 0x01 (.not (.isPresent (.var n%"hostDefined")))
+          [.set 0x0100 (.var n%"hostDefined") (.lit (.enum n%"empty"))] [],
+        .let_ 0x02 n%"pc"
+          (.mustBeNormal (.call n%"NewPromiseCapability" [.lit (.intrinsic n%"Promise")])),
+        .let_ 0x03 n%"state"
+          (.record n%"GraphLoadingState Record"
+            [
+              n%"IsLoading",
+              n%"PendingModulesCount",
+              n%"Visited",
+              n%"PromiseCapability",
+              n%"HostDefined"]
+            [.lit (.bool true), .lit (.math 1 1), .list [], .var n%"pc", .var n%"hostDefined"]),
+        .perform 0x04
+          (.call n%"InnerModuleLoading"
+            [.var n%"state", .var n%"module", .lit (.enum n%"recursive-load")]),
+        .return_ 0x05 (.field (.var n%"pc") n%"Promise")] }
+
 def «InnerModuleLoading» : Alg :=
   { id := n%"InnerModuleLoading",
     clause := n%"sec-InnerModuleLoading",
     params := [
       { name := n%"state", type := .record n%"GraphLoadingState Record" },
-      { name := n%"module", type := .record n%"Module Record" }],
+      { name := n%"module", type := .record n%"Module Record" },
+      { name := n%"loadType",
+        type := .either [.lit (.enum n%"single"), .lit (.enum n%"recursive-load")] }],
     returns := .lit (.enum n%"unused"),
     body := .steps
       [
@@ -2526,6 +2614,7 @@ def «InnerModuleLoading» : Alg :=
         .if_ 0x02
           (.and
             [
+              .is (.var n%"loadType") (.lit (.enum n%"recursive-load")),
               .isA (.var n%"module") (.record n%"Cyclic Module Record"),
               .is (.field (.var n%"module") n%"Status") (.lit (.enum n%"new")),
               .not (.contains (.field (.var n%"state") n%"Visited") (.var n%"module"))])
@@ -2546,16 +2635,24 @@ def «InnerModuleLoading» : Alg :=
                     .let_ 0x02040101 n%"error"
                       (.call n%"ThrowCompletion" [.prim .newError [.lit (.enum n%"SyntaxError")]]),
                     .perform 0x02040102
-                      (.call n%"ContinueModuleLoading" [.var n%"state", .var n%"error"])]
+                      (.call n%"ContinueModuleLoading"
+                        [.var n%"state", .var n%"error", .field (.var n%"request") n%"Phase"])]
                   [
                     .if_ 0x020402
                       (.exists_ n%"record" (.field (.var n%"module") n%"LoadedModules")
                         (.is (.call n%"ModuleRequestsKeyEqual" [.var n%"record", .var n%"request"])
                           (.lit (.bool true))))
                       [
+                        .if_ 0x02040201
+                          (.is (.field (.var n%"request") n%"Phase") (.lit (.enum n%"source")))
+                          [.let_ 0x0204020100 n%"innerLoadType" (.lit (.enum n%"single"))]
+                          [.let_ 0x0204020100 n%"innerLoadType" (.lit (.enum n%"recursive-load"))],
                         .perform 0x02040201
                           (.call n%"InnerModuleLoading"
-                            [.var n%"state", .field (.var n%"record") n%"Module"])]
+                            [
+                              .var n%"state",
+                              .field (.var n%"record") n%"Module",
+                              .var n%"innerLoadType"])]
                       [
                         .perform 0x02040301
                           (.call n%"HostLoadImportedModule"
@@ -2589,6 +2686,124 @@ def «InnerModuleLoading» : Alg :=
                     .lit .undefined,
                     .list [.lit .undefined]]))] [],
         .return_ 0x06 (.lit (.enum n%"unused"))] }
+
+def «ContinueModuleLoading» : Alg :=
+  { id := n%"ContinueModuleLoading",
+    clause := n%"sec-ContinueModuleLoading",
+    params := [
+      { name := n%"state", type := .record n%"GraphLoadingState Record" },
+      { name := n%"moduleCompletion",
+        type := .either [.completion .normal (.record n%"Module Record"), .completion .throw_ .any] },
+      { name := n%"phase",
+        type := .either [.lit (.enum n%"source"), .lit (.enum n%"defer"), .lit (.enum n%"evaluation")] }],
+    returns := .lit (.enum n%"unused"),
+    body := .steps
+      [
+        .if_ 0x01 (.is (.field (.var n%"state") n%"IsLoading") (.lit (.bool false)))
+          [.return_ 0x0100 (.lit (.enum n%"unused"))] [],
+        .if_ 0x02 (.isA (.var n%"moduleCompletion") (.completion .normal .any))
+          [
+            .if_ 0x0201 (.is (.var n%"phase") (.lit (.enum n%"source")))
+              [.let_ 0x020100 n%"loadType" (.lit (.enum n%"single"))]
+              [.let_ 0x020100 n%"loadType" (.lit (.enum n%"recursive-load"))],
+            .perform 0x0201
+              (.call n%"InnerModuleLoading"
+                [.var n%"state", .field (.var n%"moduleCompletion") n%"Value", .var n%"loadType"])]
+          [
+            .set 0x0301 (.field (.var n%"state") n%"IsLoading") (.lit (.bool false)),
+            .perform 0x0302
+              (.mustBeNormal
+                (.call n%"Call"
+                  [
+                    .field (.field (.var n%"state") n%"PromiseCapability") n%"Reject",
+                    .lit .undefined,
+                    .list [.field (.var n%"moduleCompletion") n%"Value"]]))],
+        .return_ 0x04 (.lit (.enum n%"unused"))] }
+
+def «InnerModuleLinking» : Alg :=
+  { id := n%"InnerModuleLinking",
+    clause := n%"sec-InnerModuleLinking",
+    params := [
+      { name := n%"module", type := .record n%"Module Record" },
+      { name := n%"stack", type := .listOf (.record n%"Cyclic Module Record") },
+      { name := n%"index", type := .kind .nonNegativeInteger }],
+    returns := .either [.completion .normal (.kind .nonNegativeInteger), .completion .throw_ .any],
+    completion := true,
+    body := .steps
+      [
+        .if_ 0x01 (.not (.isA (.var n%"module") (.record n%"Cyclic Module Record")))
+          [
+            .perform 0x0101 (.returnIfAbrupt (.method (.var n%"module") n%"Link" [])),
+            .return_ 0x0102 (.var n%"index")] [],
+        .if_ 0x02
+          (.isOneOf (.field (.var n%"module") n%"Status")
+            [
+              .lit (.enum n%"linking"),
+              .lit (.enum n%"linked"),
+              .lit (.enum n%"evaluating-async"),
+              .lit (.enum n%"evaluated")]) [.return_ 0x0201 (.var n%"index")] [],
+        .assert 0x03 (.is (.field (.var n%"module") n%"Status") (.lit (.enum n%"unlinked"))),
+        .set 0x04 (.field (.var n%"module") n%"Status") (.lit (.enum n%"linking")),
+        .let_ 0x05 n%"moduleIndex" (.var n%"index"),
+        .set 0x06 (.field (.var n%"module") n%"DFSAncestorIndex") (.var n%"index"),
+        .set 0x07 (.var n%"index") (.prim .add [.var n%"index", .lit (.math 1 1)]),
+        .act 0x08 .append [.var n%"module", .var n%"stack"],
+        .forEach 0x09 n%"request" (.field (.var n%"module") n%"RequestedModules")
+          [
+            .if_ 0x09
+              (.not (.not (.is (.field (.var n%"request") n%"Phase") (.lit (.enum n%"source")))))
+              [.continue_ 0x09] [],
+            .let_ 0x0901 n%"requiredModule"
+              (.call n%"GetImportedModule" [.var n%"module", .var n%"request"]),
+            .set 0x0902 (.var n%"index")
+              (.returnIfAbrupt
+                (.call n%"InnerModuleLinking"
+                  [.var n%"requiredModule", .var n%"stack", .var n%"index"])),
+            .if_ 0x0903 (.isA (.var n%"requiredModule") (.record n%"Cyclic Module Record"))
+              [
+                .assert 0x090301
+                  (.isOneOf (.field (.var n%"requiredModule") n%"Status")
+                    [
+                      .lit (.enum n%"linking"),
+                      .lit (.enum n%"linked"),
+                      .lit (.enum n%"evaluating-async"),
+                      .lit (.enum n%"evaluated")]),
+                .assert 0x090302
+                  (.and
+                    [
+                      .implies
+                        (.is (.field (.var n%"requiredModule") n%"Status")
+                          (.lit (.enum n%"linking")))
+                        (.contains (.var n%"stack") (.var n%"requiredModule")),
+                      .implies (.contains (.var n%"stack") (.var n%"requiredModule"))
+                        (.is (.field (.var n%"requiredModule") n%"Status")
+                          (.lit (.enum n%"linking")))]),
+                .if_ 0x090303
+                  (.is (.field (.var n%"requiredModule") n%"Status") (.lit (.enum n%"linking")))
+                  [
+                    .set 0x09030301 (.field (.var n%"module") n%"DFSAncestorIndex")
+                      (.prim .min
+                        [
+                          .field (.var n%"module") n%"DFSAncestorIndex",
+                          .field (.var n%"requiredModule") n%"DFSAncestorIndex"])] []] []],
+        .perform 0x0A (.returnIfAbrupt (.method (.var n%"module") n%"InitializeEnvironment" [])),
+        .assert 0x0B (.is (.prim .occurrences [.var n%"stack", .var n%"module"]) (.lit (.math 1 1))),
+        .assert 0x0C
+          (.compare .le (.field (.var n%"module") n%"DFSAncestorIndex") (.var n%"moduleIndex")),
+        .if_ 0x0D
+          (.compare .eq (.field (.var n%"module") n%"DFSAncestorIndex") (.var n%"moduleIndex"))
+          [
+            .let_ 0x0D01 n%"done" (.lit (.bool false)),
+            .while_ 0x0D02 (.is (.var n%"done") (.lit (.bool false)))
+              [
+                .let_ 0x0D0201 n%"requiredModule" (.prim .last [.var n%"stack"]),
+                .act 0x0D0202 .removeLast [.var n%"stack"],
+                .assert 0x0D0203 (.isA (.var n%"requiredModule") (.record n%"Cyclic Module Record")),
+                .set 0x0D0204 (.field (.var n%"requiredModule") n%"Status")
+                  (.lit (.enum n%"linked")),
+                .if_ 0x0D0205 (.is (.var n%"requiredModule") (.var n%"module"))
+                  [.set 0x0D020500 (.var n%"done") (.lit (.bool true))] []]] [],
+        .return_ 0x0E (.var n%"index")] }
 
 def «Cyclic Module Record.Evaluate» : Alg :=
   { id := n%"Cyclic Module Record.Evaluate",
@@ -2703,6 +2918,9 @@ def «InnerModuleEvaluation» : Alg :=
         .let_ 0x0A n%"evaluationList" (.list []),
         .forEach 0x0B n%"request" (.field (.var n%"module") n%"RequestedModules")
           [
+            .if_ 0x0B
+              (.not (.not (.is (.field (.var n%"request") n%"Phase") (.lit (.enum n%"source")))))
+              [.continue_ 0x0B] [],
             .let_ 0x0B01 n%"requiredModule"
               (.call n%"GetImportedModule" [.var n%"module", .var n%"request"]),
             .if_ 0x0B02 (.is (.field (.var n%"request") n%"Phase") (.lit (.enum n%"defer")))
@@ -2885,6 +3103,7 @@ def «ParseModule» : Alg :=
               n%"Environment",
               n%"Namespace",
               n%"DeferredNamespace",
+              n%"ModuleSource",
               n%"CycleRoot",
               n%"HasTLA",
               n%"AsyncEvaluationOrder",
@@ -2906,6 +3125,7 @@ def «ParseModule» : Alg :=
               n%"DFSAncestorIndex"]
             [
               .var n%"realm",
+              .lit (.enum n%"empty"),
               .lit (.enum n%"empty"),
               .lit (.enum n%"empty"),
               .lit (.enum n%"empty"),
@@ -2974,6 +3194,13 @@ def «Source Text Module Record.ResolveExport» : Alg :=
                 .let_ 0x060102 n%"importedModule"
                   (.call n%"GetImportedModule"
                     [.var n%"module", .field (.var n%"exportEntry") n%"ModuleRequest"]),
+                .if_ 0x060103
+                  (.is (.field (.var n%"exportEntry") n%"ImportName") (.lit (.enum n%"source")))
+                  [
+                    .claim 0x06010301,
+                    .return_ 0x06010302
+                      (.record n%"ResolvedBinding Record" [n%"Module", n%"BindingName"]
+                        [.var n%"importedModule", .lit (.enum n%"source")])] [],
                 .if_ 0x060103
                   (.is (.field (.var n%"exportEntry") n%"ImportName") (.lit (.enum n%"namespace")))
                   [
@@ -3061,56 +3288,90 @@ def «Source Text Module Record.InitializeEnvironment» : Alg :=
               (.call n%"GetImportedModule"
                 [.var n%"module", .field (.var n%"importEntry") n%"ModuleRequest"]),
             .if_ 0x0702
-              (.is (.field (.var n%"importEntry") n%"ImportName") (.lit (.enum n%"namespace")))
+              (.is (.field (.var n%"importEntry") n%"ImportName") (.lit (.enum n%"source")))
               [
-                .let_ 0x070201 n%"namespace"
-                  (.call n%"GetModuleNamespace"
-                    [
-                      .var n%"importedModule",
-                      .field (.field (.var n%"importEntry") n%"ModuleRequest") n%"Phase"]),
-                .perform 0x070202
+                .let_ 0x070201 n%"moduleSourceObject"
+                  (.field (.var n%"importedModule") n%"ModuleSource"),
+                .if_ 0x070202 (.is (.var n%"moduleSourceObject") (.lit (.enum n%"empty")))
+                  [.throw_ 0x07020200 n%"SyntaxError"] [],
+                .perform 0x070203
                   (.mustBeNormal
                     (.method (.var n%"envRecord") n%"CreateImmutableBinding"
                       [.field (.var n%"importEntry") n%"LocalName", .lit (.bool true)])),
-                .perform 0x070203
+                .perform 0x070204
                   (.mustBeNormal
                     (.method (.var n%"envRecord") n%"InitializeBinding"
-                      [.field (.var n%"importEntry") n%"LocalName", .var n%"namespace"]))]
+                      [.field (.var n%"importEntry") n%"LocalName", .var n%"moduleSourceObject"]))]
               [
-                .let_ 0x070301 n%"resolution"
-                  (.method (.var n%"importedModule") n%"ResolveExport"
-                    [.field (.var n%"importEntry") n%"ImportName"]),
-                .if_ 0x070302
-                  (.isOneOf (.var n%"resolution") [.lit .null, .lit (.enum n%"ambiguous")])
-                  [.throw_ 0x07030200 n%"SyntaxError"] [],
-                .if_ 0x070303
-                  (.isOneOf (.field (.var n%"resolution") n%"BindingName")
-                    [.lit (.enum n%"namespace"), .lit (.enum n%"deferred-namespace")])
+                .if_ 0x0702
+                  (.is (.field (.var n%"importEntry") n%"ImportName") (.lit (.enum n%"namespace")))
                   [
-                    .if_ 0x07030301
-                      (.is (.field (.var n%"resolution") n%"BindingName")
-                        (.lit (.enum n%"namespace")))
-                      [.let_ 0x0703030100 n%"phase" (.lit (.enum n%"evaluation"))]
-                      [.let_ 0x0703030100 n%"phase" (.lit (.enum n%"defer"))],
-                    .let_ 0x07030302 n%"namespace"
+                    .let_ 0x070201 n%"namespace"
                       (.call n%"GetModuleNamespace"
-                        [.field (.var n%"resolution") n%"Module", .var n%"phase"]),
-                    .perform 0x07030303
+                        [
+                          .var n%"importedModule",
+                          .field (.field (.var n%"importEntry") n%"ModuleRequest") n%"Phase"]),
+                    .perform 0x070202
                       (.mustBeNormal
                         (.method (.var n%"envRecord") n%"CreateImmutableBinding"
                           [.field (.var n%"importEntry") n%"LocalName", .lit (.bool true)])),
-                    .perform 0x07030304
+                    .perform 0x070203
                       (.mustBeNormal
                         (.method (.var n%"envRecord") n%"InitializeBinding"
                           [.field (.var n%"importEntry") n%"LocalName", .var n%"namespace"]))]
                   [
-                    .perform 0x07030401
-                      (.call n%"CreateImportBinding"
-                        [
-                          .var n%"envRecord",
-                          .field (.var n%"importEntry") n%"LocalName",
-                          .field (.var n%"resolution") n%"Module",
-                          .field (.var n%"resolution") n%"BindingName"])]]],
+                    .let_ 0x070301 n%"resolution"
+                      (.method (.var n%"importedModule") n%"ResolveExport"
+                        [.field (.var n%"importEntry") n%"ImportName"]),
+                    .if_ 0x070302
+                      (.isOneOf (.var n%"resolution") [.lit .null, .lit (.enum n%"ambiguous")])
+                      [.throw_ 0x07030200 n%"SyntaxError"] [],
+                    .if_ 0x070303
+                      (.is (.field (.var n%"resolution") n%"BindingName") (.lit (.enum n%"source")))
+                      [
+                        .let_ 0x07030301 n%"moduleSourceObject"
+                          (.field (.field (.var n%"resolution") n%"Module") n%"ModuleSource"),
+                        .if_ 0x07030302 (.is (.var n%"moduleSourceObject") (.lit (.enum n%"empty")))
+                          [.throw_ 0x0703030200 n%"SyntaxError"] [],
+                        .perform 0x07030303
+                          (.mustBeNormal
+                            (.method (.var n%"envRecord") n%"CreateImmutableBinding"
+                              [.field (.var n%"importEntry") n%"LocalName", .lit (.bool true)])),
+                        .perform 0x07030304
+                          (.mustBeNormal
+                            (.method (.var n%"envRecord") n%"InitializeBinding"
+                              [
+                                .field (.var n%"importEntry") n%"LocalName",
+                                .var n%"moduleSourceObject"]))]
+                      [
+                        .if_ 0x070303
+                          (.isOneOf (.field (.var n%"resolution") n%"BindingName")
+                            [.lit (.enum n%"namespace"), .lit (.enum n%"deferred-namespace")])
+                          [
+                            .if_ 0x07030301
+                              (.is (.field (.var n%"resolution") n%"BindingName")
+                                (.lit (.enum n%"namespace")))
+                              [.let_ 0x0703030100 n%"phase" (.lit (.enum n%"evaluation"))]
+                              [.let_ 0x0703030100 n%"phase" (.lit (.enum n%"defer"))],
+                            .let_ 0x07030302 n%"namespace"
+                              (.call n%"GetModuleNamespace"
+                                [.field (.var n%"resolution") n%"Module", .var n%"phase"]),
+                            .perform 0x07030303
+                              (.mustBeNormal
+                                (.method (.var n%"envRecord") n%"CreateImmutableBinding"
+                                  [.field (.var n%"importEntry") n%"LocalName", .lit (.bool true)])),
+                            .perform 0x07030304
+                              (.mustBeNormal
+                                (.method (.var n%"envRecord") n%"InitializeBinding"
+                                  [.field (.var n%"importEntry") n%"LocalName", .var n%"namespace"]))]
+                          [
+                            .perform 0x07030401
+                              (.call n%"CreateImportBinding"
+                                [
+                                  .var n%"envRecord",
+                                  .field (.var n%"importEntry") n%"LocalName",
+                                  .field (.var n%"resolution") n%"Module",
+                                  .field (.var n%"resolution") n%"BindingName"])]]]]],
         .let_ 0x08 n%"moduleContext" (.prim .newCodeContext []),
         .act 0x08 .setComponent [.var n%"moduleContext", .lit (.enum n%"Arguments"), .lit .null],
         .act 0x09 .setComponent [.var n%"moduleContext", .lit (.enum n%"Function"), .lit .null],
@@ -3262,11 +3523,13 @@ def «CreateDefaultExportSyntheticModule» : Alg :=
               n%"Environment",
               n%"Namespace",
               n%"DeferredNamespace",
+              n%"ModuleSource",
               n%"HostDefined",
               n%"ExportNames",
               n%"EvaluationSteps"]
             [
               .var n%"realm",
+              .lit (.enum n%"empty"),
               .lit (.enum n%"empty"),
               .lit (.enum n%"empty"),
               .lit (.enum n%"empty"),
@@ -3380,7 +3643,10 @@ def «FinishLoadingImportedModule» : Alg :=
                         .field (.var n%"result") n%"Value"],
                     .field (.var n%"referrer") n%"LoadedModules"]]] [],
         .if_ 0x02 (.isA (.var n%"payload") (.record n%"GraphLoadingState Record"))
-          [.perform 0x0201 (.call n%"ContinueModuleLoading" [.var n%"payload", .var n%"result"])]
+          [
+            .perform 0x0201
+              (.call n%"ContinueModuleLoading"
+                [.var n%"payload", .var n%"result", .field (.var n%"moduleRequest") n%"Phase"])]
           [
             .perform 0x0301
               (.call n%"ContinueDynamicImport"
@@ -3430,6 +3696,9 @@ def «GetModuleNamespace» : Alg :=
 def «EarlyErrors@ImportDeclaration.2» : List EarlyRule :=
   [.syntaxErrorIf (.pred .has [.lit (.enum n%"no-deferred-imports")])]
 
+def «EarlyErrors@ImportDeclaration.3» : List EarlyRule :=
+  [.syntaxErrorIf (.pred .has [.lit (.enum n%"no-source-phase-imports")])]
+
 def «ImportEntries@ImportDeclaration.2» : Body :=
   .steps
     [
@@ -3437,8 +3706,19 @@ def «ImportEntries@ImportDeclaration.2» : Body :=
       .return_ 0x02
         (.sdo n%"ImportEntriesForModule" (.child n%"NameSpaceImport" 0) [.var n%"module"])]
 
-def «ImportEntries@ImportDeclaration.3» : Body :=
+def «ImportEntries@ImportDeclaration.4» : Body :=
   .steps [.return_ 0x01 (.list [])]
+
+def «ImportEntries@ImportDeclaration.3» : Body :=
+  .steps
+    [
+      .let_ 0x01 n%"module" (.prim .first [.sdo n%"ModuleRequests" .thisNode []]),
+      .let_ 0x02 n%"localName"
+        (.prim .first [.sdo n%"BoundNames" (.child n%"ImportedBinding" 0) []]),
+      .let_ 0x03 n%"entry"
+        (.record n%"ImportEntry Record" [n%"ModuleRequest", n%"ImportName", n%"LocalName"]
+          [.var n%"module", .lit (.enum n%"source"), .var n%"localName"]),
+      .return_ 0x04 (.list [.var n%"entry"])]
 
 def «ImportEntriesForModule@NameSpaceImport.1» : Body :=
   .steps
@@ -4452,7 +4732,7 @@ def «Evaluation@SwitchStatement.1» : Body :=
 def «BoundNames@ImportDeclaration.2» : Body :=
   .steps [.return_ 0x01 (.sdo n%"BoundNames" (.child n%"NameSpaceImport" 0) [])]
 
-def «BoundNames@ImportDeclaration.3» : Body :=
+def «BoundNames@ImportDeclaration.4» : Body :=
   .steps [.return_ 0x01 (.list [])]
 
 def «BoundNames@UsingDeclaration.1» : Body :=
@@ -4473,6 +4753,9 @@ def «BoundNames@ExportDeclaration.6» : Body :=
       .if_ 0x02 (.not (.contains (.var n%"declNames") (.lit (.string u%"*default*"))))
         [.act 0x0200 .append [.lit (.string u%"*default*"), .var n%"declNames"]] [],
       .return_ 0x03 (.var n%"declNames")]
+
+def «BoundNames@ImportDeclaration.3» : Body :=
+  .steps [.return_ 0x01 (.sdo n%"BoundNames" (.child n%"ImportedBinding" 0) [])]
 
 def «IsConstantDeclaration@UsingDeclaration.1» : Body :=
   .steps [.return_ 0x01 (.lit (.bool true))]

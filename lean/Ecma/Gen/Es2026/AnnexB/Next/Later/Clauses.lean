@@ -489,6 +489,7 @@ def «table-well-known-intrinsic-objects» : List (Lit × Lit) :=
     (.intrinsic n%"WeakRef", .string u%"WeakRef"),
     (.intrinsic n%"WeakSet", .string u%"WeakSet"),
     (.intrinsic n%"WrapForValidIteratorPrototype", .enum n%"empty"),
+    (.intrinsic n%"AbstractModuleSource", .enum n%"empty"),
     (.intrinsic n%"ErrorCaptureStackTraceGetter", .enum n%"empty"),
     (.intrinsic n%"ErrorCaptureStackTraceSetter", .enum n%"empty"),
     (.intrinsic n%"Temporal", .text [0x54, 0x65, 0x6D, 0x70, 0x6F, 0x72, 0x61, 0x6C])]

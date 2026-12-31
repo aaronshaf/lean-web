@@ -643,6 +643,51 @@ Each difference here is a correction in `spec-data/ecma262/<proposal>/correction
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`, `profiles_have_what_their_engines_ship`.
 
+### Source phase imports, by profile (`sec-imports`, `sec-left-hand-side-expressions` of Source Phase Imports)
+
+- **The reference**: `import source s from "m"` and `import.source("m")` are syntax.
+- **Here** ([no-source-phase-imports](docs/spec-issues/no-source-phase-imports.md)): with the profiles `v8` and `javascriptcore` both are a *SyntaxError*. `spidermonkey` and `test262` have them.
+- **Why**: each engine profile has what its engine ships turned on, and that of V8 stands for Chromium.
+- **The engines**: SpiderMonkey and Node have them.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`, `profiles_have_what_their_engines_ship`; `tests/profiles/source-phase-imports.js`; test262: `language/expressions/dynamic-import`, `language/module-code/source-phase-import`.
+
+### Source phase imports in the steps of ES2026 (Source Phase Imports, all clauses that it changes)
+
+- **The reference**: the proposal shows these clauses as ES2022 has them, with five slips in the new steps.
+- **Here** ([source-phases-in-an-older-edition](docs/spec-issues/source-phases-in-an-older-edition.md)): what is new goes into the steps of ES2026 and of Deferred Imports Evaluation, where ~source~ is a third phase of a request, and the slips are as they can only be meant.
+- **Why**: nothing else is a program with both.
+- **The engines**: Node and SpiderMonkey do as the corrected steps say.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`, `requests_have_a_phase`, `sources_are_loaded_alone`, `sources_are_not_linked`; test262: `language/expressions/dynamic-import`, `language/module-code/source-phase-import`, `staging/source-phase-imports`.
+
+### Sources below a deferred import (`sec-GatherAsynchronousTransitiveDependencies`, step 8, `sec-ReadyForSyncExecution`, step 10)
+
+- **The reference**: both go through every module that a module asks for.
+- **Here** ([source-phases-below-deferred-imports](docs/spec-issues/source-phases-below-deferred-imports.md)): they leave out one that is imported for its source.
+- **Why**: such a module is never linked nor evaluated, and each proposal was written without the other.
+- **The engines**: none has both proposals.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`, `sources_are_not_linked`.
+
+### A source that a namespace has (`sec-module-namespace-exotic-objects-get-p-receiver`, step 10)
+
+- **The reference**: [[Get]] has no case for an export that is a source.
+- **Here** ([source-of-a-namespace](docs/spec-issues/source-of-a-namespace.md)): it has one, whose value is the [[ModuleSource]] of the module, and a *ReferenceError* when it has none.
+- **Why**: without it the step after asks for a binding without a name, and test262 quotes these steps.
+- **The engines**: Node gives the object.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`, `exports_of_a_namespace`; test262: `language/module-code/source-phase-import`.
+
+### Modules without a source (`sec-parsemodule`, step 12, `sec-create-default-export-synthetic-module`, step 3)
+
+- **The reference**: every Module Record has a field [[ModuleSource]], and these two steps make one without it.
+- **Here** ([module-records-without-a-source](docs/spec-issues/module-records-without-a-source.md)): they give it ~empty~.
+- **Why**: it is what the text says of a kind of module without a source.
+- **The engines**: `import.source()` of a module of JavaScript is a *SyntaxError* in Node.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`, `modules_have_no_source`; test262: `language/expressions/dynamic-import`.
+
 ### An operation that the proposal renames is called by its new name (ES2026 §16.2.1.7.1.2, step 2.d.ii, and §16.2.1.9, step 1)
 
 - **The reference**: InnerModuleLoading and GetImportedModule call ModuleRequestsEqual, which Deferred Imports Evaluation calls ModuleRequestsKeyEqual without showing these two.

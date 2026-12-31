@@ -628,6 +628,8 @@ fn units(read: &Read, library: &Library, before: &[Defined]) -> Result<(Vec<Unit
         let names_of_parts = names_of(&clause.id, &parts_of, &data)?;
         let is_left_out = left_out.iter().any(|top| (top.start..top.end).contains(&clause.start));
         let first = out.len();
+        let theirs = as_before.get(&clause.id);
+        let is_repeated = |says: &str| theirs.is_some_and(|theirs| theirs.contains(&same_words(says)));
         for (i, part) in parts_of.iter().enumerate() {
             let own: Vec<_> = names_of_parts.iter().filter(|(.., of)| *of == i).collect();
             let kind = own[0].1;
@@ -635,7 +637,8 @@ fn units(read: &Read, library: &Library, before: &[Defined]) -> Result<(Vec<Unit
                 data.get(i).into_iter().flat_map(|part| &part.holes).map(|&n| &held[n]).collect();
             let own_mark = data.get(i).and_then(|part| part.mark.as_deref());
             let is_whole = !holes.is_empty() && !data[i].says_more_than_data();
-            let marked = Marked::of(own_mark, book, &part.text, !is_whole && !is_left_out)?;
+            let is_asked = !is_whole && !is_left_out && !is_repeated(&part.text);
+            let marked = Marked::of(own_mark, book, &part.text, is_asked)?;
             let waits = match kind {
                 _ if is_whole => None,
                 "algorithm" => Some("an algorithm that is no data yet"),
@@ -710,7 +713,7 @@ fn units(read: &Read, library: &Library, before: &[Defined]) -> Result<(Vec<Unit
                 out.push(new);
                 for (cell, own_mark) in cells {
                     let unit = format!("{table}/cell-{}-{}", cell.row, cell.column);
-                    let marked = Marked::of(own_mark, book, &cell.text, true)?;
+                    let marked = Marked::of(own_mark, book, &cell.text, !is_repeated(&cell.text))?;
                     let kind = kind_of_words(&cell.text);
                     let waits = marked
                         .as_ref()
@@ -826,7 +829,13 @@ fn units(read: &Read, library: &Library, before: &[Defined]) -> Result<(Vec<Unit
         data_of: with_tables(&spec, data_of),
         ..with_ours(edition, book, transcribed, defined, terms)?
     };
-    uses(&defined, before, &calls, &mut out)?;
+    // The steps that a text shows as an older edition had them can call what no text has any more, and an abstract method can be one that only the Records of other texts have.
+    let older = if edition.is_later() { edition.clauses_that("older")? } else { BTreeSet::new() };
+    let is_known = |unit: &str, name: &str| {
+        let is_older = unit.split('/').next().is_some_and(|clause| older.contains(clause));
+        is_older || book.without.iter().any(|(_, method)| method == name)
+    };
+    uses(&defined, before, &calls, &mut out, &is_known)?;
     // What `gen --check` says is missing (`missing.txt`) has a unit here that waits.
     // One that is shown for what stands inside of it lacks nothing.
     let waiting: BTreeSet<&str> = out
@@ -1054,14 +1063,22 @@ fn with_ours(
 }
 
 /// Say of each unit which others it calls. A name that nothing defines is an error. `before` is what the texts define that it is after.
-fn uses(own: &Defined, before: &[Defined], calls: &[BTreeSet<Name>], out: &mut [Unit]) -> Result<()> {
+/// `is_known` says of a unit and a name that nothing has to define it.
+fn uses(
+    own: &Defined,
+    before: &[Defined],
+    calls: &[BTreeSet<Name>],
+    out: &mut [Unit],
+    is_known: &dyn Fn(&str, &str) -> bool,
+) -> Result<()> {
     let all: Vec<&Defined> = [own].into_iter().chain(before).collect();
     let mut unknown = BTreeSet::new();
     for (unit, called) in out.iter_mut().zip(calls) {
         let (units, more) = calls::units_of(&all, called);
         let itself = format!("{}:{}", unit.text, unit.unit);
         unit.uses.extend(units.into_iter().filter(|used| *used != itself));
-        unknown.extend(more.iter().map(|name| format!("{} calls {name:?}", unit.unit)));
+        let more = more.iter().filter(|(_, name)| !is_known(&unit.unit, name));
+        unknown.extend(more.map(|name| format!("{} calls {name:?}", unit.unit)));
     }
     let unknown: Vec<String> = unknown.into_iter().collect();
     ensure!(unknown.is_empty(), "what no unit defines:\n{}", unknown.join("\n"));

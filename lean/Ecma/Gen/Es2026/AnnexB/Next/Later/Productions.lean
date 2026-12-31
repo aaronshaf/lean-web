@@ -10,10 +10,10 @@ open Ecma.Notation
 
 /-- The productions, by nonterminal. -/
 def productions : NameMap Production :=
-  .node n%"AnnotatedDateTime" «AnnotatedDateTime»
+  .node n%"AnnotatedMonthDay" «AnnotatedMonthDay»
     (.node n%"ClassHeritage" «ClassHeritage»
-      (.node n%"ScriptBody" «ScriptBody»
-        (.node n%"ClassAtom" «ClassAtom»
+      (.node n%"Quantifier" «Quantifier»
+        (.node n%"CaseBlock" «CaseBlock»
           (.node n%"Finally" «Finally»
             (.node n%"Catch" «Catch»
               (.node n%"Term" «Term»
@@ -25,52 +25,51 @@ def productions : NameMap Production :=
                 (.node n%"Script" «Script» (.node n%"Module" «Module» .leaf .leaf)
                   (.node n%"TZChar" «TZChar» .leaf .leaf))
                 (.node n%"Elision" «Elision» (.node n%"DateDay" «DateDay» .leaf .leaf) .leaf)))
-            (.node n%"HexDigit" «HexDigit»
+            (.node n%"Duration" «Duration»
               (.node n%"DateSpec" «DateSpec»
                 (.node n%"Pattern" «Pattern» (.node n%"Literal" «Literal» .leaf .leaf)
                   (.node n%"AKeyChar" «AKeyChar» .leaf .leaf))
-                (.node n%"DateYear" «DateYear» (.node n%"DateTime" «DateTime» .leaf .leaf)
-                  (.node n%"Duration" «Duration» .leaf .leaf)))
-              (.node n%"Arguments" «Arguments»
-                (.node n%"TimeSpec" «TimeSpec» (.node n%"Template" «Template» .leaf .leaf)
-                  (.node n%"ASCIISign" «ASCIISign» .leaf .leaf))
-                (.node n%"CaseBlock" «CaseBlock» (.node n%"Assertion" «Assertion» .leaf .leaf) .leaf))))
-          (.node n%"ClassUnion" «ClassUnion»
-            (.node n%"NewTarget" «NewTarget»
-              (.node n%"DateMonth" «DateMonth»
-                (.node n%"ClassTail" «ClassTail» (.node n%"ClassBody" «ClassBody» .leaf .leaf)
-                  (.node n%"CodePoint" «CodePoint» .leaf .leaf))
-                (.node n%"HexDigits" «HexDigits» (.node n%"GroupName" «GroupName» .leaf .leaf)
-                  (.node n%"MonthCode" «MonthCode» .leaf .leaf)))
-              (.node n%"Annotation" «Annotation»
-                (.node n%"SuperCall" «SuperCall» (.node n%"Statement" «Statement» .leaf .leaf)
-                  (.node n%"UTCOffset" «UTCOffset» .leaf .leaf))
-                (.node n%"CaseClause" «CaseClause» (.node n%"AtomEscape" «AtomEscape» .leaf .leaf)
+                (.node n%"DateYear" «DateYear» (.node n%"DateTime" «DateTime» .leaf .leaf) .leaf))
+              (.node n%"ASCIISign" «ASCIISign»
+                (.node n%"Template" «Template» (.node n%"HexDigit" «HexDigit» .leaf .leaf)
+                  (.node n%"TimeSpec" «TimeSpec» .leaf .leaf))
+                (.node n%"Assertion" «Assertion» (.node n%"Arguments" «Arguments» .leaf .leaf) .leaf))))
+          (.node n%"CaseClause" «CaseClause»
+            (.node n%"MonthCode" «MonthCode»
+              (.node n%"CodePoint" «CodePoint»
+                (.node n%"ClassBody" «ClassBody» (.node n%"ClassAtom" «ClassAtom» .leaf .leaf)
+                  (.node n%"ClassTail" «ClassTail» .leaf .leaf))
+                (.node n%"GroupName" «GroupName» (.node n%"DateMonth" «DateMonth» .leaf .leaf)
+                  (.node n%"HexDigits" «HexDigits» .leaf .leaf)))
+              (.node n%"UTCOffset" «UTCOffset»
+                (.node n%"Statement" «Statement» (.node n%"NewTarget" «NewTarget» .leaf .leaf)
+                  (.node n%"SuperCall" «SuperCall» .leaf .leaf))
+                (.node n%"AtomEscape" «AtomEscape» (.node n%"Annotation" «Annotation» .leaf .leaf)
                   .leaf)))
-            (.node n%"ImportMeta" «ImportMeta»
-              (.node n%"Hex4Digits" «Hex4Digits»
-                (.node n%"ForBinding" «ForBinding» (.node n%"Expression" «Expression» .leaf .leaf)
-                  (.node n%"FromClause" «FromClause» .leaf .leaf))
-                (.node n%"ImportCall" «ImportCall» (.node n%"Identifier" «Identifier» .leaf .leaf)
+            (.node n%"ImportCall" «ImportCall»
+              (.node n%"FromClause" «FromClause»
+                (.node n%"Expression" «Expression» (.node n%"ClassUnion" «ClassUnion» .leaf .leaf)
+                  (.node n%"ForBinding" «ForBinding» .leaf .leaf))
+                (.node n%"Identifier" «Identifier» (.node n%"Hex4Digits" «Hex4Digits» .leaf .leaf)
                   .leaf))
-              (.node n%"OctalDigit" «OctalDigit»
-                (.node n%"ModuleBody" «ModuleBody» (.node n%"LetOrConst" «LetOrConst» .leaf .leaf)
-                  (.node n%"ModuleItem" «ModuleItem» .leaf .leaf))
-                (.node n%"Quantifier" «Quantifier» (.node n%"Punctuator" «Punctuator» .leaf .leaf)
+              (.node n%"ModuleItem" «ModuleItem»
+                (.node n%"LetOrConst" «LetOrConst» (.node n%"ImportMeta" «ImportMeta» .leaf .leaf)
+                  (.node n%"ModuleBody" «ModuleBody» .leaf .leaf))
+                (.node n%"Punctuator" «Punctuator» (.node n%"OctalDigit" «OctalDigit» .leaf .leaf)
                   .leaf)))))
         (.node n%"ArgumentList" «ArgumentList»
           (.node n%"ConciseBody" «ConciseBody»
-            (.node n%"BinaryDigit" «BinaryDigit»
-              (.node n%"Alternative" «Alternative»
-                (.node n%"WhiteSpace" «WhiteSpace» (.node n%"TimeSecond" «TimeSecond» .leaf .leaf)
-                  (.node n%"WithClause" «WithClause» .leaf .leaf))
-                (.node n%"AsciiLetter" «AsciiLetter»
-                  (.node n%"Annotations" «Annotations» .leaf .leaf)
-                  (.node n%"AsyncMethod" «AsyncMethod» .leaf .leaf)))
-              (.node n%"ClassRanges" «ClassRanges»
-                (.node n%"CaseClauses" «CaseClauses»
-                  (.node n%"BindingList" «BindingList» .leaf .leaf)
-                  (.node n%"ClassEscape" «ClassEscape» .leaf .leaf))
+            (.node n%"AsyncMethod" «AsyncMethod»
+              (.node n%"WithClause" «WithClause»
+                (.node n%"TimeSecond" «TimeSecond» (.node n%"ScriptBody" «ScriptBody» .leaf .leaf)
+                  (.node n%"WhiteSpace" «WhiteSpace» .leaf .leaf))
+                (.node n%"Annotations" «Annotations»
+                  (.node n%"Alternative" «Alternative» .leaf .leaf)
+                  (.node n%"AsciiLetter" «AsciiLetter» .leaf .leaf)))
+              (.node n%"ClassEscape" «ClassEscape»
+                (.node n%"BindingList" «BindingList»
+                  (.node n%"BinaryDigit" «BinaryDigit» .leaf .leaf)
+                  (.node n%"CaseClauses" «CaseClauses» .leaf .leaf))
                 (.node n%"CommonToken" «CommonToken»
                   (.node n%"ClassString" «ClassString» .leaf .leaf) .leaf)))
             (.node n%"ImportsList" «ImportsList»
@@ -114,338 +113,336 @@ def productions : NameMap Production :=
                   (.node n%"AnnotatedTime" «AnnotatedTime» .leaf .leaf))
                 (.node n%"ClassContents" «ClassContents»
                   (.node n%"ArrowFunction" «ArrowFunction» .leaf .leaf) .leaf))))))
-      (.node n%"AwaitExpression" «AwaitExpression»
-        (.node n%"BooleanLiteral" «BooleanLiteral»
-          (.node n%"SpreadElement" «SpreadElement»
-            (.node n%"DivPunctuator" «DivPunctuator»
-              (.node n%"DateSeparator" «DateSeparator»
+      (.node n%"BindingProperty" «BindingProperty»
+        (.node n%"BreakStatement" «BreakStatement»
+          (.node n%"StatementList" «StatementList»
+            (.node n%"GeneratorBody" «GeneratorBody»
+              (.node n%"DecimalDigits" «DecimalDigits»
                 (.node n%"ControlEscape" «ControlEscape»
                   (.node n%"ClassSetRange" «ClassSetRange» .leaf .leaf)
-                  (.node n%"ControlLetter" «ControlLetter» .leaf .leaf))
-                (.node n%"DecimalEscape" «DecimalEscape»
-                  (.node n%"DecimalDigits" «DecimalDigits» .leaf .leaf)
-                  (.node n%"DefaultClause" «DefaultClause» .leaf .leaf)))
-              (.node n%"ObjectLiteral" «ObjectLiteral»
-                (.node n%"NewExpression" «NewExpression»
-                  (.node n%"GeneratorBody" «GeneratorBody» .leaf .leaf)
-                  (.node n%"NonOctalDigit" «NonOctalDigit» .leaf .leaf))
-                (.node n%"SignedInteger" «SignedInteger»
-                  (.node n%"OptionalChain" «OptionalChain» .leaf .leaf) .leaf)))
-            (.node n%"TimeSeparator" «TimeSeparator»
-              (.node n%"SuperProperty" «SuperProperty»
-                (.node n%"StrWhiteSpace" «StrWhiteSpace»
-                  (.node n%"StatementList" «StatementList» .leaf .leaf)
-                  (.node n%"StringLiteral" «StringLiteral» .leaf .leaf))
-                (.node n%"TemplateSpans" «TemplateSpans»
-                  (.node n%"TZLeadingChar" «TZLeadingChar» .leaf .leaf) .leaf))
-              (.node n%"BindingElement" «BindingElement»
-                (.node n%"WithStatement" «WithStatement»
-                  (.node n%"UTCDesignator" «UTCDesignator» .leaf .leaf)
-                  (.node n%"AsyncArrowHead" «AsyncArrowHead» .leaf .leaf))
-                (.node n%"BlockStatement" «BlockStatement»
-                  (.node n%"BindingPattern" «BindingPattern» .leaf .leaf) .leaf))))
-          (.node n%"LexicalBinding" «LexicalBinding»
-            (.node n%"EscapeSequence" «EscapeSequence»
-              (.node n%"CharacterClass" «CharacterClass»
-                (.node n%"CallExpression" «CallExpression»
-                  (.node n%"BreakStatement" «BreakStatement» .leaf .leaf)
-                  (.node n%"CatchParameter" «CatchParameter» .leaf .leaf))
-                (.node n%"DecimalLiteral" «DecimalLiteral»
-                  (.node n%"DaysDesignator" «DaysDesignator» .leaf .leaf)
-                  (.node n%"EmptyStatement" «EmptyStatement» .leaf .leaf)))
-              (.node n%"IdentifierName" «IdentifierName»
-                (.node n%"ForDeclaration" «ForDeclaration»
-                  (.node n%"ExpressionBody" «ExpressionBody» .leaf .leaf)
-                  (.node n%"GroupSpecifier" «GroupSpecifier» .leaf .leaf))
-                (.node n%"IdentityEscape" «IdentityEscape»
-                  (.node n%"IdentifierPart" «IdentifierPart» .leaf .leaf) .leaf)))
-            (.node n%"ThrowStatement" «ThrowStatement»
-              (.node n%"NativeFunction" «NativeFunction»
-                (.node n%"LowercaseAlpha" «LowercaseAlpha»
-                  (.node n%"LineTerminator" «LineTerminator» .leaf .leaf)
-                  (.node n%"ModuleItemList" «ModuleItemList» .leaf .leaf))
-                (.node n%"TemplateMiddle" «TemplateMiddle»
-                  (.node n%"NumericLiteral" «NumericLiteral» .leaf .leaf) .leaf))
-              (.node n%"AKeyLeadingChar" «AKeyLeadingChar»
-                (.node n%"UnicodeIDStart" «UnicodeIDStart»
-                  (.node n%"TimeDesignator" «TimeDesignator» .leaf .leaf)
-                  (.node n%"WhileStatement" «WhileStatement» .leaf .leaf))
-                (.node n%"ArrowParameters" «ArrowParameters»
-                  (.node n%"AnnotationValue" «AnnotationValue» .leaf .leaf) .leaf)))))
-        (.node n%"WeeksDesignator" «WeeksDesignator»
-          (.node n%"ImportSpecifier" «ImportSpecifier»
-            (.node n%"FieldDefinition" «FieldDefinition»
-              (.node n%"ClassExpression" «ClassExpression»
-                (.node n%"CharacterEscape" «CharacterEscape»
-                  (.node n%"BindingProperty" «BindingProperty» .leaf .leaf)
-                  (.node n%"ClassAtomNoDash" «ClassAtomNoDash» .leaf .leaf))
-                (.node n%"EscapeCharacter" «EscapeCharacter»
-                  (.node n%"ClassSetOperand" «ClassSetOperand» .leaf .leaf)
-                  (.node n%"ExportSpecifier" «ExportSpecifier» .leaf .leaf)))
-              (.node n%"HexNonSurrogate" «HexNonSurrogate»
-                (.node n%"GeneratorMethod" «GeneratorMethod»
-                  (.node n%"FormalParameter" «FormalParameter» .leaf .leaf)
-                  (.node n%"HashbangComment" «HashbangComment» .leaf .leaf))
-                (.node n%"IdentifierStart" «IdentifierStart»
-                  (.node n%"HoursDesignator" «HoursDesignator» .leaf .leaf) .leaf)))
-            (.node n%"ReturnStatement" «ReturnStatement»
-              (.node n%"ModuleSpecifier" «ModuleSpecifier»
-                (.node n%"InputElementDiv" «InputElementDiv»
-                  (.node n%"ImportedBinding" «ImportedBinding» .leaf .leaf)
-                  (.node n%"LabelIdentifier" «LabelIdentifier» .leaf .leaf))
-                (.node n%"OtherPunctuator" «OtherPunctuator»
-                  (.node n%"NameSpaceImport" «NameSpaceImport» .leaf .leaf) .leaf))
-              (.node n%"SyntaxCharacter" «SyntaxCharacter»
-                (.node n%"SourceCharacter" «SourceCharacter»
-                  (.node n%"ShiftExpression" «ShiftExpression» .leaf .leaf)
-                  (.node n%"SwitchStatement" «SwitchStatement» .leaf .leaf))
-                (.node n%"UnaryExpression" «UnaryExpression»
-                  (.node n%"TemplateLiteral" «TemplateLiteral» .leaf .leaf) .leaf))))
-          (.node n%"FormalParameters" «FormalParameters»
-            (.node n%"ClassSubtraction" «ClassSubtraction»
-              (.node n%"ClassDeclaration" «ClassDeclaration»
-                (.node n%"YieldExpression" «YieldExpression»
-                  (.node n%"YearsDesignator" «YearsDesignator» .leaf .leaf)
-                  (.node n%"AsyncConciseBody" «AsyncConciseBody» .leaf .leaf))
-                (.node n%"ClassElementName" «ClassElementName»
-                  (.node n%"ClassElementList" «ClassElementList» .leaf .leaf)
-                  (.node n%"ClassStaticBlock" «ClassStaticBlock» .leaf .leaf)))
-              (.node n%"ExportFromClause" «ExportFromClause»
-                (.node n%"DoWhileStatement" «DoWhileStatement»
-                  (.node n%"DateSpecMonthDay" «DateSpecMonthDay» .leaf .leaf)
-                  (.node n%"DurationDaysPart" «DurationDaysPart» .leaf .leaf))
-                (.node n%"ForInOfStatement" «ForInOfStatement»
-                  (.node n%"FirstCommentLine" «FirstCommentLine» .leaf .leaf) .leaf)))
-            (.node n%"MonthsDesignator" «MonthsDesignator»
-              (.node n%"MemberExpression" «MemberExpression»
-                (.node n%"HexLeadSurrogate" «HexLeadSurrogate»
-                  (.node n%"HTMLCloseComment" «HTMLCloseComment» .leaf .leaf)
-                  (.node n%"LineContinuation" «LineContinuation» .leaf .leaf))
-                (.node n%"ModuleExportName" «ModuleExportName»
-                  (.node n%"MethodDefinition" «MethodDefinition» .leaf .leaf) .leaf))
-              (.node n%"TimeZoneIANAName" «TimeZoneIANAName»
-                (.node n%"PatternCharacter" «PatternCharacter»
-                  (.node n%"MultiLineComment" «MultiLineComment» .leaf .leaf)
-                  (.node n%"QuantifierPrefix" «QuantifierPrefix» .leaf .leaf))
-                (.node n%"UsingDeclaration" «UsingDeclaration»
-                  (.node n%"UpdateExpression" «UpdateExpression» .leaf .leaf) .leaf)))))))
-    (.node n%"AssignmentRestElement" «AssignmentRestElement»
-      (.node n%"IterationStatement" «IterationStatement»
-        (.node n%"SecondsDesignator" «SecondsDesignator»
-          (.node n%"DurationYearsPart" «DurationYearsPart»
-            (.node n%"ContinueStatement" «ContinueStatement»
-              (.node n%"AsyncFunctionBody" «AsyncFunctionBody»
-                (.node n%"AssignmentElement" «AssignmentElement»
-                  (.node n%"AnnotatedMonthDay" «AnnotatedMonthDay» .leaf .leaf)
-                  (.node n%"AssignmentPattern" «AssignmentPattern» .leaf .leaf))
-                (.node n%"ClassIntersection" «ClassIntersection»
-                  (.node n%"BindingIdentifier" «BindingIdentifier» .leaf .leaf)
-                  (.node n%"ClassSetCharacter" «ClassSetCharacter» .leaf .leaf)))
-              (.node n%"DebuggerStatement" «DebuggerStatement»
-                (.node n%"DateTimeSeparator" «DateTimeSeparator»
-                  (.node n%"DateSpecYearMonth" «DateSpecYearMonth» .leaf .leaf)
-                  (.node n%"DateTimeUTCOffset" «DateTimeUTCOffset» .leaf .leaf))
-                (.node n%"DurationWeeksPart" «DurationWeeksPart»
-                  (.node n%"DurationHoursPart" «DurationHoursPart» .leaf .leaf) .leaf)))
-            (.node n%"ImportDeclaration" «ImportDeclaration»
-              (.node n%"HexIntegerLiteral" «HexIntegerLiteral»
-                (.node n%"ExportDeclaration" «ExportDeclaration»
-                  (.node n%"ExponentIndicator" «ExponentIndicator» .leaf .leaf)
-                  (.node n%"HexEscapeSequence" «HexEscapeSequence» .leaf .leaf))
-                (.node n%"HourSubcomponents" «HourSubcomponents»
-                  (.node n%"HexTrailSurrogate" «HexTrailSurrogate» .leaf .leaf) .leaf))
-              (.node n%"NotEscapeSequence" «NotEscapeSequence»
-                (.node n%"MinutesDesignator" «MinutesDesignator»
-                  (.node n%"LabelledStatement" «LabelledStatement» .leaf .leaf)
-                  (.node n%"NonZeroOctalDigit" «NonZeroOctalDigit» .leaf .leaf))
-                (.node n%"PrivateIdentifier" «PrivateIdentifier»
-                  (.node n%"PrimaryExpression" «PrimaryExpression» .leaf .leaf) .leaf))))
-          (.node n%"AsyncArrowFunction" «AsyncArrowFunction»
-            (.node n%"TemplateCharacter" «TemplateCharacter»
-              (.node n%"StrDecimalLiteral" «StrDecimalLiteral»
-                (.node n%"SingleNameBinding" «SingleNameBinding»
-                  (.node n%"SingleLineComment" «SingleLineComment» .leaf .leaf)
-                  (.node n%"StatementListItem" «StatementListItem» .leaf .leaf))
-                (.node n%"StrNumericLiteral" «StrNumericLiteral»
-                  (.node n%"StrIntegerLiteral" «StrIntegerLiteral» .leaf .leaf)
-                  (.node n%"StrWhiteSpaceChar" «StrWhiteSpaceChar» .leaf .leaf)))
-              (.node n%"AnnotatedYearMonth" «AnnotatedYearMonth»
-                (.node n%"VariableStatement" «VariableStatement»
-                  (.node n%"UnicodeIDContinue" «UnicodeIDContinue» .leaf .leaf)
-                  (.node n%"AdditiveExpression" «AdditiveExpression» .leaf .leaf))
-                (.node n%"AssignmentProperty" «AssignmentProperty»
-                  (.node n%"AssignmentOperator" «AssignmentOperator» .leaf .leaf) .leaf)))
-            (.node n%"CoalesceExpression" «CoalesceExpression»
-              (.node n%"BreakableStatement" «BreakableStatement»
-                (.node n%"BindingElementList" «BindingElementList»
-                  (.node n%"AsyncGeneratorBody" «AsyncGeneratorBody» .leaf .leaf)
-                  (.node n%"BindingRestElement" «BindingRestElement» .leaf .leaf))
-                (.node n%"ClassSetExpression" «ClassSetExpression»
-                  (.node n%"ClassControlLetter" «ClassControlLetter» .leaf .leaf) .leaf))
-              (.node n%"FunctionExpression" «FunctionExpression»
-                (.node n%"DurationMonthsPart" «DurationMonthsPart»
-                  (.node n%"DurationDesignator" «DurationDesignator» .leaf .leaf)
-                  (.node n%"EqualityExpression" «EqualityExpression» .leaf .leaf))
-                (.node n%"InputElementRegExp" «InputElementRegExp»
-                  (.node n%"IdentifierPartChar" «IdentifierPartChar» .leaf .leaf) .leaf)))))
-        (.node n%"NormalizedUTCOffset" «NormalizedUTCOffset»
-          (.node n%"BitwiseORExpression" «BitwiseORExpression»
-            (.node n%"TimeZoneAnnotation" «TimeZoneAnnotation»
-              (.node n%"PropertyDefinition" «PropertyDefinition»
-                (.node n%"NonEscapeCharacter" «NonEscapeCharacter»
-                  (.node n%"LexicalDeclaration" «LexicalDeclaration» .leaf .leaf)
-                  (.node n%"OptionalExpression" «OptionalExpression» .leaf .leaf))
-                (.node n%"TemplateMiddleList" «TemplateMiddleList»
-                  (.node n%"TemplateCharacters" «TemplateCharacters» .leaf .leaf)
-                  (.node n%"TemporalTimeString" «TemporalTimeString» .leaf .leaf)))
-              (.node n%"BigIntLiteralSuffix" «BigIntLiteralSuffix»
-                (.node n%"WhiteSpaceSequence" «WhiteSpaceSequence»
-                  (.node n%"TimeZoneIdentifier" «TimeZoneIdentifier» .leaf .leaf)
-                  (.node n%"ArrayBindingPattern" «ArrayBindingPattern» .leaf .leaf))
-                (.node n%"BindingRestProperty" «BindingRestProperty»
-                  (.node n%"BindingPropertyList" «BindingPropertyList» .leaf .leaf) .leaf)))
-            (.node n%"IdentifierReference" «IdentifierReference»
-              (.node n%"FormalParameterList" «FormalParameterList»
-                (.node n%"DurationSecondsPart" «DurationSecondsPart»
-                  (.node n%"DurationMinutesPart" «DurationMinutesPart» .leaf .leaf)
-                  (.node n%"ExpressionStatement" «ExpressionStatement» .leaf .leaf))
-                (.node n%"GeneratorExpression" «GeneratorExpression»
-                  (.node n%"FunctionDeclaration" «FunctionDeclaration» .leaf .leaf) .leaf))
-              (.node n%"LogicalORExpression" «LogicalORExpression»
-                (.node n%"ImportCallArguments" «ImportCallArguments»
-                  (.node n%"IdentifierStartChar" «IdentifierStartChar» .leaf .leaf)
-                  (.node n%"LiteralPropertyName" «LiteralPropertyName» .leaf .leaf))
-                (.node n%"NonemptyClassRanges" «NonemptyClassRanges»
-                  (.node n%"NonEmptyClassString" «NonEmptyClassString» .leaf .leaf) .leaf))))
-          (.node n%"HoistableDeclaration" «HoistableDeclaration»
-            (.node n%"BitwiseXORExpression" «BitwiseXORExpression»
-              (.node n%"AssignmentExpression" «AssignmentExpression»
-                (.node n%"UnicodePropertyName" «UnicodePropertyName»
-                  (.node n%"OctalIntegerLiteral" «OctalIntegerLiteral» .leaf .leaf)
-                  (.node n%"VariableDeclaration" «VariableDeclaration» .leaf .leaf))
-                (.node n%"BinaryIntegerLiteral" «BinaryIntegerLiteral»
-                  (.node n%"AsyncGeneratorMethod" «AsyncGeneratorMethod» .leaf .leaf)
-                  (.node n%"BitwiseANDExpression" «BitwiseANDExpression» .leaf .leaf)))
-              (.node n%"ComputedPropertyName" «ComputedPropertyName»
-                (.node n%"CharacterClassEscape" «CharacterClassEscape»
-                  (.node n%"CallMemberExpression" «CallMemberExpression» .leaf .leaf)
-                  (.node n%"ClassStaticBlockBody" «ClassStaticBlockBody» .leaf .leaf))
-                (.node n%"GeneratorDeclaration" «GeneratorDeclaration»
-                  (.node n%"CoverInitializedName" «CoverInitializedName» .leaf .leaf) .leaf)))
-            (.node n%"StringIntegerLiteral" «StringIntegerLiteral»
-              (.node n%"RegExpIdentifierPart" «RegExpIdentifierPart»
-                (.node n%"ObjectBindingPattern" «ObjectBindingPattern»
-                  (.node n%"LogicalANDExpression" «LogicalANDExpression» .leaf .leaf)
-                  (.node n%"RegExpIdentifierName" «RegExpIdentifierName» .leaf .leaf))
-                (.node n%"RightBracePunctuator" «RightBracePunctuator»
-                  (.node n%"RelationalExpression" «RelationalExpression» .leaf .leaf) .leaf))
-              (.node n%"UnicodePropertyValue" «UnicodePropertyValue»
-                (.node n%"SubstitutionTemplate" «SubstitutionTemplate»
-                  (.node n%"StringNumericLiteral" «StringNumericLiteral» .leaf .leaf)
-                  (.node n%"UnicodeLeadSurrogate" «UnicodeLeadSurrogate» .leaf .leaf))
-                (.node n%"AssignmentElementList" «AssignmentElementList»
-                  (.node n%"ArrowFormalParameters" «ArrowFormalParameters» .leaf .leaf) .leaf))))))
-      (.node n%"DecimalBigIntegerLiteral" «DecimalBigIntegerLiteral»
-        (.node n%"MultiplicativeOperator" «MultiplicativeOperator»
-          (.node n%"SingleStringCharacter" «SingleStringCharacter»
-            (.node n%"MultiLineCommentChars" «MultiLineCommentChars»
-              (.node n%"DecimalIntegerLiteral" «DecimalIntegerLiteral»
-                (.node n%"BindingElisionElement" «BindingElisionElement»
-                  (.node n%"AwaitUsingDeclaration" «AwaitUsingDeclaration» .leaf .leaf)
-                  (.node n%"ConditionalExpression" «ConditionalExpression» .leaf .leaf))
-                (.node n%"FunctionRestParameter" «FunctionRestParameter»
-                  (.node n%"DoubleStringCharacter" «DoubleStringCharacter» .leaf .leaf)
-                  (.node n%"FunctionStatementList" «FunctionStatementList» .leaf .leaf)))
-              (.node n%"RegularExpressionChar" «RegularExpressionChar»
-                (.node n%"RegExpIdentifierStart" «RegExpIdentifierStart»
-                  (.node n%"QuantifiableAssertion" «QuantifiableAssertion» .leaf .leaf)
-                  (.node n%"RegularExpressionBody" «RegularExpressionBody» .leaf .leaf))
-                (.node n%"SingleLineCommentChar" «SingleLineCommentChar»
-                  (.node n%"SingleEscapeCharacter" «SingleEscapeCharacter» .leaf .leaf) .leaf)))
-            (.node n%"AssignmentRestProperty" «AssignmentRestProperty»
-              (.node n%"AnnotationCriticalFlag" «AnnotationCriticalFlag»
-                (.node n%"UnicodeEscapeSequence" «UnicodeEscapeSequence»
-                  (.node n%"TemporalInstantString" «TemporalInstantString» .leaf .leaf)
-                  (.node n%"UnicodeTrailSurrogate" «UnicodeTrailSurrogate» .leaf .leaf))
-                (.node n%"AssignmentPropertyList" «AssignmentPropertyList»
-                  (.node n%"ArrayAssignmentPattern" «ArrayAssignmentPattern» .leaf .leaf) .leaf))
-              (.node n%"ImportedDefaultBinding" «ImportedDefaultBinding»
-                (.node n%"CoalesceExpressionHead" «CoalesceExpressionHead»
-                  (.node n%"ClassStringDisjunction" «ClassStringDisjunction» .leaf .leaf)
-                  (.node n%"DoubleStringCharacters" «DoubleStringCharacters» .leaf .leaf))
-                (.node n%"LineTerminatorSequence" «LineTerminatorSequence»
-                  (.node n%"LeftHandSideExpression" «LeftHandSideExpression» .leaf .leaf) .leaf))))
-          (.node n%"AsyncFunctionExpression" «AsyncFunctionExpression»
-            (.node n%"SingleLineCommentChars" «SingleLineCommentChars»
-              (.node n%"RegularExpressionChars" «RegularExpressionChars»
-                (.node n%"NoSubstitutionTemplate" «NoSubstitutionTemplate»
-                  (.node n%"NativeFunctionAccessor" «NativeFunctionAccessor» .leaf .leaf)
-                  (.node n%"PropertyDefinitionList" «PropertyDefinitionList» .leaf .leaf))
-                (.node n%"RegularExpressionFlags" «RegularExpressionFlags»
-                  (.node n%"RegularExpressionClass" «RegularExpressionClass» .leaf .leaf)
-                  (.node n%"ShortCircuitExpression" «ShortCircuitExpression» .leaf .leaf)))
-              (.node n%"TemporalDurationString" «TemporalDurationString»
-                (.node n%"TemplateEscapeSequence" «TemplateEscapeSequence»
-                  (.node n%"SingleStringCharacters" «SingleStringCharacters» .leaf .leaf)
-                  (.node n%"TemporalDateTimeString" «TemporalDateTimeString» .leaf .leaf))
-                (.node n%"UniqueFormalParameters" «UniqueFormalParameters»
-                  (.node n%"TemporalMonthDayString" «TemporalMonthDayString» .leaf .leaf) .leaf)))
-            (.node n%"TemporalDecimalFraction" «TemporalDecimalFraction»
-              (.node n%"NumericLiteralSeparator" «NumericLiteralSeparator»
-                (.node n%"ClassSetSyntaxCharacter" «ClassSetSyntaxCharacter»
-                  (.node n%"CharacterEscapeSequence" «CharacterEscapeSequence» .leaf .leaf)
-                  (.node n%"InvalidBracedQuantifier" «InvalidBracedQuantifier» .leaf .leaf))
-                (.node n%"ParenthesizedExpression" «ParenthesizedExpression»
-                  (.node n%"ObjectAssignmentPattern" «ObjectAssignmentPattern» .leaf .leaf) .leaf))
-              (.node n%"AssignmentElisionElement" «AssignmentElisionElement»
-                (.node n%"VariableDeclarationList" «VariableDeclarationList»
-                  (.node n%"TemporalYearMonthString" «TemporalYearMonthString» .leaf .leaf)
-                  (.node n%"AnnotationValueComponent" «AnnotationValueComponent» .leaf .leaf))
-                (.node n%"AsyncGeneratorExpression" «AsyncGeneratorExpression»
-                  (.node n%"AsyncFunctionDeclaration" «AsyncFunctionDeclaration» .leaf .leaf) .leaf)))))
-        (.node n%"AsyncArrowBindingIdentifier" «AsyncArrowBindingIdentifier»
-          (.node n%"LegacyOctalIntegerLiteral" «LegacyOctalIntegerLiteral»
-            (.node n%"PropertySetParameterList" «PropertySetParameterList»
-              (.node n%"MultiLineNotAsteriskChar" «MultiLineNotAsteriskChar»
-                (.node n%"ExtendedPatternCharacter" «ExtendedPatternCharacter»
-                  (.node n%"ExponentiationExpression" «ExponentiationExpression» .leaf .leaf)
-                  (.node n%"InputElementTemplateTail" «InputElementTemplateTail» .leaf .leaf))
-                (.node n%"NonDecimalIntegerLiteral" «NonDecimalIntegerLiteral»
-                  (.node n%"MultiplicativeExpression" «MultiplicativeExpression» .leaf .leaf)
-                  (.node n%"PostAsteriskCommentChars" «PostAsteriskCommentChars» .leaf .leaf)))
-              (.node n%"AsyncGeneratorDeclaration" «AsyncGeneratorDeclaration»
-                (.node n%"TemplateSubstitutionTail" «TemplateSubstitutionTail»
-                  (.node n%"RegularExpressionLiteral" «RegularExpressionLiteral» .leaf .leaf)
-                  (.node n%"TemporalDecimalSeparator" «TemporalDecimalSeparator» .leaf .leaf))
-                (.node n%"LegacyOctalEscapeSequence" «LegacyOctalEscapeSequence»
-                  (.node n%"AwaitUsingDeclarationHead" «AwaitUsingDeclarationHead» .leaf .leaf)
+                  (.node n%"DateSeparator" «DateSeparator» .leaf .leaf))
+                (.node n%"DefaultClause" «DefaultClause»
+                  (.node n%"DecimalEscape" «DecimalEscape» .leaf .leaf)
+                  (.node n%"DivPunctuator" «DivPunctuator» .leaf .leaf)))
+              (.node n%"OptionalChain" «OptionalChain»
+                (.node n%"NonOctalDigit" «NonOctalDigit»
+                  (.node n%"NewExpression" «NewExpression» .leaf .leaf)
+                  (.node n%"ObjectLiteral" «ObjectLiteral» .leaf .leaf))
+                (.node n%"SpreadElement" «SpreadElement»
+                  (.node n%"SignedInteger" «SignedInteger» .leaf .leaf) .leaf)))
+            (.node n%"UTCDesignator" «UTCDesignator»
+              (.node n%"TZLeadingChar" «TZLeadingChar»
+                (.node n%"StringLiteral" «StringLiteral»
+                  (.node n%"StrWhiteSpace" «StrWhiteSpace» .leaf .leaf)
+                  (.node n%"SuperProperty" «SuperProperty» .leaf .leaf))
+                (.node n%"TimeSeparator" «TimeSeparator»
+                  (.node n%"TemplateSpans" «TemplateSpans» .leaf .leaf) .leaf))
+              (.node n%"BindingPattern" «BindingPattern»
+                (.node n%"AsyncArrowHead" «AsyncArrowHead»
+                  (.node n%"WithStatement" «WithStatement» .leaf .leaf)
+                  (.node n%"BindingElement" «BindingElement» .leaf .leaf))
+                (.node n%"BooleanLiteral" «BooleanLiteral»
+                  (.node n%"BlockStatement" «BlockStatement» .leaf .leaf) .leaf))))
+          (.node n%"LineTerminator" «LineTerminator»
+            (.node n%"ExpressionBody" «ExpressionBody»
+              (.node n%"DaysDesignator" «DaysDesignator»
+                (.node n%"CatchParameter" «CatchParameter»
+                  (.node n%"CallExpression" «CallExpression» .leaf .leaf)
+                  (.node n%"CharacterClass" «CharacterClass» .leaf .leaf))
+                (.node n%"EmptyStatement" «EmptyStatement»
+                  (.node n%"DecimalLiteral" «DecimalLiteral» .leaf .leaf)
+                  (.node n%"EscapeSequence" «EscapeSequence» .leaf .leaf)))
+              (.node n%"IdentifierPart" «IdentifierPart»
+                (.node n%"GroupSpecifier" «GroupSpecifier»
+                  (.node n%"ForDeclaration" «ForDeclaration» .leaf .leaf)
+                  (.node n%"IdentifierName" «IdentifierName» .leaf .leaf))
+                (.node n%"LexicalBinding" «LexicalBinding»
+                  (.node n%"IdentityEscape" «IdentityEscape» .leaf .leaf) .leaf)))
+            (.node n%"TimeDesignator" «TimeDesignator»
+              (.node n%"NumericLiteral" «NumericLiteral»
+                (.node n%"ModuleItemList" «ModuleItemList»
+                  (.node n%"LowercaseAlpha" «LowercaseAlpha» .leaf .leaf)
+                  (.node n%"NativeFunction" «NativeFunction» .leaf .leaf))
+                (.node n%"ThrowStatement" «ThrowStatement»
+                  (.node n%"TemplateMiddle" «TemplateMiddle» .leaf .leaf) .leaf))
+              (.node n%"AnnotationValue" «AnnotationValue»
+                (.node n%"WhileStatement" «WhileStatement»
+                  (.node n%"UnicodeIDStart" «UnicodeIDStart» .leaf .leaf)
+                  (.node n%"AKeyLeadingChar" «AKeyLeadingChar» .leaf .leaf))
+                (.node n%"AwaitExpression" «AwaitExpression»
+                  (.node n%"ArrowParameters" «ArrowParameters» .leaf .leaf) .leaf)))))
+        (.node n%"YearsDesignator" «YearsDesignator»
+          (.node n%"ImportedBinding" «ImportedBinding»
+            (.node n%"FormalParameter" «FormalParameter»
+              (.node n%"ClassSetOperand" «ClassSetOperand»
+                (.node n%"ClassAtomNoDash" «ClassAtomNoDash»
+                  (.node n%"CharacterEscape" «CharacterEscape» .leaf .leaf)
+                  (.node n%"ClassExpression" «ClassExpression» .leaf .leaf))
+                (.node n%"ExportSpecifier" «ExportSpecifier»
+                  (.node n%"EscapeCharacter" «EscapeCharacter» .leaf .leaf)
+                  (.node n%"FieldDefinition" «FieldDefinition» .leaf .leaf)))
+              (.node n%"HoursDesignator" «HoursDesignator»
+                (.node n%"HashbangComment" «HashbangComment»
+                  (.node n%"GeneratorMethod" «GeneratorMethod» .leaf .leaf)
+                  (.node n%"HexNonSurrogate" «HexNonSurrogate» .leaf .leaf))
+                (.node n%"ImportSpecifier" «ImportSpecifier»
+                  (.node n%"IdentifierStart" «IdentifierStart» .leaf .leaf) .leaf)))
+            (.node n%"ShiftExpression" «ShiftExpression»
+              (.node n%"NameSpaceImport" «NameSpaceImport»
+                (.node n%"LabelIdentifier" «LabelIdentifier»
+                  (.node n%"InputElementDiv" «InputElementDiv» .leaf .leaf)
+                  (.node n%"ModuleSpecifier" «ModuleSpecifier» .leaf .leaf))
+                (.node n%"ReturnStatement" «ReturnStatement»
+                  (.node n%"OtherPunctuator" «OtherPunctuator» .leaf .leaf) .leaf))
+              (.node n%"TemplateLiteral" «TemplateLiteral»
+                (.node n%"SwitchStatement" «SwitchStatement»
+                  (.node n%"SourceCharacter" «SourceCharacter» .leaf .leaf)
+                  (.node n%"SyntaxCharacter" «SyntaxCharacter» .leaf .leaf))
+                (.node n%"WeeksDesignator" «WeeksDesignator»
+                  (.node n%"UnaryExpression" «UnaryExpression» .leaf .leaf) .leaf))))
+          (.node n%"HTMLCloseComment" «HTMLCloseComment»
+            (.node n%"DateSpecMonthDay" «DateSpecMonthDay»
+              (.node n%"ClassElementList" «ClassElementList»
+                (.node n%"AsyncConciseBody" «AsyncConciseBody»
+                  (.node n%"YieldExpression" «YieldExpression» .leaf .leaf)
+                  (.node n%"ClassDeclaration" «ClassDeclaration» .leaf .leaf))
+                (.node n%"ClassStaticBlock" «ClassStaticBlock»
+                  (.node n%"ClassElementName" «ClassElementName» .leaf .leaf)
+                  (.node n%"ClassSubtraction" «ClassSubtraction» .leaf .leaf)))
+              (.node n%"FirstCommentLine" «FirstCommentLine»
+                (.node n%"DurationDaysPart" «DurationDaysPart»
+                  (.node n%"DoWhileStatement" «DoWhileStatement» .leaf .leaf)
+                  (.node n%"ExportFromClause" «ExportFromClause» .leaf .leaf))
+                (.node n%"FormalParameters" «FormalParameters»
+                  (.node n%"ForInOfStatement" «ForInOfStatement» .leaf .leaf) .leaf)))
+            (.node n%"MultiLineComment" «MultiLineComment»
+              (.node n%"MethodDefinition" «MethodDefinition»
+                (.node n%"LineContinuation" «LineContinuation»
+                  (.node n%"HexLeadSurrogate" «HexLeadSurrogate» .leaf .leaf)
+                  (.node n%"MemberExpression" «MemberExpression» .leaf .leaf))
+                (.node n%"MonthsDesignator" «MonthsDesignator»
+                  (.node n%"ModuleExportName" «ModuleExportName» .leaf .leaf) .leaf))
+              (.node n%"UpdateExpression" «UpdateExpression»
+                (.node n%"QuantifierPrefix" «QuantifierPrefix»
+                  (.node n%"PatternCharacter" «PatternCharacter» .leaf .leaf)
+                  (.node n%"TimeZoneIANAName" «TimeZoneIANAName» .leaf .leaf))
+                (.node n%"AnnotatedDateTime" «AnnotatedDateTime»
+                  (.node n%"UsingDeclaration" «UsingDeclaration» .leaf .leaf) .leaf)))))))
+    (.node n%"AwaitUsingDeclaration" «AwaitUsingDeclaration»
+      (.node n%"LexicalDeclaration" «LexicalDeclaration»
+        (.node n%"SingleLineComment" «SingleLineComment»
+          (.node n%"ExponentIndicator" «ExponentIndicator»
+            (.node n%"DateSpecYearMonth" «DateSpecYearMonth»
+              (.node n%"BindingIdentifier" «BindingIdentifier»
+                (.node n%"AssignmentPattern" «AssignmentPattern»
+                  (.node n%"AssignmentElement" «AssignmentElement» .leaf .leaf)
+                  (.node n%"AsyncFunctionBody" «AsyncFunctionBody» .leaf .leaf))
+                (.node n%"ClassSetCharacter" «ClassSetCharacter»
+                  (.node n%"ClassIntersection" «ClassIntersection» .leaf .leaf)
+                  (.node n%"ContinueStatement" «ContinueStatement» .leaf .leaf)))
+              (.node n%"DurationHoursPart" «DurationHoursPart»
+                (.node n%"DateTimeUTCOffset" «DateTimeUTCOffset»
+                  (.node n%"DateTimeSeparator" «DateTimeSeparator» .leaf .leaf)
+                  (.node n%"DebuggerStatement" «DebuggerStatement» .leaf .leaf))
+                (.node n%"DurationYearsPart" «DurationYearsPart»
+                  (.node n%"DurationWeeksPart" «DurationWeeksPart» .leaf .leaf) .leaf)))
+            (.node n%"LabelledStatement" «LabelledStatement»
+              (.node n%"HexTrailSurrogate" «HexTrailSurrogate»
+                (.node n%"HexEscapeSequence" «HexEscapeSequence»
+                  (.node n%"ExportDeclaration" «ExportDeclaration» .leaf .leaf)
+                  (.node n%"HexIntegerLiteral" «HexIntegerLiteral» .leaf .leaf))
+                (.node n%"ImportDeclaration" «ImportDeclaration»
+                  (.node n%"HourSubcomponents" «HourSubcomponents» .leaf .leaf) .leaf))
+              (.node n%"PrimaryExpression" «PrimaryExpression»
+                (.node n%"NonZeroOctalDigit" «NonZeroOctalDigit»
+                  (.node n%"MinutesDesignator" «MinutesDesignator» .leaf .leaf)
+                  (.node n%"NotEscapeSequence" «NotEscapeSequence» .leaf .leaf))
+                (.node n%"SecondsDesignator" «SecondsDesignator»
+                  (.node n%"PrivateIdentifier" «PrivateIdentifier» .leaf .leaf) .leaf))))
+          (.node n%"AsyncGeneratorBody" «AsyncGeneratorBody»
+            (.node n%"UnicodeIDContinue" «UnicodeIDContinue»
+              (.node n%"StrIntegerLiteral" «StrIntegerLiteral»
+                (.node n%"StatementListItem" «StatementListItem»
+                  (.node n%"SingleNameBinding" «SingleNameBinding» .leaf .leaf)
+                  (.node n%"StrDecimalLiteral" «StrDecimalLiteral» .leaf .leaf))
+                (.node n%"StrWhiteSpaceChar" «StrWhiteSpaceChar»
+                  (.node n%"StrNumericLiteral" «StrNumericLiteral» .leaf .leaf)
+                  (.node n%"TemplateCharacter" «TemplateCharacter» .leaf .leaf)))
+              (.node n%"AssignmentOperator" «AssignmentOperator»
+                (.node n%"AdditiveExpression" «AdditiveExpression»
+                  (.node n%"VariableStatement" «VariableStatement» .leaf .leaf)
+                  (.node n%"AnnotatedYearMonth" «AnnotatedYearMonth» .leaf .leaf))
+                (.node n%"AsyncArrowFunction" «AsyncArrowFunction»
+                  (.node n%"AssignmentProperty" «AssignmentProperty» .leaf .leaf) .leaf)))
+            (.node n%"DurationDesignator" «DurationDesignator»
+              (.node n%"ClassControlLetter" «ClassControlLetter»
+                (.node n%"BindingRestElement" «BindingRestElement»
+                  (.node n%"BindingElementList" «BindingElementList» .leaf .leaf)
+                  (.node n%"BreakableStatement" «BreakableStatement» .leaf .leaf))
+                (.node n%"CoalesceExpression" «CoalesceExpression»
+                  (.node n%"ClassSetExpression" «ClassSetExpression» .leaf .leaf) .leaf))
+              (.node n%"IdentifierPartChar" «IdentifierPartChar»
+                (.node n%"EqualityExpression" «EqualityExpression»
+                  (.node n%"DurationMonthsPart" «DurationMonthsPart» .leaf .leaf)
+                  (.node n%"FunctionExpression" «FunctionExpression» .leaf .leaf))
+                (.node n%"IterationStatement" «IterationStatement»
+                  (.node n%"InputElementRegExp" «InputElementRegExp» .leaf .leaf) .leaf)))))
+        (.node n%"OctalIntegerLiteral" «OctalIntegerLiteral»
+          (.node n%"DurationMinutesPart" «DurationMinutesPart»
+            (.node n%"TimeZoneIdentifier" «TimeZoneIdentifier»
+              (.node n%"TemplateCharacters" «TemplateCharacters»
+                (.node n%"OptionalExpression" «OptionalExpression»
+                  (.node n%"NonEscapeCharacter" «NonEscapeCharacter» .leaf .leaf)
+                  (.node n%"PropertyDefinition" «PropertyDefinition» .leaf .leaf))
+                (.node n%"TemporalTimeString" «TemporalTimeString»
+                  (.node n%"TemplateMiddleList" «TemplateMiddleList» .leaf .leaf)
+                  (.node n%"TimeZoneAnnotation" «TimeZoneAnnotation» .leaf .leaf)))
+              (.node n%"BindingPropertyList" «BindingPropertyList»
+                (.node n%"ArrayBindingPattern" «ArrayBindingPattern»
+                  (.node n%"WhiteSpaceSequence" «WhiteSpaceSequence» .leaf .leaf)
+                  (.node n%"BigIntLiteralSuffix" «BigIntLiteralSuffix» .leaf .leaf))
+                (.node n%"BitwiseORExpression" «BitwiseORExpression»
+                  (.node n%"BindingRestProperty" «BindingRestProperty» .leaf .leaf) .leaf)))
+            (.node n%"IdentifierStartChar" «IdentifierStartChar»
+              (.node n%"FunctionDeclaration" «FunctionDeclaration»
+                (.node n%"ExpressionStatement" «ExpressionStatement»
+                  (.node n%"DurationSecondsPart" «DurationSecondsPart» .leaf .leaf)
+                  (.node n%"FormalParameterList" «FormalParameterList» .leaf .leaf))
+                (.node n%"IdentifierReference" «IdentifierReference»
+                  (.node n%"GeneratorExpression" «GeneratorExpression» .leaf .leaf) .leaf))
+              (.node n%"NonEmptyClassString" «NonEmptyClassString»
+                (.node n%"LiteralPropertyName" «LiteralPropertyName»
+                  (.node n%"ImportCallArguments" «ImportCallArguments» .leaf .leaf)
+                  (.node n%"LogicalORExpression" «LogicalORExpression» .leaf .leaf))
+                (.node n%"NormalizedUTCOffset" «NormalizedUTCOffset»
+                  (.node n%"NonemptyClassRanges" «NonemptyClassRanges» .leaf .leaf) .leaf))))
+          (.node n%"LogicalANDExpression" «LogicalANDExpression»
+            (.node n%"CallMemberExpression" «CallMemberExpression»
+              (.node n%"AsyncGeneratorMethod" «AsyncGeneratorMethod»
+                (.node n%"VariableDeclaration" «VariableDeclaration»
+                  (.node n%"UnicodePropertyName" «UnicodePropertyName» .leaf .leaf)
+                  (.node n%"AssignmentExpression" «AssignmentExpression» .leaf .leaf))
+                (.node n%"BitwiseANDExpression" «BitwiseANDExpression»
+                  (.node n%"BinaryIntegerLiteral" «BinaryIntegerLiteral» .leaf .leaf)
+                  (.node n%"BitwiseXORExpression" «BitwiseXORExpression» .leaf .leaf)))
+              (.node n%"CoverInitializedName" «CoverInitializedName»
+                (.node n%"ClassStaticBlockBody" «ClassStaticBlockBody»
+                  (.node n%"CharacterClassEscape" «CharacterClassEscape» .leaf .leaf)
+                  (.node n%"ComputedPropertyName" «ComputedPropertyName» .leaf .leaf))
+                (.node n%"HoistableDeclaration" «HoistableDeclaration»
+                  (.node n%"GeneratorDeclaration" «GeneratorDeclaration» .leaf .leaf) .leaf)))
+            (.node n%"StringNumericLiteral" «StringNumericLiteral»
+              (.node n%"RelationalExpression" «RelationalExpression»
+                (.node n%"RegExpIdentifierName" «RegExpIdentifierName»
+                  (.node n%"ObjectBindingPattern" «ObjectBindingPattern» .leaf .leaf)
+                  (.node n%"RegExpIdentifierPart" «RegExpIdentifierPart» .leaf .leaf))
+                (.node n%"StringIntegerLiteral" «StringIntegerLiteral»
+                  (.node n%"RightBracePunctuator" «RightBracePunctuator» .leaf .leaf) .leaf))
+              (.node n%"ArrowFormalParameters" «ArrowFormalParameters»
+                (.node n%"UnicodeLeadSurrogate" «UnicodeLeadSurrogate»
+                  (.node n%"SubstitutionTemplate" «SubstitutionTemplate» .leaf .leaf)
+                  (.node n%"UnicodePropertyValue" «UnicodePropertyValue» .leaf .leaf))
+                (.node n%"AssignmentRestElement" «AssignmentRestElement»
+                  (.node n%"AssignmentElementList" «AssignmentElementList» .leaf .leaf) .leaf))))))
+      (.node n%"ExponentiationExpression" «ExponentiationExpression»
+        (.node n%"NativeFunctionAccessor" «NativeFunctionAccessor»
+          (.node n%"TemporalInstantString" «TemporalInstantString»
+            (.node n%"QuantifiableAssertion" «QuantifiableAssertion»
+              (.node n%"DoubleStringCharacter" «DoubleStringCharacter»
+                (.node n%"ConditionalExpression" «ConditionalExpression»
+                  (.node n%"BindingElisionElement" «BindingElisionElement» .leaf .leaf)
+                  (.node n%"DecimalIntegerLiteral" «DecimalIntegerLiteral» .leaf .leaf))
+                (.node n%"FunctionStatementList" «FunctionStatementList»
+                  (.node n%"FunctionRestParameter" «FunctionRestParameter» .leaf .leaf)
+                  (.node n%"MultiLineCommentChars" «MultiLineCommentChars» .leaf .leaf)))
+              (.node n%"SingleEscapeCharacter" «SingleEscapeCharacter»
+                (.node n%"RegularExpressionBody" «RegularExpressionBody»
+                  (.node n%"RegExpIdentifierStart" «RegExpIdentifierStart» .leaf .leaf)
+                  (.node n%"RegularExpressionChar" «RegularExpressionChar» .leaf .leaf))
+                (.node n%"SingleStringCharacter" «SingleStringCharacter»
+                  (.node n%"SingleLineCommentChar" «SingleLineCommentChar» .leaf .leaf) .leaf)))
+            (.node n%"ClassStringDisjunction" «ClassStringDisjunction»
+              (.node n%"ArrayAssignmentPattern" «ArrayAssignmentPattern»
+                (.node n%"UnicodeTrailSurrogate" «UnicodeTrailSurrogate»
+                  (.node n%"UnicodeEscapeSequence" «UnicodeEscapeSequence» .leaf .leaf)
+                  (.node n%"AnnotationCriticalFlag" «AnnotationCriticalFlag» .leaf .leaf))
+                (.node n%"AssignmentRestProperty" «AssignmentRestProperty»
+                  (.node n%"AssignmentPropertyList" «AssignmentPropertyList» .leaf .leaf) .leaf))
+              (.node n%"LeftHandSideExpression" «LeftHandSideExpression»
+                (.node n%"DoubleStringCharacters" «DoubleStringCharacters»
+                  (.node n%"CoalesceExpressionHead" «CoalesceExpressionHead» .leaf .leaf)
+                  (.node n%"ImportedDefaultBinding" «ImportedDefaultBinding» .leaf .leaf))
+                (.node n%"MultiplicativeOperator" «MultiplicativeOperator»
+                  (.node n%"LineTerminatorSequence" «LineTerminatorSequence» .leaf .leaf) .leaf))))
+          (.node n%"CharacterEscapeSequence" «CharacterEscapeSequence»
+            (.node n%"SingleStringCharacters" «SingleStringCharacters»
+              (.node n%"RegularExpressionClass" «RegularExpressionClass»
+                (.node n%"PropertyDefinitionList" «PropertyDefinitionList»
+                  (.node n%"NoSubstitutionTemplate" «NoSubstitutionTemplate» .leaf .leaf)
+                  (.node n%"RegularExpressionChars" «RegularExpressionChars» .leaf .leaf))
+                (.node n%"ShortCircuitExpression" «ShortCircuitExpression»
+                  (.node n%"RegularExpressionFlags" «RegularExpressionFlags» .leaf .leaf)
+                  (.node n%"SingleLineCommentChars" «SingleLineCommentChars» .leaf .leaf)))
+              (.node n%"TemporalMonthDayString" «TemporalMonthDayString»
+                (.node n%"TemporalDateTimeString" «TemporalDateTimeString»
+                  (.node n%"TemplateEscapeSequence" «TemplateEscapeSequence» .leaf .leaf)
+                  (.node n%"TemporalDurationString" «TemporalDurationString» .leaf .leaf))
+                (.node n%"AsyncFunctionExpression" «AsyncFunctionExpression»
+                  (.node n%"UniqueFormalParameters" «UniqueFormalParameters» .leaf .leaf) .leaf)))
+            (.node n%"TemporalYearMonthString" «TemporalYearMonthString»
+              (.node n%"ObjectAssignmentPattern" «ObjectAssignmentPattern»
+                (.node n%"InvalidBracedQuantifier" «InvalidBracedQuantifier»
+                  (.node n%"ClassSetSyntaxCharacter" «ClassSetSyntaxCharacter» .leaf .leaf)
+                  (.node n%"NumericLiteralSeparator" «NumericLiteralSeparator» .leaf .leaf))
+                (.node n%"TemporalDecimalFraction" «TemporalDecimalFraction»
+                  (.node n%"ParenthesizedExpression" «ParenthesizedExpression» .leaf .leaf) .leaf))
+              (.node n%"AsyncFunctionDeclaration" «AsyncFunctionDeclaration»
+                (.node n%"AnnotationValueComponent" «AnnotationValueComponent»
+                  (.node n%"VariableDeclarationList" «VariableDeclarationList» .leaf .leaf)
+                  (.node n%"AssignmentElisionElement" «AssignmentElisionElement» .leaf .leaf))
+                (.node n%"DecimalBigIntegerLiteral" «DecimalBigIntegerLiteral»
+                  (.node n%"AsyncGeneratorExpression" «AsyncGeneratorExpression» .leaf .leaf) .leaf)))))
+        (.node n%"RegExpUnicodeEscapeSequence" «RegExpUnicodeEscapeSequence»
+          (.node n%"NonemptyClassRangesNoDash" «NonemptyClassRangesNoDash»
+            (.node n%"RegularExpressionLiteral" «RegularExpressionLiteral»
+              (.node n%"MultiplicativeExpression" «MultiplicativeExpression»
+                (.node n%"InputElementTemplateTail" «InputElementTemplateTail»
+                  (.node n%"ExtendedPatternCharacter" «ExtendedPatternCharacter» .leaf .leaf)
+                  (.node n%"MultiLineNotAsteriskChar" «MultiLineNotAsteriskChar» .leaf .leaf))
+                (.node n%"PostAsteriskCommentChars" «PostAsteriskCommentChars»
+                  (.node n%"NonDecimalIntegerLiteral" «NonDecimalIntegerLiteral» .leaf .leaf)
+                  (.node n%"PropertySetParameterList" «PropertySetParameterList» .leaf .leaf)))
+              (.node n%"AwaitUsingDeclarationHead" «AwaitUsingDeclarationHead»
+                (.node n%"TemporalDecimalSeparator" «TemporalDecimalSeparator»
+                  (.node n%"TemplateSubstitutionTail" «TemplateSubstitutionTail» .leaf .leaf)
+                  (.node n%"AsyncGeneratorDeclaration" «AsyncGeneratorDeclaration» .leaf .leaf))
+                (.node n%"LegacyOctalIntegerLiteral" «LegacyOctalIntegerLiteral»
+                  (.node n%"LegacyOctalEscapeSequence" «LegacyOctalEscapeSequence» .leaf .leaf)
                   .leaf)))
-            (.node n%"ClassSetReservedPunctuator" «ClassSetReservedPunctuator»
-              (.node n%"SingleLineNotAsteriskChar" «SingleLineNotAsteriskChar»
-                (.node n%"RegularExpressionModifier" «RegularExpressionModifier»
-                  (.node n%"NonemptyClassRangesNoDash" «NonemptyClassRangesNoDash» .leaf .leaf)
-                  (.node n%"SingleLineHTMLOpenComment" «SingleLineHTMLOpenComment» .leaf .leaf))
-                (.node n%"TimeZoneIANANameComponent" «TimeZoneIANANameComponent»
-                  (.node n%"StrUnsignedDecimalLiteral" «StrUnsignedDecimalLiteral» .leaf .leaf)
+            (.node n%"OptionalChainingPunctuator" «OptionalChainingPunctuator»
+              (.node n%"StrUnsignedDecimalLiteral" «StrUnsignedDecimalLiteral»
+                (.node n%"SingleLineHTMLOpenComment" «SingleLineHTMLOpenComment»
+                  (.node n%"RegularExpressionModifier" «RegularExpressionModifier» .leaf .leaf)
+                  (.node n%"SingleLineNotAsteriskChar" «SingleLineNotAsteriskChar» .leaf .leaf))
+                (.node n%"ClassSetReservedPunctuator" «ClassSetReservedPunctuator»
+                  (.node n%"TimeZoneIANANameComponent" «TimeZoneIANANameComponent» .leaf .leaf)
                   .leaf))
-              (.node n%"RegularExpressionModifiers" «RegularExpressionModifiers»
-                (.node n%"RegularExpressionClassChar" «RegularExpressionClassChar»
-                  (.node n%"OptionalChainingPunctuator" «OptionalChainingPunctuator» .leaf .leaf)
-                  (.node n%"RegularExpressionFirstChar" «RegularExpressionFirstChar» .leaf .leaf))
-                (.node n%"SingleLineHTMLCloseComment" «SingleLineHTMLCloseComment»
-                  (.node n%"SingleLineDelimitedComment" «SingleLineDelimitedComment» .leaf .leaf)
+              (.node n%"SingleLineDelimitedComment" «SingleLineDelimitedComment»
+                (.node n%"RegularExpressionFirstChar" «RegularExpressionFirstChar»
+                  (.node n%"RegularExpressionClassChar" «RegularExpressionClassChar» .leaf .leaf)
+                  (.node n%"RegularExpressionModifiers" «RegularExpressionModifiers» .leaf .leaf))
+                (.node n%"AsyncArrowBindingIdentifier" «AsyncArrowBindingIdentifier»
+                  (.node n%"SingleLineHTMLCloseComment" «SingleLineHTMLCloseComment» .leaf .leaf)
                   .leaf))))
           (.node n%"UnicodePropertyValueCharacters" «UnicodePropertyValueCharacters»
             (.node n%"NonOctalDecimalIntegerLiteral" «NonOctalDecimalIntegerLiteral»
-              (.node n%"UnicodePropertyNameCharacter" «UnicodePropertyNameCharacter»
-                (.node n%"RegularExpressionClassChars" «RegularExpressionClassChars»
-                  (.node n%"RegExpUnicodeEscapeSequence" «RegExpUnicodeEscapeSequence» .leaf .leaf)
-                  (.node n%"InputElementHashbangOrRegExp" «InputElementHashbangOrRegExp» .leaf .leaf))
-                (.node n%"DestructuringAssignmentTarget" «DestructuringAssignmentTarget»
-                  (.node n%"ClassStaticBlockStatementList" «ClassStaticBlockStatementList» .leaf
-                    .leaf)
-                  (.node n%"NonOctalDecimalEscapeSequence" «NonOctalDecimalEscapeSequence» .leaf
-                    .leaf)))
+              (.node n%"ClassStaticBlockStatementList" «ClassStaticBlockStatementList»
+                (.node n%"InputElementHashbangOrRegExp" «InputElementHashbangOrRegExp»
+                  (.node n%"RegularExpressionClassChars" «RegularExpressionClassChars» .leaf .leaf)
+                  (.node n%"UnicodePropertyNameCharacter" «UnicodePropertyNameCharacter» .leaf .leaf))
+                (.node n%"NonOctalDecimalEscapeSequence" «NonOctalDecimalEscapeSequence»
+                  (.node n%"DestructuringAssignmentTarget" «DestructuringAssignmentTarget» .leaf
+                    .leaf) .leaf))
               (.node n%"ClassStringDisjunctionContents" «ClassStringDisjunctionContents»
                 (.node n%"UnicodePropertyNameCharacters" «UnicodePropertyNameCharacters»
                   (.node n%"SourceCharacterIdentityEscape" «SourceCharacterIdentityEscape» .leaf

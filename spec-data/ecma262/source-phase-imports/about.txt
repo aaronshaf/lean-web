@@ -1,0 +1,28 @@
+# What this text is, and what it adds to (docs/notation.md, "Later texts").
+title: Source Phase Imports
+input: tc39-source-phase-imports
+file: spec.emu
+edition: es2026
+after: next, defer-import-eval
+older: sec-left-hand-side-expressions, sec-import-call-runtime-semantics-evaluation, sec-evaluate-import-call, sec-ContinueDynamicImport, sec-static-semantics-modulerequests
+older: sec-abstract-module-records, sec-cyclic-module-records, sec-LoadRequestedModules, sec-InnerModuleLoading, sec-ContinueModuleLoading, sec-InnerModuleLinking, sec-innermoduleevaluation
+older: sec-resolveexport, sec-source-text-module-record-initialize-environment, sec-HostLoadImportedModule, sec-FinishLoadingImportedModule, sec-parsemodule, sec-imports, sec-static-semantics-importentries
+older: sec-well-known-intrinsic-objects, sec-module-semantics, sec-modulerequest-record, sec-imports-static-semantics-boundnames
+stands-for: sec-imports-static-semantics-boundnames sec-static-semantics-boundnames
+there-by-now: sec-cyclic-module-records, [[RequestedModules]] is a List of ModuleRequest Records in ES2026
+there-by-now: sec-HostLoadImportedModule, it gets a ModuleRequest Record in ES2026
+# That an import which is exported again keeps its [[ImportName]], ~source~ as well, is one step for all names in Deferred Imports Evaluation.
+differs: sec-ContinueDynamicImport #8c4a2423dea2f1cd
+differs: sec-FinishLoadingImportedModule #8851e88c1289495d
+differs: sec-InnerModuleLinking #0bb49f8b672fbd08
+differs: sec-InnerModuleLoading #8640d84924e6afc3
+differs: sec-LoadRequestedModules #7a52d856972d7f9a
+differs: sec-import-call-runtime-semantics-evaluation #e1a797517bcfeaed
+differs: sec-imports #2dcb32b0f5500470
+differs: sec-innermoduleevaluation #98950c5f9202a7f1
+differs: sec-left-hand-side-expressions #b9113508ce81dc8f
+differs: sec-parsemodule #768f94fc01dc4421
+differs: sec-resolveexport #52f8efe81b7a8489
+differs: sec-source-text-module-record-initialize-environment #4fb9a2e9505c2967
+differs: sec-static-semantics-importentries #3dc6282f30ef04e9
+differs: sec-static-semantics-modulerequests #a1658ec91153f815

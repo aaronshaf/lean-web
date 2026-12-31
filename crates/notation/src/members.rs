@@ -39,12 +39,13 @@ struct Known<'a> {
 type Named = [(String, Vec<String>)];
 
 /// Fail unless the steps and headers of the parts agree with what the tables say. `forms` are the fields that sentences give to Records, and
-/// `slots` the internal slots that they give to objects.
+/// `slots` the internal slots that they give to objects; `without` are the abstract methods that no Record of the program has.
 pub fn check(
     parts: &[&Transcribed],
     parents: &[(String, String)],
     forms: &Named,
     slots: &Named,
+    without: &[(String, String)],
 ) -> Result<()> {
     let items = || parts.iter().flat_map(|part| &part.clauses).flat_map(|clause| &clause.items);
     let mut known = Known {
@@ -112,7 +113,7 @@ pub fn check(
             _ => {}
         }
     }
-    known.concrete(items(), &never_used(parts))?;
+    known.concrete(items(), &never_used(parts), without)?;
     known.wrong.extend(crate::closures::check(items()).0);
     ensure!(known.wrong.is_empty(), "against a table:\n  {}", known.wrong.join("\n  "));
     Ok(())
@@ -246,6 +247,7 @@ impl<'a> Known<'a> {
         &mut self,
         items: impl Iterator<Item = &'a Item>,
         unused: &BTreeSet<(String, String)>,
+        without: &[(String, String)],
     ) -> Result<()> {
         let mut defined: BTreeSet<(&str, &str)> = BTreeSet::new();
         for item in items {
@@ -260,11 +262,15 @@ impl<'a> Known<'a> {
                 continue;
             }
             let above = self.above(leaf);
-            for method in
-                above.iter().filter_map(|of| self.abstracts.get(of)).flat_map(|methods| methods.iter())
-            {
+            let methods = above.iter().filter_map(|of| Some((*of, *self.abstracts.get(of)?)));
+            for (of, method) in methods.flat_map(|(of, methods)| methods.iter().map(move |one| (of, one))) {
                 let is_defined = |schema: &&str| defined.contains(&(*schema, method.name.as_str()));
-                if !above.iter().any(is_defined) && !unused.contains(&(leaf.clone(), method.name.clone())) {
+                let is_defined = above.iter().any(is_defined);
+                let is_without = without.iter().any(|(schema, name)| schema == of && *name == method.name);
+                if is_defined && is_without {
+                    self.wrong.push(format!("a {leaf} has {}, which nothing is said to have", method.name));
+                }
+                if !is_defined && !is_without && !unused.contains(&(leaf.clone(), method.name.clone())) {
                     self.wrong.push(format!("no steps for {} of a {leaf}", method.name));
                 }
             }
@@ -522,6 +528,11 @@ mod tests {
 
     /// What `check` says about a transcription with this notation and this layout.
     fn said(notation: &str, layout: &str) -> String {
+        said_without(notation, layout, &[])
+    }
+
+    /// The same when the phrasebook names methods that nothing has.
+    fn said_without(notation: &str, layout: &str, without: &[(String, String)]) -> String {
         let named = |of: &str, names: &str| (of.to_string(), names.split(' ').map(str::to_string).collect());
         let (forms, slots) = ([named("Told Record", "Here Free?")], [named("told object", "Slotted")]);
         let clauses = file::parse(notation).expect("it is notation");
@@ -529,7 +540,7 @@ mod tests {
         let part = Transcribed { id, top, clauses, layout: layout.to_string(), words: Default::default() };
         let parents: Vec<(String, String)> =
             PARENTS.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
-        check(&[&part], &parents, &forms, &slots).err().map(|e| format!("{e:#}")).unwrap_or_default()
+        check(&[&part], &parents, &forms, &slots, without).err().map(|e| format!("{e:#}")).unwrap_or_default()
     }
 
     const TABLES: &str = "\
@@ -651,6 +662,19 @@ clause sec-a
         let without = TABLES.replace("method Grow(by", "method Shrink(by");
         let unused = "<p>{{= reader}}The Grow concrete method of a Small Thing Record is never used within this specification.</p>\n";
         assert_eq!(said(&without, unused), "");
+    }
+
+    /// spec 010 FR13, FR10: a text can have an abstract method for the Records of other texts, and says so in its phrasebook. When a Record has steps for it, that is no longer true.
+    #[test]
+    fn a_method_that_nothing_has() {
+        let more = TABLES.replace("    Grow(by: integer)", "    Hide(): Boolean\n    Grow(by: integer)");
+        assert!(said(&more, "").contains("no steps for Hide of a Small Thing Record"));
+        let hide = [("Thing Record".to_string(), "Hide".to_string())];
+        assert_eq!(said_without(&more, "", &hide), "");
+        let with = format!("{more}\n  method Hide(): true for Small Thing Record as T\n    return true\n");
+        assert_eq!(said(&with, ""), "");
+        let why = "a Small Thing Record has Hide, which nothing is said to have";
+        assert!(said_without(&with, "", &hide).contains(why));
     }
 
     /// spec 010 FR13: a Record of a schema whose fields nothing says is refused, and so is a step that reads, asks for or sets what nothing

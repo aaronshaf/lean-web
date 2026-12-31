@@ -32,7 +32,7 @@ use crate::members;
 use crate::phrase::Phrasebook;
 use crate::print;
 use crate::realm::{self, Realm};
-use crate::term::{BEFORE, Line, SEVERAL, Term, UNTRANSCRIBED, untranscribed};
+use crate::term::{BEFORE, Line, SEVERAL, Term, UNTRANSCRIBED, in_chains, untranscribed};
 
 /// The generated files, by their path under the standard's directory.
 pub type Files = BTreeMap<String, String>;
@@ -705,7 +705,7 @@ fn modules(target: &Target, book: &Phrasebook, parts: &[&Transcribed], with: Wit
     check_marked(parts)?;
     // The texts of the web say in sentences what a thing has, each for the others too: `web missing` looks for a field that none of them names.
     if !writer.web {
-        members::check(parts, &book.parents, &book.forms, &book.slots)?;
+        members::check(parts, &book.parents, &book.forms, &book.slots, &book.without)?;
     }
     let named = named(parts)?;
     let mut out = Modules::new();
@@ -1095,7 +1095,10 @@ fn can_end(lines: &[Line]) -> bool {
             _ => true,
         }
     }
-    let Some((last, before)) = lines.split_last() else { return true };
+    let Some((_, before)) = lines.split_last() else { return true };
+    // In the order of the branches, where a correction has put one between two.
+    let chained: Vec<&Line> = in_chains(lines).into_iter().map(|(_, line)| line).collect();
+    let Some((last, in_front)) = chained.split_last() else { return true };
     let branch = |line: &Line| match (&line.step, line.step.parts()) {
         (Term::Node("ifthen" | "elseifthen", _), [_, then]) | (Term::Node("elsedo", _), [then]) => step(then),
         (Term::Node("ifgoeson" | "elseifgoeson", _), [_, then]) => step(then) && can_end(&line.body),
@@ -1110,7 +1113,7 @@ fn can_end(lines: &[Line]) -> bool {
         // A note after the last step does nothing.
         Term::Node("note", _) => can_end(before),
         Term::Node("else" | "elsedo", _) => {
-            let chain = before.iter().rev();
+            let chain = in_front.iter().copied().rev();
             let first = |line: &&Line| matches!(line.step, Term::Node("if" | "ifthen" | "ifgoeson", _));
             let more = chain.clone().position(|line| first(&line)).map_or(0, |at| at + 1);
             branch(last) || chain.take(more).any(branch)

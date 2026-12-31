@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 use anyhow::{Result, bail};
 
 use crate::aliases::{closures, free_inside, params_of, taken_by};
-use crate::term::{Line, Term};
+use crate::term::{Line, Term, in_chains};
 
 /// A step that uses a name which a loop has written over.
 #[derive(Debug, PartialEq, Eq)]
@@ -76,7 +76,7 @@ impl Names {
     fn lines_from(&mut self, lines: &[Line], first: usize) -> Found {
         // What there is when the condition of the next branch is asked. What one branch does is not done in another.
         let mut asked = self.clone();
-        for (at, line) in lines.iter().enumerate().skip(first).map(|(i, line)| (i + 1, line)) {
+        for (at, line) in in_chains(&lines[first..]).into_iter().map(|(i, line)| (first + i + 1, line)) {
             let Some((condition, then)) = branch(&line.step) else {
                 under(self.step(&line.step, &line.body), at)?;
                 continue;

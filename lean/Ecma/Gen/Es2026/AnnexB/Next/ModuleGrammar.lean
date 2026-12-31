@@ -23,7 +23,17 @@ def «ImportCall» : Production :=
           .terminal [0x69, 0x6D, 0x70, 0x6F, 0x72, 0x74],
           .terminal [0x2E],
           .terminal [0x64, 0x65, 0x66, 0x65, 0x72],
-          .nonterminal n%"ImportCallArguments" [⟨n%"Yield", .same⟩, ⟨n%"Await", .same⟩]] }] }
+          .nonterminal n%"ImportCallArguments" [⟨n%"Yield", .same⟩, ⟨n%"Await", .same⟩]] },
+      { id := n%"ImportCall.3",
+        guards := [],
+        symbols := [
+          .terminal [0x69, 0x6D, 0x70, 0x6F, 0x72, 0x74],
+          .terminal [0x2E],
+          .terminal [0x73, 0x6F, 0x75, 0x72, 0x63, 0x65],
+          .terminal [0x28],
+          .nonterminal n%"AssignmentExpression"
+            [⟨n%"In", .set⟩, ⟨n%"Yield", .same⟩, ⟨n%"Await", .same⟩],
+          .terminal [0x29]] }] }
 
 def «ImportCallArguments» : Production :=
   { nt := n%"ImportCallArguments",
@@ -385,6 +395,14 @@ def «ImportDeclaration» : Production :=
           .opt (.nonterminal n%"WithClause" []),
           .terminal [0x3B]] },
       { id := n%"ImportDeclaration.3",
+        guards := [],
+        symbols := [
+          .terminal [0x69, 0x6D, 0x70, 0x6F, 0x72, 0x74],
+          .terminal [0x73, 0x6F, 0x75, 0x72, 0x63, 0x65],
+          .nonterminal n%"ImportedBinding" [],
+          .nonterminal n%"FromClause" [],
+          .terminal [0x3B]] },
+      { id := n%"ImportDeclaration.4",
         guards := [],
         symbols := [
           .terminal [0x69, 0x6D, 0x70, 0x6F, 0x72, 0x74],

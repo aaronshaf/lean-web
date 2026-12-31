@@ -118,6 +118,29 @@ pub const UNTRANSCRIBED: &str = "untranscribed";
 /// `in one step`. They all have the number of that one.
 pub const SEVERAL: &str = "several";
 
+/// Whether a line is a branch that goes on with the “if” in front of it: also where a correction has put one there with others in one step.
+pub fn is_else(line: &Line) -> bool {
+    let is_one =
+        matches!(line.step, Term::Node("elseif" | "elseifthen" | "elseifgoeson" | "else" | "elsedo", _));
+    is_one || line.step.is(SEVERAL) && line.body.first().is_some_and(is_else)
+}
+
+/// Steps in the order in which they run, each with its place among them, from 0. Those that a correction has put into one step are here one after the other when an “if” in it goes on
+/// behind it, or an “else” in it with what is in front: a branch between two of the text belongs to their chain.
+pub fn in_chains<'a>(lines: impl IntoIterator<Item = &'a Line>) -> Vec<(usize, &'a Line)> {
+    let lines: Vec<&Line> = lines.into_iter().collect();
+    let mut out = Vec::new();
+    for (i, line) in lines.iter().enumerate() {
+        let goes_on =
+            line.step.is(SEVERAL) && (is_else(line) || lines.get(i + 1).is_some_and(|next| is_else(next)));
+        match goes_on {
+            true => out.extend(in_chains(&line.body).into_iter().map(|(_, inner)| (i, inner))),
+            false => out.push((i, line)),
+        }
+    }
+    out
+}
+
 /// What holds the steps that the generated Lean has in front of an algorithm's: those that give a parameter its default value. It is
 /// the last line, so that the others keep their numbers.
 pub const BEFORE: &str = "before";

@@ -31,6 +31,7 @@ def whoHas (correction : Name) : List String := (Profile.all.filter (·.2.correc
 where test262 asks for them on the functions. Every correction of these texts is one of some profile, and not of all. -/
 theorem profiles_have_what_their_engines_ship :
     [(n%"no-deferred-imports", ["v8", "spidermonkey"]), (n%"deferred-imports-in-javascriptcore", ["javascriptcore"]),
+      (n%"no-source-phase-imports", ["v8", "javascriptcore"]),
       (n%"no-buffer-boundaries", ["v8", "javascriptcore"]), (n%"no-keyed-promises", ["v8", "javascriptcore"]),
       (n%"no-stack-on-the-prototype", ["v8", "javascriptcore"]), (n%"no-tests-of-captured-stacks", ["test262"]), (n%"stack-trace-accessor", ["v8"]),
       (n%"capture-stack-trace-takes-two", ["v8", "spidermonkey"]), (n%"capture-stack-trace-takes-none", ["javascriptcore"]),
@@ -81,10 +82,12 @@ def phases (a : Alg) : List (Option Name) := found { expr := fun
   | _ => [] } a
 
 /-- spec 010 FR10 (`sec-modulerequest-record`): "A ModuleRequest Record represents the request to import a module with given import attributes and import phase": each step that makes one gives
-it all three fields; `import defer` and `import.defer()` give it ~defer~, and nothing else does. -/
+it all three fields; `import defer` and `import.defer()` give it ~defer~, `import source` and `import.source()` ~source~ (`sec-static-semantics-modulerequests` of Source Phase Imports), and
+nothing else does. -/
 theorem requests_have_a_phase :
     ((algs program).flatMap fun a => (phases a).map fun p => (a.id, p)).filter (fun (_, p) => p != some n%"evaluation") =
-      [(n%"EvaluateImportCall", some n%"phase"), (n%"ModuleRequests@ImportDeclaration.2-4", some n%"defer"), (n%"ModuleRequests@ImportDeclaration.2+4", some n%"defer")] := by
+      [(n%"EvaluateImportCall", some n%"phase"), (n%"ModuleRequests@ImportDeclaration.2-4", some n%"defer"), (n%"ModuleRequests@ImportDeclaration.2+4", some n%"defer"),
+        (n%"ModuleRequests@ImportDeclaration.3", some n%"source")] := by
   rw [List.filter_flatMap]
   exact flatMap_eq (·.1) (by by_parts) (by decide +kernel)
 
@@ -94,16 +97,16 @@ def namespaceBindings (a : Alg) : List Name := found { expr := fun
   | _ => [] } a
 
 theorem bindingsOfNamespaces : ((algs program).filter fun a => (namespaceBindings a).length != 0).map (fun a => (a.id, namespaceBindings a)) =
-    [(n%"Source Text Module Record.ResolveExport", [n%"deferred-namespace", n%"namespace"])] := filter_map_eq (·.1) (by by_parts) (by decide +kernel)
+    [(n%"Source Text Module Record.ResolveExport", [n%"source", n%"deferred-namespace", n%"namespace"])] := filter_map_eq (·.1) (by by_parts) (by decide +kernel)
 
 theorem recordsStay : ∀ a ∈ algs program, (FieldTest.keeps a && !(FieldTest.ofAlg a).contains n%"Phase") = true := by by_parts
 
 /-- spec 010 FR10 (`sec-abstract-module-records`, `sec-resolveexport`): "If the export is a Module Namespace Object without a direct binding in any module, [[BindingName]] will be set to
-~namespace~ or ~deferred-namespace~". ResolveExport alone makes such an answer, and no step changes a ResolvedBinding Record, an entry of a module or a request, so the same question has the same
+~namespace~ or ~deferred-namespace~", and for "a Module Source Object …, [[BindingName]] will be set to ~source~" (Source Phase Imports). ResolveExport alone makes such an answer, and no step changes a ResolvedBinding Record, an entry of a module or a request, so the same question has the same
 answer each time. -/
 theorem exports_of_a_namespace :
     ((algs program).filter fun a => (namespaceBindings a).length != 0).map (fun a => (a.id, namespaceBindings a)) =
-      [(n%"Source Text Module Record.ResolveExport", [n%"deferred-namespace", n%"namespace"])] ∧
+      [(n%"Source Text Module Record.ResolveExport", [n%"source", n%"deferred-namespace", n%"namespace"])] ∧
     (algs program).all FieldTest.keeps = true ∧ (algs program).all (fun a => !(FieldTest.ofAlg a).contains n%"Phase") = true :=
   ⟨bindingsOfNamespaces, List.all_eq_true.mpr fun a ha => (Bool.and_eq_true _ _ ▸ recordsStay a ha).1, List.all_eq_true.mpr fun a ha => (Bool.and_eq_true _ _ ▸ recordsStay a ha).2⟩
 

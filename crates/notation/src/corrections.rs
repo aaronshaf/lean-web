@@ -14,7 +14,7 @@
 //!     assert result is ~empty~ or result is a normal(~unused~)
 //! ```
 //!
-//! `…` after a line that has steps under it says that those stay as they are: `for each x in xs …`. Other steps can stand behind it.
+//! `…` after a line that has steps under it says that those stay as they are: `for each x in xs …`. Other steps can stand in front of it and behind it.
 //!
 //! Several steps can take the place of one. They all have its number, so that a run that stops still
 //! says the standard's.
@@ -59,6 +59,16 @@
 //!     operation F(x: String, y: Number): String
 //! ```
 //!
+//! And a member that a table lists can have another type, with `member` in the place of the step:
+//! ```text
+//! correction sizes-of-hats
+//!   in sec-hats Hat Record
+//!   member
+//!     [[Size]]: ~small~
+//!   becomes
+//!     [[Size]]: ~small~ | ~huge~
+//! ```
+//!
 //! The number at the end is made of what stands there, so that nothing of a text has to be here whose words must not be (`places.rs`). A
 //! step can have one as well, `step 7 #cbf29ce484222325`, with `becomes` right after it. Where only a part of its line is another one, that
 //! part is enough:
@@ -82,6 +92,7 @@ use crate::code::{self, Code, Definitions, Module};
 use crate::edition::Edition;
 use crate::edition::Transcribed;
 use crate::file::{self, Header, Item, Kind};
+use crate::later;
 use crate::parse;
 use crate::places;
 use crate::print;
@@ -110,6 +121,8 @@ enum Change {
     LeavesOut(String),
     /// Another header in the place of one, which says no facts: those stay.
     Header(Box<(Header, Header)>),
+    /// Another member in the place of one that a table lists of something, `ImportEntry Record`.
+    Member(Box<(String, Term, Term)>),
 }
 
 /// Another alternative in the place of one of a production.
@@ -138,8 +151,8 @@ struct Step {
     written: Written,
     /// What takes its place, a step or several.
     becomes: Vec<Line>,
-    /// Whether only the line is another one, and the steps under it stay.
-    keeps: bool,
+    /// Whether the steps under the line stay, and which of those in its place has them, from 0.
+    keeps: Option<usize>,
     /// A part of the line, and what is in its place, where all else stays: then `becomes` has nothing.
     part: Option<(Term, Term)>,
 }
@@ -250,6 +263,19 @@ fn one(lines: &[&str]) -> Result<Correction> {
         let change = Change::Header(Box::new((written, becomes)));
         return Ok(Correction { name, clause: clause.to_string(), change, text: String::new() });
     }
+    if lines.get(2) == Some(&"  member") {
+        let lines: Vec<&str> = lines[3..].iter().copied().filter(|line| !line.trim().is_empty()).collect();
+        let [written, "  becomes", becomes] = lines.as_slice() else {
+            bail!("a member, `becomes` and another one expected")
+        };
+        let one = |line: &str| -> Result<Term> {
+            let (member, row) = parse::member(line.trim())?;
+            ensure!(row.parts().len() == 1, "a member has a name and a type, and no cells");
+            Ok(member)
+        };
+        let change = Change::Member(Box::new((item.to_string(), one(written)?, one(becomes)?)));
+        return Ok(Correction { name, clause: clause.to_string(), change, text: String::new() });
+    }
     let place = field(2, "  step ")?;
     let (path, number) = place.split_once(" #").map_or((place, None), |(path, number)| (path, Some(number)));
     let path = path.split('.').map(str::parse).collect::<Result<_, _>>()?;
@@ -260,24 +286,28 @@ fn one(lines: &[&str]) -> Result<Correction> {
             bail!("a part of the step, `in the place of` and another one expected")
         };
         let part = Some((parse::expr(was.trim())?, parse::expr(becomes.trim())?));
-        let step = Step { item: item.to_string(), path, written, becomes: Vec::new(), keeps: false, part };
+        let step = Step { item: item.to_string(), path, written, becomes: Vec::new(), keeps: None, part };
         let change = Change::Step(Box::new(step));
         return Ok(Correction { name, clause: clause.to_string(), change, text: String::new() });
     }
     let becomes = lines.iter().position(|line| *line == "  becomes").context("no `becomes`")?;
-    let steps = |lines: &[&str]| -> Result<(Vec<Line>, bool)> {
+    let steps = |lines: &[&str]| -> Result<(Vec<Line>, Option<usize>)> {
         let lines: Vec<&str> = lines.iter().copied().filter(|line| !line.trim().is_empty()).collect();
-        if let [line, behind @ ..] = lines.as_slice()
-            && let Some(head) = line.trim().strip_suffix(" …")
-        {
-            let (step, opens) = parse::line(head)?;
-            ensure!(opens, "`…` after a step that has none under it");
-            let behind = if behind.is_empty() { vec![] } else { file::steps(behind, 1, 4)? };
-            return Ok(([vec![Line::of(step)], behind].concat(), true));
-        }
-        let steps = file::steps(&lines, 1, 4)?;
-        ensure!(!steps.is_empty(), "no step");
-        Ok((steps, false))
+        let Some(at) = lines.iter().position(|line| line.ends_with(" …")) else {
+            let steps = file::steps(&lines, 1, 4)?;
+            ensure!(!steps.is_empty(), "no step");
+            return Ok((steps, None));
+        };
+        let (step, opens) = parse::line(lines[at].trim().trim_end_matches(" …"))?;
+        ensure!(opens, "`…` after a step that has none under it");
+        ensure!(
+            lines[at].starts_with("    ") && !lines[at].starts_with("     "),
+            "`…` in a step under another one"
+        );
+        let some = |lines: &[&str]| if lines.is_empty() { Ok(vec![]) } else { file::steps(lines, 1, 4) };
+        let before = some(&lines[..at])?;
+        let kept = before.len();
+        Ok(([before, vec![Line::of(step)], some(&lines[at + 1..])?].concat(), Some(kept)))
     };
     let below = &lines[3..becomes];
     let (becomes, keeps) = steps(&lines[becomes + 1..])?;
@@ -289,7 +319,7 @@ fn one(lines: &[&str]) -> Result<Correction> {
         None => {
             let (mut written, kept) = steps(below)?;
             ensure!(written.len() == 1, "one step is corrected, and here are {}", written.len());
-            ensure!(keeps == kept, "`…` in one of the two steps only");
+            ensure!(keeps.is_some() == kept.is_some(), "`…` in one of the two steps only");
             Written::Line(written.remove(0))
         }
     };
@@ -358,7 +388,7 @@ impl Change {
             }
             Change::Production(_) | Change::Alternative(_) => Ok(()),
             Change::Adds(items) => items.iter().try_for_each(|item| questions_in(item, visit)),
-            Change::LeavesOut(_) | Change::Header(_) => Ok(()),
+            Change::LeavesOut(_) | Change::Header(_) | Change::Member(_) => Ok(()),
         }
     }
 }
@@ -367,6 +397,11 @@ impl Correction {
     /// Whether it puts other steps in the place of some, or another header in the place of theirs.
     pub fn is_of_steps(&self) -> bool {
         matches!(self.change, Change::Step(_) | Change::Header(_))
+    }
+
+    /// Whether it only adds rows to tables.
+    pub fn adds_rows(&self) -> bool {
+        matches!(&self.change, Change::Adds(items) if items.iter().all(|item| matches!(item, Item::Table(_))))
     }
 
     /// Whether it is about a clause.
@@ -520,8 +555,19 @@ impl Correction {
                 all.splice(place..=place, becomes.iter().cloned());
                 return Ok(());
             }
-            Change::Adds(items) => {
-                clause.items.extend(items.iter().cloned());
+            // Members and methods go to those of the same kind of thing.
+            Change::Adds(items) => return items.iter().try_for_each(|item| later::add(clause, item)),
+            Change::Member(change) => {
+                let (of, written, becomes) = change.as_ref();
+                let mut members = clause.items.iter_mut().filter_map(|item| match item {
+                    Item::Members(members) if members.of == *of => Some(&mut members.all),
+                    _ => None,
+                });
+                let members = members.next().with_context(|| format!("the clause lists nothing of {of}"))?;
+                let member = members.iter_mut().find(|member| member.parts()[0] == written.parts()[0]);
+                let member = member.with_context(|| format!("no such member of {of}"))?;
+                ensure!(member == written, "the standard has another one: {}", print::member(member));
+                *member = becomes.clone();
                 return Ok(());
             }
             Change::Header(headers) => {
@@ -570,12 +616,12 @@ impl Correction {
         let step = steps.get_mut(last - 1).with_context(|| format!("no step {path:?}"))?;
         match written {
             Written::Line(written) => {
-                let same = step.step == written.step && (*keeps || step.body == written.body);
+                let same = step.step == written.step && (keeps.is_some() || step.body == written.body);
                 ensure!(same, "the standard has something else at step {path:?}: {:?}", step.step);
             }
             Written::Number(number) => {
                 let shown = {
-                    let one = if *keeps { Line::of(step.step.clone()) } else { step.clone() };
+                    let one = if keeps.is_some() { Line::of(step.step.clone()) } else { step.clone() };
                     let mut out = String::new();
                     print::lines(&[one], 4, &mut out);
                     out
@@ -591,13 +637,12 @@ impl Correction {
             ensure!(found == 1, "that part is in the step {found} times");
             return Ok(());
         }
+        // The steps under the line go with the one that keeps them.
+        let mut becomes = becomes.clone();
+        if let Some(at) = keeps {
+            becomes[*at].body = std::mem::take(&mut step.body);
+        }
         match becomes.as_slice() {
-            [one] if *keeps => step.step = one.step.clone(),
-            [one, behind @ ..] if *keeps => {
-                let kept = Line { step: one.step.clone(), ..step.clone() };
-                (step.step, step.body) =
-                    (Term::node(SEVERAL, vec![]), [vec![kept], behind.to_vec()].concat());
-            }
             [one] => (step.step, step.body) = (one.step.clone(), one.body.clone()),
             several => (step.step, step.body) = (Term::node(SEVERAL, vec![]), several.to_vec()),
         }
@@ -772,6 +817,83 @@ mod tests {
         assert_eq!(behind.expect("a step comes after it"), format!("    in one step\n  {both}"));
         assert!(corrected(block, "    if x is \"\" then …\n", "    return x\n").is_err());
         assert!(corrected("    return x\n", "    return x …\n", "    return \"\" …\n").is_err());
+    }
+
+    /// spec 010 FR7: steps can stand in front of the one that keeps what is under it, and that one can be the next branch behind an “if” that a correction brings: `else if … then …`. The
+    /// branches make one chain then, so nothing runs twice.
+    #[test]
+    fn a_branch_stands_in_front_of_another_one() {
+        let block = "    if x is \"\" then\n      return \"a\"\n    else\n      return x\n";
+        let step = |becomes: &str| corrected(block, "    if x is \"\" then …\n", becomes);
+        let both = "    if x is \"b\" then return \"c\"\n    else if x is \"\" then …\n";
+        let shown = step(both).expect("a branch comes before it");
+        let part = part(&format!("clause sec-a\n\n  operation F(x: String): String\n{shown}"));
+        let Item::Algorithm(_, steps) = &part.clauses[0].items[0] else { panic!("an algorithm") };
+        let kinds: Vec<&str> = crate::term::in_chains(steps)
+            .iter()
+            .map(|(_, line)| match &line.step {
+                Term::Node(label, _) => *label,
+                _ => "",
+            })
+            .collect();
+        assert_eq!(kinds, ["ifthen", "elseif", "else"], "{shown}");
+        assert!(crate::term::is_else(&steps[1]) && !crate::term::is_else(&steps[0]));
+        // In front of one that goes on with an “if” itself.
+        let block = "    if x is \"a\" then return x\n    else if x is \"\" then return \"a\"\n";
+        let text = "correction x\n  in sec-a F\n  step 2\n    else if x is \"\" then return \"a\"\n  becomes\n    else if x is \"b\" then return \"c\"\n    else if x is \"\" then return \"a\"\n";
+        let own = super::tests::part(&format!(
+            "clause sec-a\n\n  operation F(x: String): String\n{block}    return x\n"
+        ));
+        let parts = apply(vec![own], &parse(text).expect("it reads")).expect("it fits");
+        let Item::Algorithm(_, steps) = &parts[0].clauses[0].items[0] else { panic!("an algorithm") };
+        assert!(crate::term::is_else(&steps[1]));
+        assert_eq!(
+            crate::term::in_chains(steps).iter().map(|(place, _)| *place).collect::<Vec<_>>(),
+            [0, 1, 1, 2]
+        );
+        let several = step("    set x = \"b\"\n    if x is \"\" then …\n").expect("a step comes before it");
+        assert!(several.contains("set x = \"b\"") && several.contains("return \"a\""), "{several}");
+        assert!(step("    set x = \"b\"\n    return x …\n").is_err());
+    }
+
+    /// spec 010 FR7: what a correction adds to a table of fields or of methods joins those that are there, and one that is there already is refused.
+    #[test]
+    fn methods_and_fields_join_the_others() {
+        let with = |more: &str| {
+            let text = format!("correction x\n  in sec-a\n  adds\n{more}");
+            let part = part("clause sec-a\n\n  abstract Hat Record\n    Lift(): String\n");
+            Ok::<_, anyhow::Error>(file::show(&apply(vec![part], &parse(&text)?)?[0].clauses))
+        };
+        let shown = with("    abstract Hat Record\n      Tip(): String\n").expect("it is new");
+        assert!(shown.contains("abstract Hat Record\n    Lift(): String\n    Tip(): String\n"), "{shown}");
+        let error = format!("{:#}", with("    abstract Hat Record\n      Lift(): String\n").unwrap_err());
+        assert!(error.contains("Hat Record has Lift already"), "{error}");
+    }
+
+    /// spec 010 FR7: a field that a table lists can have another type, and only the one that is there: a name that the table does not have is refused, and so is another type than it has.
+    #[test]
+    fn a_member_has_another_type() {
+        let with = |of: &str, written: &str| {
+            let text = format!(
+                "correction x\n  in sec-a {of}\n  member\n    {written}\n  becomes\n    [[Size]]: ~small~ | ~huge~\n"
+            );
+            let part =
+                part("clause sec-a\n\n  fields Hat Record\n    [[Size]]: ~small~\n    [[Color]]: String\n");
+            Ok::<_, anyhow::Error>(file::show(&apply(vec![part], &parse(&text)?)?[0].clauses))
+        };
+        let shown = with("Hat Record", "[[Size]]: ~small~").expect("the table has it");
+        assert!(
+            shown.contains("[[Size]]: ~small~ | ~huge~") && shown.contains("[[Color]]: String"),
+            "{shown}"
+        );
+        for (of, written, why) in [
+            ("Hat Record", "[[Size]]: ~large~", "the standard has another one"),
+            ("Hat Record", "[[Brim]]: ~small~", "no such member of Hat Record"),
+            ("Coat Record", "[[Size]]: ~small~", "the clause lists nothing of Coat Record"),
+        ] {
+            let error = format!("{:#}", with(of, written).unwrap_err());
+            assert!(error.contains(why), "{error}");
+        }
     }
 
     /// spec 010 FR7, spec 004 FR17: several steps can take the place of one. In the generated Lean all of them have its

@@ -392,6 +392,8 @@ pub struct Phrasebook {
     /// The operations that nothing calls yet, each with the definition whose steps have to: `html#update-the-rendering`. The steps of that one are not
     /// here yet, and the units of the operation wait for them.
     pub callers: Vec<(String, String)>,
+    /// The abstract methods that no Record of the program has steps for, `Module Record.GetModuleSourceKind`: those of another text have.
+    pub without: Vec<(String, String)>,
     /// What tables list the members of and no type is called, where some word of it is written small: `iterator interface`. The caption of
     /// a table has every word capitalized.
     pub members: Vec<String>,
@@ -449,6 +451,7 @@ const SECTIONS: &[&str] = &[
     "sentences",
     "notes",
     "callers",
+    "without",
     "members",
     "captions",
     "tables",
@@ -517,6 +520,7 @@ impl Phrasebook {
         let mut sentences = Vec::new();
         let mut notes = BTreeSet::new();
         let mut callers: Vec<(String, String)> = Vec::new();
+        let mut without = Vec::new();
         let mut members = Vec::new();
         let mut captions = Vec::new();
         let mut mark = String::new();
@@ -574,10 +578,11 @@ impl Phrasebook {
                 continue;
             }
             if category == "headers" {
-                // `RegExpBuiltInExec | operation RegExpBuiltinExec(…)`
-                let (named, header) = match line.split_once(" | ") {
-                    Some((named, header)) if !named.contains([' ', '(']) => (Some(named.to_string()), header),
-                    _ => (None, line),
+                // `RegExpBuiltInExec | operation RegExpBuiltinExec(…)`, and `Link() | method Link(): …` for a row of a table. A type can have a `|`, too.
+                let is_header = file::KINDS.iter().any(|(_, word, _)| line.starts_with(&format!("{word} ")));
+                let (named, header) = match line.split_once(" | ").filter(|_| !is_header) {
+                    Some((named, header)) => (Some(named.to_string()), header),
+                    None => (None, line),
                 };
                 headers.push((file::header(header).with_context(at)?, named));
                 continue;
@@ -640,6 +645,11 @@ impl Phrasebook {
                 ensure!(by.contains('#') && !by.contains(' '), "a definition with its text, {}", at());
                 ensure!(callers.iter().all(|(name, _)| name != operation), "it is there twice, {}", at());
                 callers.push((operation.to_string(), by.to_string()));
+                continue;
+            }
+            if category == "without" {
+                let (of, method) = line.split_once('.').with_context(at)?;
+                without.push((of.to_string(), method.to_string()));
                 continue;
             }
             if category == "captions" {
@@ -774,6 +784,7 @@ impl Phrasebook {
             sentences,
             notes,
             callers,
+            without,
             members,
             linked: OnceLock::new(),
             captions,
@@ -836,6 +847,7 @@ impl Phrasebook {
         self.notes.extend(more.notes);
         self.callers.extend(more.callers);
         self.tables.extend(more.tables);
+        self.without.extend(more.without);
         self.members.extend(more.members);
         // What a text says itself of a name holds there: “byte sequence” means what Infra says in every text that says nothing.
         let known: Vec<String> = self.types.iter().map(|(name, _)| name.clone()).collect();

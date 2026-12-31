@@ -64,3 +64,5 @@
 "regexp-buffer-boundaries" = "tc39-regexp-buffer-boundaries"
 "import-text" = "tc39-import-text"
 "legacy-regexp" = "tc39-regexp-legacy-features"
+"source-phase-imports" = "tc39-source-phase-imports"
+"source-phase-imports-module-source" = "tc39-source-phase-imports"

@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::aliases;
 use crate::before::FOLLOWING;
 use crate::loops::branch;
-use crate::term::{BEFORE, Line, SEVERAL, Term, UNTRANSCRIBED};
+use crate::term::{BEFORE, Line, SEVERAL, Term, UNTRANSCRIBED, in_chains};
 
 /// What is wrong with some aliases of an algorithm.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -139,7 +139,7 @@ impl Ways {
     fn lines(&mut self, lines: &[&Line], mut here: Here) -> Here {
         // What there is where the condition of the next branch is asked, and what there is behind the branches so far.
         let mut chain: Option<(Here, Here)> = None;
-        for line in lines {
+        for (_, line) in in_chains(lines.iter().copied()) {
             let Some((condition, then)) = branch(&line.step) else {
                 here = chain.take().map_or(here, |(asked, behind)| both(asked, behind));
                 here = self.labelled(line, here);

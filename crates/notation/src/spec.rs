@@ -341,6 +341,8 @@ impl Spec {
         let (mut all, mut imports) = (Vec::new(), Vec::new());
         for (i, line) in text.split('\n').enumerate() {
             let tag = line.trim();
+            // Proposals have lines of spaces only.
+            let line = if tag.is_empty() { tag } else { line };
             let import =
                 tag.strip_prefix("<emu-import href=\"").and_then(|t| t.strip_suffix("\"></emu-import>"));
             let Some(name) = import else {
@@ -492,6 +494,14 @@ mod tests {
         let spec = Spec::cut(text, &imported, Changes::None).unwrap();
         let of: Vec<&str> = (0..spec.lines.len()).map(|line| spec.file_of(line)).collect();
         assert_eq!(of, [MAIN, "t.html", "t.html", MAIN, "u.html", MAIN]);
+    }
+
+    /// spec 010 FR10: proposals have lines with spaces and nothing else. Such a line is an empty one, so it is printed back as it is read.
+    #[test]
+    fn a_line_of_spaces_is_empty() {
+        let spec =
+            Spec::parse("<emu-clause id=\"a\">\n<h1>A</h1>\n   \n\t\n<p>B. </p>\n</emu-clause>").unwrap();
+        assert_eq!(spec.lines[2..5], ["", "", "<p>B. </p>"]);
     }
 
     /// spec 010 FR10: a text that is a whole standard can be read for some of its clauses. Each keeps its number and the places of its lines, and what

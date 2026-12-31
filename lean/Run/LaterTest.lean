@@ -30,13 +30,13 @@ def withDefaults (p : Notation.Program) : List Name :=
     | .hostDefault _ => some id
     | _ => none
 
-/-- spec 014 FR1, spec 011 FR4: a later text brings a default of its own, and here, too, the default steps of an operation run exactly where the
+/-- spec 014 FR1, spec 011 FR4: two later texts bring a default of their own, and here, too, the default steps of an operation run exactly where the
 environment has no hook for it. `Host.TypesTest` says the same of the programs without these texts. -/
 theorem defaults_leave_the_hooks_to_the_host :
     let ours := withDefaults Ecma.Gen.Es2026.AnnexB.Next.Later.program
     let before := withDefaults Ecma.Gen.Es2026.AnnexB.program
     ours.all (fun id => Lower.answered.any (id.beq ·) == Host.Hooks.names.any (id.beq ·)) = true ∧
-      ours.filter (fun id => !before.any (id.beq ·)) = [n%"HostEnsureCanCompileStrings", n%"HostSystemUTCEpochNanoseconds"] := by
+      ours.filter (fun id => !before.any (id.beq ·)) = [n%"HostEnsureCanCompileStrings", n%"HostSystemUTCEpochNanoseconds", n%"HostGetModuleSourceModuleRecord"] := by
   decide +kernel
 
 end Run.LaterTest

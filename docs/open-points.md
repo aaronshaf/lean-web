@@ -96,6 +96,15 @@ By the ids of the sections of the proposal.
 |---|---|---|---|---|---|
 | `sec-error.capturestacktrace` | "an implementation-defined string that represents the current stack trace", or that without the calls above a function | the *"name"* and *"message"* of the object, then a line for each call: `    at f (file:line:column)` (*seen*) | a line for each call: `f@file:line:column` (*seen*) | the same (*seen*), and `global code` for a script | profile: whether the property has the String or an accessor gives it (`stack-trace-accessor`). Not yet: what the String says; it is empty |
 
+## Source Phase Imports
+
+By the ids of the sections of the proposal.
+
+| Section | What the text leaves open | V8 and JavaScriptCore | SpiderMonkey | Run |
+|---|---|---|---|---|
+| `sec-HostLoadImportedModule` | How a specifier names a module | have no such imports | the host's | host; `<module source>` names a module with a source in the test host, as test262 asks for it |
+| `sec-module-source-objects` | Which kinds of modules have a source, and what its class is: "Hosts may define their own %AbstractModuleSource% subclasses". ECMA-262 has no kind that does | have no such imports; Node 26.15.1 has `WebAssembly.Module` (*seen*) | its shell has none, and `WebAssembly.Module` inherits from %Function.prototype% (*seen*) | host; WebAssembly's is `WebAssembly.Module` by its own proposal |
+
 ## Import Text
 
 By the ids of the sections of the proposal.

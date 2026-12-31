@@ -1,0 +1,66 @@
+# The words that this proposal uses beside those of ES2026, of the draft after it and of Deferred Imports Evaluation (docs/notation.md, "Later texts"). Most of them are those of an
+# older edition: the steps with them are read as they stand there, and those of today run, with what is new in the text (`source-phases-in-an-older-edition`).
+# “The default implementation of HostGetModuleSourceModuleRecord is to return ~not-a-source~.” A host with modules that have a source has other steps.
+[implementation]
+clause sec-hostgetmodulesourcemodulerecord
+
+  host operation HostGetModuleSourceModuleRecord(specifier: Object): Module Record | ~not-a-source~
+    return ~not-a-source~
+
+# No Record of ECMA-262 has a source, so nobody asks one for its kind; one of WebAssembly has.
+[without]
+Module Record.GetModuleSourceKind
+
+# The table of the methods says no types, but for the new one.
+[headers]
+LoadRequestedModules( [ _hostDefined_ ] ) | method LoadRequestedModules(optional hostDefined): Promise
+GetExportedNames([_exportStarSet_]) | method GetExportedNames(optional exportStarSet: List of Source Text Module Record): List of String
+ResolveExport(_exportName_ [, _resolveSet_]) | method ResolveExport(exportName: String, optional resolveSet: List of Record { [[Module]]: Module Record, [[ExportName]]: String }): ResolvedBinding Record | null | ~ambiguous~
+Link() | method Link(): normal(~unused~) | throw
+Evaluate() | method Evaluate(): Promise
+GetModuleSourceKind ( ): a String | method GetModuleSourceKind(): String
+
+[captions]
+fields ModuleRequest Record | ModuleRequest Record fields
+
+[type]
+Object | ~empty~
+  a module source object or ~empty~ {source}
+Promise
+  a Promise object {object}
+String | ~namespace-object~ | ~source~
+  a String , ~namespace-object~, or ~source~ {comma}
+
+[test]
+some record in $xs satisfies (record.[[Specifier]] is $s)
+  $xs contains a Record whose [[Specifier]] is $s {whose}
+
+[atom]
+Evaluation of $e
+  Evaluation of evaluating $e {twice}
+
+[line]
+let record = record
+  Let _record_ be that Record.
+else return ? $x
+  Otherwise, return ? $x. {otherwise}
+else set $f = $v
+  Otherwise, set $f to $v. {otherwise}
+assert $x.[[AsyncEvaluation]] is false
+  Assert: $x.[[AsyncEvaluation]] is *false* and was never previously set to *true*.
+
+[fact]
+constructor(%AbstractModuleSource%)
+  The %AbstractModuleSource% constructor:
+  The %AbstractModuleSource% intrinsic object: {intrinsic}
+is(%AbstractModuleSource%)
+  is <dfn>%AbstractModuleSource%</dfn>. {dfn}
+object(%AbstractModuleSource.prototype%)
+  The <dfn>%AbstractModuleSource% prototype object</dfn>: {dfn}
+value(`%AbstractModuleSource%.prototype`, %AbstractModuleSource.prototype%)
+  The initial value of %AbstractModuleSource%`.prototype` is the %AbstractModuleSource% prototype object.
+value(`%AbstractModuleSource%.prototype.constructor`, $v)
+  The initial value of %AbstractModuleSource%`.prototype.constructor` is $v. {plain}
+
+[remarks]
+acts as a common superclass of

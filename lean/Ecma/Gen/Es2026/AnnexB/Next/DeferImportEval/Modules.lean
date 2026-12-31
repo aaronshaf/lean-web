@@ -58,6 +58,9 @@ def «ReadyForSyncExecution» : Alg :=
           [.return_ 0x0900 (.lit (.bool false))] [],
         .forEach 0x0A n%"request" (.field (.var n%"module") n%"RequestedModules")
           [
+            .if_ 0x0A
+              (.not (.not (.is (.field (.var n%"request") n%"Phase") (.lit (.enum n%"source")))))
+              [.continue_ 0x0A] [],
             .let_ 0x0A01 n%"requiredModule"
               (.call n%"GetImportedModule" [.var n%"module", .var n%"request"]),
             .if_ 0x0A02
@@ -101,6 +104,9 @@ def «GatherAsynchronousTransitiveDependencies» : Alg :=
             .return_ 0x0702 (.var n%"result")] [],
         .forEach 0x08 n%"request" (.field (.var n%"module") n%"RequestedModules")
           [
+            .if_ 0x08
+              (.not (.not (.is (.field (.var n%"request") n%"Phase") (.lit (.enum n%"source")))))
+              [.continue_ 0x08] [],
             .let_ 0x0801 n%"requiredModule"
               (.call n%"GetImportedModule" [.var n%"module", .var n%"request"]),
             .let_ 0x0802 n%"additionalModules"

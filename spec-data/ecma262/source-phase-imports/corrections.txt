@@ -1,0 +1,281 @@
+# Steps that are generated differently from how the text writes them (docs/notation.md, "Corrections"; spec 010 FR7).
+
+# The proposal was written for ES2022: without attributes and with [[AsyncEvaluation]] and [[DFSIndex]]. What it changes stands here in the steps of ES2026, of the draft and of
+# Deferred Imports Evaluation, which has a phase in each request already: ~source~ is one more.
+correction source-phases-in-an-older-edition
+  in sec-well-known-intrinsic-objects
+  adds
+    table table-well-known-intrinsic-objects
+      %AbstractModuleSource% => ~empty~
+
+correction source-phases-in-an-older-edition
+  in sec-abstract-module-records
+  adds
+    fields Module Record
+      [[ModuleSource]]: Object | ~empty~
+
+    abstract Module Record
+      GetModuleSourceKind(): String
+
+correction source-phases-in-an-older-edition
+  in sec-modulerequest-record ModuleRequest Record
+  member
+    [[Phase]]: ~defer~ | ~evaluation~
+  becomes
+    [[Phase]]: ~source~ | ~defer~ | ~evaluation~
+
+correction source-phases-in-an-older-edition
+  in sec-source-text-module-records ImportEntry Record
+  member
+    [[ImportName]]: String | ~namespace~
+  becomes
+    [[ImportName]]: String | ~namespace~ | ~source~
+
+correction source-phases-in-an-older-edition
+  in sec-source-text-module-records ExportEntry Record
+  member
+    [[ImportName]]: String | null | ~namespace~ | ~all-but-default~
+  becomes
+    [[ImportName]]: String | null | ~namespace~ | ~source~ | ~all-but-default~
+
+correction source-phases-in-an-older-edition
+  in sec-left-hand-side-expressions
+  production ImportCall, alternative 2 #601458834f7920d6
+  becomes
+    `import` `.` `defer` ImportCallArguments[?Yield, ?Await]
+    `import` `.` `source` `(` AssignmentExpression[+In, ?Yield, ?Await] `)`
+
+correction source-phases-in-an-older-edition
+  in sec-imports
+  production ImportDeclaration, alternative 2 #9c59a5b9159750b4
+  becomes
+    `import` `defer` NameSpaceImport FromClause WithClause? `;`
+    `import` `source` ImportedBinding FromClause `;`
+
+# The field has another name in these steps than in its table, and a request has attributes by now: this declaration can't have any.
+correction source-phases-in-an-older-edition
+  in sec-static-semantics-modulerequests ImportDeclaration : `import` `source` ImportedBinding FromClause `;`
+  step 2
+    return « ModuleRequest Record { [[Specifer]]: specifier, [[Phase]]: ~source~ } »
+  becomes
+    return « ModuleRequest Record { [[Specifier]]: specifier, [[Attributes]]: « », [[Phase]]: ~source~ } »
+
+# An entry has the request itself by now.
+correction source-phases-in-an-older-edition
+  in sec-static-semantics-importentries ImportDeclaration : `import` `source` ImportedBinding FromClause `;`
+  step 1
+    let module = SV of |FromClause|
+  becomes
+    let module = #first(ModuleRequests of this |ImportDeclaration|)
+
+# `import.source()` takes one argument and no options, so its request has no attributes: it goes through the same steps as the other two from there on.
+correction source-phases-in-an-older-edition
+  in sec-evaluate-import-call EvaluateImportCall
+  header
+    operation EvaluateImportCall(args: Parse Node, phase: ~defer~ | ~evaluation~): normal(Promise) | abrupt
+  becomes
+    operation EvaluateImportCall(args: Parse Node, phase: ~source~ | ~defer~ | ~evaluation~): normal(Promise) | abrupt
+
+correction source-phases-in-an-older-edition
+  in sec-evaluate-import-call EvaluateImportCall
+  step 3
+    let specifier = ? EvaluateImportCallSpecifier of args
+  becomes
+    if phase is ~source~ then
+      let specifierRef = ? Evaluation of args
+      let specifier = ? GetValue(specifierRef)
+    else
+      let specifier = ? EvaluateImportCallSpecifier of args
+
+correction source-phases-in-an-older-edition
+  in sec-evaluate-import-call EvaluateImportCall
+  step 4
+    let options = ? EvaluateImportCallOptions of args
+  becomes
+    if phase is ~source~ then let options = undefined else let options = ? EvaluateImportCallOptions of args
+
+correction source-phases-in-an-older-edition
+  in sec-ContinueDynamicImport ContinueDynamicImport
+  header
+    operation ContinueDynamicImport(promiseCapability: PromiseCapability Record, moduleCompletion: normal(Module Record) | throw, phase: ~defer~ | ~evaluation~): ~unused~
+  becomes
+    operation ContinueDynamicImport(promiseCapability: PromiseCapability Record, moduleCompletion: normal(Module Record) | throw, phase: ~source~ | ~defer~ | ~evaluation~): ~unused~
+
+correction source-phases-in-an-older-edition
+  in sec-ContinueDynamicImport ContinueDynamicImport
+  step 2
+    let module = moduleCompletion.[[Value]]
+  becomes
+    let module = moduleCompletion.[[Value]]
+    if phase is ~source~ then
+      let moduleSource = module.[[ModuleSource]]
+      if moduleSource is ~empty~ then
+        perform ! Call(promiseCapability.[[Reject]], undefined, « #newError(~SyntaxError~) »)
+      else
+        perform ! Call(promiseCapability.[[Resolve]], undefined, « moduleSource »)
+      return ~unused~
+
+# What a module asks for in this phase is loaded, and not what that one asks for.
+correction source-phases-in-an-older-edition
+  in sec-LoadRequestedModules LoadRequestedModules
+  step 4
+    perform InnerModuleLoading(state, module)
+  becomes
+    perform InnerModuleLoading(state, module, ~recursive-load~)
+
+correction source-phases-in-an-older-edition
+  in sec-InnerModuleLoading InnerModuleLoading
+  header
+    operation InnerModuleLoading(state: GraphLoadingState Record, module: Module Record): ~unused~
+  becomes
+    operation InnerModuleLoading(state: GraphLoadingState Record, module: Module Record, loadType: ~single~ | ~recursive-load~): ~unused~
+
+correction source-phases-in-an-older-edition
+  in sec-InnerModuleLoading InnerModuleLoading
+  step 2
+    if module is a Cyclic Module Record and module.[[Status]] is ~new~ and state.[[Visited]] does not contain module then …
+  becomes
+    if loadType is ~recursive-load~ and module is a Cyclic Module Record and module.[[Status]] is ~new~ and state.[[Visited]] does not contain module then …
+
+correction source-phases-in-an-older-edition
+  in sec-InnerModuleLoading InnerModuleLoading
+  step 2.4.2.1
+    perform InnerModuleLoading(state, record.[[Module]])
+  becomes
+    if request.[[Phase]] is ~source~ then let innerLoadType = ~single~ else let innerLoadType = ~recursive-load~
+    perform InnerModuleLoading(state, record.[[Module]], innerLoadType)
+
+correction source-phases-in-an-older-edition
+  in sec-ContinueModuleLoading ContinueModuleLoading
+  header
+    operation ContinueModuleLoading(state: GraphLoadingState Record, moduleCompletion: normal(Module Record) | throw): ~unused~
+  becomes
+    operation ContinueModuleLoading(state: GraphLoadingState Record, moduleCompletion: normal(Module Record) | throw, phase: ~source~ | ~defer~ | ~evaluation~): ~unused~
+
+correction source-phases-in-an-older-edition
+  in sec-ContinueModuleLoading ContinueModuleLoading
+  step 2.1
+    perform InnerModuleLoading(state, moduleCompletion.[[Value]])
+  becomes
+    if phase is ~source~ then let loadType = ~single~ else let loadType = ~recursive-load~
+    perform InnerModuleLoading(state, moduleCompletion.[[Value]], loadType)
+
+# Attributes that nobody supports are an error in InnerModuleLoading, which comes back to the same operation: the phase of their request comes with it.
+correction source-phases-in-an-older-edition
+  in sec-InnerModuleLoading InnerModuleLoading
+  step 2.4.1.2
+    perform ContinueModuleLoading(state, error)
+  becomes
+    perform ContinueModuleLoading(state, error, request.[[Phase]])
+
+correction source-phases-in-an-older-edition
+  in sec-FinishLoadingImportedModule FinishLoadingImportedModule
+  step 2.1
+    perform ContinueModuleLoading(payload, result)
+  becomes
+    perform ContinueModuleLoading(payload, result, moduleRequest.[[Phase]])
+
+# It is neither linked nor evaluated.
+correction source-phases-in-an-older-edition
+  in sec-InnerModuleLinking InnerModuleLinking
+  step 9
+    for each request in module.[[RequestedModules]] …
+  becomes
+    for each request in module.[[RequestedModules]] satisfying (request.[[Phase]] is not ~source~) …
+
+correction source-phases-in-an-older-edition
+  in sec-innermoduleevaluation InnerModuleEvaluation
+  step 11
+    for each request in module.[[RequestedModules]] …
+  becomes
+    for each request in module.[[RequestedModules]] satisfying (request.[[Phase]] is not ~source~) …
+
+# Every Module Record has one field more, and ECMA-262 makes none that has a source: neither a module nor what it makes of JSON.
+correction module-records-without-a-source
+  in sec-parsemodule ParseModule
+  step 12
+    return Source Text Module Record { [[Realm]]: realm, [[Environment]]: ~empty~, [[Namespace]]: ~empty~, [[DeferredNamespace]]: ~empty~, [[CycleRoot]]: ~empty~, [[HasTLA]]: async, [[AsyncEvaluationOrder]]: ~unset~, [[TopLevelCapability]]: ~empty~, [[AsyncParentModules]]: « », [[PendingAsyncDependencies]]: ~empty~, [[Status]]: ~new~, [[EvaluationError]]: ~empty~, [[HostDefined]]: hostDefined, [[ECMAScriptCode]]: body, [[Context]]: ~empty~, [[ImportMeta]]: ~empty~, [[RequestedModules]]: requestedModules, [[LoadedModules]]: « », [[ImportEntries]]: importEntries, [[LocalExportEntries]]: localExportEntries, [[IndirectExportEntries]]: indirectExportEntries, [[StarExportEntries]]: starExportEntries, [[DFSAncestorIndex]]: ~empty~ }
+  becomes
+    return Source Text Module Record { [[Realm]]: realm, [[Environment]]: ~empty~, [[Namespace]]: ~empty~, [[DeferredNamespace]]: ~empty~, [[ModuleSource]]: ~empty~, [[CycleRoot]]: ~empty~, [[HasTLA]]: async, [[AsyncEvaluationOrder]]: ~unset~, [[TopLevelCapability]]: ~empty~, [[AsyncParentModules]]: « », [[PendingAsyncDependencies]]: ~empty~, [[Status]]: ~new~, [[EvaluationError]]: ~empty~, [[HostDefined]]: hostDefined, [[ECMAScriptCode]]: body, [[Context]]: ~empty~, [[ImportMeta]]: ~empty~, [[RequestedModules]]: requestedModules, [[LoadedModules]]: « », [[ImportEntries]]: importEntries, [[LocalExportEntries]]: localExportEntries, [[IndirectExportEntries]]: indirectExportEntries, [[StarExportEntries]]: starExportEntries, [[DFSAncestorIndex]]: ~empty~ }
+
+correction module-records-without-a-source
+  in sec-create-default-export-synthetic-module CreateDefaultExportSyntheticModule
+  step 3
+    return Synthetic Module Record { [[Realm]]: realm, [[Environment]]: ~empty~, [[Namespace]]: ~empty~, [[DeferredNamespace]]: ~empty~, [[HostDefined]]: undefined, [[ExportNames]]: « "default" », [[EvaluationSteps]]: setDefaultExport }
+  becomes
+    return Synthetic Module Record { [[Realm]]: realm, [[Environment]]: ~empty~, [[Namespace]]: ~empty~, [[DeferredNamespace]]: ~empty~, [[ModuleSource]]: ~empty~, [[HostDefined]]: undefined, [[ExportNames]]: « "default" », [[EvaluationSteps]]: setDefaultExport }
+
+# Neither text says what these two do with it, since each was written without the other. Both look for what is still to be evaluated below a module, and nothing below a source is.
+correction source-phases-below-deferred-imports
+  in sec-GatherAsynchronousTransitiveDependencies GatherAsynchronousTransitiveDependencies
+  step 8
+    for each request in module.[[RequestedModules]] …
+  becomes
+    for each request in module.[[RequestedModules]] satisfying (request.[[Phase]] is not ~source~) …
+
+correction source-phases-below-deferred-imports
+  in sec-ReadyForSyncExecution ReadyForSyncExecution
+  step 10
+    for each request in module.[[RequestedModules]] …
+  becomes
+    for each request in module.[[RequestedModules]] satisfying (request.[[Phase]] is not ~source~) …
+
+correction source-phases-in-an-older-edition
+  in sec-resolveexport ResolveExport
+  step 6.1.3
+    if exportEntry.[[ImportName]] is ~namespace~ then …
+  becomes
+    if exportEntry.[[ImportName]] is ~source~ then
+      assert "_module_ does not provide the direct binding for this export"
+      return ResolvedBinding Record { [[Module]]: importedModule, [[BindingName]]: ~source~ }
+    if exportEntry.[[ImportName]] is ~namespace~ then …
+
+# The text says what a named import of a source that another module exports again is, and not what `ns.x` is for it, which has no binding either: test262 asks for the object.
+correction source-of-a-namespace
+  in sec-module-namespace-exotic-objects-get-p-receiver [[Get]]
+  step 10
+    if binding.[[BindingName]] is ~deferred-namespace~ then …
+  becomes
+    if binding.[[BindingName]] is ~source~ then
+      let moduleSourceObject = targetModule.[[ModuleSource]]
+      if moduleSourceObject is ~empty~ then throw ReferenceError
+      return moduleSourceObject
+    if binding.[[BindingName]] is ~deferred-namespace~ then …
+
+correction source-phases-in-an-older-edition
+  in sec-source-text-module-record-initialize-environment InitializeEnvironment
+  step 7.2
+    if importEntry.[[ImportName]] is ~namespace~ then …
+  becomes
+    if importEntry.[[ImportName]] is ~source~ then
+      let moduleSourceObject = importedModule.[[ModuleSource]]
+      if moduleSourceObject is ~empty~ then throw SyntaxError
+      perform ! envRecord.CreateImmutableBinding(importEntry.[[LocalName]], true)
+      perform ! envRecord.InitializeBinding(importEntry.[[LocalName]], moduleSourceObject)
+    else if importEntry.[[ImportName]] is ~namespace~ then …
+
+# The same for a source that the other module exports again.
+correction source-phases-in-an-older-edition
+  in sec-source-text-module-record-initialize-environment InitializeEnvironment
+  step 7.3.3
+    if resolution.[[BindingName]] is one of (~namespace~, ~deferred-namespace~) then …
+  becomes
+    if resolution.[[BindingName]] is ~source~ then
+      let moduleSourceObject = resolution.[[Module]].[[ModuleSource]]
+      if moduleSourceObject is ~empty~ then throw SyntaxError
+      perform ! envRecord.CreateImmutableBinding(importEntry.[[LocalName]], true)
+      perform ! envRecord.InitializeBinding(importEntry.[[LocalName]], moduleSourceObject)
+    else if resolution.[[BindingName]] is one of (~namespace~, ~deferred-namespace~) then …
+
+# V8 as Chromium has it and JavaScriptCore do not have the syntax: it is an error there.
+correction no-source-phase-imports
+  in sec-imports-static-semantics-early-errors
+  adds
+    errors ImportDeclaration : `import` `source` ImportedBinding FromClause `;`
+      error if #has(~no-source-phase-imports~)
+
+correction no-source-phase-imports
+  in sec-left-hand-side-expressions
+  adds
+    errors ImportCall : `import` `.` `source` `(` AssignmentExpression `)`
+      error if #has(~no-source-phase-imports~)

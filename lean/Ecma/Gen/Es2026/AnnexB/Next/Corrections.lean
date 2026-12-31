@@ -25,6 +25,7 @@ def corrections : List Name :=
     n%"no-buffer-boundaries",
     n%"no-deferred-imports",
     n%"no-keyed-promises",
+    n%"no-source-phase-imports",
     n%"no-stack-on-the-prototype",
     n%"no-tests-of-captured-stacks",
     n%"own-caller-of-a-function",

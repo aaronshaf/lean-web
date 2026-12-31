@@ -9551,7 +9551,7 @@ license = "MIT (LICENSE)"
 
 [tc39-source-phase-imports]
 title = "Source Phase Imports"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { head = "https://github.com/tc39/proposal-source-phase-imports" }
 
 [tc39-source-phase-imports.versions.2026-03-25]

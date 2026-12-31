@@ -3859,7 +3859,17 @@ def «ImportCall» : Production :=
           .terminal [0x69, 0x6D, 0x70, 0x6F, 0x72, 0x74],
           .terminal [0x2E],
           .terminal [0x64, 0x65, 0x66, 0x65, 0x72],
-          .nonterminal n%"ImportCallArguments" [⟨n%"Yield", .same⟩, ⟨n%"Await", .same⟩]] }] }
+          .nonterminal n%"ImportCallArguments" [⟨n%"Yield", .same⟩, ⟨n%"Await", .same⟩]] },
+      { id := n%"ImportCall.3",
+        guards := [],
+        symbols := [
+          .terminal [0x69, 0x6D, 0x70, 0x6F, 0x72, 0x74],
+          .terminal [0x2E],
+          .terminal [0x73, 0x6F, 0x75, 0x72, 0x63, 0x65],
+          .terminal [0x28],
+          .nonterminal n%"AssignmentExpression"
+            [⟨n%"In", .set⟩, ⟨n%"Yield", .same⟩, ⟨n%"Await", .same⟩],
+          .terminal [0x29]] }] }
 
 def «ImportCallArguments» : Production :=
   { nt := n%"ImportCallArguments",
@@ -4360,6 +4370,14 @@ def «ImportDeclaration» : Production :=
           .opt (.nonterminal n%"WithClause" []),
           .terminal [0x3B]] },
       { id := n%"ImportDeclaration.3",
+        guards := [],
+        symbols := [
+          .terminal [0x69, 0x6D, 0x70, 0x6F, 0x72, 0x74],
+          .terminal [0x73, 0x6F, 0x75, 0x72, 0x63, 0x65],
+          .nonterminal n%"ImportedBinding" [],
+          .nonterminal n%"FromClause" [],
+          .terminal [0x3B]] },
+      { id := n%"ImportDeclaration.4",
         guards := [],
         symbols := [
           .terminal [0x69, 0x6D, 0x70, 0x6F, 0x72, 0x74],
@@ -6450,74 +6468,6 @@ def «ClassSetReservedPunctuator» : Production :=
       { id := n%"ClassSetReservedPunctuator.12", guards := [], symbols := [.terminal [0x40]] },
       { id := n%"ClassSetReservedPunctuator.13", guards := [], symbols := [.terminal [0x60]] },
       { id := n%"ClassSetReservedPunctuator.14", guards := [], symbols := [.terminal [0x7E]] }] }
-
-def «ControlLetter» : Production :=
-  { nt := n%"ControlLetter",
-    kind := .lexical,
-    params := [],
-    alternatives := [
-      { id := n%"ControlLetter.1", guards := [], symbols := [.terminal [0x61]] },
-      { id := n%"ControlLetter.2", guards := [], symbols := [.terminal [0x62]] },
-      { id := n%"ControlLetter.3", guards := [], symbols := [.terminal [0x63]] },
-      { id := n%"ControlLetter.4", guards := [], symbols := [.terminal [0x64]] },
-      { id := n%"ControlLetter.5", guards := [], symbols := [.terminal [0x65]] },
-      { id := n%"ControlLetter.6", guards := [], symbols := [.terminal [0x66]] },
-      { id := n%"ControlLetter.7", guards := [], symbols := [.terminal [0x67]] },
-      { id := n%"ControlLetter.8", guards := [], symbols := [.terminal [0x68]] },
-      { id := n%"ControlLetter.9", guards := [], symbols := [.terminal [0x69]] },
-      { id := n%"ControlLetter.10", guards := [], symbols := [.terminal [0x6A]] },
-      { id := n%"ControlLetter.11", guards := [], symbols := [.terminal [0x6B]] },
-      { id := n%"ControlLetter.12", guards := [], symbols := [.terminal [0x6C]] },
-      { id := n%"ControlLetter.13", guards := [], symbols := [.terminal [0x6D]] },
-      { id := n%"ControlLetter.14", guards := [], symbols := [.terminal [0x6E]] },
-      { id := n%"ControlLetter.15", guards := [], symbols := [.terminal [0x6F]] },
-      { id := n%"ControlLetter.16", guards := [], symbols := [.terminal [0x70]] },
-      { id := n%"ControlLetter.17", guards := [], symbols := [.terminal [0x71]] },
-      { id := n%"ControlLetter.18", guards := [], symbols := [.terminal [0x72]] },
-      { id := n%"ControlLetter.19", guards := [], symbols := [.terminal [0x73]] },
-      { id := n%"ControlLetter.20", guards := [], symbols := [.terminal [0x74]] },
-      { id := n%"ControlLetter.21", guards := [], symbols := [.terminal [0x75]] },
-      { id := n%"ControlLetter.22", guards := [], symbols := [.terminal [0x76]] },
-      { id := n%"ControlLetter.23", guards := [], symbols := [.terminal [0x77]] },
-      { id := n%"ControlLetter.24", guards := [], symbols := [.terminal [0x78]] },
-      { id := n%"ControlLetter.25", guards := [], symbols := [.terminal [0x79]] },
-      { id := n%"ControlLetter.26", guards := [], symbols := [.terminal [0x7A]] },
-      { id := n%"ControlLetter.27", guards := [], symbols := [.terminal [0x41]] },
-      { id := n%"ControlLetter.28", guards := [], symbols := [.terminal [0x42]] },
-      { id := n%"ControlLetter.29", guards := [], symbols := [.terminal [0x43]] },
-      { id := n%"ControlLetter.30", guards := [], symbols := [.terminal [0x44]] },
-      { id := n%"ControlLetter.31", guards := [], symbols := [.terminal [0x45]] },
-      { id := n%"ControlLetter.32", guards := [], symbols := [.terminal [0x46]] },
-      { id := n%"ControlLetter.33", guards := [], symbols := [.terminal [0x47]] },
-      { id := n%"ControlLetter.34", guards := [], symbols := [.terminal [0x48]] },
-      { id := n%"ControlLetter.35", guards := [], symbols := [.terminal [0x49]] },
-      { id := n%"ControlLetter.36", guards := [], symbols := [.terminal [0x4A]] },
-      { id := n%"ControlLetter.37", guards := [], symbols := [.terminal [0x4B]] },
-      { id := n%"ControlLetter.38", guards := [], symbols := [.terminal [0x4C]] },
-      { id := n%"ControlLetter.39", guards := [], symbols := [.terminal [0x4D]] },
-      { id := n%"ControlLetter.40", guards := [], symbols := [.terminal [0x4E]] },
-      { id := n%"ControlLetter.41", guards := [], symbols := [.terminal [0x4F]] },
-      { id := n%"ControlLetter.42", guards := [], symbols := [.terminal [0x50]] },
-      { id := n%"ControlLetter.43", guards := [], symbols := [.terminal [0x51]] },
-      { id := n%"ControlLetter.44", guards := [], symbols := [.terminal [0x52]] },
-      { id := n%"ControlLetter.45", guards := [], symbols := [.terminal [0x53]] },
-      { id := n%"ControlLetter.46", guards := [], symbols := [.terminal [0x54]] },
-      { id := n%"ControlLetter.47", guards := [], symbols := [.terminal [0x55]] },
-      { id := n%"ControlLetter.48", guards := [], symbols := [.terminal [0x56]] },
-      { id := n%"ControlLetter.49", guards := [], symbols := [.terminal [0x57]] },
-      { id := n%"ControlLetter.50", guards := [], symbols := [.terminal [0x58]] },
-      { id := n%"ControlLetter.51", guards := [], symbols := [.terminal [0x59]] },
-      { id := n%"ControlLetter.52", guards := [], symbols := [.terminal [0x5A]] }] }
-
-def «ClassRanges» : Production :=
-  { nt := n%"ClassRanges",
-    kind := .lexical,
-    params := [n%"UnicodeMode"],
-    alternatives := [
-      { id := n%"ClassRanges.1", guards := [], symbols := [] },
-      { id := n%"ClassRanges.2",
-        guards := [],
-        symbols := [.nonterminal n%"NonemptyClassRanges" [⟨n%"UnicodeMode", .same⟩]] }] }
 
 def «RelationalExpression» : Production :=
   { nt := n%"RelationalExpression",

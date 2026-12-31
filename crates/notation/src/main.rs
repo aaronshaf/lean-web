@@ -452,6 +452,8 @@ fn later_of(read: &Read, corrections: &BTreeMap<String, Vec<Correction>>) -> Res
         elsewhere,
         shows_some: edition.shows_some()?,
         older: edition.clauses_that("older")?,
+        there_by_now: edition.there_by_now()?,
+        stands_for: edition.stands_for()?,
         adds_rows: edition.clauses_that("adds-rows")?,
         names_shown: edition.names_shown(&read.book)?,
     };

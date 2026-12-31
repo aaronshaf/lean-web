@@ -507,6 +507,10 @@ impl Filler<'_> {
                 if let Some(named) = options.strip_prefix("names") {
                     return Ok(vec![names_of(header, Some(named.trim()).filter(|named| !named.is_empty()))]);
                 }
+                // `line`: it has a line for itself, and is in one.
+                if options == "line" {
+                    return self.header(at, header, "", false);
+                }
                 self.header(at, header, options, alone)
             }
             // `EpochTimeToDayNumber(_t_) = floor(…)`, or the head of an equation and a line for each case.
@@ -759,6 +763,12 @@ impl Filler<'_> {
                 let Some(Shown::Cell(i, 0)) = next else { bail!("no method is left") };
                 at.show(Shown::Cell(i, 0))?;
                 let Item::Abstract(_, methods) = at.current()? else { bail!("no abstract methods here") };
+                // As the phrasebook has it, where the text says no types.
+                if options == "named" {
+                    let known = self.book.headers.iter().find(|(known, _)| *known == methods[i]);
+                    let named = known.and_then(|(_, named)| named.clone());
+                    return Ok(vec![named.with_context(|| format!("no name for {}", methods[i].name))?]);
+                }
                 self.header_at(at, &methods[i], &format!("h{}", i + 1), "", alone)
             }
             // `{{internal}}` is the caption of the table with the essential internal methods.
