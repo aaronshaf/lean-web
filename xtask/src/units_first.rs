@@ -840,6 +840,7 @@ mod tests {
 
     fn commit(hash: &str, message: &str, changed: &[&str]) -> Commit {
         Commit {
+            is_from_outside: false,
             hash: hash.into(),
             message: message.into(),
             parents: 1,

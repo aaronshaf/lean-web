@@ -175,6 +175,11 @@ impl Lanes {
         self.leave_to_others();
     }
 
+    /// All that there are.
+    pub fn names(&self) -> BTreeSet<String> {
+        self.0.keys().cloned().collect()
+    }
+
     /// The lanes that have texts to write.
     pub fn writing(&self) -> impl Iterator<Item = (&String, &Lane)> {
         self.0.iter().filter(|(_, lane)| lane.free.is_none())

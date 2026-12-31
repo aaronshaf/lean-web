@@ -110,12 +110,6 @@ struct HandOff {
     named: Vec<(String, String)>,
 }
 
-/// Whether a line about a reader says that something was not read.
-fn is_a_part(text: &str) -> bool {
-    let text = text.to_lowercase();
-    ["but for", "all but", "except", "a part of", "nobody", "not read"].iter().any(|what| text.contains(what))
-}
-
 /// What waits, the longest first. A branch whose commits another one has too is no hand-off of its own.
 fn waiting(repo: &Repo, refs: &str) -> Result<Vec<HandOff>> {
     let there = All::of(&Commit::all(repo, MAIN)?);
@@ -149,7 +143,7 @@ fn waiting(repo: &Repo, refs: &str) -> Result<Vec<HandOff>> {
         }
         let branch = name.strip_prefix(refs).unwrap_or(name).to_string();
         let since = since.parse().with_context(|| format!("when {name} was made"))?;
-        let parts = readers.iter().filter(|text| is_a_part(text)).cloned().collect();
+        let parts = readers.iter().filter(|text| commits::is_a_part(text)).cloned().collect();
         let of_name = |own: &Commit| Some((own.hash.clone(), there.named(own)?.clone()));
         let named = commits.iter().filter_map(of_name).collect();
         found.push(HandOff { branch, commits, since, readers, unread, parts, named });
@@ -513,7 +507,8 @@ mod tests {
         assert_eq!(std::fs::read_to_string(repo.path(one)).unwrap(), "A c G\n");
         assert!(!repo.path(gone).exists() && repo.is_clean().unwrap());
         let commits = commits::since(repo, MAIN).unwrap();
-        assert!(commits::check_read(&commits).is_empty(), "{:?}", commits::check_read(&commits));
+        let found = commits::check_read(&commits, &["gpu".to_string()].into());
+        assert!(found.is_empty(), "{found:?}");
         // With all that fits on `main`, the other two are for their lanes, and nothing is written.
         git(&["update-ref", "refs/remotes/origin/main", "HEAD"]);
         let left: Vec<String> = waiting(repo, REFS).unwrap().into_iter().map(|own| own.branch).collect();

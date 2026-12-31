@@ -10,6 +10,7 @@ use serde::Deserialize;
 use versions::Versions;
 
 use crate::cli::{Args, Verdict};
+use crate::lanes::Lanes;
 use crate::modules::{self, Module};
 use crate::own_suites::{self, OwnSuite};
 use crate::programs::Programs;
@@ -55,7 +56,7 @@ fn files_and_specs(repo: &Repo, base: &str, is_landing: bool, steps: &mut Steps)
         findings.extend(spec_check::check_renamed(repo, base, &tree, &messages.join("\n"))?);
         findings.extend(large::check(repo, base, &tree)?);
         if is_landing {
-            findings.extend(commits::check_read(&commits));
+            findings.extend(commits::check_read(&commits, &Lanes::of(repo)?.names()));
             findings.extend(commits::check_requirements(&commits, &specs));
         }
         let verdict = tree::report("files and commits", &mut findings);
