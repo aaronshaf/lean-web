@@ -1,6 +1,6 @@
 [package]
 name = "shaders-tests"
-description = "WebGPU's conformance suite, for what it asks of shaders, and the profiles of browsers (spec 067 FR11, FR15)"
+description = "WebGPU's conformance suite, for what it asks of shaders, the profiles of browsers, and second decoders of compressed textures (spec 067 FR8, FR11, FR15)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -30,9 +30,16 @@ landing = [
 [package.metadata.suites.profiles]
 runner = "lean-web-shaders"
 
+# Decoders of compressed textures that are read from the same text by somebody else.
+[package.metadata.comparisons.second-decoder]
+runner = "lean-web-shaders"
+
 [dependencies]
 anyhow.workspace = true
 conformance.workspace = true
+numbers.workspace = true
+processors.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 versions.workspace = true
 

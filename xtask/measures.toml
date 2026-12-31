@@ -230,6 +230,7 @@ suites = "none: Khronos publishes no tests of the text itself; the conformance s
 
 [khronos-data-format.comparisons]
 "shaders/blocks" = "2,048 random blocks of each of the 50 formats that WebGPU has in blocks, as a shader reads them in Chromium and Firefox"
+"shaders/second-decoder" = "blocks of ASTC in all 14 sizes with every endpoint mode, also those of a high dynamic range, which no browser shows on Linux, of ETC1, and images of PVRTC1, in decoders that another lane wrote from the tables of the text; sRGB by its bounds alone"
 
 [av1-spec]
 lean = ["Codecs.Av1", "Codecs.Notation"]

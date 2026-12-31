@@ -673,6 +673,9 @@ version = "0.0.0"
 dependencies = [
  "anyhow",
  "conformance",
+ "numbers",
+ "processors",
+ "serde",
  "serde_json",
  "versions",
 ]
