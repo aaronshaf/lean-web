@@ -62,9 +62,9 @@
   The most notable of these are the Join Control characters, U+200D ZERO
 1/31 Unicode.Idna.Idna2008.status
   Both of them have the derived property value CONTEXTJ.
-1/32 Unicode.Idna.Idna2008.isCharacterAllowed
+1/32 Unicode.Idna.Idna2008.isCharacterAllowed; choice
   A character with the derived property value CONTEXTJ or CONTEXTO
-1/33 Unicode.Idna.Idna2008.isCharacterAllowed
+1/33 Unicode.Idna.Idna2008.isCharacterAllowed; choice
   It is invalid to either register a string containing these characters or
 1/34 reader
   Please see Appendix A, "The Contextual Rules Registry", for more
@@ -336,6 +336,10 @@ A/38 reader
   Repeated evaluation for all characters in a label makes use of the
 A/39 reader
   For All Characters:
+A/40 reader
+  Expression;
+A/41 reader
+  End For;
 A/42 reader
   This construct requires repeated evaluation of "Expression" for each code
 A/43 reader

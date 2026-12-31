@@ -188,10 +188,14 @@
   If support for mixed-case annotation is desired (see appendix A), make
 5/1 head
   Punycode uses the following Bootstring parameter values:
+5/2 Unicode.Idna.Punycode.parameters
+  base = 36 tmin = 1 tmax = 26 skew = 38 damp = 700 initial_bias = 72
 5/3 reader
   Although the only restriction Punycode imposes on the input integers is
 5/4 Unicode.Idna.Punycode.delimiter, Unicode.Idna.Punycode.digit?
   The basic code points are the ASCII [ASCII] code points (0..7F), of which
+5/5 Unicode.Idna.Punycode.digits
+  code points digit-values ------------ ---------------------- 41..5A (A-Z)
 5/6 reader
   Using hyphen-minus as the delimiter implies that the encoded string can
 5/7 reader
@@ -204,6 +208,8 @@
   An encoder SHOULD output only uppercase forms or only lowercase forms,
 5/11 reader
   Presumably most users will not manually write or type encoded strings (as
+5/12 reader
+  G 6 I l 1 O 0 S 5 U V Z 2
 5/13 reader
   Such ambiguities are usually resolved by context, but in a Punycode
 6/1 reader
@@ -276,6 +282,22 @@
   This delayed-detection approach would not impose any more restrictions on
 6.4/16 reader
   In fact, if the decoder is used only inside the IDNA ToUnicode operation
+7.1/1 reader
+  In the Punycode encodings below, the ACE prefix is not shown.
+7.1/2 reader
+  Backslashes show where line breaks have been inserted in strings too long
+7.1/3 reader
+  The first several examples are all translations of the sentence "Why
+7.1/4 reader
+  (courtesy of Michael Kaplan's "provincial" page [PROVINCIAL]).
+7.1/5 reader
+  Word breaks and punctuation have been removed, as is often done in domain
+7.1/17 reader
+  The next several examples are all names of Japanese music artists, song
+7.1/25 reader
+  The last example is an ASCII string that breaks the existing rules for
+7.1/26 reader
+  (It is not a realistic example for IDNA, because IDNA never encodes pure
 7.2/1 reader
   In the following traces, the evolving state of the decoder is shown as a
 7.2/2 reader
@@ -296,9 +318,5 @@
   bias is 72 input is: 4ED6 4EEC 4E3A 4EC0 4E48 4E0D 8BF4 4E2D 6587 there
 7.3/4 Unicode.IdnaTest.punycode_samples
   bias is 72 input is: 0033 5E74 0042 7D44 91D1 516B 5148 751F basic code
-C/2 reader
-  This is ANSI C code (C89) implementing Punycode (RFC 3492).
-C/71 reader
-  if (case_flags) { memmove(case_flags + i + 1, case_flags + i, out - i);
 erratum_265 reader
 erratum_3026 Unicode.IdnaTest.punycode_samples

@@ -198,7 +198,7 @@ def forNetwork (domain : String) (flags : Flags := {}) : String := match toAscii
 example {flags : Flags} {domain d : List Nat} (h : toAscii reference flags domain = .ok d) : d.all isAscii = true := toAscii_isAscii h
 ```
 
-A browser takes a host with the flags of the URL Standard, `{ checkHyphens := false, useStd3AsciiRules := false, verifyDnsLength := false }`; those without a name here are what registries and DNS ask for.
+A browser takes a host with the flags of the URL Standard, `{ checkHyphens := false, useStd3AsciiRules := false, verifyDnsLength := false }`, so it asks for the joiners and the Bidi rule. The three that it turns off are what registries and DNS ask for besides, and they are on by default here.
 
 **What isn't here yet:** the division of texts into clusters, words and sentences, line breaks, the order of bidirectional texts and the orders of single languages; [the plan](specs/061-unicode/plan.md) has their order. The data for them are here already, as `reference.wordBreak` and `reference.bidiClass`. The names of characters, such as LATIN SMALL LETTER E, are left out on purpose, because nothing in a browser reads them ([spec 061](specs/061-unicode/spec.md) FR18).
 

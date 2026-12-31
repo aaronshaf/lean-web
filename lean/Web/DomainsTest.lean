@@ -1,3 +1,4 @@
+import Unicode.Idna.Laws
 import Web.Domains
 
 /-!
@@ -15,6 +16,37 @@ def units (s : String) : List Nat := unitsOf (s.toList.map (·.toNat))
 
 /-- The flags of “domain parser ToASCII” with _beStrict_ (URL §3.3). -/
 def ofParser (beStrict : Bool) : Flags := { checkHyphens := beStrict, useStd3AsciiRules := beStrict, verifyDnsLength := beStrict }
+
+theorem codePointsOf_ascii : ∀ {domain : List Nat}, domain.all isAscii = true → Ecma.Machine.Prim.codePointsOf domain = domain
+  | [], _ => rfl
+  | [_], _ => rfl
+  | u :: v :: vs, h => by
+    simp only [List.all_cons, Bool.and_eq_true] at h
+    have hu : Nat.beq (Nat.div u 1024) 54 = false := by
+      have : u < 0x80 := by have := h.1; unfold isAscii at this; rwa [Nat.blt_eq] at this
+      have hz : Nat.div u 1024 = 0 := Nat.div_eq_of_lt (by omega)
+      rw [hz]; rfl
+    have ih := codePointsOf_ascii (domain := v :: vs) (by simp [h.2.1, h.2.2])
+    unfold Ecma.Machine.Prim.codePointsOf
+    simp only [hu, Bool.false_and, ih]
+
+theorem unitsOf_ascii {text : List Nat} (h : text.all isAscii = true) : unitsOf text = text := by
+  induction text with
+  | nil => rfl
+  | cons c text ih =>
+    rw [List.all_cons, Bool.and_eq_true] at h
+    have hc : c < 0x80 := by have := h.1; unfold isAscii at this; rwa [Nat.blt_eq] at this
+    unfold unitsOf at ih ⊢
+    rw [List.flatMap_cons, ih h.2, Ecma.Utf16.unitsOfCodePoint, ite_eq_left (by omega)]
+    rfl
+
+/-- spec 020 FR10 (URL §3.3, domain parser, step 5): “When _beStrict_ is false and _domain_ is an ASCII string, the algorithm returns _domain_ lowercased regardless of Unicode ToASCII's outcome.” That
+step doesn't ask ToASCII, and for every domain without a label in Punycode it would be the same: ToASCII gives it in small letters, and refuses none. -/
+theorem toAscii_of_ascii {flags : Flags} {domain : List Nat} (ha : domain.all isAscii = true) (hp : ∀ l ∈ labels (domain.map small), behindPrefix? l = none)
+    (hh : flags.checkHyphens = false) (hs : flags.useStd3AsciiRules = false) (hv : flags.verifyDnsLength = false) : Domains.toAscii flags domain = some (domain.map small) := by
+  have hr : Unicode.reference ∈ Unicode.editions := by simp [Unicode.editions, Unicode.reference]
+  rw [Domains.toAscii, codePointsOf_ascii ha, Unicode.Idna.toAscii_ascii hr ha hp hh hs hv]
+  exact congrArg some (unitsOf_ascii (isAscii_map_small hr ha))
 
 /-- spec 020 FR10: a domain with characters beyond ASCII and beyond U+FFFF becomes one in ASCII, and back. -/
 theorem domains_are_strings :

@@ -14,7 +14,7 @@
   #da30e9e1bddde11b
 4/1/item-6 Unicode.Idna.convert
   #a99685717cf72193
-4/1/item-7 Unicode.Idna.convert
+4/1/item-7 Unicode.Idna.convert; choice
   #93729a855a86c119
 4/1/item-8 Unicode.Idna.convert
   #c7978bf5c18cda0d
@@ -52,7 +52,7 @@
   #edf60d332fdfd9b8
 4.2/1/item-1 Unicode.Idna.toAsciiWithErrors
   #74fed0aa09d714e1
-4.2/1/item-2 Unicode.Idna.toAsciiWithErrors
+4.2/1/item-2 Unicode.Idna.labels_of_the_result, Unicode.Idna.toAsciiWithErrors
   #1a95f84b038b4d8a
 4.2/1/item-3 Unicode.Idna.labelToAscii
   #4c9277c94cf70670
@@ -136,7 +136,7 @@ heading-34/1/item-2 Unicode.Idna.derived, Unicode.Idna.derived_keeps
   #3c86e6024b28b4f4
 2/prose-10 reader
   #8905f35bfc201074
-2/requirement-4 reader
+2/requirement-4 Unicode.Idna.Flags
   #c59f80992e1c8358
 2/prose-11 reader
   #1fb5339913604c1c
@@ -166,11 +166,11 @@ heading-34/1/item-2 Unicode.Idna.derived, Unicode.Idna.derived_keeps
   #4145b18bc8a9136b
 3/requirement-2 Unicode.Idna.toAscii, Unicode.Idna.toUnicode
   #3acc4b3325a0f64c
-3/requirement-3 reader
+3/requirement-3 Unicode.Idna.toUnicode
   #6455017fa414e592
 3/prose-2 reader
   #c49f718ce593d8bc
-3/requirement-4 out it says what others may consider
+3/requirement-4 choice
   #abd5dc0980343530
 3/prose-3 out it says what others may consider
   #7ca978033faa7f8c
@@ -216,7 +216,7 @@ heading-34/1/item-2 Unicode.Idna.derived, Unicode.Idna.derived_keeps
   #0bfafcb93df1ea46
 4/prose-12 head
   #12bda6ed4915b346
-4/prose-13 Unicode.IdnaTest.processing_again
+4/prose-13 Unicode.Idna.toAscii_eq_ok, Unicode.IdnaTest.processing_again; choice; issue uts46-processing-twice
   #4fee65117e13e688
 4/requirement-1 out it says what others may consider
   #d63bee8eb43613f5
@@ -224,13 +224,13 @@ heading-34/1/item-2 Unicode.Idna.derived, Unicode.Idna.derived_keeps
   #0dbe6aeb776e3cfa
 4.1/prose-1 reader
   #5f92ff6329afd4c9
-4.1/requirement-1 out it says what others may consider
+4.1/requirement-1 choice
   #cb4c24fda2c9ef30
 4.1.1/requirement-1 Unicode.Idna.isStd3, Unicode.Idna.criteria
   #5e7ea155489cc951
 4.1.1/requirement-2 reader
   #b98a854999d71a80
-4.1.2/requirement-1 reader
+4.1.2/requirement-1 Unicode.Idna.joinerErrors, Unicode.Idna.bidiErrors
   #c5ccc8f56f61e5a1
 4.2/prose-1 head
   #069435f0865be64c
@@ -282,6 +282,14 @@ heading-34/1/item-2 Unicode.Idna.derived, Unicode.Idna.derived_keeps
   #6eb10a8acdeb8c28
 4.3/requirement-2 out it says what others may consider
   #169a7209550aa2ee
+4.4/requirement-1 Unicode.Idna.toUnicode, Unicode.IdnaTest.preprocessing_for_idna2008
+  #a1796d9cd6287632
+4.4/prose-1 head
+  #654e192ed5a47e2e
+4.4/prose-2 Unicode.Idna.toUnicode
+  #c4129417715b6065
+4.4/prose-3 Unicode.IdnaTest.preprocessing_for_idna2008
+  #2fce87262a86e730
 4.5/prose-1 reader
   #7bca1de644e64cda
 4.5/prose-2 reader

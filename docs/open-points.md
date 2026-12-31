@@ -343,6 +343,30 @@ Where UTS #10, version 18.0.0, says two things that exclude each other (spec 061
 |---|---|---|
 | §11, UTS10-DS4a, the fourth step: where a medial match ends | As the step is printed, it looks for the largest offset for which an empty part of the text is the same as an empty part of the pattern: each medial match would go to the end of the text. In figure 5 the match ends where the text and the pattern differ behind the letters, which is what the step gives when both parts begin where the minimal match and the minimal pattern end, as the third step has it for the beginning. 17.0.0 has the same step and the same figure | As in the figure, `Unicode.Collation.medialMatch`. No engine has such a search for a program to call |
 
+## UTS #46, Unicode IDNA Compatibility Processing
+
+Where version 18.0.0 leaves something open, or says two things that exclude each other, and what `Unicode.Idna` does (spec 061 FR11). One slip has a [page](spec-issues/uts46-processing-twice.md).
+
+| Place | What the text has | Here |
+|---|---|---|
+| §3 and §4.1, tighter criteria | An implementation may refuse more labels than §4.1 does | None here: a label is refused for the criteria that the flags leave on. What browsers refuse besides is in [disagreements.md](disagreements.md) |
+| §4, step 4.1: with IgnoreInvalidPunycode, a label whose Punycode can't be converted | No error is recorded, and the step goes on with the result of a conversion that has none | The label stays as it is, and no criterion is asked of it, as where the error is recorded and the step takes the next label. The test file has no line with the flag, and the URL Standard doesn't set it |
+| §4.1, criterion 9: a label whose first character has no direction, in a Bidi domain name | RFC 5893 §2 has a condition for that, and five about the two kinds of labels that it isn't one of | `B1` alone, as in the lines of `IdnaTestV2.txt` |
+| §4.1, criterion 4: “xn--” at the beginning of a label that Punycode gave | It is for a caller without CheckHyphens. With it, criterion 2 refuses the same labels | `V4` is noted beside `V2`, as the file has it |
+| §4.2, step 3: a label that Punycode can't encode | An error is recorded, and what the label becomes is not said | `A3`, for a label with a surrogate, which is all that can fail here; it stays as it is, as the file has it |
+| §4 behind the steps, §4.2 step 5 and §4.3: what a caller does with a domain that has errors | It is up to the caller | `toAscii` has no result then, and `toAsciiWithErrors` and `toUnicode` have the text with everything that is wrong with it |
+
+## Domain names of IDNA2008
+
+Where RFC 5891, RFC 5892 and RFC 5893 leave something open, or say two things that exclude each other, and what `Unicode.Idna` does (spec 061 FR11).
+
+| Place | What the texts have | Here |
+|---|---|---|
+| RFC 5892, 1: a character with the value CONTEXTO at a lookup | It is invalid to look one up unless its rule is found and satisfied. RFC 5891 §5.4 asks only that there is a rule, and each of these rules says “Lookup: False” (RFC 5892, appendix A.3 to A.9) | A rule has to be there and is not asked: `a·` is looked up as `xn--a-gda`. UTS #46 has no rule for them at all, and the three browsers give the same (Dec 31 2026) |
+| RFC 5893, 1.4: what an RTL label is | One with a character of the class R, AL or AN; any other is an LTR label. By §2 the first character says it | §2: a label that begins with a letter of the class L is an LTR label, whatever stands behind that, and breaks condition 5 with a letter of the class R. By §1.4 it would be an RTL label and break condition 2. A label that one of the two refuses is refused by the other as well, in all 3,963 Bidi domain names of the test file of 18.0.0. In 1,010 of them the errors would have other names, `B2` and `B3` for `B5` and `B6`, and the file has those of §2 |
+| RFC 5891, 5.4: the Bidi rule at a lookup | An application should ask it, and may leave it out where it knows that somebody else does | It is asked |
+| RFC 5891, 3.1 and 3.2: what a name for DNS is made of | Its labels must be A-labels where they stand for text, and one is an A-label only when RFC 5891 allows its text | `Idna2008.lookup` gives A-labels alone. ToASCII gives “xn--” and Punycode for every text that UTS #46 allows, and that is more: ☃ becomes `xn--n3h`, which RFC 5891 refuses. The URL Standard asks for UTS #46, and says so of its note on ☕ (URL §3.3) |
+
 ## Compressed formats
 
 Where the texts that `subprojects/compression/` follows (spec 062) leave a decoder without an answer, and all decoders give the same one, or the choice is ours. Where they give different ones, or do otherwise than the text, a section of [disagreements.md](disagreements.md#rfc-1951-deflate) has it. Seen with the zlib 1.4, the Brotli 1.2.1 and the Zstandard 1.6.0 in Node 26.15.1, and in Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 2413, on Dec 29 2026. Which error a stream has that has several, and how many bytes it takes to see it, is as in the reference decoder.

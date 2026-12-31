@@ -66,7 +66,6 @@ uax53 without 5.7: people do it: which class a new mark gets
 uts46 without 1.1, 1.2, 1.3, 7: it only introduces, compares or registers
 uts46 without 2.1: nothing that a browser or Node does reaches it: how an address bar shows a name; `host` has the ASCII form in all
 uts46 without 2.2: people do it: what registries let somebody register
-uts46 without 4.4: nothing that a browser or Node does reaches it: a mapping in front of a lookup by RFC 5891 alone
 uts46 without 9: in rfc5892: it defines this property, and nobody reads the files with its values
 
 # UTS #51, emoji

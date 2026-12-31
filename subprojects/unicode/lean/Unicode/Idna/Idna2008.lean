@@ -119,14 +119,18 @@ def wrongCharacter? (before : List Nat) : List Nat → Option Nat
   | [] => none
   | c :: behind => if isCharacterAllowed db before behind c then wrongCharacter? (c :: before) behind else some c
 
-/-- What §5.4 finds wrong with a text that isn't ASCII. The Bidi rule, which a program may leave out, is asked too. -/
+/-- The rule of RFC 5893, which a program may leave out at a lookup (§5.4) and which is asked here: every label of a Bidi domain name has to satisfy it, and “even LTR labels and pure ASCII labels have
+to be tested” (RFC 5893 §2). An empty one, as the root has, has no character that it could be about. -/
+def isBidiSatisfied (isBidi : Bool) (label : List Nat) : Bool := !isBidi || label.isEmpty || (bidiErrors db label).isEmpty
+
+/-- What §5.4 finds wrong with a text that isn't ASCII. -/
 def refusal? (isBidi : Bool) (label : List Nat) : Option Refusal :=
   if db.normalize .nfc label != label then some .normalization
   else if hasHyphensInTheMiddle label then some .hyphens
   else if (label.head?.map (isMark db)).getD false then some .combiningMark
   else match wrongCharacter? db [] label with
     | some c => some (.character c)
-    | none => if isBidi && !(bidiErrors db label).isEmpty then some .bidi else none
+    | none => if isBidiSatisfied db isBidi label then none else some .bidi
 
 /-- A letter A to Z as a small one. -/
 def lowercase (c : Nat) : Nat := if 0x41 ≤ c ∧ c ≤ 0x5A then c + 0x20 else c
@@ -140,7 +144,7 @@ def lookupLabel (isBidi : Bool) (label : List Nat) : Except Refusal (List Nat) :
   if !label.all isAscii then encoded label else
     let lower := label.map lowercase
     match behindPrefix? lower with
-    | none => .ok label
+    | none => if isBidiSatisfied db isBidi label then .ok label else .error .bidi
     | some rest => match Punycode.decode rest with
       | none => .error .punycode
       | some text => do

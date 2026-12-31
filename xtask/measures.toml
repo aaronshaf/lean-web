@@ -87,7 +87,7 @@ lean = ["Unicode.Idna"]
 "unicode/idna" = "38,361 questions in 384 cases: 6,391 domains of `IdnaTestV2.txt` of 17.0.0 and 6,396 of 18.0.0, each with ToUnicode, ToASCII and transitional ToASCII; and the mapping table of both versions, derived"
 
 [domain-names.comparisons]
-"unicode/hosts" = "domains that a program writes of labels with joiners, marks, digits and letters of both directions, in Punycode and not, in Node's `domainToASCII` and `domainToUnicode`, which are ICU's"
+"unicode/hosts" = "hosts that a program writes of labels with joiners, marks, digits and letters of both directions, in Punycode and not, by the host parser of the URL Standard, in Node's `domainToASCII` and `domainToUnicode`, which run that parser of the library ada: `domainToASCII(\"1.2.3\")` is `1.2.0.3`"
 
 [webidl]
 lean = ["Web"]

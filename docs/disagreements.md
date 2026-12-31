@@ -509,6 +509,9 @@ What the browsers do otherwise than the standards of `external.toml`, or than ea
 | – | The origin of a `file:` URL is left “as an exercise to the reader”, and that of a `blob:` URL is that of the URL in it only for http, https and file (URL §4.7); here the origin of a file is opaque | `file://` for a file, and for a `blob:` of `file:`, `ftp:` and `ws:` the origin of these | *null* for all of them | `file://` for a file and a `blob:` of one, else *null* | |
 | – | The numbers of timers are integers greater than zero that are in use by no other timer (HTML §8.7) | never the same one twice | the same | the same | |
 | – | The keys of a storage are in an order that is implementation-defined (HTML §12.2.1): after `b`, `a`, `c`, `10`, `9` | `a,10,c,9,b` | `a,9,10,c,b` | `a,10,9,c,b` | |
+| – | A host is brought into ASCII by the version of Unicode that is pinned here, 18.0.0 (URL §3.3, domain parser ToASCII; UTS #46 §4.1, criterion 7): 12,919 characters are valid there and not in 17.0.0, such as U+05C8, U+0B53 and U+1ADE | refuses these three, and takes U+20C1 and U+323B0 of 17.0.0 | the same | refuses them too, and U+105C0, U+1C89 and U+11B60 of 16.0.0; it takes U+2EBF0 of 15.1.0 | |
+| – | A domain in ASCII is only written in small letters, whatever ToASCII says of it (URL §3.3, domain parser, step 5): `xn--0`, `xn--a-`, `xn--u-ccb` and `0a.xn--4db` are hosts | as the text says | refuses all four | as the text says | |
+| – | A label or a domain can be as long as it wants to be, for a host is parsed without VerifyDnsLength (URL §3.3, domain parser ToASCII) | 500 times `a` and an `ä` is a host, and 1,000 times is none; 500 labels `ä` are one, and 1,000 are none. In ASCII alone 30,000 letters or labels are one | the first as Chromium; 10,000 labels `ä` are a host | the first as Chromium; 250 labels `ä` are a host, and 500 are none | |
 
 ## ITU-T T.800, JPEG 2000
 

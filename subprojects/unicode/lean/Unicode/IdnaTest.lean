@@ -128,11 +128,27 @@ theorem punycode_is_not_mapped :
       Punycode.encode (points "\u00C4") = points "7ba" ∧ shown none_ "xn--7ba" = "V7" ∧ shown none_ "\u00C4" = "xn--4ca" ∧ Punycode.encode (points "\u00FCB") = points "B-dha" := by
   decide +kernel
 
-/-- spec 061 FR11: the processing changes nothing in what it gave without an error (UTS #46 §4). `unicode/idna` has the same question for each domain of the test file. -/
+/-- spec 061 FR11: the processing changes nothing in what it gave without an error (UTS #46 §4), also where labels are in Punycode or have a character that is mapped. With transitional processing it can
+([the page](../../../../docs/spec-issues/uts46-processing-twice.md)): what stands in Punycode is not mapped the first time, and it is the second time. -/
 theorem processing_again :
-    ["Blo\u00DF.de", "u\u0308.com", "xn--tda.com", "\uFF2A\uFF30.\u3002a", "\u05D0\u0661.xn--4db", "a\u00AD\u200Bb"].all (fun s =>
-      let once := process reference {} (points s)
-      process reference {} (join once.1) == once) = true := by
+    let twice (isTransitional : Bool) (domain : List Nat) : List Nat × List Nat :=
+      let once := process reference { transitionalProcessing := isTransitional } domain
+      (join once.1, join (process reference { transitionalProcessing := isTransitional } (join once.1)).1)
+    ["Blo\u00DF.de", "u\u0308.com", "xn--tda.com", "\uFF2A\uFF30.\u3002a", "\u05D0\u0661.xn--4db", "a\u00AD\u200Bb", "xn--fa-hia.de"].all (fun s =>
+      let (once, again) := twice false (points s)
+      once == again) = true ∧
+    twice true (points "xn--fa-hia.de") = (points "fa\u00DF.de", points "fass.de") := by
+  decide +kernel
+
+/-- spec 061 FR11 (UTS #46 §4.4): ToUnicode in front of a lookup by RFC 5891 maps what somebody writes to what that takes, and leaves it what it refuses: the heart goes through the one and not through the
+other. -/
+theorem preprocessing_for_idna2008 :
+    let prepared (s : String) := (toUnicode reference {} (points s)).domain
+    let found (domain : List Nat) : List Nat ⊕ Idna2008.Refusal := match Idna2008.lookup reference domain with
+      | .ok d => .inl d
+      | .error why => .inr why
+    prepared "B\u00FCcher.DE" = points "b\u00FCcher.de" ∧ found (prepared "B\u00FCcher.DE") = .inl (points "xn--bcher-kva.de") ∧
+    toUnicode reference {} (points "\u2665") = { domain := points "\u2665", errors := [] } ∧ found (prepared "\u2665") = .inr (.character 0x2665) := by
   decide +kernel
 
 /-- spec 061 FR7, FR11: versions answer side by side. -/
@@ -169,7 +185,8 @@ theorem contextual_rules :
 
 open Idna2008 in
 /-- spec 061 FR11: what is looked up by RFC 5891 §5, and each reason for which a label is refused. UTS #46 maps `B` and takes the snowman; here both are refused. A middle dot at a wrong place goes through, for a
-lookup asks only whether there is a rule for it. -/
+lookup asks only whether there is a rule for it. In a Bidi domain name a label in ASCII has to satisfy the Bidi rule too (RFC 5893 §2), also where the other label is in Punycode, and an empty one
+for the root has nothing to satisfy. -/
 theorem lookup_of_labels :
     let found (domain : List Nat) : List Nat ⊕ Refusal := match lookup reference domain with
       | .ok d => .inl d
@@ -179,6 +196,8 @@ theorem lookup_of_labels :
     found (points "xn--u-ccb") = .inr .normalization ∧ found (points "\u00E4b--c") = .inr .hyphens ∧ found (points "\u0308a") = .inr .combiningMark ∧
     found (points "B\u00FCcher") = .inr (.character 0x42) ∧ found (points "\u2603") = .inr (.character 0x2603) ∧ found [0x378] = .inr (.character 0x378) ∧
     found (points "\u00E4\u200D") = .inr (.character 0x200D) ∧ found (points "\u05D0.\u0660a\u05D0") = .inr .bidi ∧
+    found (points "0a.\u05D0") = .inr .bidi ∧ found (points "0a.xn--4db") = .inr .bidi ∧ found (points "\u05D0.a-") = .inr .bidi ∧ found (points "0a.b") = .inl (points "0a.b") ∧
+    found (points "a.\u05D0.") = .inl (points "a.xn--4db.") ∧
     found (points "xn--0") = .inr .punycode ∧ found (points "xn--a-") = .inr .punycode ∧ found (points "xn--Bcher-kvA") = .inl (points "xn--bcher-kva") := by
   decide +kernel
 

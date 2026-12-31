@@ -61,7 +61,7 @@ Engines ship different versions of this data and tailor some of the algorithms, 
   def Bidi.levels (db : Database) (direction : Direction) (text : List Nat) : Bidi.Paragraph
   def Bidi.reorder (paragraph : Bidi.Paragraph) (line : Range) : List Nat
   def Collator.compare (collator : Collator) (a b : List Nat) : Ordering
-  def Idna.toASCII (db : Database) (flags : Idna.Flags) (domain : List Nat) : Except (List Idna.Error) (List Nat)
+  def Idna.toAscii (db : Database) (flags : Idna.Flags) (domain : List Nat) : Except (List Idna.Error) (List Nat)
   ```
 
   Values of enumerated properties MUST be inductive types, not strings or numbers. The kernel MUST be able to look up a property and run an algorithm on a short text (spec 005), and compiled code SHOULD handle at least a million code points each second in every algorithm but collation with a dictionary's sizes.
@@ -103,7 +103,7 @@ Engines ship different versions of this data and tailor some of the algorithms, 
 | FR8 | `suite unicode/casing` (every code point alone in five languages, and texts around every character with a condition, against UnicodeData.txt, SpecialCasing.txt and CaseFolding.txt); `theorem Unicode.CasingTest.final_sigma_by_its_word`, `Unicode.CasingTest.lithuanian_dots`, `Unicode.CasingTest.turkic_letters`, `Unicode.CasingTest.other_languages`, `Unicode.CasingTest.words_in_title_case`, `Unicode.CasingTest.table_3_18`, `Unicode.CasingTest.cases_are_of_nfd`, `Unicode.CasingTest.ways_of_matching`, `Unicode.CasingTest.decomposed_before_folding`, `Unicode.CasingTest.turkic_matching`; `theorem Unicode.Database.toCasefold_toLowercase`, `Unicode.Database.toCasefold_toUppercase`, `Unicode.Database.toCasefold_titlecaseWords`, `Unicode.Database.isCaselessMatch_of_areEquivalent`; for strings: `theorem Unicode.codePoints_uppercase`, `Unicode.codePoints_lowercase`, `Unicode.codePoints_casefold`, `Unicode.isCaselessMatch_iff`; `TODO words_have_title_case` (R3 by the words of UAX #29); `theorem Unicode.CasingTest.identifiers_are_composed`; `TODO tailored_cases` (Greek capitals and the Dutch IJ; and what §3.13 only mentions: the letter after an apostrophe in title case, ß to ẞ, and since 18.0.0 the iota subscript behind its marks) | conformance, proof |
 | FR9 | `TODO script_runs_cases`; `TODO arabic_marks_are_ordered` (the examples of UAX #53) | unit |
 | FR10 | `TODO suite unicode/emoji` | conformance |
-| FR11 | `suite unicode/idna`; `theorem Unicode.IdnaTest.punycode_samples` (RFC 3492 §7.1), `Unicode.IdnaTest.flags_refuse_what_they_are_about`, `Unicode.IdnaTest.derived_property`, `Unicode.IdnaTest.lookup_of_labels`; `theorem Unicode.Idna.toAscii_isAscii` | conformance, unit, proof |
+| FR11 | `suite unicode/idna`; `theorem Unicode.IdnaTest.punycode_samples` (RFC 3492 §7.1), `Unicode.IdnaTest.flags_refuse_what_they_are_about`, `Unicode.IdnaTest.processing_again`, `Unicode.IdnaTest.derived_property`, `Unicode.IdnaTest.lookup_of_labels`, `Unicode.IdnaTest.preprocessing_for_idna2008`; `theorem Unicode.Idna.toAscii_isAscii`, `Unicode.Idna.toAscii_labels`, `Unicode.Idna.toAscii_ascii` | conformance, unit, proof |
 | FR12 | `TODO property_names_are_those_of_ecma262` | unit |
 | FR13 | `TODO words_of_thai_and_japanese_by_profile` | differential |
 | FR14 | `TODO suite unicode/tailored-breaks` | conformance |

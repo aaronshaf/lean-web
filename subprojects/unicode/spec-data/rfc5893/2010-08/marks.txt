@@ -58,7 +58,7 @@
   "RTL" and "LTR" are abbreviations for "right to left" and "left to
 1.4/29 Unicode.Idna.isBidiDomain
   An RTL label is a label that contains at least one character of type R,
-1.4/30 Unicode.Idna.isBidiDomain
+1.4/30 Unicode.Idna.bidiErrors; choice
   An LTR label is any label that is not an RTL label.
 1.4/31 Unicode.Idna.isBidiDomain
   A "Bidi domain name" is a domain name that contains at least one RTL
