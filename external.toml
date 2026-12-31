@@ -2952,6 +2952,16 @@ files = { "rfc7633.txt" = "https://www.rfc-editor.org/rfc/rfc7633.txt" }
 hash = "sha256:1136982d23fee8d0343dbc77fe7b1806fed8ec5ef359d1cf2fa22c6a3cc0049c"
 license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
 
+[rfc7638]
+title = "RFC 7638, JSON Web Key (JWK) Thumbprint"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc7638.versions.2015-09]
+files = { "rfc7638.txt" = "https://www.rfc-editor.org/rfc/rfc7638.txt" }
+hash = "sha256:7221140011b229c6df5fc26023533d52d627b69f1472cffa002a9e3f83063f43"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
 [rfc7693]
 title = "RFC 7693, The BLAKE2 Cryptographic Hash and Message Authentication Code (MAC)"
 used-by = ["coverage"]
@@ -3052,6 +3062,16 @@ files = { "rfc8188.txt" = "https://www.rfc-editor.org/rfc/rfc8188.txt" }
 hash = "sha256:619e82771db7be52792940c87e209df7c3897da33308d9e306c4bdd2870c62e7"
 license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
 
+[rfc8230]
+title = "RFC 8230, Using RSA Algorithms with CBOR Object Signing and Encryption (COSE) Messages"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc8230.versions.2017-09]
+files = { "rfc8230.txt" = "https://www.rfc-editor.org/rfc/rfc8230.txt" }
+hash = "sha256:df1e44fbe5fba98b69237da45a8524d0acbdaa646525bc021e1cbc8d49d73617"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
 [rfc8291]
 title = "RFC 8291, Message Encryption for Web Push"
 used-by = ["coverage"]
@@ -3111,6 +3131,16 @@ latest = { fixed = "an RFC does not change" }
 files = { "rfc8734.txt" = "https://www.rfc-editor.org/rfc/rfc8734.txt" }
 hash = "sha256:b2d2c08a18fed308f9a5b68a9837a66445de6c48af97c6e35eadf9de92c001da"
 license = "IETF Trust's Legal Provisions (its section \"Copyright Notice\")"
+
+[rfc8812]
+title = "RFC 8812, CBOR Object Signing and Encryption (COSE) and JSON Object Signing and Encryption (JOSE) Registrations for Web Authentication (WebAuthn) Algorithms"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc8812.versions.2020-08]
+files = { "rfc8812.txt" = "https://www.rfc-editor.org/rfc/rfc8812.txt" }
+hash = "sha256:1c73c97274dd5f3b85fea5ca80411409e37c926690cd73877dfc80778179c706"
+license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
 
 [rfc8813]
 title = "RFC 8813, Clarifications for Elliptic Curve Cryptography Subject Public Key Information"
