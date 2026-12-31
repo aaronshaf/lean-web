@@ -90,4 +90,17 @@ def cmaps_go_on_from_others : Bool :=
 
 #guard cmaps_go_on_from_others
 
+/-- spec 070 FR10, FR11: `cidrange` and `bfrange` match contiguous integer codes across byte boundaries, not only rectangular byte boxes. -/
+def cmap_mapping_ranges_are_contiguous : Bool :=
+  let src := cmap ("1 begincodespacerange <0000> <FFFF> endcodespacerange "
+    ++ "1 begincidrange <1020> <1140> 1 endcidrange "
+    ++ "1 beginbfrange <1020> <1140> <0041> endbfrange")
+  match (CMap.read { version := ⟨2, 0⟩ } (fun _ => none) {} 10 src).toOption with
+  | some map =>
+    let code : List UInt8 := [0x10, 0x50]
+    map.character code (map.next code).2 == 49 && map.text? code == some "q"
+  | none => false
+
+#guard cmap_mapping_ranges_are_contiguous
+
 end Pdf.FontTest

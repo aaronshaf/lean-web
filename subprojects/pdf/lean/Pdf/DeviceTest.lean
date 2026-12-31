@@ -224,4 +224,16 @@ def brightness_resolves_special_and_icc_alternates : Bool :=
 
 #guard brightness_resolves_special_and_icc_alternates
 
+/-- spec 070 FR13: `ColorSpace.resolved` for `Indexed` rounds half-up and clamps indices to `0 .. hival` (8.6.6.3). -/
+def indexed_resolved_rounds_and_clamps : Bool :=
+  let table : ByteArray := ⟨#[255, 0, 0, 0, 255, 0, 0, 0, 255]⟩
+  let space : ColorSpace := .indexed .rgb 2 table
+  let atIndex (x : Rat) := (space.resolved [x]).toOption.map (·.2)
+  atIndex (8 / 5) == some [0, 0, 1]
+    && atIndex (3 / 2) == some [0, 0, 1]
+    && atIndex 5 == some [0, 0, 1]
+    && atIndex (-2) == some [1, 0, 0]
+
+#guard indexed_resolved_rounds_and_clamps
+
 end Pdf.DeviceTest
