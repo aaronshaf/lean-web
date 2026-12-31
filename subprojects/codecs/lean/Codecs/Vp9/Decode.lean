@@ -101,7 +101,7 @@ def frames : List (List Int × List Arr) → List Frame × Bool
 def one (l : Linked) (size : Nat) (s : Notation.State) : Notation.State :=
   if s.signal != .on then s else
     let first := s.position
-    let s := l.call "decoding_process" [] ((l.set "Frame_Size" size s).getD s)
+    let s := l.call "process_8_1" [] ((l.set "Frame_Size" size s).getD s)
     if s.signal = .on then { s with position := first + 8 * size } else s
 
 /-- How many bytes each frame of a chunk has: those that its index says (§B.2.1), or all of them. -/

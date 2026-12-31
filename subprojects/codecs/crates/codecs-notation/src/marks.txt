@@ -78,7 +78,7 @@ gives Codecs.Av1.decodeTiles coded_tile_data
 6.2.1 1 lean Codecs.Av1.units
 6.2.1 2 uses open_bitstream_unit
 6.2.1 4 lean Codecs.Av1.Framing
-6.2.1 5 uses open_bitstream_unit trailing_bits exit_process_for_symbol_decoder
+6.2.1 5 uses open_bitstream_unit trailing_bits process_8_2_4
 6.2.1 note-1 reader
 6.2.2 1 uses obu_header
 6.2.2 4 uses reserved_obu
@@ -87,7 +87,7 @@ gives Codecs.Av1.decodeTiles coded_tile_data
 6.2.2 table-1 uses open_bitstream_unit obu_header
 6.2.2 note-1 reader
 6.2.3 3,note-1 reader
-6.2.4 note-1 uses exit_process_for_symbol_decoder
+6.2.4 note-1 uses process_8_2_4
 6.3 1 uses reserved_obu
 6.4.1 3 uses color_config
 6.4.1 4 head
@@ -126,7 +126,7 @@ gives Codecs.Av1.decodeTiles coded_tile_data
 6.8.2 1 uses frame_header_obu uncompressed_header
 6.8.2 25-26 lean Codecs.Av1.Model.removalTiming Codecs.Av1.Model.timings Codecs.Av1.Model.counted
 6.8.2 33 head
-6.8.2 34 uses set_frame_refs_process uncompressed_header
+6.8.2 34 uses process_7_8 uncompressed_header
 6.8.2 53 uses read_motion_mode
 6.8.2 note-1-11 reader
 6.8.3 note-1 reader
@@ -138,14 +138,14 @@ gives Codecs.Av1.decodeTiles coded_tile_data
 6.8.10 3 head
 6.8.10 7,9 uses loop_filter_params
 6.8.10 note-1 reader
-6.8.11 1 uses reconstruct_process get_dc_quant get_ac_quant
+6.8.11 1 uses process_7_12_3 get_dc_quant get_ac_quant
 6.8.13 1-6 head
 6.8.13 7 uses segmentation_params setup_past_independence load_segmentation_params
 6.8.13 8 uses load_previous_segment_ids get_segment_id
 6.8.14 note-1-2 reader
-6.8.20 11,17,24 uses scaling_lookup_initialization_process
-6.8.20 14 uses add_noise_synthesis_process
-6.8.20 40-41 uses add_noise_synthesis_process
+6.8.20 11,17,24 uses process_7_18_3_4
+6.8.20 14 uses process_7_18_3_5
+6.8.20 40-41 uses process_7_18_3_5
 6.8.20 note-1-3 reader
 6.8.21 3-5 uses read_tx_size read_block_tx_size
 6.8.22 note-1 reader

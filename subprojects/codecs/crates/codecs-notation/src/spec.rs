@@ -27,7 +27,7 @@ pub struct Spec {
     pub frame_ends: &'static str,
     /// Sections whose functions no decoder runs: one of their own, or with a point behind it all that are below it.
     pub not_run: &'static [&'static str],
-    /// The tables that Lean by hand reads as they are printed, by their units.
+    /// The tables whose numbers and names Lean by hand reads, by their units.
     pub printed: &'static [&'static str],
     /// Whether its tables of numbers have small letters. In AV1 what has small letters is an array of a process, whose values are not the same each time.
     pub has_small_tables: bool,

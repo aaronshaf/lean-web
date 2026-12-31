@@ -159,7 +159,7 @@ check 6.8.2 4 uncompressed_header behind display_frame_id
   require( display_frame_id == RefFrameId[ frame_to_show_map_idx ] && RefValid[ frame_to_show_map_idx ] == 1 )
 check 6.8.2 5 uncompressed_header behind idLen
   require( idLen <= 16 )
-note 6.8.2 9 reference_frame_update_process last
+note 6.8.2 9 process_7_20 last
   for ( i = 0; i < NUM_REF_FRAMES; i++ ) {
     if ( ( refresh_frame_flags >> i ) & 1 ) {
       Ref_Showable[ i ] = show_existing_frame ? 0 : showable_frame
@@ -198,7 +198,7 @@ defines 6.8.2 38
   }
 check 6.8.2 38 uncompressed_header behind ref_frame_idx
   require( is_of_this_format( ref_frame_idx[ i ] ) )
-check 6.8.2 38 set_frame_refs_process last
+check 6.8.2 38 process_7_8 last
   for ( at = 0; at < REFS_PER_FRAME; at++ )
     require( is_of_this_format( ref_frame_idx[ at ] ) )
 defines 6.2.3 4
@@ -207,7 +207,7 @@ defines 6.2.3 4
   }
 check 6.2.3 4 uncompressed_header behind ref_frame_idx
   require( is_of_no_higher_layer( ref_frame_idx[ i ] ) )
-check 6.2.3 4 set_frame_refs_process last
+check 6.2.3 4 process_7_8 last
   for ( at = 0; at < REFS_PER_FRAME; at++ )
     require( is_of_no_higher_layer( ref_frame_idx[ at ] ) )
 check 6.8.2 43 uncompressed_header behind expectedFrameId
@@ -308,15 +308,15 @@ check 6.11.2 6 tile_list_entry behind anchor_tile_col
   require( anchor_tile_col < TileCols )
 
 # Decoding
-check 7.8 10 set_frame_refs_process behind lastOrderHint
+check 7.8 10 process_7_8 behind lastOrderHint
   require( lastOrderHint < curFrameHint )
-check 7.8 12 set_frame_refs_process behind goldOrderHint
+check 7.8 12 process_7_8 behind goldOrderHint
   require( goldOrderHint < curFrameHint )
-check 7.16 6 upscaling_process behind upscaledPlaneW
+check 7.16 6 process_7_16 behind upscaledPlaneW
   require( upscaledPlaneW > downscaledPlaneW )
 
 # Transforms
-check 7.12.3 37 2d_inverse_transform_process last
+check 7.12.3 37 process_7_13_3 last
   if ( Lossless ) {
     for ( i = 0; i < h; i++ )
       for ( j = 0; j < w; j++ )
@@ -324,15 +324,15 @@ check 7.12.3 37 2d_inverse_transform_process last
   }
 check 7.13.2.1 9,25 B last
   require( is_signed( T[ a ], r ) && is_signed( T[ b ], r ) )
-check 7.13.2.6 5 inverse_adst4_process behind s
+check 7.13.2.6 5 process_7_13_2_6 behind s
   for ( at = 0; at < 7; at++ )
     require( !is_written( s[ at ] ) || is_signed( s[ at ], r + 12 ) )
-check 7.13.2.6 5 inverse_adst4_process behind x
+check 7.13.2.6 5 process_7_13_2_6 behind x
   for ( at = 0; at < 4; at++ )
     require( !is_written( x[ at ] ) || is_signed( x[ at ], r + 12 ) )
-check 7.13.2.6 6 inverse_adst4_process behind a7
+check 7.13.2.6 6 process_7_13_2_6 behind a7
   require( is_signed( a7, r + 1 ) )
-check 7.13.2.6 7 inverse_adst4_process behind b7
+check 7.13.2.6 7 process_7_13_2_6 behind b7
   require( is_signed( b7, r ) )
 
 # The order of OBUs: what is there in this temporal unit

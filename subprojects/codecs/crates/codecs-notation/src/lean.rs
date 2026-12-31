@@ -4,6 +4,7 @@ use std::fmt::Write as _;
 
 use anyhow::{Context as _, Result, bail, ensure};
 
+use crate::constants::Cell;
 use crate::parse;
 use crate::scopes::{Routine, Scope, Variable};
 use crate::tree::{Expr, Function, Stmt};
@@ -13,6 +14,20 @@ const ROW: usize = 64;
 
 pub fn text(own: &str) -> String {
     format!("{own:?}")
+}
+
+/// What a cell of a printed table says.
+pub fn cell(own: &Cell) -> String {
+    match own {
+        Cell::Blank => ".blank".into(),
+        Cell::Number(digits, places) => format!(".number {digits} {places}"),
+        Cell::Bits(own) => {
+            let value = own.bytes().fold(0u64, |all, bit| all * 2 + u64::from(bit == b'1'));
+            format!(".bits {value} {}", own.len())
+        }
+        Cell::Truth(own) => format!(".truth {own}"),
+        Cell::Name(own) => format!(".name {}", text(own)),
+    }
 }
 
 /// Terms with commas between them.

@@ -28,29 +28,21 @@ structure Limits where
   tileColumns : Nat
 deriving Repr, DecidableEq, Inhabited
 
-/-- A number as the tables print it: `4,423,680`. -/
-def printedNumber? (cell : String) : Option Nat := (String.ofList (cell.toList.filter (· != ','))).toNat?
-
-/-- `1.5` million. -/
-def millions? (cell : String) : Option Nat := match cell.splitOn "." with
-  | [a, b] => do return ((← a.toNat?) * 10 + (← b.toNat?)) * 100000
-  | _ => none
-
 /-- What a level is called, by `seq_level_idx`: `5.1`. None for a number that is reserved, and for 31, which has no limits. -/
-def name (index : Nat) : Option String := do
-  let row ← (rows "A.3/table-1").find? (·.head? == some (toString index))
-  row[1]?
+def name (index : Nat) : Option Cell := do
+  let row ← (rows "A.3/table-1").find? (·.head? == some (.number index 0))
+  row[1]?.filter (· != .blank)
 
 /-- The limits of a level by its number; none for 31, for those that are reserved and those that the tables do not have yet. -/
 def limits (index : Nat) : Option Limits := do
-  let name ← if index = 31 then none else name index
+  let name ← name index
   let [_, picture, width, height, displayRate, decodeRate] ← (rows "A.3/table-2").find? (·.head? == some name) | none
   let _ :: headerRate :: mainRate :: highRate :: mainRatio :: highRatio :: tiles :: tileColumns :: _ ← (rows "A.3/table-3").find? (·.head? == some name) | none
   return {
-    picture := ← printedNumber? picture, width := ← printedNumber? width, height := ← printedNumber? height
-    displayRate := ← printedNumber? displayRate, decodeRate := ← printedNumber? decodeRate, headerRate := ← printedNumber? headerRate
-    mainRate := ← millions? mainRate, highRate := millions? highRate, mainRatio := ← mainRatio.toNat?, highRatio := highRatio.toNat?
-    tiles := ← tiles.toNat?, tileColumns := ← tileColumns.toNat? }
+    picture := ← picture.whole?, width := ← width.whole?, height := ← height.whole?
+    displayRate := ← displayRate.whole?, decodeRate := ← decodeRate.whole?, headerRate := ← headerRate.whole?
+    mainRate := ← mainRate.times? 1000000, highRate := highRate.times? 1000000, mainRatio := ← mainRatio.whole?, highRatio := highRatio.whole?
+    tiles := ← tiles.whole?, tileColumns := ← tileColumns.whole? }
 
 /-- The bits that come in a second at most: those of the tier, and more for the profiles with more samples or bits. They are also how many the buffer before the decoder
 holds, for it holds a second of them (§A.3, §E.2). None when the level has no such tier. -/

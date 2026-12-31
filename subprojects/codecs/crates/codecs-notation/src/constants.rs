@@ -90,6 +90,52 @@ pub fn of_table(block: &Block) -> Result<Vec<(String, Expr)>> {
     Ok(all)
 }
 
+/// What a cell of a printed table says to a program.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Cell {
+    /// Words, which are for people, or nothing.
+    Blank,
+    /// Its digits, and how many of them stand behind the point.
+    Number(String, usize),
+    /// `010`
+    Bits(String),
+    Truth(bool),
+    /// A name that the notation of the text defines.
+    Name(String),
+}
+
+/// The rows of a printed table without any of its words: a cell with words is blank, and a row with nothing else, as its head, is not there.
+pub fn cells(block: &Block, is_defined: &dyn Fn(&str) -> bool) -> Vec<Vec<Cell>> {
+    let rows = rows(block);
+    let is_digits = |own: &str| !own.is_empty() && own.bytes().all(|b| b.is_ascii_digit());
+    // A column has bits when one of its numbers begins with a zero that no number needs.
+    let is_of_bits = |at: usize| {
+        let own: Vec<&String> =
+            rows.iter().filter_map(|row| row.get(at)).filter(|own| is_digits(own)).collect();
+        own.iter().all(|own| own.bytes().all(|b| matches!(b, b'0' | b'1')))
+            && own.iter().any(|own| own.len() > 1 && own.starts_with('0'))
+    };
+    let cell = |(at, own): (usize, &String)| {
+        // `4,423,680`, `1.5`, and `1.5:1`, which is 1.5.
+        let number = own.strip_suffix(":1").unwrap_or(own).replace(',', "");
+        let (whole, part) = number.split_once('.').unwrap_or((&number, ""));
+        match &**own {
+            "Yes" => Cell::Truth(true),
+            "No" => Cell::Truth(false),
+            _ if is_digits(own) && is_of_bits(at) => Cell::Bits(own.clone()),
+            _ if is_digits(whole) && (part.is_empty() && !number.contains('.') || is_digits(part)) => {
+                let digits = format!("{whole}{part}");
+                let digits = digits.trim_start_matches('0');
+                Cell::Number(if digits.is_empty() { "0" } else { digits }.into(), part.len())
+            }
+            _ if is_defined(own) => Cell::Name(own.clone()),
+            _ => Cell::Blank,
+        }
+    };
+    let all = rows.iter().map(|row| row.iter().enumerate().map(cell).collect::<Vec<_>>());
+    all.filter(|row| row.iter().any(|own| *own != Cell::Blank)).collect()
+}
+
 /// Whether a table of names says more than these, their values and what they are for: then nothing has its other columns yet.
 pub fn has_more(block: &Block) -> bool {
     let rows = rows(block);
@@ -135,6 +181,23 @@ mod tests {
         assert!(
             !more("| b | Name of b | Description |\n| 0 | B_1 | no |\n")
                 && !more("| b | Name of b | |\n| 0 | B_1 |\n")
+        );
+    }
+
+    /// spec 068 FR21, spec 003 FR14: of a printed table only numbers and names of the notation go on; its words, those of its head among them, do not.
+    #[test]
+    fn tables_go_on_without_their_words() {
+        let source = "| Box | Most lids | Code | Has a key | Ratio |\n| -- | -- | -- | -- | -- |\n| BOX_A | 4,096 | 00 | Yes | 1.5:1\n\
+            | BOX_B | 5.10 | 10 | No | none\n| other | reserved | | - |\n";
+        let block = Block { kind: Kind::Table, line: 1, depth: 0, source: source.into() };
+        let number = |digits: &str, places| Cell::Number(digits.into(), places);
+        let (name, bits) = (|own: &str| Cell::Name(own.into()), |own: &str| Cell::Bits(own.into()));
+        assert_eq!(
+            cells(&block, &|own| own.starts_with("BOX_")),
+            [
+                [name("BOX_A"), number("4096", 0), bits("00"), Cell::Truth(true), number("15", 1)],
+                [name("BOX_B"), number("510", 2), bits("10"), Cell::Truth(false), Cell::Blank],
+            ]
         );
     }
 

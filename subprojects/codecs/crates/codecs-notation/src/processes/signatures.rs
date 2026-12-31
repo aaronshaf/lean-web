@@ -74,21 +74,17 @@ const BEHIND: &[&str] = &[
     "used",
 ];
 
-/// The title of the process that a section describes: that of `General` is the one above it.
-pub fn title<'a>(sections: &'a [Section], own: &'a Section) -> Option<&'a str> {
+/// Whether a section describes a process, by its title: `General` has that of the one above it.
+pub fn is_process(sections: &[Section], own: &Section) -> bool {
     let is_process = |title: &str| title.to_lowercase().contains("process") && !title.contains("Informative");
-    if is_process(&own.title) {
-        return Some(&own.title);
-    }
-    let above = own.number.rsplit_once('.').filter(|_| own.title == "General")?.0;
-    let above = sections.iter().find(|one| one.number == above)?;
-    is_process(&above.title).then_some(&above.title)
+    let above = own.number.rsplit_once('.').filter(|_| own.title == "General").map(|(above, _)| above);
+    let is_above = |one: &Section| Some(&*one.number) == above && is_process(&one.title);
+    is_process(&own.title) || sections.iter().any(is_above)
 }
 
-/// The name of a process as a function.
-pub fn name_of(title: &str) -> String {
-    let word = |own: &str| own.chars().filter(char::is_ascii_alphanumeric).collect::<String>().to_lowercase();
-    title.split([' ', '-', '/']).map(word).filter(|own| !own.is_empty()).collect::<Vec<_>>().join("_")
+/// The name of a process as a function: that of its section, `process_7_11_3`, for its title is one of the text's words (spec 003 FR14).
+pub fn name_of(section: &str) -> String {
+    format!("process_{}", section.replace('.', "_"))
 }
 
 /// Whether what is said of an input or an output names one.

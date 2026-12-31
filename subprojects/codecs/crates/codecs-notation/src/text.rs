@@ -288,14 +288,17 @@ fn put(own: &Expr, name: &str, by: &Expr) -> Expr {
 /// The rows of some tables, and the formulas between the words.
 fn facts(text: &Text) -> Result<String> {
     let mut rows = Vec::new();
+    let items = text.pieces.iter().flat_map(|piece| &piece.items).filter_map(Item::name);
+    let defined: BTreeSet<&str> = items.chain(text.constants.iter().map(|own| &*own.name)).collect();
     for unit in text.spec.printed {
         let (section, at) = unit.split_once("/table-").context("a table")?;
         let own = text.sections.iter().find(|own| own.number == section).context("no such section")?;
         let mut tables = own.blocks.iter().filter(|block| block.kind == markdown::Kind::Table);
         let table = tables.nth(at.parse::<usize>()? - 1).with_context(|| format!("no {unit}"))?;
         let list = |all: Vec<String>| format!("[{}]", all.join(", "));
-        let all = constants::rows(table);
-        let of = all.iter().map(|row| list(row.iter().map(|cell| lean::text(cell)).collect()));
+        let all = constants::cells(table, &|name| defined.contains(name));
+        ensure!(!all.is_empty(), "{unit} has nothing for a program");
+        let of = all.iter().map(|row| list(row.iter().map(lean::cell).collect()));
         rows.push(format!("({}, [\n    {}])", lean::text(unit), of.collect::<Vec<_>>().join(",\n    ")));
     }
     let mut formulas = Vec::new();
@@ -329,8 +332,8 @@ fn facts(text: &Text) -> Result<String> {
         "{}\n{}\n/-- The functions of the model of a decoder. -/\ndef modelFunctions : List Function := [{}]\n",
         list(
             "printed",
-            "Some tables as they are printed, a list for each row, by their units.",
-            "(List String)",
+            "What some printed tables say to a program, a list for each row, by their units.",
+            "(List Cell)",
             &rows
         ),
         list("formulas", "Formulas about time, by their units.", "Stmt", &formulas),
@@ -459,14 +462,12 @@ pub fn modules(text: &Text) -> Result<Vec<(String, String)>> {
     let is_of_a_model = |own: &&String| own.starts_with("SE_") && *own != "SE_2" && *own != "SE_6";
     let mut models: Vec<String> =
         modules.keys().filter(is_of_a_model).map(|own| format!("Codecs.Gen.{cited}.{own}")).collect();
-    if models.is_empty() {
-        models.push("Codecs.Notation.Tree".into());
-    }
+    models.push("Codecs.Notation.Cell".into());
     all.push((
         format!("{cited}/Facts.lean"),
         module(
             &models.iter().map(String::as_str).collect::<Vec<_>>(),
-            "tables as they are printed, and formulas about time",
+            "what printed tables say, and formulas about time",
             &facts(text)?,
         ),
     ));
@@ -536,7 +537,7 @@ mod tests {
                 "7.1 4: nothing says what makes it true",
                 "7.1 2: it asks something, and is called a remark",
                 "7.1 3: it asks something, and is called a remark",
-                "7.1 mill_process calls shear, which nobody defines",
+                "7.1 process_7_1 calls shear, which nobody defines",
             ]
         );
     }

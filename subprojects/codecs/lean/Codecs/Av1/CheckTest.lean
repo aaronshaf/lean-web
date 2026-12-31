@@ -14,14 +14,13 @@ open Notation
 /-- spec 068 FR6: `ns(n)` for five values, as the table of §4.10.7 prints them: the first three have two bits, and the others three. -/
 def numbers_without_waste : Bool := match linked with
   | .error _ => false
-  | .ok l => (rows "4.10.7/table-1").drop 1 |>.all fun row => match row with
-    | [value, _, bits, _] =>
-      let byte := (bits.toList.zipIdx.foldl (init := 0) fun all (c, i) => if c == '1' then all + 2 ^ (7 - i) else all).toUInt8
-      let (own, s) := l.asked "ns" [5] { l.start with input := ⟨#[byte]⟩ }
-      own.map (·.toNat) == value.toNat? && s.position == bits.length
+  | .ok l => (rows "4.10.7/table-1").all fun row => match row with
+    | [value, _, .bits bits count, _] =>
+      let (own, s) := l.asked "ns" [5] { l.start with input := ⟨#[(bits * 2 ^ (8 - count)).toUInt8]⟩ }
+      own.map (·.toNat) == value.whole? && s.position == count
     | _ => false
 #guard numbers_without_waste
-#guard (rows "4.10.7/table-1").length == 6
+#guard (rows "4.10.7/table-1").length == 5
 
 /-- The sizes in the name of a scan table: `Default_Scan_4x8`. -/
 def sizesOf (name : String) : Nat × Nat := match ((name.splitOn "_").getLast?.getD "").splitOn "x" with
@@ -35,8 +34,8 @@ def scans_are_transposes : Bool := match linked with
     let table (name : String) : Option Arr := match l.names.slots[name]? with
       | some (.table own _) => some own
       | _ => none
-    ((rows "9.2/table-1").drop 1).all fun row => match row with
-      | one :: other :: _ => match table one, table other with
+    (rows "9.2/table-1").length == 17 && (rows "9.2/table-1").all fun row => match row with
+      | .name one :: .name other :: _ => match table one, table other with
         | some a, some b =>
           let (w, h) := sizesOf one
           w * h > 0 && sizesOf other == (h, w) && (List.range (w * h)).all fun i : Nat =>

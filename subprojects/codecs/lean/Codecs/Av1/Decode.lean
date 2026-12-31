@@ -26,9 +26,9 @@ def extended : Program :=
   program
     |>.with "Most_Samples" (2 ^ 28) |>.with "Without_Grain" 0 |>.with "Least_Width" 0
     |>.also "compute_image_size" (after := [.step (.call "limit" [samples, .name "Most_Samples"])])
-    |>.also "film_grain_synthesis_process" (before := [.branch (.name "Without_Grain") (.give none) .skip])
+    |>.also "process_7_18_3_1" (before := [.branch (.name "Without_Grain") (.give none) .skip])
     |>.also "superres_params" (after := [.assign (.name "FrameWidth") .is width])
-    |>.also "upscaling_process" (before := [
+    |>.also "process_7_16" (before := [
         .branch (.between .and (.name "Least_Width") (.between .eq (.name "FrameWidth") (.name "UpscaledWidth"))) (.give (some (.name "inputFrame"))) .skip])
     |>.also "temporal_delimiter_obu" (after := [.step (.call "show" [])])
 

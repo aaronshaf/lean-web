@@ -40,7 +40,7 @@ def decoded := Av1.decode picture Av1.start
 #eval (Av1.decode (picture.extract 0 20) Av1.start).ended
 -- Codecs.End.needsInput
 #eval (Av1.decode (picture.set! 27 0x00) Av1.start).ended
--- Codecs.End.error (Codecs.Av1.Error.refused "exit_process_for_symbol_decoder")
+-- Codecs.End.error (Codecs.Av1.Error.refused "process_8_2_4")
 
 -- what the specification asks of a stream and this one does not keep to, by section and paragraph
 #eval (Av1.check picture).problems

@@ -14,7 +14,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use anyhow::{Result, ensure};
 
 use crate::markdown::{Kind, Section};
-use crate::processes::signatures::{Signature, about, name_of, named, names_one, title};
+use crate::processes::signatures::{Signature, about, is_process, name_of, named, names_one};
 use crate::processes::steps::{Steps, does, first_told, name_outputs};
 use crate::processes::tree::{Node, nodes};
 use crate::read::Read;
@@ -120,14 +120,11 @@ pub fn processes(
     };
     for (section, nodes) in &trees {
         if !matches!(&spec.symbols, Symbols::Trees(own) if own.has(&section.number))
-            && let Some(title) = title(sections, section)
-                .or_else(|| readings.is_process(&section.number).then_some(&*section.title))
+            && (is_process(sections, section) || readings.is_process(&section.number))
             && !readings.is_no_process(&section.number)
             && !nodes.is_empty()
         {
-            let own = reader.signature(section, title, nodes);
-            let is_new = reader.signatures.values().all(|other| other.name != own.name);
-            ensure!(is_new, "{}: two processes are called {}", section.number, own.name);
+            let own = reader.signature(section, nodes);
             reader.signatures.insert(section.number.clone(), own);
         }
     }
@@ -247,7 +244,7 @@ impl Reader<'_> {
         }
     }
 
-    fn signature(&mut self, section: &Section, title: &str, nodes: &[Node]) -> Signature {
+    fn signature(&mut self, section: &Section, nodes: &[Node]) -> Signature {
         let (mut inputs, mut outputs) = (Vec::new(), Vec::new());
         self.section.clone_from(&section.number);
         for node in nodes {
@@ -271,7 +268,7 @@ impl Reader<'_> {
         inputs.retain(|own: &String| own.starts_with(|c: char| c.is_ascii_lowercase()));
         let mut seen = BTreeSet::new();
         outputs.retain(|own| seen.insert(own.clone()));
-        Signature { name: name_of(title), inputs, outputs }
+        Signature { name: name_of(&section.number), inputs, outputs }
     }
 
     /// The functions that words define, and those that are defined by hand. Gives the calls that start processes.

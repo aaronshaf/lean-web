@@ -41,7 +41,7 @@ fn one(source: &str) -> String {
     let all = read(&[("7.1", "Mill process", source)], "");
     let open: Vec<_> = all.states.values().filter(|own| matches!(own, State::Open(_))).collect();
     assert!(open.is_empty(), "{open:?}");
-    does(&all, "mill_process")
+    does(&all, "process_7_1")
 }
 
 /// spec 068 FR21: what a sentence sets, adds, exchanges and copies.
@@ -121,23 +121,23 @@ fn processes_are_invoked() {
     let mill = |words| {
         let all = read(&[("7.1", "Mill process", words), shear], "");
         assert!(all.states.values().all(|own| !matches!(own, State::Open(_))), "{:?}", all.states);
-        (does(&all, "mill_process"), all.notes)
+        (does(&all, "process_7_1"), all.notes)
     };
     let (own, _) = mill(
         "The fleece process specified in [section 7.2][] is invoked with 3 and Knife as the inputs, and the outputs being north and south.",
     );
-    assert_eq!(own, "invoke fleece_process ( 3 , Knife ) -> wool : north -> noise : south");
+    assert_eq!(own, "invoke process_7_2 ( 3 , Knife ) -> wool : north -> noise : south");
     let (own, notes) = mill(
         "The variable blade is set equal to 2.\n\n\
         The fleece process specified in [section 7.2][] is invoked with blade and sheep set equal to 5, and the output noise is assigned to Loud.",
     );
-    assert_eq!(own, "blade = 2\ninvoke fleece_process ( 5 , blade ) -> noise : Loud");
+    assert_eq!(own, "blade = 2\ninvoke process_7_2 ( 5 , blade ) -> noise : Loud");
     assert_eq!(notes, Vec::<String>::new());
     // One that is not said is taken by its name, and noted.
     let (own, notes) =
         mill("The fleece process specified in [section 7.2][] is invoked with sheep set equal to 5.");
-    assert_eq!(own, "invoke fleece_process ( 5 , blade )");
-    assert_eq!(notes, ["7.1: fleece_process is given blade by its name"]);
+    assert_eq!(own, "invoke process_7_2 ( 5 , blade )");
+    assert_eq!(notes, ["7.1: process_7_2 is given blade by its name"]);
     let all = read(&[shear], "");
     let own = &all.routines[0];
     assert_eq!(
@@ -173,7 +173,7 @@ fn tables_choose() {
 #[test]
 fn what_is_not_read_is_open() {
     let all = read(&[("7.1", "Mill process", "Barn is set equal to 1.\n\nThe miller sleeps badly.")], "");
-    assert_eq!(does(&all, "mill_process"), "Barn = 1\nsection 7.1, 2 ( )");
+    assert_eq!(does(&all, "process_7_1"), "Barn = 1\nsection 7.1, 2 ( )");
     assert_eq!(all.states[&("7.1".to_string(), 2)], State::Open("`The miller sleeps badly .`".into()));
 }
 
@@ -194,7 +194,7 @@ fn readings_have_their_places() {
         first 7.1 8 count\n  Sheep = 0\n";
     let all = read(&[("7.1", "Mill process", text)], readings);
     assert_eq!(
-        does(&all, "mill_process"),
+        does(&all, "process_7_1"),
         "if ( there Sheep ) copy Barn = Sheep\nforget Sheep\nif ( Night == 1 ) { Sheep = 5 }\nGoats = 2\nCows = Sheep"
     );
     let own: Vec<State> = all.states.values().cloned().collect();
@@ -223,7 +223,7 @@ fn phrases_are_those_of_the_text() {
         Shepherds want that Barn is equal to 2.\n";
     let sections = [("7.1", "Mill rules", rules), ("7.2", "Mill process", steps)];
     let phrases = "phrase nothing 7.1 1 1-5 6\nphrase written 7.1 2 2-6 7\nphrase head 7.1 3 1-4 5\nphrase requires 7.1 4 1-3 9\n";
-    let own = does(&read(&sections, phrases), "mill_process");
+    let own = does(&read(&sections, phrases), "process_7_2");
     assert_eq!(
         own,
         "if ( there Barn ) { }\nfor ( i = 0 ; i <= 1 ; i ++ ) { Sheep [ i ] = 1 }\nrequire Barn == 2"
@@ -243,6 +243,16 @@ fn phrases_are_those_of_the_text() {
     assert_eq!(error, "line 1: `phrase sheep 7.1 1 1 6`: nobody looks for `sheep`");
 }
 
+/// spec 068 FR21, spec 003 FR14: a process is called by the number of its section, and nothing that is made of it has a word of its title.
+#[test]
+fn processes_are_called_by_their_sections() {
+    let steps = "The variable sheep is set equal to 1.\n";
+    let all = read(&[("7.1", "Mill process", steps), ("7.1.11", "Quiet mill process", steps)], "");
+    let names: Vec<&str> = all.routines.iter().map(|own| &*own.function.name).collect();
+    assert_eq!(names, ["process_7_1", "process_7_1_11"]);
+    assert!(!format!("{:?}", all.routines).to_lowercase().contains("mill"));
+}
+
 /// spec 068 FR21: a function that no pseudo-code defines is defined by its words, or its call starts a process.
 #[test]
 fn words_define_functions() {
@@ -259,12 +269,12 @@ fn words_define_functions() {
         ],
         "",
     );
-    assert_eq!(all.calls, BTreeMap::from([("shear".to_string(), "shear_process".to_string())]));
-    assert_eq!(does(&all, "shear_process"), "Wool = sheep");
+    assert_eq!(all.calls, BTreeMap::from([("shear".to_string(), "process_7_1".to_string())]));
+    assert_eq!(does(&all, "process_7_1"), "Wool = sheep");
     assert_eq!(does(&all, "wash"), "Wool = 0");
     assert_eq!(does(&all, "weigh"), "return x * y");
     assert_eq!(does(&all, "count"), "Sheep = 1");
-    let own = all.routines.iter().find(|own| own.function.name == "shear_process").unwrap();
+    let own = all.routines.iter().find(|own| own.function.name == "process_7_1").unwrap();
     assert_eq!(own.function.parameters, ["sheep"]);
 }
 

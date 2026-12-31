@@ -85,11 +85,11 @@
 7.2.10 1 reader
 7.2.10 2 head
 7.2.10 3 uses SEG_LVL_ALT_Q get_qindex
-7.2.10 4 uses SEG_LVL_ALT_L loop_filter_frame_init_process
+7.2.10 4 uses SEG_LVL_ALT_L process_8_8_1
 7.2.10 5 uses SEG_LVL_REF_FRAME read_ref_frames
 7.2.10 6 uses SEG_LVL_SKIP inter_block_mode_info
 7.2.10 7 uses segmentation_params setup_past_independence
-7.2.10 8 uses PrevSegmentIds setup_past_independence decoding_process
+7.2.10 8 uses PrevSegmentIds setup_past_independence process_8_1
 7.3 1 head
 7.3.1 2 uses tx_mode_to_biggest_tx_size read_tx_size
 7.4.1 note-1-2 reader
@@ -162,7 +162,7 @@ B.4 1 lean Codecs.Vp9.sizes
 B.4 8-14,note-1 reader
 
 # These use words that ask, about what an element is for.
-7.2 4 uses uncompressed_header output_process
+7.2 4 uses uncompressed_header process_8_9
 7.2.4 2 uses render_size
 7.2.5 2 uses frame_size_with_refs
 7.3.3 1 uses decode_term_subexp

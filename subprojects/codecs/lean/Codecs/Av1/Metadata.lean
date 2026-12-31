@@ -48,20 +48,20 @@ structure Scalability where
   group : List GroupPicture := []
 deriving Repr, DecidableEq, Inhabited
 
-/-- The rows of a table as it is printed. -/
-def rows (unit : String) : List (List String) := (printed.lookup unit).getD []
+/-- What a printed table says, row by row. -/
+def rows (unit : String) : List (List Cell) := (printed.lookup unit).getD []
 
 /-- What a structure with a name is, by its number: what the table of §6.7.5 says, and what the names say of the drawings beside it. In the ones with `S` no layer in space is
 made from another, and in those with `KEY` this is so but for key frames. None for the numbers that are reserved, and for the one that the stream describes itself. -/
 def Scalability.of (mode : Nat) : Option Scalability := do
-  let row ← (rows "6.7.5/table-1").find? (·.head? == some (toString mode))
-  let name ← row[1]?
-  let [_, spatial, ratio, temporal, uses] ← (rows "6.7.5/table-2").find? (·.head? == some name) | none
+  let row ← (rows "6.7.5/table-1").find? (·.head? == some (.number mode 0))
+  let .name name ← row[1]? | none
+  let [_, spatial, ratio, temporal, uses] ← (rows "6.7.5/table-2").find? (·.head? == some (.name name)) | none
   return {
-    spatialLayers := ← spatial.toNat?
-    temporalLayers := ← temporal.toNat?
-    halves := if ratio == "2:1" then some 4 else if ratio == "1.5:1" then some 3 else none
-    isLayered := uses == "Yes"
+    spatialLayers := ← spatial.whole?
+    temporalLayers := ← temporal.whole?
+    halves := ratio.times? 2
+    isLayered := uses == .truth true
     atKeys := (name.splitOn "_KEY").length > 1
     isShifted := name.endsWith "_SHIFT" }
 

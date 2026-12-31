@@ -24,11 +24,11 @@ structure Limits where
 deriving Repr, DecidableEq, Inhabited
 
 /-- The 14 levels, from the table of §A.1. -/
-def all : List Limits := ((printed.lookup "A.1/table-1").getD []).drop 1 |>.filterMap fun
+def all : List Limits := ((printed.lookup "A.1/table-1").getD []).filterMap fun
   | [name, rate, picture, bitrate, buffer, ratio, tiles, distance, references, _] => do
     return {
-      name, sampleRate := ← rate.toNat?, picture := ← picture.toNat?, bitrate := ← bitrate.toNat?, buffer := buffer.toNat?
-      ratio := ← ratio.toNat?, tiles := ← tiles.toNat?, altRefDistance := ← distance.toNat?, references := ← references.toNat? }
+      name := ← name.text?, sampleRate := ← rate.whole?, picture := ← picture.whole?, bitrate := ← bitrate.whole?, buffer := buffer.whole?
+      ratio := ← ratio.whole?, tiles := ← tiles.whole?, altRefDistance := ← distance.whole?, references := ← references.whole? }
   | _ => none
 
 /-- A frame that was decoded. -/

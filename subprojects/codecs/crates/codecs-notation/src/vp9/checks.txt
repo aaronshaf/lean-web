@@ -16,7 +16,7 @@ check 7.2 1 uncompressed_header behind frame_marker
 check 7.2 3 uncompressed_header behind reserved_zero
   require( reserved_zero == 0 )
 # What a frame that is kept had besides its size, its subsampling and its depth.
-note 7.2 17 reference_frame_update_process last
+note 7.2 17 process_8_10 last
   for ( i = 0; i <= NUM_REF_FRAMES - 1; i++ ) {
     if ( ( refresh_frame_flags >> i ) & 1 ) {
       Ref_Profile[ i ] = Profile
@@ -68,25 +68,25 @@ check 8.2 4 load_probs first
   require( is_written( Area_skip_prob[ ctx ][ 0 ] ) )
 check 8.2 5 uncompressed_header behind ref_frame_idx
   require( is_written( RefFrameWidth[ ref_frame_idx[ i ] ] ) )
-check 8.6.2 16 2d_inverse_transform first
+check 8.6.2 16 process_8_7_2 first
   for ( i = 0; i < ( 1 << n ); i++ )
     for ( j = 0; j < ( 1 << n ); j++ )
       require( is_signed( Dequant[ i ][ j ], 8 + BitDepth ) )
-check 9.2.1 3 initialization_process_for_boolean_decoder first
+check 9.2.1 3 process_9_2_1 first
   require( sz >= 1 )
-check 9.2.1 7 initialization_process_for_boolean_decoder behind Marker
+check 9.2.1 7 process_9_2_1 behind Marker
   require( Marker == 0 )
-check 9.2.2 18 boolean_decoding_process behind newBit
+check 9.2.2 18 process_9_2_2 behind newBit
   require( BoolMaxBits > 0 )
-check 9.2.3 3 exit_process_for_boolean_decoder last
+check 9.2.3 3 process_9_2_3 last
   for ( i = Padding_Start; i < get_position( ); i++ )
     require( bit_at( i ) == 0 )
-check 8.5.2.3 9-13 motion_vector_scaling_process behind refIdx
+check 8.5.2.3 9-13 process_8_5_2_3 behind refIdx
   require( 2 * FrameWidth >= RefFrameWidth[ refIdx ] )
   require( 2 * FrameHeight >= RefFrameHeight[ refIdx ] )
   require( FrameWidth <= 16 * RefFrameWidth[ refIdx ] )
   require( FrameHeight <= 16 * RefFrameHeight[ refIdx ] )
-check 8.7.1.6 3 inverse_adst4_process last
+check 8.7.1.6 3 process_8_7_1_6 last
   require( is_signed( v, 8 + BitDepth ) )
   for ( i = 0; i <= 3; i++ )
     require( is_signed( T[ i ], 8 + BitDepth ) )
@@ -100,13 +100,13 @@ check 8.7.1.1 2,34 H last
 check 8.7.1.1 2 SH last
   require( is_signed( T[ a ], 8 + BitDepth ) )
   require( is_signed( T[ b ], 8 + BitDepth ) )
-check 8.7.1.1 2 inverse_adst8_process last
+check 8.7.1.1 2 process_8_7_1_7 last
   for ( i = 0; i < 8; i++ )
     require( is_signed( T[ i ], 8 + BitDepth ) )
-check 8.7.1.1 2 inverse_adst16_process last
+check 8.7.1.1 2 process_8_7_1_8 last
   for ( i = 0; i < 16; i++ )
     require( is_signed( T[ i ], 8 + BitDepth ) )
-check 8.7.1.1 2 inverse_walsh_hadamard_transform_process last
+check 8.7.1.1 2 process_8_7_1_10 last
   for ( i = 0; i < 4; i++ )
     require( is_signed( T[ i ], 8 + BitDepth ) )
 check 9.2.3 4 frame first
