@@ -7,6 +7,9 @@
 // also in a module: import source as from 'm';
 // also in a module: import.source('m');
 // also in sloppy code: () => import.source('m');
+// also in strict code: import.source(a)
+// also in sloppy code: import.source(a)
+// also in a module: import.source(a)
 // also in sloppy code: async () => await import.source(x);
 import source s from 'm';
 /* v8, spidermonkey, test262:

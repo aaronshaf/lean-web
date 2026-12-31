@@ -4,7 +4,12 @@
 // The program throws a TypeError if it gets that far.
 // also: class a extends /a/.b{}
 // also: class a extends/=a/{}
+// also: class a extends/|/{}
 // also: (class extends/a/{})
+// also in strict code: class a extends/a/{}
+// also in strict code: class a extends /a/.b{}
+// also in strict code: class a extends/=a/{}
+// also in strict code: class a extends/|/{}
 class A extends /a/ {}
 /* v8, javascriptcore, test262:
 is a program

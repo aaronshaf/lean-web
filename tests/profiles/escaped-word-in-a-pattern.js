@@ -12,7 +12,11 @@
 // also in strict code: a={aw\u0061it}=a
 // also: for({l\u0065t}=a;;)a
 // also in strict code: for({aw\u0061it}=a;;)a
+// also: for({l\u0065t}in a)a
+// also: for({l\u0065t}of a)a
 // also in strict code: for({aw\u0061it}in a)a
+// also in strict code: for({aw\u0061it}of a)a
+// also: try{}catch({aw\u0061it}){}
 // also in strict code: try{}catch({aw\u0061it}){}
 // also: function a({yi\u0065ld}){}
 // also in strict code: function a({a:{aw\u0061it}}){}

@@ -12,6 +12,9 @@
 // also: a=function*yi\u0065ld(){}
 // also in a module: a=function await(){}
 // also in a module: a=function*await(){}
+// also in a module: +function await(){}
+// also in a module: !function await(){}
+// also: a=async function aw\u0061it(){}
 (function* yi\u0065ld() {});
 /* v8, spidermonkey, test262:
 is no program
