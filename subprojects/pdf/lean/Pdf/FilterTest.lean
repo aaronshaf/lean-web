@@ -158,9 +158,9 @@ def filters_of_a_stream : Bool :=
     && is (decodedAs [] data) data && is (decodedAs [("Filter", .array [])] data) data
 #guard filters_of_a_stream
 
-/-- spec 070 FR5: a filter that nobody has built yet stops by its name, and one that is none is an error. -/
+/-- spec 070 FR5: a filter that there is none of is an error, and so is one without data. -/
 def filters_that_stop : Bool :=
-  stops (decodedAs [("Filter", .name "JPXDecode")] .empty) (.unsupported "JPXDecode (7.4.9)")
+  stops (decodedAs [("Filter", .name "JPXDecode")] .empty) (.wrong ⟨0, .dataEnd⟩)
     && stops (decodedAs [("Filter", .name "Any")] .empty) (.wrong ⟨0, .filter "Any"⟩)
 #guard filters_that_stop
 

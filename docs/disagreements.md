@@ -381,6 +381,20 @@ What the browsers do otherwise than the standards of `external.toml`, or than ea
 | – | The numbers of timers are integers greater than zero that are in use by no other timer (HTML §8.7) | never the same one twice | the same | the same | |
 | – | The keys of a storage are in an order that is implementation-defined (HTML §12.2.1): after `b`, `a`, `c`, `10`, `9` | `a,10,c,9,b` | `a,9,10,c,b` | `a,10,9,c,b` | |
 
+## ITU-T T.800, JPEG 2000
+
+What OpenJPEG does otherwise than T.800 (06/2019). Firefox has it as a module of WebAssembly beside pdf.js, whose bytes were run here: those of Firefox 162.0.2, on Dec 31 2026. Chromium's viewer of PDFs has a copy of its own, which was not run. `cargo xtask differential pdf/jpx` compares with it, on codestreams of everything that our encoder can write: tiles, components of other sizes and depths, all orders of packets and their changes, layers, precincts, regions, all styles of code-blocks, and both filters. In 40 seconds 228,658 of them were the same: every sample on the reversible path, and on the other one every sample within one step, for there each decoder's arithmetic is its own (E.1.1.2, F.3.8.2). The streams in which one of the following stands in the way are in none of these counts. What it does with streams that T.800 doesn't allow, or leaves open, is in [open-points.md](open-points.md#pdf).
+
+| Case | What the text says | What they do | Not yet here |
+|---|---|---|---|
+| `t800/component-without-samples` | a component whose samples stand so far apart that the image has none of them is empty (B.2), and has no packets (B.6) | the stream is refused. Where a component is empty in some tiles only, some streams are refused and most are not | `openjpeg` |
+| `t800/raw-passes-of-a-region` | with selective bypass the raw passes begin with the fifth bit-plane of a block that isn't left out by its packet, with those that a region adds (D.6, table D.9; H.1) | the bit-planes of the region don't count, so that another pass is the first raw one, and other samples come out | `openjpeg` |
+| `t800/transform-behind-another-order` | orders can follow each other, and packets that one has named already are left out by the next one (A.6.6, B.12.3) | where three components of one sample are transformed together, and an order names an empty resolution of one of them first, the stream is refused | `openjpeg` |
+| `t800/headers-apart-without-data` | the headers of a tile's packets can stand in the header of its tile-part or in the main one (A.7.4, A.7.5), and packets without data have nothing behind them | a tile of which only empty packets are there is refused | `openjpeg` |
+| `t800/many-bit-planes` | a block has as many bit-planes as the exponent and the guard bits say, up to 37 (equation E-2, tables A.28 and A.29), and those that a region adds, up to 255 (A.6.3) | more than 30 in one block are refused | `openjpeg` |
+| `t800/headers-in-each-part` | the segments with the headers of a tile-part's packets are numbered from 0 on in each tile-part (A.7.5) | a second 0 in the tile is refused | `openjpeg` |
+| `t800/headers-of-mixed-parts` | the main header has the headers of all packets, tile-part by tile-part as these stand in the stream (A.7.4) | they are taken tile by tile, so that tiles whose parts stand between each other get other headers and other samples, or are refused | `openjpeg` |
+
 ## HTML's canvas
 
 What the browsers do otherwise than HTML's Review Draft of July 2026 with a canvas. Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 27.2 ran one page with all questions on Dec 30 2026, without a graphics card. No profile has a canvas yet, so the cases are still to be written.

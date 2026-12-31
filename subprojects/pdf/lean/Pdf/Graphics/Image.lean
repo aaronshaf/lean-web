@@ -1,6 +1,7 @@
 import Pdf.Gen.Transparency
 import Pdf.Graphics.Color
 import Pdf.Graphics.Geometry
+import Pdf.Graphics.Jpx
 
 /-!
 # Images (ISO 32000-2, 8.9)
@@ -174,6 +175,7 @@ def flag (place : Place) (entries : Dictionary) (entry : Entry) : Bool := Gen.Im
 /-- An image whose `ImageMask` is true (table 87: 0xac4184b4, 0xd3831bbb, 0xd2b67e93, 0x2976f61c): its samples have one bit, and a color
 space or a mask says nothing. -/
 def readStencil (place : Place) (entries : Dictionary) (data : ByteArray) (limits : Limits) : Except Stop Stencil := do
+  let (entries, data, _) ← Filter.Jpx.withoutFilter place entries data limits
   let bits := Gen.Image.get place entries Gen.Image.BitsPerComponent
   if bits.isSome && bits != some (.integer 1) then throw wrong
   let paintsOnes ← match (Gen.Image.get place entries Gen.Image.Decode).map (Function.numbers? place) with
@@ -186,9 +188,10 @@ def readStencil (place : Place) (entries : Dictionary) (data : ByteArray) (limit
 0x441825fb; table 143: 0xce030ca6, 0x0f14afc5, 0x139ceeed, 0xa8528a8e, 0xcc38f226, 0xd5d9b9f4, 0xb6c1b4bd). -/
 def readSoft (place : Place) (object : Object) (limits : Limits) : Except Stop SoftImage := do
   let .stream entries data := place.follow object | throw wrong
+  let (entries, data, colors) ← Filter.Jpx.withoutFilter place entries data limits
   let get := Gen.Image.get place entries
   let some (.integer bits) := get Gen.Image.BitsPerComponent | throw wrong
-  if get Gen.Image.ColorSpace != some (.name "DeviceGray") then throw wrong
+  if get Gen.Image.ColorSpace != some (.name "DeviceGray") || colors.any (· ≠ 1) then throw wrong
   let decode ← match (get Gen.Image.Decode).map (Function.ranges? place) with
     | none => pure ColorSpace.unit
     | some (some [range]) => pure range
@@ -198,17 +201,27 @@ def readSoft (place : Place) (object : Object) (limits : Limits) : Except Stop S
     samples, decode, interpolates := flag place entries Gen.Image.Interpolate
     matte := (Gen.SoftMaskImage.get place entries Gen.SoftMaskImage.Matte).bind (Function.numbers? place) }
 
+/-- JPEG 2000 has as many colors as the space of its image (7.4.9, 0x37b5d18b). -/
+def withColors (colors : Option Nat) (space : ColorSpace) : Except Stop ColorSpace :=
+  if colors.any (· ≠ space.size) then .error wrong else .ok space
+
+theorem withColors_ok {colors : Option Nat} {space found : ColorSpace} (h : withColors colors space = .ok found) : found = space := by
+  unfold withColors at h
+  split at h
+  · cases h
+  · cases h; rfl
+
 /-- An image with colors (table 87). A soft mask of its own comes before any other mask (0xa03660b6, 0x3ec9649d; 11.6.5.2). Its space says
-how many components a sample has (8.9.3, 0xb80ccae9). -/
+how many components a sample has (8.9.3, 0xb80ccae9). JPEG 2000 can say its space, its bits and its mask itself (0x7366cce8, 0x966b9bc2, 0x5ed6f2b9,
+0x100a4c78, 0x04c3ca5e; 7.4.9). -/
 def readImage (place : Place) (resources : Dictionary) (entries : Dictionary) (data : ByteArray) (limits : Limits := {})
     : Except Stop Image := do
+  let (entries, data, colors) ← Filter.Jpx.withoutFilter place entries data limits
   let get := Gen.Image.get place entries
-  -- A JPEG 2000 image can say its space, its bits and its mask itself (0x7366cce8, 0x966b9bc2, 0x5ed6f2b9, 0x100a4c78, 0x04c3ca5e).
-  let filters ← Filter.named place entries
-  if filters.any (·.1 == "JPXDecode") then throw (.unsupported "JPXDecode (7.4.9)")
   let some space := get Gen.Image.ColorSpace | throw wrong
   -- 0x1f4e8c0c
-  let space ← ColorSpace.read place resources space limits
+  let space ← withColors colors (← ColorSpace.read place resources space limits)
+  -- JPEG 2000 has as many colors as the space (7.4.9, 0x37b5d18b).
   if space matches .pattern _ then throw wrong
   let some (.integer bits) := get Gen.Image.BitsPerComponent | throw wrong
   let samples ← readSamples place entries data space.size bits.toNat limits
@@ -254,7 +267,7 @@ def inlineEntries (entries : Dictionary) (spaces : Dictionary) : Dictionary :=
       | _, value => value
     return (key.name, value)
 
-/-- The filters that an inline image can't have (0x1c0c8237, 0x11478b3b), for it has no names for them. -/
+/-- The filters that an inline image can't have (0x1c0c8237, 0x11478b3b; 7.4.9, 0x5a09fd04), for it has no names for them. -/
 def isForInline (filter : String) : Bool := !["JBIG2Decode", "Crypt", "JPXDecode"].contains filter
 
 end Image

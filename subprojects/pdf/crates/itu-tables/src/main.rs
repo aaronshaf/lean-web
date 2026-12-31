@@ -8,6 +8,8 @@
 mod examples;
 mod fax;
 mod jbig2;
+mod jpeg2000;
+mod jpeg2000_examples;
 
 use std::path::Path;
 use std::process::ExitCode;
@@ -22,6 +24,10 @@ use crate::fax::{Fax, number};
 
 /// Where the modules go, from the root of the repository.
 const OUT: &str = "subprojects/pdf/lean/Pdf/Itu/Gen";
+
+/// Pages with a table that is no rows and columns. Those of T.800 are table B.3, an example of how packets are made with a frame around some of its cells, and flow charts
+/// of annex J about how films are sent, which are none of a picture's.
+const UNREAD: [(&str, usize, usize); 2] = [("t800", 78, 78), ("t800", 204, 220)];
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
@@ -98,10 +104,18 @@ fn made() -> Result<generated::Files> {
     let tables: Vec<Table> = t88.tables.iter().map(|(_, table)| table.clone()).collect();
     let jbig2 = jbig2::module(&tables).context("the tables of T.88")?;
     let examples = examples::module(&tables, |section| t88.lines(section)).context("the examples of T.88")?;
+    let t800 = Text::read("t800")?;
+    let own: Vec<Table> = t800.tables.iter().map(|(_, table)| table.clone()).collect();
+    let jpeg2000 =
+        jpeg2000::module(&own, &tables, |section| t800.lines(section)).context("the tables of T.800")?;
+    let examples_of_t800 = jpeg2000_examples::module(&t800.tables, |section| t800.lines(section))
+        .context("the examples of T.800")?;
     generated::files([
         ("Fax.lean".to_string(), lean),
         ("Jbig2.lean".to_string(), jbig2),
         ("Jbig2Examples.lean".to_string(), examples),
+        ("Jpeg2000.lean".to_string(), jpeg2000),
+        ("Jpeg2000Examples.lean".to_string(), examples_of_t800),
     ])
 }
 
@@ -126,8 +140,15 @@ impl Text {
         let path = if path.is_file() { path } else { pdf_text::in_archives(name, &directory)? };
         let bytes = std::fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
         let mut tables = Vec::new();
+        let is_unread = |page: usize| {
+            UNREAD.iter().any(|(text, first, last)| *text == name && (*first..=*last).contains(&page))
+        };
         let document = Document::read_without(bytes, &names, |page, shown| {
-            tables.extend(tables::take(shown)?.into_iter().map(|table| (page, table)));
+            match tables::take(shown) {
+                Ok(found) => tables.extend(found.into_iter().map(|table| (page, table))),
+                Err(_) if is_unread(page) => {}
+                Err(why) => return Err(why),
+            }
             Ok(())
         })?;
         Ok(Text { document, tables })

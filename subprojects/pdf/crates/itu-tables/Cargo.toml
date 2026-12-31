@@ -1,6 +1,6 @@
 [package]
 name = "itu-tables"
-description = "The tables of the ITU's texts that only PDF needs, for fax and JBIG2 now, as Lean (spec 070 FR5, FR6; spec 003 FR8)"
+description = "The tables of the ITU's texts that only PDF needs, for fax, JBIG2 and JPEG 2000, as Lean (spec 070 FR5 to FR7; spec 003 FR8)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,7 +9,7 @@ publish.workspace = true
 
 [package.metadata.gen]
 writes = "lean/Pdf/Itu/Gen/"
-reads = ["adobe-core14-metrics", "adobe-glyph-list", "encoding", "t4", "t6", "t88"]
+reads = ["adobe-core14-metrics", "adobe-glyph-list", "encoding", "t4", "t6", "t800", "t88"]
 
 [dependencies]
 anyhow.workspace = true

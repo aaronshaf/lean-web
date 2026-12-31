@@ -93,9 +93,14 @@ impl<'a> Sentence<'a> {
         Ok(Sentence { name: next()?, kind: next()?, waits: next()?, mark: next()?, words: next()?.trim() })
     }
 
-    /// Whether it can have a mark. A list of steps has an entry instead, and so has a helper.
+    /// Whether it can have a mark. The steps of a web standard have an entry instead, under the name of their algorithm, and so has a helper; a numbered step in another text is a
+    /// sentence of its section, `5.3/2`.
     fn is_one(&self) -> bool {
-        !["algorithm", "helper"].contains(&self.kind)
+        let is_numbered = || {
+            let number = self.name.rsplit_once('/').map_or("", |(_, number)| number);
+            !number.is_empty() && number.bytes().all(|b| b.is_ascii_digit())
+        };
+        self.kind != "helper" && (self.kind != "algorithm" || is_numbered())
     }
 
     /// Whether nothing accounts for it yet: no comment, no reading and no mark.
@@ -751,6 +756,19 @@ I := issue some-page
                 "1.10/2 Pdf.Fax.x",
                 "2/1 Q.run",
             ]
+        );
+    }
+
+    /// spec 006 FR15: a numbered step in an RFC or in a text of the ITU has a mark like every other sentence, and is shown while it has none. The steps of a web standard and helpers have
+    /// entries of their own.
+    #[test]
+    fn numbered_steps_have_marks() {
+        let list = "3/1\tprose\tsomebody to look at it\t-\tTo open a box:\n3/2\talgorithm\tsteps\t-\t1) Take the lid off.\n3/3\talgorithm\tsteps\t-\t2) Look.\n\
+                    to-open\talgorithm\ta table\t-\tTo open a box\nto-open/steps-1\talgorithm\ta table\t-\tTake it\nlook\thelper\ta table\t-\tTo look\n";
+        let (changes, open, _) = made("3/1 H\n3/2 Net.open\n", list, &[]);
+        assert_eq!(
+            (changes, open),
+            (vec!["3/1 head".to_string(), "3/2 Net.open".to_string()], vec!["3/3".to_string()])
         );
     }
 

@@ -183,6 +183,12 @@ issue_#418 reader
 0x7ac02871 head
 0x5f1f4133 out it says what others may consider
 
+# The filter for JPEG 2000 (7.4.9)
+0xe637331b out it is for whoever writes a file, and a reader takes any
+0xed2f6479 out it is for whoever writes a file, and a reader takes any
+0x2f929b70 out it is for whoever writes a file, and a reader takes any
+0x364df0a4 reader
+
 # Clause 8
 0x4f2653bf out it is for whoever writes a file, and a reader takes any
 0x835d4060 out it is for whoever writes a file, and a reader takes any
@@ -319,6 +325,8 @@ Figure_8 Pdf.Function.interpolate, Pdf.FunctionTest.decode_of_figure
 Figure_10 reader
 Figure_11 Pdf.Page.toDevice, Pdf.Page.box_is_at_the_origin
 Figure_12 Pdf.Machine.renderingMatrix, Pdf.Matrix.concatenated, Pdf.Context.paintOf
+Figure_18 Raster.winding, Raster.FillRule.fills
+Figure_19 Raster.FillRule.fills
 Figure_20 Pdf.Gen.colorSpaces, Pdf.Gen.colorOperators, Pdf.ColorSpace.resolved, Pdf.ColorSpace.named
 Figure_21 Pdf.Device.convert, Pdf.transferFor, Pdf.Halftone.isWhite
 Figure_22 Pdf.rgbOfCmyk, Pdf.cmykOfRgb

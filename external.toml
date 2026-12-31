@@ -124,7 +124,7 @@ license = "CC-BY-4.0; BSD-3-Clause for portions in source code"
 
 [encoding]
 title = "Encoding Standard"
-used-by = ["gen", "conformance codecs/notation"]
+used-by = ["gen", "conformance codecs/notation", "conformance pdf/jpx"]
 latest = { page = "https://encoding.spec.whatwg.org/review-drafts/", pattern = '"{version}/"' }
 
 [encoding.without]
@@ -1379,6 +1379,7 @@ used-by = [
   "conformance node", "differential node", "differential node --parse", "conformance compression/vectors",
   "conformance compression/encoders", "conformance compression/corpora", "conformance compression/words",
   "conformance compression/shared", "conformance shaders/cts", "differential compression/node", "differential pdf/jbig2",
+  "differential pdf/jpx",
 ]
 latest = { page = "https://nodejs.org/dist/index.json", pattern = '"version":"v{version}"' }
 
@@ -1608,7 +1609,7 @@ license = "Sun's notice for fdlibm, which permits using, copying, changing and d
 
 [firefox]
 title = "Firefox"
-used-by = ["differential firefox", "differential pdf/jbig2"]
+used-by = ["differential firefox", "differential pdf/jbig2", "differential pdf/jpx"]
 latest = { page = "https://product-details.mozilla.org/1.0/firefox_versions.json", pattern = '"LATEST_FIREFOX_VERSION": "{version}"' }
 
 [firefox.versions."162.0.2"]
@@ -3957,7 +3958,7 @@ license = "its authors', only to read"
 # stand for, and how wide the letters of the 14 fonts are that a file can name without having them.
 [adobe-glyph-list]
 title = "Adobe's lists of the names of glyphs, with their characters"
-used-by = ["gen", "conformance codecs/notation", "coverage"]
+used-by = ["gen", "conformance codecs/notation", "coverage", "conformance pdf/jpx"]
 latest = { head = "https://github.com/adobe-type-tools/agl-aglfn" }
 
 # No releases since: a version is the day of its commit, the newest one.
@@ -3971,7 +3972,7 @@ license = "BSD-3-Clause (in each file)"
 
 [adobe-core14-metrics]
 title = "The metrics of the 14 standard fonts of PostScript, by Adobe, as Apache PDFBox has them"
-used-by = ["gen", "conformance codecs/notation", "coverage"]
+used-by = ["gen", "conformance codecs/notation", "coverage", "conformance pdf/jpx"]
 latest = { fixed = "Adobe's of May 1997, which no longer change" }
 
 [adobe-core14-metrics.versions.1997-05]
@@ -9124,13 +9125,25 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [t803]
 title = "ITU-T T.803, JPEG 2000: how a decoder is tested, and how far it may be off"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/jpx"]
 latest = { page = "https://www.itu.int/rec/T-REC-T.803/en", pattern = "T-REC-T.803-{version}-I\"" }
 
 [t803.versions.202402]
 files = { "t803.pdf" = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-T.803-202402-I!!PDF-E&type=items" }
 hash = "sha256:0610274e6724af4754a0b54e1e43aa6cd3901e216a94370f97c6d8ea0067e420"
 license = "the ITU's, which gives it out free of charge and keeps its rights"
+
+# The same text is ISO/IEC 15444-4, and ISO gives out what belongs to it. The notice in the archive lets everybody test with it whether something keeps to
+# JPEG 2000, and nothing else, and has to stay with every copy.
+[t803-files]
+title = "The codestreams, files and pictures of ISO/IEC 15444-4:2024, which is ITU-T T.803"
+used-by = ["conformance pdf/jpx"]
+latest = { fixed = "they belong to the edition of 2024" }
+
+[t803-files.versions.ed-4]
+archives = { insert = "https://standards.iso.org/iso-iec/15444/-4/ed-4/en/electronic_insert.zip" }
+hash = "sha256:3e50a1f310567058b597401010788d1f89cb7eb339151bad10089859afeafccd"
+license = "theirs, who made them: to test and to claim conformance to JPEG 2000 alone (`COPYRIGHT.txt` in the archive)"
 
 # Table 13 of ISO 32000-2 leaves the exact rules of DCTDecode to it. Adobe took it down, so this is a copy that somebody has in a repository.
 [dct-filters]

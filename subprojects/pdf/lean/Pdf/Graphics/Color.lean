@@ -270,7 +270,7 @@ def readFrom (place : Place) (limits : Limits) : (depth : Nat) → (defaults : D
       return .icc (← decoded place entries data limits) other ranges
     | "Indexed", [base, last, table] =>
       let base ← readFrom place limits depth defaults base
-      -- 0x8ee2cb22, 0x96d1aa2c, 0xca4bd3e2, 0xdc6c5c12
+      -- 0x8ee2cb22, 0x96d1aa2c, 0xca4bd3e2, 0xdc6c5c12; 7.4.9, 0x69b8f822
       let .integer last := place.follow last | throw wrong
       let table ← match place.follow table with
         -- 0xc9f37bcc

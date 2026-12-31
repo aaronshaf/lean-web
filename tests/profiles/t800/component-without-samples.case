@@ -1,0 +1,11 @@
+# not yet: openjpeg
+# Three points from 1 on, and a component that has a sample at each fourth one: none of these is in the image, so its width is 0 (T.800, B.2), and it has no packets (B.6). OpenJPEG
+# refuses an image with such a component, and some streams where a component is without samples in one tile.
+
+jpx 2 ff4fff51002c000000000004000000010000000100000000000000040000000100000000000000000002070101070401ff52000c00000001000000000001ff5c00044048ff90000a0000000000150001ff93c7da0808cd9c5fffd9
+
+standard:
+10 20 30
+none
+openjpeg:
+refused

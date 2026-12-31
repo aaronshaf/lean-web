@@ -82,6 +82,8 @@ inductive Wrong where
   | jpeg (why : JpegRefusal)
   /-- What ITU-T T.88 doesn't allow in the data of JBIG2 (7.4.7), with its section. -/
   | jbig2 (part : String)
+  /-- What ITU-T T.800 doesn't allow in the data of JPEG 2000 (7.4.9), with its section. -/
+  | jpeg2000 (part : String)
   /-- A filter that the standard does not have (table 6). -/
   | filter (name : String)
   /-- An encryption dictionary that is none, or data that are encrypted otherwise than it says (7.6). -/

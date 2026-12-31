@@ -3,6 +3,7 @@ import Pdf.Check
 import Pdf.Fax.Decode
 import Pdf.Filter.Ascii
 import Pdf.Filter.Dct
+import Pdf.Filter.Jpx
 import Pdf.Filter.Lzw
 import Pdf.Filter.Predictor
 import Pdf.Gen.Syntax
@@ -75,7 +76,8 @@ def undoOther (place : Place) (limits : Limits) (name : String) (parameters : Di
     unpredicted place parameters data
   | "CCITTFaxDecode" => return (← Fax.decode data (faxParameters place parameters) limits.data).1
   | "DCTDecode" => return (← Dct.decode place parameters data limits).1
-  | "JPXDecode" => throw (.unsupported "JPXDecode (7.4.9)")
+  -- 0xa428f2df, 0xd77471d0. What else such data say of their image is in `Pdf.Graphics.Jpx`.
+  | "JPXDecode" => Jpx.undo data limits.data
   -- What it decrypts is decrypted when the file is read (`Security.streamData`, 0xd9021cf0), and in a file that is not encrypted there is
   -- nothing for it to do.
   | "Crypt" => return data

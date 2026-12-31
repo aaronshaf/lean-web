@@ -902,6 +902,11 @@ theorem readStencil_ok_spec {place : Place} {entries : Dictionary} {data : ByteA
   unfold readStencil at h
   simp only [Bind.bind, Except.bind, Pure.pure, Except.pure,
     throw, throwThe, MonadExceptOf.throw] at h
+  cases hfree : Filter.Jpx.withoutFilter place entries data limits with
+  | error e => simp only [hfree] at h; cases h
+  | ok own =>
+  obtain ⟨entries, data, _⟩ := own
+  simp only [hfree] at h
   cases hs : readSamples place entries data 1 1 limits with
   | error e =>
     simp only [hs] at h
@@ -932,6 +937,11 @@ theorem readSoft_ok_spec {place : Place} {object : Object} {limits : Limits} {so
   cases hfol : place.follow object with
   | stream entries data =>
     simp only [hfol] at h
+    cases hfree : Filter.Jpx.withoutFilter place entries data limits with
+    | error e => simp only [hfree] at h; cases h
+    | ok own =>
+    obtain ⟨entries, data, colors⟩ := own
+    simp only [hfree] at h
     cases hbits_obj : Gen.Image.get place entries Gen.Image.BitsPerComponent with
     | none => simp [hbits_obj] at h
     | some val =>
@@ -979,14 +989,12 @@ theorem readImage_ok_spec {place : Place} {resources entries : Dictionary} {data
             ∀ r ∈ ranges, r.1 < 2 ^ img.samples.bits ∧ r.2 < 2 ^ img.samples.bits) := by
   unfold readImage at h
   simp only [Bind.bind, Except.bind, Pure.pure, Except.pure,
-    throw, throwThe, MonadExceptOf.throw, liftM, monadLift, MonadLiftT.monadLift,
-    MonadLift.monadLift, Except.mapError] at h
-  cases hfilt : Filter.named place entries with
-  | error e => simp only [hfilt] at h; cases h
-  | ok filters =>
-    simp only [hfilt] at h
-    split at h
-    · cases h
+    throw, throwThe, MonadExceptOf.throw] at h
+  cases hfree : Filter.Jpx.withoutFilter place entries data limits with
+  | error e => simp only [hfree] at h; cases h
+  | ok own =>
+    obtain ⟨entries, data, colors⟩ := own
+    simp only [hfree] at h
     · cases hspace : Gen.Image.get place entries Gen.Image.ColorSpace with
       | none => simp only [hspace] at h; cases h
       | some spaceObj =>
@@ -995,6 +1003,11 @@ theorem readImage_ok_spec {place : Place} {resources entries : Dictionary} {data
         | error e => simp only [hsp] at h; cases h
         | ok space =>
           simp only [hsp] at h
+          cases hcol : withColors colors space with
+          | error e => simp only [hcol] at h; cases h
+          | ok own =>
+          cases withColors_ok hcol
+          simp only [hcol] at h
           split at h
           · cases h
           · rename_i hnotpat_bool

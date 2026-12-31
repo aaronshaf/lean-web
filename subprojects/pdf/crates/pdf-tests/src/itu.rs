@@ -8,9 +8,11 @@ use std::io::{Cursor, Read as _};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context as _, Result, bail, ensure};
-use conformance::{Case, GIVEN, Given, Inputs, Suite, Verdict};
+use conformance::{Case, Given, Inputs, Suite, Verdict};
 use serde::Deserialize;
 use serde_json::{Value, json};
+
+use crate::profiles;
 
 pub struct Itu;
 
@@ -19,12 +21,9 @@ const ARCHIVE: &str = "JBIG2_ConformanceData";
 const STREAM: &str = ".jb2";
 const PICTURE: &str = ".bmp";
 
-/// The cases about T.88, from the sub-project's own `tests/`, and what the names of these begin with in the suite.
-const PROFILES: &str = "../../../tests/profiles/t88";
-const CASES: &str = "profiles";
+/// The cases about T.88, from the root of a checkout, and the decoder that both browsers have.
+pub const PROFILES: &str = "tests/profiles/t88";
 
-/// The profile that does as the text says, and the decoder that both browsers have.
-const STANDARD: &str = "standard";
 pub const PDFIUM: &str = "pdfium";
 
 /// A picture of two values, or of more, for which there are no rows.
@@ -60,9 +59,9 @@ impl Suite for Itu {
             }
         }
         ensure!(!cases.is_empty(), "the archive has no streams");
-        for (name, stream) in given(&inputs.own().join(PROFILES))? {
+        for (name, stream) in given(&inputs.own().join(profiles::FROM_OWN).join(PROFILES))? {
             cases.extend(stream.gives.iter().map(|(profile, (is_not_yet, rows))| Case {
-                id: format!("{CASES}/{name}/{profile}"),
+                id: format!("{}/{name}/{profile}", profiles::CASES),
                 request: json!({ "jbig2": { "data": stream.data } }),
                 // The filter of a PDF has 0 for black.
                 expected: json!({ "rows": rows, "notYet": is_not_yet }),
@@ -106,17 +105,11 @@ pub struct Stream {
 
 /// The cases of a folder by their names: `jbig2 <width> <height> <stream>`, and for each profile its rows, `#` for black.
 pub fn given(folder: &Path) -> Result<Vec<(String, Stream)>> {
-    let mut all = Vec::new();
-    for entry in std::fs::read_dir(folder).with_context(|| format!("reading {}", folder.display()))? {
-        let path = entry?.path();
-        let name = path.file_stem().and_then(|name| name.to_str()).context("a file has a name")?.to_string();
-        ensure!(path.extension().is_some_and(|ending| ending == GIVEN), "{} is no case", path.display());
-        let own = Given::read(&std::fs::read_to_string(&path)?).with_context(|| name.clone())?;
-        all.push((name.clone(), of_given(&own).with_context(|| name)?));
-    }
-    ensure!(!all.is_empty(), "{} has no cases", folder.display());
-    all.sort_by(|a, b| a.0.cmp(&b.0));
-    Ok(all)
+    let of = |(name, own): (String, Given)| {
+        let stream = of_given(&own).with_context(|| name.clone())?;
+        Ok((name, stream))
+    };
+    profiles::given(folder, PDFIUM)?.into_iter().map(of).collect()
 }
 
 fn of_given(given: &Given) -> Result<Stream> {
@@ -136,13 +129,9 @@ fn of_given(given: &Given) -> Result<Stream> {
     };
     let mut gives = std::collections::BTreeMap::new();
     for (profile, lines) in &given.gives {
-        let is_not_yet = given.not_yet.contains(profile);
-        ensure!(
-            profile == STANDARD && !is_not_yet || profile == PDFIUM && is_not_yet,
-            "there are `{STANDARD}`, and `{PDFIUM}`, which isn't there yet"
-        );
         ensure!(lines.len() == height, "`{profile}` gives {} rows of {height}", lines.len());
-        gives.insert(profile.clone(), (is_not_yet, lines.iter().map(row).collect::<Result<String>>()?));
+        let rows = lines.iter().map(row).collect::<Result<String>>()?;
+        gives.insert(profile.clone(), (profiles::is_not_yet(profile), rows));
     }
     Ok(Stream { width, height, data: data.to_string(), gives })
 }
@@ -282,14 +271,7 @@ mod tests {
         assert_eq!((own.width, own.height, own.data.as_str()), (9, 2, "00ff"));
         assert_eq!(own.gives["standard"], (false, "7f80ff80".into()));
         assert_eq!(own.gives["pdfium"], (true, "ff80ff00".into()));
-        for (from, to) in [
-            ("jbig2", "gif"),
-            ("9 2", "9 3"),
-            ("9 2", "8 2"),
-            ("........#", "........o"),
-            ("# not yet: pdfium\n", ""),
-            ("pdfium", "webkit"),
-        ] {
+        for (from, to) in [("jbig2", "gif"), ("9 2", "9 3"), ("9 2", "8 2"), ("........#", "........o")] {
             let given = Given::read(&text.replace(from, to));
             assert!(given.and_then(|given| of_given(&given)).is_err(), "{to}");
         }

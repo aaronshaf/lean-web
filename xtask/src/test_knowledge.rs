@@ -99,6 +99,16 @@ const PARTS: &[(&str, &[&str], &[&str])] = &[
     ("rfc7692", &[], &[""]),
     // The archive of the text has the streams of a suite too, and a program that reads them.
     ("t88", &["recommendation/Software/"], &["recommendation/ITU-T_T_88"]),
+    // The pictures of T.803 have every byte somewhere, and its descriptions every number: what a library could have from it are the streams and files that the suite decodes.
+    (
+        "t803-files",
+        &[
+            "insert/files/codestreams_hifi/",
+            "insert/files/codestreams_profile",
+            "insert/files/testfiles_jp2/",
+        ],
+        &[],
+    ),
     ("test262", &["harness/", "src/", "test/"], &["INTERPRETING.md"]),
     ("unicode", &["NormalizationTest.txt"], &[""]),
     ("wasm", &["test/"], &["document/", "specification/", "spectec/"]),

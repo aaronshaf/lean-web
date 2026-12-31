@@ -387,10 +387,20 @@ lean = ["Images.Webp", "Images.Gen.Webp"]
 lean = ["Pdf.Jbig2", "Pdf.Itu.Gen.Jbig2"]
 
 [t88.suites]
-"pdf/jbig2" = "16 runs of the 12 streams that the ITU gives out with T.88, one for each picture that comes with them"
+"pdf/jbig2" = "12 pages of the 10 streams that the ITU gives out with T.88, each with its picture"
 
 [t88.comparisons]
 "pdf/jbig2" = "pages that a program writes with generic regions, refinements, texts of symbols and halftones, by every template, operator and corner, of a height that is said or not, in PDFium's decoder, which Chromium has and Firefox ships as WebAssembly"
+
+[t800]
+# JPEG 2000, for the filter of a PDF.
+lean = ["Pdf.Jpeg2000", "Pdf.Itu.Gen.Jpeg2000"]
+
+[t800.suites]
+"pdf/jpx" = "33 pictures of T.803: its 24 codestreams, each with its components and how far a decoder of class 1 may be from them, and its 9 files of JP2. Those with extensions of T.801 and with the coder of T.814 are for these texts"
+
+[t800.comparisons]
+"pdf/jpx" = "codestreams that a program writes with every way of coding: tiles and their parts, components of other sizes and depths, orders of packets and their changes, layers, precincts, regions, styles of code-blocks and both filters, in OpenJPEG, which Firefox ships as WebAssembly"
 
 [bitmaps]
 # Microsoft's pages on bitmaps, icons and cursors.

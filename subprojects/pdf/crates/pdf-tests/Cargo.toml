@@ -27,8 +27,19 @@ inputs = []
 runner = "lean-web-pdf"
 inputs = ["t88"]
 
+# The codestreams of JPEG 2000 with the pictures and the errors that T.803 allows, and its files.
+[package.metadata.suites.jpx]
+runner = "lean-web-pdf"
+inputs = ["t803", "t803-files", "adobe-glyph-list", "adobe-core14-metrics", "encoding"]
+seconds = 60
+
 # PDFium's decoder of JBIG2, which Firefox has as a module of WebAssembly.
 [package.metadata.comparisons.jbig2]
+runner = "lean-web-pdf"
+inputs = ["node", "firefox"]
+
+# OpenJPEG, which both browsers decode JPEG 2000 with, as Firefox has it.
+[package.metadata.comparisons.jpx]
 runner = "lean-web-pdf"
 inputs = ["node", "firefox"]
 

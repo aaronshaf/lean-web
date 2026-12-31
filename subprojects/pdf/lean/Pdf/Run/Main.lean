@@ -1,5 +1,6 @@
 import Compression.Crc32
 import Pdf.Document
+import Pdf.Run.Jpx
 import Pdf.Run.Streams
 import Pdf.Write
 import Protocol.Batch
@@ -8,7 +9,8 @@ import Protocol.Batch
 # The program of the suites
 
 `lean-web-pdf` answers a line of JSON for a line of JSON: `{"file": "<path>"}` asks what is read of a file, and how many of its streams can
-be decoded. `"password"` has a password for it. `{"jbig2": …}` is for the comparison of that filter (`Pdf.Run.Streams`).
+be decoded. `"password"` has a password for it. `{"jbig2": …}` and `{"jpx": …}` are for the suites and the comparisons of these filters
+(`Pdf.Run.Streams`, `Pdf.Run.Jpx`).
 -/
 
 namespace Pdf.Run
@@ -147,6 +149,7 @@ def objectsOf (file : File) : Json :=
 
 def answer (request : Json) : Except String (IO Json) := do
   if let some own := request.field? "jbig2" then return pure (← Streams.answer own)
+  if let some own := request.field? "jpx" then return ← Jpx.answer own
   let (path, isWhole) ← match request.field? "file", request.field? "objects" with
     | some (.str path), _ => pure (path, false)
     | _, some (.str path) => pure (path, true)

@@ -1,0 +1,10 @@
+# not yet: openjpeg
+# Four samples of 128, which the shift of the level makes 0 (T.800, G.1), so that the only packet has no data. Its header stands in the header of the tile-part (A.7.5), and nothing behind that.
+# OpenJPEG refuses a tile without data whose packets have their headers apart. Where these stand in front of their data it doesn't.
+
+jpx 1 ff4fff510029000000000004000000010000000000000000000000040000000100000000000000000001070101ff52000c00000001000000000001ff5c00044048ff90000a0000000000140001ff6100040000ff93ffd9
+
+standard:
+128 128 128 128
+openjpeg:
+refused

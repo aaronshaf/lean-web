@@ -1,0 +1,10 @@
+# not yet: openjpeg
+# 16 points whose raw passes begin with the fifth bit-plane of a block (T.800, D.6, table D.9), and which stand 11 bit-planes above the rest as a region (H.1). The first four planes of a block are
+# those that its packet doesn't leave out (B.10.5). OpenJPEG counts them without those of the region, so that it reads raw bits from another pass on.
+
+jpx 1 ff4fff510029000000000004000000040000000000000000000000040000000400000000000000000001070101ff52000c00000001000000000101ff5c00044048ff5e000500000bff90000a0000000000640001ff93c7fe3c59224489122448d12346891224117ed48c52479708251b3f0f51ff7f050bff7f0f0fff7f0000ff7f0000ff7f0000ff7f0000ff7f6c0015ff7f0002ff7f4001aaff7fc0032aff7f0008ff7f000fff7f0000ff7fffd9
+
+standard:
+3 40 77 114 151 188 225 6 43 80 117 154 191 228 9 46
+openjpeg:
+4 38 76 122 151 186 230 134 48 74 114 129 190 226 14 125

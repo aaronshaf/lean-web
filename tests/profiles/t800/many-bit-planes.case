@@ -1,0 +1,10 @@
+# not yet: openjpeg
+# Four samples that stand 24 bit-planes above the rest as a region (T.800, A.6.3, H.1). With those of the samples themselves a block has more than 30 bit-planes, as it may (B.10.5, equation E-2,
+# table A.26). OpenJPEG refuses that many in one block.
+
+jpx 1 ff4fff510029000000000004000000010000000000000000000000040000000100000000000000000001070101ff52000c00000001000000000001ff5c00044048ff5e0005000018ff90000a00000000001c0001ff93c7fed80a09d17e77a531f48c1883ffd9
+
+standard:
+10 200 30 255
+openjpeg:
+refused

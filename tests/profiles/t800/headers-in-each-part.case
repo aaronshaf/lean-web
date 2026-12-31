@@ -1,0 +1,10 @@
+# not yet: openjpeg
+# A tile in two parts, each with the headers of its packets in a segment of its own, whose number is 0: they are counted anew in each header of a tile-part (T.800, A.7.5, table A.39). OpenJPEG
+# counts on through all parts of a tile, and refuses the second 0.
+
+jpx 1 ff4fff510029000000000004000000020000000000000000000000040000000200000000000000000001070101ff52000c00000001000100000001ff5c00074048505058ff90000a00000000001a0002ff61000600c7da08ff930838ff7fff90000a00000000001f0100ff61000a00c07c80a0fa80c0ff930b63024557ffd9
+
+standard:
+10 20 30 40 50 60 70 80
+openjpeg:
+refused
