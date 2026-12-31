@@ -12,7 +12,7 @@
 //! ```
 //!
 //! `gen` writes the Lean of every edition of ECMA-262 that `spec-data/` has, with the texts that came after it (`later.rs`), and that of
-//! ECMA-404's grammar, which it takes from the standard's source (`json.rs`). With names of texts it does those only. With `--check` it
+//! ECMA-404's grammar and tables, which it reads as it does ECMA-262 (`json.rs`). With names of texts it does those only. With `--check` it
 //! writes nothing, and compares each transcription with the standard instead. With `--coverage` it lists what is not transcribed.
 //!
 //! `draft` reads clauses of the standard with the edition's phrasebook, and prints their notation,
@@ -23,7 +23,7 @@
 //!
 //! `units` prints the units of ECMA-262 with their text and their marks, `mark` writes marks into the layouts, and `read` says that a
 //! lane has read them (`units::marks`), all that are named but for those behind `--but`. With `--text ecma402`, or the name of another input, these are the
-//! units of the text that comes after the edition and is of that input.
+//! units of the text that comes after the edition and is of that input, or of ECMA-404.
 //!
 //! Exit status: 0 all is well, 1 something was found, 2 could not run.
 
@@ -221,7 +221,14 @@ fn run(args: &[String]) -> Result<bool> {
             }
             if names.is_empty() {
                 let check = flags.contains(&"--check");
-                let (path, module) = json::generate(&versions)?;
+                let read = Read::new(&Edition::json(&versions)?)?;
+                read.show()?;
+                if check {
+                    ok &= read.check(&read.edition.text()?)?;
+                    let project = clauses::project(&versions)?;
+                    ok &= marking::check(&Units::new(&project, &read.edition)?)?;
+                }
+                let (path, module) = json::module(&read)?;
                 ecma.insert(path, module);
                 ok &= written(Path::new(ECMA), &ecma, check)?;
                 let web = web::generate(&versions, check, &mut ok)?;

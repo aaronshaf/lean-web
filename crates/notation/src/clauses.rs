@@ -392,7 +392,8 @@ impl Units {
         let of = |text| anyhow::Ok(Units::new(project, text)?.with_what_they_define()?.1);
         let before = edition.after.iter().rev().map(of).collect::<Result<_>>()?;
         let read = Read::new(edition)?;
-        let title = edition.is_later().then_some(edition.title.as_str());
+        let is_of_262 = edition.input == "ecma262";
+        let title = (!is_of_262).then_some(edition.title.as_str());
         let known = project.of_a_text(&edition.whole_text()?, &read.book, title);
         Ok(Units { read, library: Library { known, readings: Readings::at(&edition.data)? }, before })
     }

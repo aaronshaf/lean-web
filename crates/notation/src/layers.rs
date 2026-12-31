@@ -46,10 +46,13 @@ pub fn layers(edition: &Edition) -> Result<Vec<Layer>> {
     }
 }
 
-/// The texts of an input: the edition itself, or those of its layers that are of that input. A chapter can be a text of its own.
+/// The texts of an input: the edition itself, or those of its layers that are of that input. A chapter can be a text of its own. ECMA-404 comes after no edition.
 pub fn of_input(edition: Edition, input: &str, versions: &Versions) -> Result<Vec<Edition>> {
     if edition.input == input {
         return Ok(vec![edition]);
+    }
+    if input == edition::JSON {
+        return Ok(vec![Edition::json(versions)?]);
     }
     let later = there(&edition, &layers(&edition)?, versions, true)?.1;
     let of: Vec<Edition> = later.into_iter().filter(|text| text.input == input).collect();

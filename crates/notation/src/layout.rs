@@ -820,8 +820,8 @@ impl Filler<'_> {
                     );
                     return Ok(vec![String::new()]);
                 }
-                if options == "code points" {
-                    return Ok(vec![code_points_text(row[j].parts()[0].text())]);
+                if options.starts_with("code points") {
+                    return Ok(vec![code_points_text(row[j].parts()[0].text(), options)]);
                 }
                 if options == "same" {
                     for (k, cell) in row.iter().enumerate().skip(j + 1) {
@@ -1132,27 +1132,44 @@ pub fn cell_text(term: &Term) -> Result<String> {
             parts,
         ) => Ok(parts[0].text().to_string()),
         Term::Node("string", parts) => Ok(parts[0].text().replace('\\', "\\\\")),
+        // What stands in `<code>`, and a backslash that the text writes once, is as it is.
+        Term::Node("terminal", parts) => Ok(parts[0].text().to_string()),
         _ => bail!("not in a table: {term:?}"),
     }
 }
 
-/// The characters that a cell names: `U+0660 to U+0669`, or `U+3007, U+4E00, U+4E8C`.
+/// The characters that a cell names: `U+0660 to U+0669`, `U+3007, U+4E00, U+4E8C`, or `U+006E U+0075`.
 pub fn code_points_of(cell: &str) -> Option<String> {
     let one = |text: &str| u32::from_str_radix(text.strip_prefix("U+")?, 16).ok();
     let all: Vec<u32> = match cell.split_once(" to ") {
         Some((first, last)) => (one(first)?..=one(last)?).collect(),
-        None if cell.contains(", ") => cell.split(", ").map(one).collect::<Option<_>>()?,
+        None if cell.contains(' ') => cell.split(between(cell)).map(one).collect::<Option<_>>()?,
         None => return None,
     };
     all.into_iter().map(char::from_u32).collect()
 }
 
+/// What stands between the characters that a cell names one by one.
+fn between(cell: &str) -> &'static str {
+    if cell.contains(", ") { ", " } else { " " }
+}
+
+/// The hole for a cell with code points: `{{cell code points}}`, or `{{cell code points apart}}` where nothing but a space is between them.
+pub fn code_points_hole(cell: &str) -> &'static str {
+    if cell.contains(' ') && !cell.contains(" to ") && between(cell) == " " {
+        "code points apart"
+    } else {
+        "code points"
+    }
+}
+
 /// How a cell names these characters, the other way round.
-fn code_points_text(characters: &str) -> String {
+fn code_points_text(characters: &str, options: &str) -> String {
     let all: Vec<u32> = characters.chars().map(u32::from).collect();
     let one = |c: &u32| format!("U+{c:04X}");
     let is_range = all.windows(2).all(|pair| pair[0] + 1 == pair[1]);
     match all.as_slice() {
+        _ if options.ends_with(" apart") => all.iter().map(one).collect::<Vec<_>>().join(" "),
         [first, .., last] if is_range => format!("{} to {}", one(first), one(last)),
         _ => all.iter().map(one).collect::<Vec<_>>().join(", "),
     }

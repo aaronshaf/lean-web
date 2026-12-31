@@ -46,8 +46,8 @@ license = "Ecma International text and software policies (LICENSE.md)"
 # The third edition, December 2026, is the first that gives the syntax of JSON as productions. Its source has no tags: this is the
 # commit with the text that was published. The page has the ordinal, so with a fourth edition `fetch --latest` finds nothing.
 [ecma404]
-title = "The source of ECMA-404, The JSON Data Interchange Syntax"
-used-by = ["gen"]
+title = "ECMA-404, The JSON Data Interchange Syntax"
+used-by = ["gen", "coverage"]
 latest = { page = "https://ecma-international.org/publications-and-standards/standards/ecma-404/", pattern = "ecma-item-edition\">{version}rd edition, " }
 
 [ecma404.versions.edition-3]

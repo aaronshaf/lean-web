@@ -25,7 +25,7 @@ use versions::Versions;
 use crate::web;
 
 use crate::clauses::Units;
-use crate::edition::Edition;
+use crate::edition::{self, Edition};
 use crate::layers;
 
 /// What a unit waits for that somebody has read once.
@@ -116,7 +116,10 @@ pub fn print(versions: &Versions, inputs: &[&str]) -> Result<bool> {
     // The edition of ECMA-262, and the texts that add to it.
     let edition = Edition::new(set.version("ecma262")?, &set.directory("ecma262")?);
     let later = layers::there(&edition, &layers::layers(&edition)?, versions, false)?.1;
-    let ours: Vec<Edition> = [edition].into_iter().chain(later).collect();
+    // That of JSON is a standard by itself. In a state of the repository that has nothing of it yet, it is a page that nobody reads.
+    let json = wanted.contains_key(edition::JSON).then(|| Edition::json(versions)).transpose()?;
+    let json = json.filter(|json| json.data.join("phrasebook.txt").is_file());
+    let ours: Vec<Edition> = [edition].into_iter().chain(later).chain(json).collect();
     let project = crate::clauses::project(versions)?;
     for text in ours.iter().filter(|text| wanted.contains_key(text.input.as_str())) {
         out.extend(own_units(Units::new(&project, text)?.all()?, text, &ours)?);

@@ -27,9 +27,12 @@ def withWhiteSpace : List Symbol → List Symbol
     | false => a :: withWhiteSpace (b :: ss)
   | ss => ss
 
+/-- Productions with the white space that they imply. -/
+def impliedBy (G : Prods) : Prods := .ofEntries (G.toList.map fun (nt, p) =>
+  (nt, { p with alternatives := p.alternatives.map fun a => { a with symbols := withWhiteSpace a.symbols } }))
+
 /-- The productions of JSON with the white space that they imply. -/
-precompute productions := (.ofEntries (Ecma.Gen.Ecma404.productions.toList.map fun (nt, p) =>
-  (nt, { p with alternatives := p.alternatives.map fun a => { a with symbols := withWhiteSpace a.symbols } })) : Prods)
+precompute productions := impliedBy Ecma.Gen.Ecma404.productions
 
 compile_grammar grammar := productions, .codePoints, [(n%"JSONText", 0)]
 
@@ -44,6 +47,14 @@ compile_lexer lexer := grammar, unicode
 
 /-- spec 015 FR9: the theorems about parsers of texts hold for this one. -/
 theorem ok : lexer.Ok productions := .of_tables grammar.compiled lexer_eq (by decide +kernel) (by decide +kernel)
+
+/-- A parser that reads by the productions of ECMA-404, each with the white space around its structural tokens that §4 implies. -/
+def ReadsByTheStandard (l : Lexer) : Prop := l.Ok (impliedBy Ecma.Gen.Ecma404.productions)
+
+/-- spec 015 FR9 (ECMA-404, §4): the parser of `JSON.parse` is one of these. -/
+theorem reads_by_the_standard : ReadsByTheStandard lexer := by
+  rw [ReadsByTheStandard, productions_eq]
+  exact ok
 
 /-- spec 015 FR9 (§25.5.2.1): when the parser answers, it takes a text exactly if the productions derive it from |JSONText|, and its
 parse tree is the only one. -/

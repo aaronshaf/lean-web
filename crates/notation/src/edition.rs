@@ -47,6 +47,9 @@ pub struct Edition {
 /// The file that says of a text that it is a later one, and of what.
 const ABOUT: &str = "about.txt";
 
+/// The input that is ECMA-404.
+pub const JSON: &str = "ecma404";
+
 /// The file with the marks of a text that has no layouts.
 const MARKS: &str = "marks.txt";
 
@@ -170,6 +173,23 @@ impl Edition {
             input: "ecma262".to_string(),
             without: vec![],
         }
+    }
+
+    /// ECMA-404, which is written as ECMA-262 is: a standard by itself, with a phrasebook and marks of its own. Its title is that of the input, under which
+    /// `docs/open-points.md` has what it leaves open.
+    pub fn json(versions: &Versions) -> Result<Edition> {
+        let set = versions.set(versions::DEFAULT_SET)?;
+        let version = set.version(JSON)?;
+        let name = format!("{JSON}/{version}");
+        let title = versions.inputs().find(|(name, _)| *name == JSON);
+        Ok(Edition {
+            title: title.with_context(|| format!("external.toml has no {JSON}"))?.1.title.clone(),
+            data: directory_of(&name),
+            lean: Path::new("lean/Ecma/Gen/Ecma404").to_path_buf(),
+            namespace: "Ecma.Gen.Ecma404".to_string(),
+            input: JSON.to_string(),
+            ..Edition::new(&name, &versions.fetched(JSON, version)?)
+        })
     }
 
     /// The edition or the later text with a name.

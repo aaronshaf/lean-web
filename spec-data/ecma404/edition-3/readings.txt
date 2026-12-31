@@ -1,0 +1,29 @@
+# The sentences outside of lists whose mark a second agent has read: the unit, the number of the words, the mark and the Lean that it
+# named then, and the lane of the reader. `notation read --by <lane> <unit> …` writes it. When the number of a sentence changes, it has
+# to be read again. A sentence of the phrasebook has its words as its name.
+sec-arrays/prose-1 3636511e638c54bd notation
+sec-conformance/prose-1 9add530588a37321 parser
+sec-conformance/requirement-1 576c0966b39e3f4a parser
+sec-json-text/definition-1 42cad3ef3f35b66d parser
+sec-json-text/definition-2 97bb20961ea3d2bb parser
+sec-json-text/prose-1 b0da8c2fa0cea698 parser
+sec-json-text/requirement-1 1ec40fa39543392c parser
+sec-json-values/prose-1 54f21b0dce0f5083 parser
+sec-normative-references/definition-1 526ba924e5360659 parser
+sec-normative-references/definition-2 5e894a4f84a0a6d6 parser
+sec-normative-references/definition-3 b0cd8c4912e955c1 parser
+sec-normative-references/prose-1 eff23820f42025e2 parser
+sec-numbers/prose-1 6e84a5c84e411a6d parser
+sec-numbers/requirement-1 2341bc8b785d0ef7 parser
+sec-objects/requirement-1 9f815a7434b15404 parser
+sec-scope/prose-1 746968f2299ad00e parser
+sec-scope/prose-2 94a370cf8a8c7fae parser
+sec-strings/prose-1 57dfd94c6d217654 parser
+sec-strings/prose-2 ecce84f6499affd1 parser
+sec-strings/prose-3 53fe2598cbf1fff1 parser
+sec-strings/prose-4 82faae15a2f66a37 parser
+sec-strings/prose-5 9951ca8691c67cb3 parser
+sec-strings/requirement-1 89090de9905268db parser
+sec-strings/requirement-2 f57dc1a2cfd08c7e parser
+sec-strings/requirement-3 f1cc0f1da6bce9f6 parser
+sec-strings/requirement-4 05ac4d953fcb764a parser

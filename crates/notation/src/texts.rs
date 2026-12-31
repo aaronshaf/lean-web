@@ -87,15 +87,24 @@ fn drafts(edition: &Edition, book: &Phrasebook, spec: &Spec) -> Result<Vec<(edit
     Ok(parts.into_iter().zip(drafts).collect())
 }
 
-/// The parts of a later text whose notation is not committed: they are read from the text again each time, and every line has to be read.
+/// The parts of a text whose notation is not committed: they are read from the text again each time, and every line has to be read.
 /// `marks.txt` has the marks of its sentences, since it has no layouts that could have them.
 fn drafted(edition: &Edition, book: &Phrasebook) -> Result<Vec<Transcribed>> {
-    let spec = edition.text()?;
-    let mut wanted = marks_of(&edition.marks()?)?;
-    let texts = lines_of(&spec);
+    of_the_text(edition, book, &edition.text()?, &edition.marks()?)
+}
+
+/// The same for the text itself, with its marks.
+pub fn of_the_text(
+    edition: &Edition,
+    book: &Phrasebook,
+    spec: &Spec,
+    marks: &str,
+) -> Result<Vec<Transcribed>> {
+    let mut wanted = marks_of(marks)?;
+    let texts = lines_of(spec);
     let mut out = Vec::new();
     let mut problems = Vec::new();
-    for (part, draft) in drafts(edition, book, &spec)? {
+    for (part, draft) in drafts(edition, book, spec)? {
         problems
             .extend(draft.problems.iter().map(|problem| format!("{}: {}", problem.place, problem.message)));
         let (id, top, layout) = (part.id, part.top, draft.layout.join("\n") + "\n");

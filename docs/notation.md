@@ -104,6 +104,10 @@ Next.Later.Intl: ecma402/13, temporal-intl, era-monthcode-intl in lean/Intl/Gen/
 
 A line has the name of the layer, the texts that it adds in their order, and where its modules go, which is a directory of the same name. `Next.Later` is inside of `Next`: it has the texts of that one first, and defines only what is not the same as there. So there is a program with the draft's features and the proposals whose license lets a release have them, and one with Temporal on top of it. A program has every proposal, and what an engine doesn't ship is a correction by which its profile refuses the syntax or leaves out the property (`no-deferred-imports`). The programs without a text are the same whether it is there or not: what is made of a text whose words must not be in a release is in modules that no release has, and in no other (spec 003 FR14, spec 007 FR12). `gen` goes on without a later text that is not fetched and without the layers that have it, and says so; `gen --check` does not. A later text changes the edition first, and Annex B changes what comes of that. It applies to modules, and Annex B doesn't: a layer whose texts change what a |Module| can have in it has a grammar for modules, too, `ModuleGrammar`.
 
+### Another standard that is written so
+
+ECMA-404, the syntax of JSON, is in the markup of ECMA-262, so the same reader takes it (`json.rs`): a standard by itself, which comes after none. `spec-data/ecma404/<edition>/` has its phrasebook, with the tables whose cells the Lean has, and its marks. Its productions and tables are read from its own page each time, and `gen --check` prints the whole page back. `notation units --text ecma404` lists its sentences. In a table, `U+0074 U+0072` are the characters of one cell, a code point has the name that stands beside it on either side, and `` `\b` `` with one backslash is as it stands, where ECMA-262 writes two.
+
 ## A transcription file
 
 A file is a list of clauses. What a clause defines is indented by two spaces, steps by four, and the steps under a step by two more. An empty line means nothing.

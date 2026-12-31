@@ -3,9 +3,10 @@
 This repository includes material copied from [The JSON Data Interchange Syntax](https://tc39.es/ecma404/) (ECMA-404,
 3rd edition, December 2026). Copyright © Ecma International.
 
-The material is sentences that comments quote, each with the section it is from. The grammar that the parser of
-`JSON.parse` uses is generated from the source of the standard, `spec.html` of
-[tc39/ecma404](https://github.com/tc39/ecma404) at the commit that `external.toml` names, and is not in the repository.
+The material is sentences that comments quote, each with the section it is from, and the productions and tables of
+`lean/Ecma/Gen/Ecma404/`, from which the parser of `JSON.parse` is made. These are generated from the source of the standard,
+`spec.html` of [tc39/ecma404](https://github.com/tc39/ecma404) at the commit that `external.toml` names. `phrasebook.txt`
+names its tables, and `marks.txt` says of its sentences what makes them true here.
 
 The material is under the notice and license below, and not under the MIT license of the rest of the repository. The source
 asks for this notice (`copyright: alternative`), and the published document has it, in its section “Copyright & Software

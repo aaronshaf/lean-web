@@ -1,0 +1,28 @@
+# What makes the sentences of ECMA-404 true here (docs/notation.md, "Sentences outside the lists").
+
+sec-scope/prose-1 reader
+sec-scope/prose-2 reader
+sec-conformance/prose-1 EcmaParse.Json.valid_iff, EcmaParse.Json.json_texts, EcmaParse.Json.not_json_texts; data sec-json-text
+sec-conformance/requirement-1 EcmaParse.Json.isMatchedBy_spec, EcmaParse.Json.valid_iff; text ecma262#sec-ParseJSON; choice
+sec-normative-references/prose-1 EcmaParse.Json.no_property_of_unicode_is_asked_for
+sec-normative-references/definition-1 reader
+sec-normative-references/definition-2 reader
+sec-normative-references/definition-3 reader
+sec-json-text/prose-1 EcmaParse.Json.valid_iff, EcmaParse.Json.tokens_are_those_of_the_tables
+sec-json-text/definition-1 EcmaParse.Json.isStructural, EcmaParse.Json.tokens_are_those_of_the_tables; data
+sec-json-text/definition-2 EcmaParse.Json.tokens_are_those_of_the_tables; data
+sec-json-text/requirement-1 EcmaParse.Json.withWhiteSpace, EcmaParse.Json.white_space_cases, EcmaParse.Json.white_space_is_insignificant
+sec-json-values/prose-1 EcmaParse.Json.seven_kinds_of_values; data
+sec-objects/requirement-1 EcmaParse.Json.objects_have_pairs, EcmaParse.Json.names_are_any_strings; data; choice
+sec-arrays/prose-1 EcmaParse.Json.arrays_have_values; data; choice
+sec-numbers/requirement-1 EcmaParse.Json.numbers_are_what_the_text_says; data
+sec-numbers/prose-1 EcmaParse.Json.no_infinity_and_no_nan
+sec-strings/requirement-1 EcmaParse.Json.strings_have_any_other_character, EcmaParse.Json.escapes_are_those_of_the_table; data
+sec-strings/requirement-2 EcmaParse.Es2026.JsonTest.escapes_represent_their_characters
+sec-strings/requirement-3 EcmaParse.Json.hexadecimal_escapes_have_four_digits, EcmaParse.Es2026.JsonTest.hexadecimal_escapes_encode_a_code_point, EcmaParse.Es2026.JsonTest.escapes_represent_their_characters
+sec-strings/prose-1 EcmaParse.Es2026.JsonTest.four_cases_of_a_solidus
+sec-strings/prose-2 EcmaParse.Es2026.JsonTest.four_cases_of_a_solidus
+sec-strings/prose-3 EcmaParse.Es2026.JsonTest.four_cases_of_a_solidus
+sec-strings/prose-4 EcmaParse.Es2026.JsonTest.four_cases_of_a_solidus
+sec-strings/prose-5 EcmaParse.Es2026.JsonTest.four_cases_of_a_solidus
+sec-strings/requirement-4 EcmaParse.Es2026.JsonTest.surrogate_pairs_are_code_points; text ecma262#sec-ecmascript-language-types-string-type; choice

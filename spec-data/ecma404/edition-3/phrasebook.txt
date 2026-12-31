@@ -1,0 +1,7 @@
+# What the reader of ECMA-262 has to know of ECMA-404 (docs/notation.md, "Another standard that is written so").
+
+[tables]
+# The tables whose cells the Lean has, and the columns that are there for it.
+table-structural-tokens: 1 2
+table-literal-tokens: 1 2
+table-escape-sequences: 1 3

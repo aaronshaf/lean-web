@@ -188,6 +188,15 @@ By the sections of its 13th edition. What an answer has to be like is `Intl.Lawf
 | §25.2.3 The SharedArrayBuffer constructor | "Whenever a host does not provide concurrent access to SharedArrayBuffers it may omit the *"SharedArrayBuffer"* property of the global object" | host; the test host has it, as the three shells do. In Chromium, Firefox and WebKit a page has it only when it is isolated from other origins, `crossOriginIsolated` (*seen*) |
 | §25.1.3.8, §25.2.2.4 Resizing a buffer | The host may do it | host; the test host leaves it to the steps |
 
+## ECMA-404, The JSON Data Interchange Syntax
+
+| Clause | What the standard allows | `v8` | `spidermonkey` | `javascriptcore` | Run |
+|---|---|---|---|---|---|
+| §2 Conformance | "A conforming processor may impose semantic restrictions that limit the set of conforming JSON texts that it will process" | None was found: `JSON.parse` reads arrays and objects that are 5,000,000 deep (*seen*) | The same (*seen*) | The same (*seen*) | same everywhere: ParseJSON (§25.5.2.1 of ECMA-262) reads every JSON text. A run that has no memory left for one stops with a named limit |
+| §6 Objects | What the order of the pairs means, and a name that is there twice | The value of the last one, at the place of the first (*seen*) | The same (*seen*) | The same (*seen*) | same everywhere: ECMA-262 says so (§25.5.2) |
+| §7 Arrays | What the order of the values means | Each has the index of its place, from 0 on (*seen*) | The same (*seen*) | The same (*seen*) | same everywhere: ECMA-262 says so (§25.5.2.1, and ArrayAccumulation, §13.2.4.1, for the values of an array literal) |
+| §9 Strings | "whether a processor of JSON texts interprets such a surrogate pair as a single code point or as an explicit surrogate pair" | Two code units, as in any String: the length of `JSON.parse('"\\uD834\\uDD1E"')` is 2, and half of a pair is a String of one (*seen*) | The same (*seen*) | The same (*seen*) | same everywhere: ECMA-262 says so (§6.1.4) |
+
 ## Order of parsing and checking
 
 §19.2.1.1 PerformEval lets an implementation find syntax errors and early errors in any order. One text can have both, and then the kind of error is the same, a *SyntaxError*; only its message differs, which the standard does not specify.

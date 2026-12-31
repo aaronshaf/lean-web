@@ -11,8 +11,8 @@ use notation::grammar::{self, Production};
 
 use crate::file::{self, Clause, Header, Item, KINDS, Kind, MEMBERS, Members, Of};
 use crate::layout::{
-    INSTEAD, Place, Rows, Wording, Words, cell_place, code_points_of, figure, in_caption, internal_caption,
-    params_of, rule_text, show_path, split_aside, type_of,
+    INSTEAD, Place, Rows, Wording, Words, cell_place, code_points_hole, code_points_of, figure, in_caption,
+    internal_caption, params_of, rule_text, show_path, split_aside, type_of,
 };
 use crate::names::{self, Equation, Names, on_one_line};
 use crate::phrase::{Looked, Phrasebook};
@@ -761,7 +761,8 @@ impl Drafter<'_> {
         if !kept.is_empty() {
             options += &format!(" keep={}", kept.join(","));
         }
-        if self.lines[start..end].iter().any(|l| l.contains("`=>`")) {
+        // `=>` of an arrow function, and `&lt;U+0009>`.
+        if self.lines[start..end].iter().any(|l| l.contains("`=>`") || l.trim().ends_with(">")) {
             options += " bare";
         }
         Ok((productions, options))
@@ -1615,6 +1616,8 @@ impl Drafter<'_> {
             let mut has_begun = false;
             // How many more columns the cell before is in, and what it has.
             let mut wide = (0, Term::word(""));
+            // What the cell before says, when nothing looks it up.
+            let mut before: Option<String> = None;
             for (column, (left, above)) in high.iter_mut().enumerate() {
                 let chosen = table.columns.contains(&column);
                 if wide.0 > 0 {
@@ -1648,8 +1651,8 @@ impl Drafter<'_> {
                     let empty = hole[0].replacen("{{key}}", "{{key empty}}", 1);
                     hole[0] = empty.replacen("{{cell}}", "{{cell empty}}", 1);
                 } else if chosen {
-                    // The name of a code point is in the next column.
-                    let name = cells.peek().map(|next| next.text.clone());
+                    // The name of a code point is in the next column, or in the one before when there is no next one.
+                    let name = cells.peek().map(|next| next.text.clone()).or(before.clone());
                     let place = (out.len(), parts.len());
                     let is_plain = table.has_plain_keys && parts.is_empty();
                     let (term, mut hole) = self.cell(&cell, place, name.as_deref(), is_plain, &mut words)?;
@@ -1668,6 +1671,7 @@ impl Drafter<'_> {
                     "a cell in several columns, of which only some are looked up"
                 );
                 *left = cell.height - 1;
+                before = (!chosen).then_some(cell.text);
             }
             out.push(Term::node("row", parts));
         }
@@ -1697,7 +1701,8 @@ impl Drafter<'_> {
         let (before, term, hole, after) = if cell.text.is_empty() {
             (String::new(), of("enum", "empty"), format!("{{{{{kind} nothing}}}}"), String::new())
         } else if let Some(text) = code_points_of(&cell.text) {
-            (String::new(), of("text", &text), format!("{{{{{kind} code points}}}}"), String::new())
+            let hole = format!("{{{{{kind} {}}}}}", code_points_hole(&cell.text));
+            (String::new(), of("text", &text), hole, String::new())
         } else if let Some((before, term, after)) = value {
             (before, term, format!("{{{{{kind}}}}}"), after)
         } else {
@@ -2067,8 +2072,16 @@ fn cell_value(text: &str, is_key: bool, name: Option<&str>) -> Option<(String, T
         None => ("", text),
     };
     let marked = |term: Term| Some((mark.to_string(), term, mark.to_string()));
-    if inner.starts_with("U+") {
-        return marked(Term::node("codepoint", vec![Term::word(inner), Term::word(name?)]));
+    // `<code>\\</code>` has its text as it is, where a backslash between two `` ` `` would hide the one behind it.
+    if let Some(code) = text.strip_prefix("<code>").and_then(|t| t.strip_suffix("</code>")) {
+        let term = Term::node("terminal", vec![Term::word(code)]);
+        return Some(("<code>".to_string(), term, "</code>".to_string()));
+    }
+    if let Some(number) = inner.strip_prefix("U+") {
+        // Several of them, and words behind one, are no code point.
+        let is_one = !number.is_empty() && number.chars().all(|c| c.is_ascii_hexdigit());
+        let named = name.filter(|_| is_one)?;
+        return marked(Term::node("codepoint", vec![Term::word(inner), Term::word(named)]));
     }
     if !is_key && mark == "`" && inner.starts_with("\\\\") {
         // `` `\\b` `` as a value is a String with the backslash.
@@ -2101,7 +2114,12 @@ fn cell(text: &str) -> Option<(String, Term, String)> {
         let escape = escape.replace("\\\\", "\\");
         return Some(("`\\\\".to_string(), Term::node("text", vec![Term::word(escape)]), "`".to_string()));
     }
-    let head = if inner.starts_with("0x") { "math" } else { "text" };
+    // `\"`: one that the text writes once is as it stands.
+    let head = match inner {
+        _ if inner.starts_with("0x") => "math",
+        _ if inner.contains('\\') => "terminal",
+        _ => "text",
+    };
     let value = inner.replace("&lt;", "<").replace("&amp;", "&");
     Some(("`".to_string(), Term::node(head, vec![Term::word(value)]), "`".to_string()))
 }
