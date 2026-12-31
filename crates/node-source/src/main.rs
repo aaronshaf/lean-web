@@ -3,14 +3,20 @@
 //!
 //! ```text
 //! node-source gen [--check]
-//! node-source coverage --input node-source=<directory>
+//! node-source coverage --input node-source=<directory> --input zig=<directory>
+//! node-source compare libraries --runner <executable> --input <name>=<directory>… …
+//! node-source reached
 //! node-source list
 //! ```
 //!
-//! `gen` reads the C++, follows the functions that register the bindings, and writes in `lean/Node/Gen/` what they have. With `--check` it writes nothing
-//! and compares what is there with what it would write.
+//! `gen` reads the C++, follows the functions that register the bindings, and writes in `lean/Node/Gen/` what they have, and each library of C that Node is built with as Lean
+//! functions, made from the tree that the pinned clang has of it (FR25). With `--check` it writes nothing and compares what is there with what it would write.
 //!
 //! `coverage` prints every unit of the text, a JSON object in a line of its own, with what holds it back (spec 004 FR25).
+//!
+//! `compare` holds the Lean of the libraries against their C (`cargo xtask differential libraries`).
+//!
+//! `reached` prints the place of each function that a program of Node reaches, with its names there.
 //!
 //! `list` prints how many functions, classes and constants each binding has, and how many of them `lib/` has the name of.
 //!
@@ -18,17 +24,22 @@
 
 mod ast;
 mod bindings;
+mod clang;
 #[cfg(test)]
 mod compare;
+mod compared;
 mod config;
 mod files;
+mod functions;
 mod js;
 mod lean;
+mod libraries;
 mod list;
 mod parse;
 mod preprocess;
 mod source;
 mod token;
+mod tree;
 mod types;
 mod typings;
 mod units;
@@ -37,6 +48,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use anyhow::{Context, Result, bail};
+use clang::Clang;
 use list::List;
 use versions::Versions;
 
@@ -67,20 +79,39 @@ fn run(args: &[String]) -> Result<bool> {
             bail!("`coverage` has no option {other}");
         }
         let source = of(units::TEXT)?;
-        units::lines(&List::read(source)?, source)?.iter().for_each(|line| println!("{line}"));
+        // Whoever counts can write nothing in the repository.
+        let scratch = std::env::temp_dir().join(format!("node-source-{}", std::process::id()));
+        let lines = || -> Result<Vec<String>> {
+            let reached = functions::reached(&Clang::new(of(clang::PACKAGE)?, source, &scratch)?, source)?;
+            units::lines(&List::read(source)?, source, &reached)
+        };
+        let lines = lines();
+        std::fs::remove_dir_all(&scratch).ok();
+        lines?.iter().for_each(|line| println!("{line}"));
         return Ok(true);
+    }
+    if let Some("compare") = args.first().map(String::as_str) {
+        return compared::main(&args[1..]);
     }
     let versions = Versions::load(Path::new("."))?;
     let set = versions.set("latest")?;
     let source = set.directory(units::TEXT)?;
     let list = || List::read(&source);
+    let clang = || Clang::new(&set.directory(clang::PACKAGE)?, &source, &libraries::scratch(Path::new(".")));
     match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         ["gen"] => {
-            let written = generated::write(Path::new(lean::DIRECTORY), &lean::modules(&list()?)?)?;
+            let written = generated::write(Path::new(lean::DIRECTORY), &modules(&list()?, &clang()?)?)?;
             println!("Node {}: {written}", set.version(units::TEXT)?);
             Ok(true)
         }
-        ["gen", "--check"] => generated::is_right(Path::new(lean::DIRECTORY), &lean::modules(&list()?)?),
+        ["gen", "--check"] => generated::is_right(Path::new(lean::DIRECTORY), &modules(&list()?, &clang()?)?),
+        // Every function that a program of Node reaches, by its place.
+        ["reached"] => {
+            for (place, function) in functions::reached(&clang()?, &source)? {
+                println!("{place}\t{}", function.names.into_iter().collect::<Vec<_>>().join(" "));
+            }
+            Ok(true)
+        }
         ["list"] => {
             let asked = js::Asked::of(&set.directory("node")?)?;
             units::numbers(&list()?, &asked).iter().for_each(|line| println!("{line}"));
@@ -88,6 +119,13 @@ fn run(args: &[String]) -> Result<bool> {
         }
         _ => bail!("the commands: gen [--check], coverage --input <text>=<directory>…, list"),
     }
+}
+
+/// Everything that is generated: the bindings, and the libraries of C.
+fn modules(list: &List, clang: &Clang) -> Result<generated::Files> {
+    let mut out = lean::modules(list)?;
+    out.extend(libraries::modules(clang)?);
+    Ok(out)
 }
 
 #[cfg(test)]

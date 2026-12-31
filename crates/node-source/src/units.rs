@@ -8,10 +8,15 @@ use anyhow::{Context, Result};
 use units::{Kind, Unit, read_line};
 
 use crate::bindings::{Callback, Content, Id, Member, Val};
+use crate::config::LIBRARIES;
+use crate::functions::Reached;
 use crate::js::Asked;
 use crate::list::{List, NOT_THERE, REFUSED, What, callback, within};
 use crate::token::Place;
 use crate::{config, files};
+
+/// What a function of C or C++ waits for before it is Lean.
+const NOT_MADE: &str = "its steps from clang's tree";
 
 /// The name of the text in `external.toml`.
 pub const TEXT: &str = "node-source";
@@ -197,14 +202,32 @@ const FOR_WHAT_IS_REFUSED: &[&str] = &[
     "src/tracing/",
 ];
 
-/// The lines that `cargo xtask coverage` reads. A file that no member is from is a unit of its own until the functions in it are counted: what the
-/// members call.
-pub fn lines(list: &List, source: &Path) -> Result<Vec<String>> {
+/// The lines that `cargo xtask coverage` reads: a unit for each member of a binding, and one for each function that a program of Node reaches (`functions`), by its file and line and its
+/// name there. A function of `config::LIBRARIES` is Lean that is made from it, one of the others waits for that.
+pub fn lines(list: &List, source: &Path, reached: &BTreeMap<String, Reached>) -> Result<Vec<String>> {
     let mut files: BTreeMap<String, usize> = BTreeMap::new();
     let mut out = Vec::new();
+    // What a member does, its function does: the member is one of the bindings' list.
     for item in items(list) {
         *files.entry(file_of(list, &item)?).or_default() += 1;
         out.push(item.unit().line()?);
+    }
+    let name_of =
+        |place: &String| format!("{place} {}", reached[place].names.first().map_or("", String::as_str));
+    for (place, function) in reached {
+        let file = place.rsplit_once(':').map_or(&place[..], |(file, _)| file);
+        *files.entry(function.file.clone()).or_default() += 1;
+        let is_made = LIBRARIES.iter().any(|library| file.starts_with(&format!("{}/", library.folder)));
+        let is_refused = FOR_WHAT_IS_REFUSED.iter().any(|start| file.starts_with(start));
+        let unit = Unit {
+            text: TEXT.to_string(),
+            unit: name_of(place),
+            kind: Kind::Algorithm,
+            waits: if is_made { vec![] } else { vec![NOT_MADE.to_string()] },
+            uses: function.uses.iter().map(name_of).collect(),
+            excluded: is_refused.then(|| "spec 021 DEC-7".to_string()),
+        };
+        out.push(unit.line()?);
     }
     for name in files::with_ending(source, "src", ".cc")?.into_iter().filter(|n| !config::is_left_out(n)) {
         if files.contains_key(&name) {
@@ -215,9 +238,10 @@ pub fn lines(list: &List, source: &Path) -> Result<Vec<String>> {
             text: TEXT.to_string(),
             unit: name.clone(),
             kind: Kind::Definition,
-            waits: vec!["its functions read".to_string()],
+            waits: vec![],
             uses: vec![],
-            excluded: is_refused.then(|| "spec 021 DEC-7".to_string()),
+            // No program of Node reaches anything in it.
+            excluded: Some(if is_refused { "spec 021 DEC-7" } else { "spec 021 DEC-8" }.to_string()),
         };
         out.push(unit.line()?);
         files.insert(name, 1);

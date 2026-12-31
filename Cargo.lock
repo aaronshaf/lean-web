@@ -406,6 +406,7 @@ dependencies = [
  "anyhow",
  "generated",
  "notation",
+ "processors",
  "serde_json",
  "units",
  "versions",

@@ -1396,23 +1396,42 @@ license = "MIT, and the licenses of its parts (LICENSE)"
 # What Node's own JavaScript asks of C++: the text of spec 021 (FR1, FR24), with what its files include. `lib` is in `node`.
 [node-source]
 title = "Node's source beside its library: its C++, libuv, and the JavaScript of `deps`"
-used-by = ["gen", "conformance shaders/cts"]
+used-by = ["gen", "conformance shaders/cts", "differential libraries"]
 latest = { fixed = "the version of the Node above" }
 
 [node-source.versions."26.15.1"]
 git = "https://github.com/nodejs/node"
 commit = "941629326e97614302fbb7094fc4881da338ca26"
 paths = [
-  "LICENSE", "deps/acorn/acorn-walk/dist/walk.js", "deps/acorn/acorn/dist/acorn.js", "deps/amaro/dist", "deps/amaro/lib",
-  "deps/brotli/c/include", "deps/cares/include", "deps/histogram/include", "deps/histogram/src", "deps/llhttp/include",
-  "deps/llhttp/src", "deps/merve/merve.cpp", "deps/merve/merve.h", "deps/minimatch/index.js", "deps/nbytes", "deps/ncrypto",
-  "deps/nghttp2/lib/includes", "deps/openssl/config/archs/linux-x86_64/asm/include", "deps/openssl/openssl/include",
-  "deps/sqlite/sqlite3.h", "deps/undici/undici.js", "deps/uv/LICENSE", "deps/uv/include", "deps/uv/src", "deps/uvwasi/include",
-  "deps/uvwasi/src", "deps/v8/include", "deps/zlib/zconf.h", "deps/zlib/zlib.h", "deps/zstd/lib/zstd.h",
-  "deps/zstd/lib/zstd_errors.h", "node.gyp", "node.gypi", "src", "typings",
+  "LICENSE", "deps/LIEF/LICENSE", "deps/LIEF/include/LIEF/version.h", "deps/acorn/acorn-walk/dist/walk.js", "deps/acorn/acorn/dist/acorn.js",
+  "deps/ada/LICENSE-MIT", "deps/ada/ada.h", "deps/amaro/dist", "deps/amaro/lib", "deps/brotli/c/include", "deps/cares/config/linux",
+  "deps/cares/include", "deps/cares/src/lib", "deps/googletest/LICENSE", "deps/googletest/include/gtest/gtest_prod.h",
+  "deps/histogram/include", "deps/histogram/src", "deps/icu-small/LICENSE", "deps/icu-small/source/common/unicode",
+  "deps/icu-small/source/i18n/unicode", "deps/libffi/LICENSE", "deps/libffi/include", "deps/libffi/src/x86/ffitarget.h",
+  "deps/llhttp/include", "deps/llhttp/src", "deps/merve/merve.cpp", "deps/merve/merve.h", "deps/minimatch/index.js", "deps/nbytes",
+  "deps/ncrypto", "deps/nghttp2/lib", "deps/openssl/config/archs/linux-x86_64/asm/include", "deps/openssl/openssl/include",
+  "deps/simdjson/LICENSE", "deps/simdjson/simdjson.h", "deps/sqlite/sqlite3.h", "deps/undici/undici.js", "deps/uv/LICENSE",
+  "deps/uv/include", "deps/uv/src", "deps/uvwasi/include", "deps/uvwasi/src", "deps/v8/include", "deps/v8/src/flags/flag-definitions.h",
+  "deps/v8/third_party/abseil-cpp/LICENSE", "deps/v8/third_party/abseil-cpp/absl", "deps/v8/third_party/simdutf/LICENSE",
+  "deps/v8/third_party/simdutf/simdutf.h", "deps/v8/tools/arguments.mjs", "deps/v8/tools/codemap.mjs", "deps/v8/tools/consarray.mjs",
+  "deps/v8/tools/csvparser.mjs", "deps/v8/tools/logreader.mjs", "deps/v8/tools/profile.mjs", "deps/v8/tools/profile_view.mjs",
+  "deps/v8/tools/sourcemap.mjs", "deps/v8/tools/splaytree.mjs", "deps/v8/tools/tickprocessor-driver.mjs",
+  "deps/v8/tools/tickprocessor.mjs", "deps/zlib/zconf.h", "deps/zlib/zlib.h", "deps/zstd/lib/zstd.h", "deps/zstd/lib/zstd_errors.h",
+  "node.gyp", "node.gypi", "src", "typings",
 ]
-hash = "sha256:ebc50d0b0d259e267834e487d1281c8913395280c40602b9352ea15570a9771f"
-license = "MIT, and the licenses of its parts (LICENSE)"
+hash = "sha256:d2dfb2e3be6c9a4493a4c52e5684f84a5a433d16be46eb44e9b28897a94a459c"
+license = "MIT, and the licenses of its parts (LICENSE, and those beside the files)"
+
+# clang 20, which reads Node's C and C++ as the release's compiler does (spec 021 DEC-11), with the headers of C's and C++'s libraries for Linux: Zig's package has all of it in one file.
+[zig]
+title = "clang with the headers of Linux's C library, as Zig publishes it"
+used-by = ["gen", "coverage", "differential libraries"]
+latest = { page = "https://pypi.org/pypi/ziglang/json", pattern = '"version":"{version}"' }
+
+[zig.versions."0.15.2"]
+archives = { package = "https://files.pythonhosted.org/packages/db/81/f9f5c7fd68d80b8edff2a641a1c95ac4125356387d298374227040b8e1e8/ziglang-0.15.2-py3-none-manylinux_2_12_x86_64.manylinux2010_x86_64.musllinux_1_1_x86_64.whl" }
+hash = "sha256:9fbbd5ed074496323e937cbe1e3fe14c042773967ec070392487859b54c040e1"
+license = "MIT, and the licenses of its parts (package/ziglang/LICENSE, package/ziglang/lib): Apache-2.0 with the LLVM exception for clang, LGPL-2.1-or-later for the headers of glibc"
 
 # The shell of Firefox's engine, which Mozilla builds with each release: always the release of `firefox`.
 [spidermonkey]

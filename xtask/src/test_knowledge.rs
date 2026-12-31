@@ -62,8 +62,37 @@ const PARTS: &[(&str, &[&str], &[&str])] = &[
     ("harfbuzz", &["src/graph/test-", "src/test-", "test/"], &[]),
     ("mbrotli", &["mbrotli/mbrotli-0.5.23/testdata/", "mbrotli/mbrotli-0.5.23/tests/"], &[]),
     ("node", &["test/"], &["doc/", "lib/"]),
-    // A suite reads its own files with a program of it.
-    ("node-source", &[], &[""]),
+    // A suite reads its own files with a program of it. What else is in `deps` are headers of other libraries, for the compiler, with tests of theirs beside them: nothing here is made from it.
+    (
+        "node-source",
+        &[],
+        &[
+            "LICENSE",
+            "deps/acorn/",
+            "deps/amaro/",
+            "deps/brotli/",
+            "deps/cares/",
+            "deps/histogram/",
+            "deps/llhttp/",
+            "deps/merve/",
+            "deps/minimatch/",
+            "deps/nbytes/",
+            "deps/ncrypto/",
+            "deps/nghttp2/",
+            "deps/openssl/",
+            "deps/sqlite/",
+            "deps/undici/",
+            "deps/uv/",
+            "deps/uvwasi/",
+            "deps/v8/include/",
+            "deps/v8/tools/",
+            "deps/zlib/",
+            "deps/zstd/",
+            "node.gyp",
+            "src/",
+            "typings/",
+        ],
+    ),
     // A suite compares with the text itself, which may be gone (`kept-for`): what is found must not depend on that.
     ("opentype", &[], &[]),
     // The fields of WebSocket's compression come from this text, and a suite has its streams.
@@ -73,6 +102,8 @@ const PARTS: &[(&str, &[&str], &[&str])] = &[
     ("test262", &["harness/", "src/", "test/"], &["INTERPRETING.md"]),
     ("unicode", &["NormalizationTest.txt"], &[""]),
     ("wasm", &["test/"], &["document/", "specification/", "spectec/"]),
+    // clang with its headers, which reads the C of `node-source`; the rest of the package is a library of Zig's, and nothing here is made from it.
+    ("zig", &[], &[]),
 ];
 
 /// Our own tests, but for what is expected of a suite and the records of `cargo xtask measure`, which our own programs said.

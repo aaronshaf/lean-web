@@ -1,17 +1,31 @@
 # Plan: Node (spec 021)
 
-Node's own JavaScript runs as it is, so the work is what it gets from C++: 1,437 things to define (spec 021 FR1), 1,325 without what is refused (DEC-7). They are done in the order in which a program needs them.
+Node's own JavaScript runs as it is, so the work is what it gets from C++: 1,437 members of its bindings (spec 021 FR1), 1,325 without what is refused (DEC-7), and behind them the functions at 10,475 places that a program can come to (DEC-8). A member is its function in C++, and each function becomes Lean from clang's tree of it (FR25), a library or a part of `src/` at a time, whole files and never the one function that is needed next.
 
 ## Files
 
 | File | Holds |
 |---|---|
-| `crates/node-source/` | the reader of Node's C++ (FR24): `token.rs` and `preprocess.rs` the text, `parse.rs` and `ast.rs` its grammar, `source.rs` what the files declare, `types.rs` what a name means, `bindings.rs` what each binding has, `js.rs` what `lib/` asks for, `lean.rs` the generated modules, `units.rs` the units |
-| `lean/Node/Gen/` | what it writes: a module for each binding, and `Program.lean`, the program of the notation that they are together |
+| `crates/node-source/` | the reader of Node's C++ (FR24): `token.rs` and `preprocess.rs` the text, `parse.rs` and `ast.rs` its grammar, `source.rs` what the files declare, `types.rs` what a name means, `bindings.rs` what each binding has, `js.rs` what `lib/` asks for, `lean.rs` the generated modules, `units.rs` the units, `functions.rs` which functions a program reaches |
+| `crates/node-source/src/tree/` | C and C++ as Lean functions (FR25): `json.rs` clang's tree, `program.rs` what a name in it means, `expr.rs`, `object.rs` and `body.rs` what an expression, an object and a statement become, `pieces.rs` loops and long branches as functions of their own, `lower.rs` the classes with their sizes and places, `lean.rs` the modules; `calls.rs`, `runtime.rs` and `search.rs` the comparison with the compiled library |
+| `lean/Node/Cpp/` | what that Lean stands on: `Memory.lean` the bytes, `Number.lean` the numbers of C on x86-64, `Library.lean` what C's library does, `Calls.lean` the calls of the comparison |
+| `lean/Node/Gen/` | what it writes: a module for each binding, and `Program.lean`, the program of the notation that they are together; a folder for each library, with a module for each file of its C |
 | `lean/Node/Binding.lean` | how a function of C++ is declared, and what a class of it is |
 | `lean/Node/LinkTest.lean` | the bindings beside ECMA-262 |
 
-## In this order
+## The C and C++, in this order
+
+| Step | Files | Places that a program reaches |
+|---|---|---|
+| 1. llhttp and nghttp2 | 29 | 628 |
+| 2. c-ares, HdrHistogram, merve, nbytes, uvwasi | 103 | 1,018 |
+| 3. `src/`, ncrypto and the headers of V8, Abseil, ada and simdjson that they use | 146 | 8,234 |
+| 4. libuv | 35 | 593 |
+| 5. OpenSSL, as the release builds it without assembly | some 900 | counted when its source is pinned |
+
+What a function gets from elsewhere is a parameter of it (`Outside`), so a library stands by itself before Linux, V8 or another library is there. What is written by hand then fills these in: V8's API over ECMA-262, the calls of Linux over the kernel of `lean/Host`, and the libraries of C and C++ that have no source here.
+
+## The members of the bindings, in this order
 
 | Step | Units | What works after it |
 |---|---|---|

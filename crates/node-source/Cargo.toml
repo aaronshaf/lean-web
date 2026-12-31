@@ -9,17 +9,23 @@ publish.workspace = true
 
 [package.metadata.coverage]
 inputs = ["node-source"]
+reads = ["zig"]
 sees = []
 
+# The Lean of Node's libraries of C beside the C that it is made from (spec 021 FR25).
+[package.metadata.comparisons.libraries]
+runner = "lean-web-libraries"
+inputs = ["node-source", "zig"]
+seconds = 60
+
 [dependencies]
+serde_json.workspace = true
 anyhow.workspace = true
 generated.workspace = true
 notation = { path = "../notation" }
+processors.workspace = true
 units = { path = "../units" }
 versions.workspace = true
-
-[dev-dependencies]
-serde_json.workspace = true
 
 [lints]
 workspace = true

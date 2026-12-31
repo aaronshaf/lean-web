@@ -1,0 +1,215 @@
+//! clang, which reads Node's C and C++ (spec 021 DEC-11): the pinned package of Zig has it, with the headers of C's and C++'s libraries for Linux. Each source file goes through the
+//! preprocessor first, so that every place of the tree is one of the text, and none is inside of a macro.
+
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+use anyhow::{Context, Result, ensure};
+
+use crate::config::{FOR_C, FOR_NODE, HEADERS, LIBRARIES, Library};
+
+/// The name of the package in `external.toml`.
+pub const PACKAGE: &str = "zig";
+
+pub struct Clang {
+    program: PathBuf,
+    /// Where its headers are.
+    library: PathBuf,
+    /// Node's source.
+    source: PathBuf,
+    /// Where it writes: what the preprocessor gives stays there, since the tree has places in it.
+    out: PathBuf,
+}
+
+impl Clang {
+    pub fn new(package: &Path, source: &Path, out: &Path) -> Result<Clang> {
+        let whole = |path: &Path| path.canonicalize().with_context(|| format!("no {}", path.display()));
+        std::fs::create_dir_all(out).with_context(|| format!("making {}", out.display()))?;
+        let home = whole(&package.join("package/ziglang"))?;
+        let program = home.join("zig");
+        // A wheel does not say that a file is a program.
+        std::fs::set_permissions(&program, std::os::unix::fs::PermissionsExt::from_mode(0o755)).ok();
+        Ok(Clang { program, library: home.join("lib"), source: whole(source)?, out: whole(out)? })
+    }
+
+    pub fn out(&self) -> &Path {
+        &self.out
+    }
+
+    fn run(&self, args: &[String]) -> Result<Output> {
+        let mut command = Command::new(&self.program);
+        command.arg("clang").args(args).current_dir(&self.source);
+        for (name, place) in [("ZIG_GLOBAL_CACHE_DIR", "cache"), ("ZIG_LOCAL_CACHE_DIR", "cache")] {
+            command.env(name, self.out.join(place));
+        }
+        let output = command.output().with_context(|| format!("starting {}", self.program.display()))?;
+        ensure!(output.status.success(), "clang: {}", String::from_utf8_lossy(&output.stderr));
+        Ok(output)
+    }
+
+    /// What every file is compiled with: for Linux with glibc on x86-64, and with the headers of the package and no others.
+    fn target() -> Vec<String> {
+        ["-target", "x86_64-linux-gnu", "-nostdinc", "-w"].map(str::to_string).to_vec()
+    }
+
+    /// The headers of clang, of glibc and of Linux.
+    fn headers(&self) -> Vec<String> {
+        let of = [
+            "include",
+            "libc/include/x86-linux-gnu",
+            "libc/include/generic-glibc",
+            "libc/include/x86-linux-any",
+            "libc/include/any-linux-any",
+        ];
+        let mut out: Vec<String> = of
+            .iter()
+            .flat_map(|own| ["-isystem".to_string(), self.library.join(own).display().to_string()])
+            .collect();
+        out.push("-D__GLIBC_MINOR__=28".to_string());
+        out
+    }
+
+    /// The macros and the headers of a library.
+    fn of(&self, library: &Library) -> Vec<String> {
+        let mut out = Clang::target();
+        out.extend(self.headers());
+        out.push("-std=gnu11".to_string());
+        out.extend(library.defines.iter().map(|define| format!("-D{define}")));
+        out.extend(
+            library.includes.iter().map(|include| format!("-I{}", self.source.join(include).display())),
+        );
+        out
+    }
+
+    /// The tree of a source file, as JSON.
+    pub fn tree(&self, library: &Library, file: &str) -> Result<Vec<u8>> {
+        let whole = format!("{}/{file}", library.folder);
+        let text = self.out.join(format!("{}.i", whole.replace('/', "_"))).display().to_string();
+        let mut args = self.of(library);
+        args.extend(["-E", "-o", &text, &self.source.join(&whole).display().to_string()].map(str::to_string));
+        self.run(&args).with_context(|| format!("the preprocessor on {whole}"))?;
+        let mut args = Clang::target();
+        args.extend(
+            ["-std=gnu11", "-x", "cpp-output", "-fsyntax-only", "-Xclang", "-ast-dump=json", &text]
+                .map(str::to_string),
+        );
+        Ok(self.run(&args).with_context(|| format!("the tree of {whole}"))?.stdout)
+    }
+
+    /// A source file of the release as clang compiles it for debugging, in LLVM's own language as text.
+    pub fn for_debugging(&self, file: &str) -> Result<Vec<u8>> {
+        let include = |place: &str| format!("-I{}", self.source.join(place).display());
+        let define = |define: &&str| format!("-D{define}");
+        let mut args = if let Some(library) =
+            LIBRARIES.iter().find(|library| file.starts_with(library.folder))
+        {
+            self.of(library)
+        } else {
+            let mut out = Clang::target();
+            let is_c = file.ends_with(".c");
+            if !is_c {
+                out.push("-nostdinc++".to_string());
+                for own in ["libcxx/include", "libcxxabi/include"] {
+                    out.extend(["-isystem".to_string(), self.library.join(own).display().to_string()]);
+                }
+                out.extend(OF_LIBCXX.iter().map(define));
+                out.extend(["-std=c++20", "-fno-exceptions", "-fno-rtti"].map(str::to_string));
+                out.extend(FOR_NODE.iter().map(define));
+                out.extend(HEADERS.iter().map(|place| include(place)));
+            }
+            out.extend(self.headers());
+            if is_c {
+                out.push("-std=gnu11".to_string());
+                let (_, defines, includes) = FOR_C
+                    .iter()
+                    .find(|(folder, ..)| file.starts_with(folder))
+                    .with_context(|| format!("nobody says how {file} is compiled"))?;
+                out.extend(defines.iter().map(define));
+                out.extend(includes.iter().map(|place| include(place)));
+            }
+            if file.starts_with("deps/ncrypto/") {
+                out.push("-DNCRYPTO_BSSL_LIBDECREPIT_MISSING=1".to_string());
+            }
+            if file.ends_with("/engine.cc") {
+                out.extend(
+                    ["-DNCRYPTO_ENGINE_COMPAT=1", "-DOPENSSL_SUPPRESS_DEPRECATED"].map(str::to_string),
+                );
+            }
+            out
+        };
+        args.extend(
+            [
+                "-DNDEBUG",
+                "-O0",
+                "-g",
+                "-Xclang",
+                "-debug-info-kind=line-tables-only",
+                "-fno-sanitize=all",
+                "-S",
+                "-emit-llvm",
+                "-o",
+                "-",
+            ]
+            .map(str::to_string),
+        );
+        args.push(self.source.join(file).display().to_string());
+        Ok(self.run(&args)?.stdout)
+    }
+
+    /// Compiles a file that includes one of a library's, with a look at every read and write, for the comparison.
+    pub fn compile(&self, library: &Library, text: &Path, to: &Path) -> Result<()> {
+        let mut args = self.of(library);
+        args.push(format!("-I{}", self.source.display()));
+        // What `clang` itself would check at each access is a call here, so that `runtime.c` can say no.
+        args.extend(CHECKED.iter().map(|flag| flag.to_string()));
+        args.extend([
+            "-c".to_string(),
+            "-o".to_string(),
+            to.display().to_string(),
+            text.display().to_string(),
+        ]);
+        self.run(&args).with_context(|| format!("compiling {}", text.display()))?;
+        Ok(())
+    }
+}
+
+/// How Zig's build has the headers of C++'s library.
+const OF_LIBCXX: &[&str] = &[
+    "_LIBCPP_ABI_VERSION=1",
+    "_LIBCPP_ABI_NAMESPACE=__1",
+    "_LIBCPP_HAS_THREADS=1",
+    "_LIBCPP_HAS_MONOTONIC_CLOCK=1",
+    "_LIBCPP_HAS_TERMINAL=1",
+    "_LIBCPP_HAS_MUSL_LIBC=0",
+    "_LIBCPP_HAS_VENDOR_AVAILABILITY_ANNOTATIONS=0",
+    "_LIBCPP_HAS_FILESYSTEM=1",
+    "_LIBCPP_HAS_RANDOM_DEVICE=1",
+    "_LIBCPP_HAS_LOCALIZATION=1",
+    "_LIBCPP_HAS_UNICODE=1",
+    "_LIBCPP_HAS_WIDE_CHARACTERS=1",
+    "_LIBCPP_HAS_TIME_ZONE_DATABASE=1",
+    "_LIBCPP_PSTL_BACKEND_SERIAL",
+    "_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_NONE",
+];
+
+/// What the compiled side of a comparison looks at: every read and write, every branch, and what every variable is before somebody writes it.
+const CHECKED: &[&str] = &[
+    "-Wno-everything",
+    "-g",
+    "-O0",
+    "-fPIC",
+    "-fno-builtin",
+    "-fsanitize=kernel-address,undefined",
+    "-fsanitize-trap=undefined",
+    "-fno-sanitize=function,alignment",
+    "-fsanitize-coverage=trace-pc-guard,trace-cmp,pc-table",
+    "-ftrivial-auto-var-init=pattern",
+    "-mllvm",
+    "-asan-instrumentation-with-call-threshold=0",
+    "-mllvm",
+    "-asan-stack=0",
+    "-mllvm",
+    "-asan-globals=1",
+    "-mllvm",
+    "-asan-detect-invalid-pointer-sub",
+];

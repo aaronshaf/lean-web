@@ -75,7 +75,7 @@ const GENERATORS: &[(&str, &[&str], bool, &[&str])] = &[
         ],
     ),
     // What Node's own JavaScript asks of C++.
-    ("node-source", &["lean/Node/Gen/"], false, &["node-source"]),
+    ("node-source", &["lean/Node/Gen/"], false, &["node-source", "zig"]),
 ];
 
 /// Every generator: those above, and the crates of the main project and of the sub-projects that say so in their `Cargo.toml`.
@@ -1279,6 +1279,7 @@ mod tests {
                 "ecma402",
                 "ecma404",
                 "encoding",
+                "node-source",
                 "tc39-await-dictionary",
                 "tc39-defer-import-eval",
                 "tc39-error-capturestacktrace",
@@ -1292,7 +1293,8 @@ mod tests {
                 "tzdb",
                 "unicode",
                 "uts35",
-                "webidl"
+                "webidl",
+                "zig"
             ])
         );
         assert!(inputs(&["Nothing"]).is_err());

@@ -212,6 +212,12 @@ name = "lean-web-numbers"
 srcDir = "lean"
 root = "Run.Numbers"
 
+# Node's libraries of C, for the comparison with their C (spec 021 FR25).
+[[lean_exe]]
+name = "lean-web-libraries"
+srcDir = "lean"
+root = "Run.Libraries"
+
 # The Character Database and the algorithms on it, for Unicode's own files (spec 061 FR17).
 [[lean_exe]]
 name = "lean-web-unicode"
