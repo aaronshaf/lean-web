@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 use anyhow::Result;
 
 use crate::productions::{Grammar, Symbol};
-use crate::tables::{Piece, Table};
+use crate::tables::{Piece, Table, items};
 
 /// A string of Lean.
 pub fn string(text: &str) -> String {
@@ -39,10 +39,12 @@ pub fn files(
     grammars: &[(&'static str, Grammar)],
     tables: &[Table],
     pieces: &[(&'static Piece, String)],
+    words: &[String],
+    rules: &[String],
 ) -> Result<Vec<(String, String)>> {
     let mut files = vec![
         ("Asn1/Tables.lean".to_string(), of_tables(tables)),
-        ("Asn1/Pieces.lean".to_string(), of_pieces(pieces)),
+        ("Asn1/Pieces.lean".to_string(), of_pieces(pieces, words, rules)?),
     ];
     for (text, grammar) in grammars {
         let cited = cited(text);
@@ -80,7 +82,7 @@ pub fn files(
 
 fn of_tables(tables: &[Table]) -> String {
     let mut out = String::from(
-        "/-!\n# The tables and lists of X.680, X.681 and X.690\n\nWritten by `asn1-gen` from the texts. Not a file to change.\n-/\n\nnamespace Crypto.Asn1.Gen\n\n",
+        "/-!\n# The tables and lists of X.680, X.681 and X.690\n\nWritten by `asn1-gen` from the texts: a cell is a name, a number, yes or no, or nothing. Not a file to change.\n-/\n\nnamespace Crypto.Asn1.Gen\n\n",
     );
     for Table { text, name, section, about, kind, rows } in tables {
         let cited = cited(text);
@@ -93,18 +95,27 @@ fn of_tables(tables: &[Table]) -> String {
     out + "end Crypto.Asn1.Gen\n"
 }
 
-fn of_pieces(pieces: &[(&'static Piece, String)]) -> String {
+/// What the texts write in ASN.1, as items: their comments, and how their lines go, are the texts' own.
+fn of_pieces(pieces: &[(&'static Piece, String)], words: &[String], rules: &[String]) -> Result<String> {
     let mut out = String::from(
-        "/-!\n# What the texts write in ASN.1 itself, for everybody to use\n\nWritten by `asn1-gen` from the texts. Not a file to change.\n-/\n\nnamespace Crypto.Asn1.Gen\n\n",
+        "import Crypto.Asn1.Lexical\n\n/-!\n# What the texts write in ASN.1 itself, for everybody to use\n\nWritten by `asn1-gen` from the texts, as items (see X.680, 12). \
+         Not a file to change.\n-/\n\nnamespace Crypto.Asn1.Gen\n\n",
     );
     for (Piece { text, name, section, about }, written) in pieces {
         let cited = cited(text);
-        let lines: Vec<String> = written.lines().map(string).collect();
+        let lines: Vec<String> = items(written)?.iter().map(|line| line.join(", ")).collect();
         let _ = write!(
             out,
-            "/-- {about} (see {cited}, {section}). -/\ndef {name} : String := \"\\n\".intercalate [\n  {}]\n\n",
+            "/-- {about} (see {cited}, {section}). -/\ndef {name} : List Item := [\n  {}]\n\n",
             lines.join(",\n  ")
         );
     }
-    out + "end Crypto.Asn1.Gen\n"
+    let _ = write!(
+        out,
+        "/-- The words that cannot be literals, since something else begins with them (see X.681, 10.6). -/\ndef wordsThatBegin : List Item := [\n  {}]\n\n\
+         /-- The names of BER, CER and DER: object identifier, resource identifier, description (see X.690, 12.2 to 12.4). -/\ndef encodingRules : List (List Item) := [\n  {}]\n\n",
+        words.join(",\n  "),
+        rules.join(",\n  ")
+    );
+    Ok(out + "end Crypto.Asn1.Gen\n")
 }

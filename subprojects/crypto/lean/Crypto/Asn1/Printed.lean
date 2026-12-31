@@ -5,42 +5,41 @@ import Crypto.Ber.Strings
 # Tables of X.680 beside what runs
 
 The tags of types stand in the code where a type is read, the characters of two types of strings where a string is, and an item is read by the characters that begin it. X.680 has tables of these,
-1, 2, 9 and 10, which `asn1-gen` reads from the text when the project is built. Here is proved that they say the same.
+1, 2, 9 and 10, which `asn1-gen` reads from the text. Here is proved that they say the same.
 -/
 
 namespace Crypto.Asn1
 
 /-! ## Table 1: tags -/
 
-/-- Whether a type has just the tag that Table 1 has in the row that begins so, or the one so many behind the first one of a row with several (X.680, 8.6). -/
+/-- Whether a type has just the tag that Table 1 has in the row of a production, or the one so many behind the first one of a row with several (X.680, 8.6). -/
 def Form.isOfRow (own : Form) (row : String) (behind : Nat := 0) : Bool :=
-  Gen.universalTags.any fun (first, last, words) => row.toList.isPrefixOf words.toList && own.tags == [universal (first + behind)] && last.all (first + behind ≤ ·)
+  Gen.universalTags.any fun (first, last, names) => names.contains row && own.tags == [universal (first + behind)] && last.all (first + behind ≤ ·)
 
 /-- spec 063 FR8: each type that a word of the notation names has the tag that Table 1 gives it. -/
 theorem tags_of_table :
-    ([(.boolean, "Boolean", 0), (.integer [], "Integer", 0), (.bitString [], "Bitstring", 0), (.octetString, "Octetstring", 0), (.null, "Null", 0),
-      (.objectIdentifier, "Object identifier", 0), (.useful "ObjectDescriptor", "Object descriptor", 0), (.external, "External", 0),
-      (.real, "Real", 0), (.enumerated [("a", none)] none, "Enumerated", 0), (.embeddedPdv, "Embedded-pdv", 0), (.string "UTF8String", "UTF8String", 0),
-      (.relativeOid, "Relative object", 0), (.time, "The time", 0), (.sequence default, "Sequence", 0),
-      (.sequenceOf none .null, "Sequence", 0), (.set default, "Set", 0), (.setOf none .null, "Set", 0),
-      (.useful "UTCTime", "UTCTime", 0), (.useful "GeneralizedTime", "UTCTime", 1),
-      (.date, "DATE", 0), (.timeOfDay, "DATE", 1),
-      (.dateTime, "DATE", 2), (.duration, "DATE", 3),
-      (.iri, "OID", 0), (.relativeIri, "Relative OID", 0)] : List (Ty × String × Nat)).all
+    ([(.boolean, "BooleanType", 0), (.integer [], "IntegerType", 0), (.bitString [], "BitStringType", 0), (.octetString, "OctetStringType", 0), (.null, "NullType", 0),
+      (.objectIdentifier, "ObjectIdentifierType", 0), (.useful "ObjectDescriptor", "ObjectDescriptor", 0), (.external, "ExternalType", 0),
+      (.real, "RealType", 0), (.enumerated [("a", none)] none, "EnumeratedType", 0), (.embeddedPdv, "EmbeddedPDVType", 0), (.string "UTF8String", "UTF8String", 0),
+      (.relativeOid, "RelativeOIDType", 0), (.time, "TimeType", 0), (.sequence default, "SequenceType", 0),
+      (.sequenceOf none .null, "SequenceOfType", 0), (.set default, "SetType", 0), (.setOf none .null, "SetOfType", 0),
+      (.useful "UTCTime", "UTCTime", 0), (.useful "GeneralizedTime", "GeneralizedTime", 1),
+      (.date, "DATE", 0), (.timeOfDay, "TIME-OF-DAY", 1), (.dateTime, "DATE-TIME", 2), (.duration, "DURATION", 3),
+      (.iri, "IRIType", 0), (.relativeIri, "RelativeIRIType", 0)] : List (Ty × String × Nat)).all
         (fun (type, row, behind) => (form { modules := [] } 2 default type).toOption.any (·.isOfRow row behind)) = true := by
   decide +kernel
 
 /-- spec 063 FR8: so has every type of strings of Table 8, and CHARACTER STRING. -/
 theorem tags_of_strings :
     ((Gen.stringTypes.map fun one => Ty.string one.1) ++ [Ty.characterString]).all (fun type => (form { modules := [] } 2 default type).toOption.any fun own =>
-      own.isOfRow "UTF8String" || (List.range 6).any fun behind => own.isOfRow "Character" behind) = true := by
+      own.isOfRow "UTF8String" || (List.range 6).any fun behind => own.isOfRow "CharacterStringType" behind) = true := by
   decide +kernel
 
 /-- Whether a type has just the tag that its definition is written with, for the three that X.680 defines by another type (X.680, 46.3, 47.3 and 48.3). -/
 def Form.isDefinedWithTag (own : Form) (name : String) : Bool :=
-  [Gen.generalizedTime, Gen.utcTime, Gen.objectDescriptor].any fun text => match scan text with
-    | .ok (token :: _ :: _ :: _ :: number :: _, _) => token.item == .name name && own.tags.any fun tag => own.tags == [tag] && tag.class == .universal &&
-        number.item == .number (toString tag.number)
+  [Gen.generalizedTime, Gen.utcTime, Gen.objectDescriptor].any fun
+    | first :: _ :: _ :: _ :: number :: _ => first == .name name && own.tags.any fun tag => own.tags == [tag] && tag.class == .universal &&
+        number == .number (toString tag.number)
     | _ => false
 
 /-- spec 063 FR8: GeneralizedTime, UTCTime and ObjectDescriptor have the tags of their definitions. -/
@@ -50,12 +49,10 @@ theorem tags_of_definitions :
 
 /-! ## Tables 9 and 10: characters of strings -/
 
-/-- Whether a type of strings has a character by its table: a row has one by itself, all from its first to its last one, or the space, which stands there as a word (X.680, 41.2 and 41.4). -/
+/-- Whether a type of strings has a character by its table, whose rows are from one character to another (X.680, 41.2 and 41.4). -/
 def isInTable (name : String) (code : Nat) : Bool :=
-  (if name == "NumericString" then Gen.numericCharacters else if name == "PrintableString" then Gen.printableCharacters else []).any fun row => match row.2.toList with
-    | [own] => code == own.toNat
-    | first :: ',' :: more => first.toNat ≤ code && more.getLast?.any (code ≤ ·.toNat)
-    | _ => code == 32
+  (if name == "NumericString" then Gen.numericCharacters else if name == "PrintableString" then Gen.printableCharacters else []).any fun (first, last) =>
+    first ≤ code && code ≤ last
 
 /-- spec 063 FR8: NumericString and PrintableString have the characters of their tables. -/
 theorem characters_of_strings (name : String) (h : name = "NumericString" ∨ name = "PrintableString") (code : Nat) : hasCharacter name code = isInTable name code := by

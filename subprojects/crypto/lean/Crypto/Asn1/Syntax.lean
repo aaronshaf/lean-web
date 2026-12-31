@@ -851,4 +851,8 @@ def readModule (text : String) (isOld : Bool := false) : Except String Module :=
   | some own => return own
   | none => throw "the module has something that no rule reads"
 
+/-- A module that a text gives itself, from its items. -/
+def givenModule (own : List Item) : Option Module := do
+  moduleOf (← (readTokens "ModuleDefinition" (tokensOf own)).toOption)
+
 end Crypto.Asn1

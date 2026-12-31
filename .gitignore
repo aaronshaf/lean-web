@@ -6,5 +6,3 @@
 # Generated Lean that is not committed yet (spec 003 FR8), each with why. Its generator writes it on every machine that has its text.
 # Pdf: its strings have words of ISO 32000-2 in other places than its names, and nobody has taken them out yet.
 /subprojects/pdf/lean/Pdf/Gen/
-# Crypto, whose generator writes only of ASN.1 today: its pieces have comments of X.680 and its tables phrases of X.680 and X.690, and nobody has taken them out yet.
-/subprojects/crypto/lean/Crypto/Gen/

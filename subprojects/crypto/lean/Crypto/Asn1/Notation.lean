@@ -104,14 +104,17 @@ def splitBrackets : (depth : Option Nat) → List Token → List Token
         else token :: splitBrackets next more
     | _ => token :: splitBrackets next more
 
+/-- What items are as this production. -/
+def readTokens (start : String) (tokens : List Token) (table : Table := table) : Except String Tree :=
+  let tokens := splitBrackets none tokens
+  match table.parse start tokens with
+  | .error why => throw s!"behind {why.read} items: {(tokens.drop why.read).head?.map (·.text)}"
+  | .ok tree => return tree
+
 /-- What a text is as this production, with what stands behind its last item. -/
 def read (start text : String) (table : Table := table) : Except String (Tree × String) := do
   match scan text with
   | .error (why, place) => throw s!"{why.what} at {place} ({why.rule})"
-  | .ok (tokens, left) =>
-    let tokens := splitBrackets none tokens
-    match table.parse start tokens with
-    | .error why => throw s!"behind {why.read} items: {(tokens.drop why.read).head?.map (·.text)}"
-    | .ok tree => return (tree, left)
+  | .ok (tokens, left) => return (← readTokens start tokens table, left)
 
 end Crypto.Asn1

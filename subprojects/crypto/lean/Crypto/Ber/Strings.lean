@@ -77,9 +77,7 @@ deriving Repr, Inhabited
 /-- The numbers of the sets that a type is defined by (X.680, 41, Table 8), none where all of them are allowed. -/
 def setsOf (name : String) : Option (List Nat) :=
   match Gen.stringTypes.find? (·.1 == name) with
-  | some (_, _, _, from_) =>
-    if from_.startsWith "All" then none
-    else some ((from_.splitOn " ").filterMap fun word => Crypto.Asn1.decimal? (String.ofList (word.toList.filter (·.isDigit))))
+  | some (_, _, _, sets, _) => sets
   | none => some []
 
 /-- What is assumed at the start of a string of a type (X.690, 8.23.5.2, Table 3): places with the numbers of their sets. -/

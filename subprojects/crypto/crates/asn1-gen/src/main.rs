@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
-//! `asn1-gen`: ASN.1 as Lean, from the texts that define it (spec 063 FR4; spec 003 FR8). The words of these texts may not be in the repository
-//! (spec 003 FR14), so that everything formal in them is read when the project is built.
+//! `asn1-gen`: ASN.1 as Lean, from the texts that define it (spec 063 FR8; spec 003 FR8). The words of these texts may not be in the repository
+//! (spec 003 FR14), so what is written has what they define and not how they say it: productions, items, names and numbers.
 //!
 //! - `gen` writes the modules, and `gen --check` compares them and holds the texts to themselves: each production has to print its lines back, and to be
 //!   the same in the clause that defines it and in the annex that lists all of them.
@@ -91,7 +91,9 @@ fn files(grammars: &[(&'static str, Grammar)]) -> Result<generated::Files> {
     }
     let read = |piece: &'static tables::Piece| Ok((piece, piece.read(&documents[piece.text])?));
     let pieces = tables::PIECES.iter().map(read).collect::<Result<Vec<_>>>()?;
-    generated::files(lean::files(grammars, &tables, &pieces)?)
+    let words = tables::words_that_begin(&documents["x681"])?;
+    let rules = tables::encoding_rules(&documents["x690"])?;
+    generated::files(lean::files(grammars, &tables, &pieces, &words, &rules)?)
 }
 
 /// A text by its name.

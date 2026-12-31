@@ -133,7 +133,8 @@ def encodedExternal (options : Options) (own : Val) : Result Val := do
   let some (.choice name chosen) := own.component? "identification" | throw ⟨"X.690, 8.18.2", "there is no identification"⟩
   let some (_, direct, indirect) := Gen.identifications.find? (·.1 == name) | throw ⟨"X.690, 8.18.4", s!"`{name}` is no alternative"⟩
   let part (component : String) : Option Val := if component == name then some chosen else chosen.component? component
-  if (part direct).isNone && (part indirect).isNone then throw ⟨"X.690, 8.18.4", s!"`{name}` can't be in EXTERNAL"⟩
+  let (direct, indirect) := (direct.bind part, indirect.bind part)
+  if direct.isNone && indirect.isNone then throw ⟨"X.690, 8.18.4", s!"`{name}` can't be in EXTERNAL"⟩
   let some data := own.component? "data-value" | throw ⟨"X.690, 8.18.5", "there are no data"⟩
   let encoding ← match data, options.external with
     -- Data that are no whole number of octets can only be bits (X.690, 8.18.8).
@@ -145,7 +146,7 @@ def encodedExternal (options : Options) (own : Val) : Result Val := do
     | .octets _, _ => pure (.choice "octet-aligned" data)
     | _, _ => throw ⟨"X.690, 8.18.5", "the data are no octets"⟩
   let some_ (name : String) (own : Option Val) : List (String × Val) := own.toList.map (name, ·)
-  return .components (some_ "direct-reference" (part direct) ++ some_ "indirect-reference" (part indirect) ++
+  return .components (some_ "direct-reference" direct ++ some_ "indirect-reference" indirect ++
     some_ "data-value-descriptor" (own.component? "data-value-descriptor") ++ [("encoding", encoding)])
 
 /-- That sequence type as the text writes it, with explicit tags (X.690, 8.18.1). -/
@@ -298,12 +299,11 @@ def HasRoomFor {α : Type} (spec : Spec) (type : Form) (procedure : α → Val) 
 
 /-- The abstract syntax of the strings of a type, for the two that X.680 names (X.680, 41.3 and 41.5). -/
 def characterSyntax? (name : String) : Option (List Nat) := do
-  let text ← match name with
+  let items ← match name with
     | "NumericString" => some Gen.numericStringNames
     | "PrintableString" => some Gen.printableStringNames
     | _ => none
-  let .ok (tokens, _) := scan text | none
-  arcsOf (fun _ _ => none) [] (oidParts ((tokens.drop 1).takeWhile (·.item != .sign "}")))
+  arcsOf (fun _ _ => none) [] (oidParts (tokensOf ((items.drop 1).takeWhile (· != .sign "}"))))
 
 /-- A string of one of these as a value of CHARACTER STRING, encoded as its own type is by BER, which its transfer syntax says (X.680, 41.3 and 41.5, sentences 10
 and 11). -/

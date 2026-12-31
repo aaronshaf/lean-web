@@ -49,31 +49,12 @@ inductive Element where
   | value | contained | range | size | alphabet | type | inner | pattern
 deriving Repr, DecidableEq, Inhabited
 
-/-- The line of Table 11 that a type has (X.680, 51.1). -/
-def Kind.line : Kind → String
-  | .boolean => "Boolean"
-  | .integer _ => "Integer"
-  | .enumerated .. => "Enumerated"
-  | .real => "Real"
-  | .bitString _ => "Bit string"
-  | .octetString => "Octet string"
-  | .null => "Null"
-  | .sequence _ => "Sequence"
-  | .set _ => "Set"
-  | .sequenceOf .. => "Sequence-of"
-  | .setOf .. => "Set-of"
-  | .choice _ => "Choice"
-  | .objectIdentifier => "Object identifier"
-  | .relativeOid => "Relative object identifier"
-  | .iri => "OID internationalized resource identifier"
-  | .relativeIri => "Relative OID internationalized resource identifier"
-  | .embeddedPdv => "Embedded-pdv"
-  | .external => "External"
-  | .characterString => "Unrestricted character string type"
-  | .string _ => "Restricted character string types"
-  | .useful name => if name == "ObjectDescriptor" then "Object descriptor" else "GeneralizedTime and UTCTime types"
-  | .open_ => "open type"
-  | .time | .date | .timeOfDay | .dateTime | .duration => "Time type"
+/-- The line of Table 11 that a type has, by its production; Table 12 has one line for all types of time (X.680, 51.1). -/
+def Kind.line (own : Kind) : String :=
+  match own with
+  | .useful name => name
+  | .open_ => "OpenType"
+  | _ => if own.isTime then "TimeType" else own.production
 
 /-- The column of Table 11 that an element has (X.680, 51.1). -/
 def Element.column : Element → Nat
@@ -114,8 +95,7 @@ def Kind.allowsOn (own : Kind) (line : String) (element : Element) (isInAlphabet
 its own (X.680, 51.1, Table 11). -/
 def Form.allows (own : Form) (element : Element) (isInAlphabet : Bool) : Bool :=
   let isField := own.builtin == "ObjectClassFieldType" && !(own.kind matches .open_) && own.inherited ≤ own.constraints.length
-  let line := if isField then "Object class field type"
-    else if own.builtin == "InstanceOfType" then "Instance-of" else own.kind.line
+  let line := if isField || own.builtin == "InstanceOfType" then own.builtin else own.kind.line
   own.kind.allowsOn line element isInAlphabet
 
 /-! ## Sizes and values -/
@@ -164,8 +144,8 @@ def durationValue (own : Duration) : Val :=
 
 /-- That sequence as the text defines it, with small letters in its name, for one of capital letters could be a class (X.681, 7.1). -/
 def durationType : Option Ty :=
-  match read "TypeAssignment" ("Duration-Equivalent" ++ (Gen.durationEquivalent.drop "DURATION-EQUIVALENT".length).toString) with
-  | .ok (tree, _) => (tree.part? "Type").bind fun tree => typeOf tree.fuel tree
+  match readTokens "TypeAssignment" (tokensOf (.name "Duration-Equivalent" :: Gen.durationEquivalent.drop 1)) with
+  | .ok tree => (tree.part? "Type").bind fun tree => typeOf tree.fuel tree
   | .error _ => none
 
 /-- A number of REAL as a value of the sequence that stands for it; the special values and both zeros have none (X.680, 21.4 and 21.5). -/

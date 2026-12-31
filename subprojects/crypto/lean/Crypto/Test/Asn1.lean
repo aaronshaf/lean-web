@@ -380,7 +380,7 @@ def reading_of_notation : Bool :=
 notation, and those of NumericString and PrintableString. -/
 def tables_of_x680 : Bool :=
   let printable := String.ofList ((alphabet "PrintableString").map Char.ofNat)
-  Gen.universalTags.length == 25 && (Gen.universalTags.find? (·.1 == 12)).map (·.2.2) == some "UTF8String type" &&
+  Gen.universalTags.length == 25 && (Gen.universalTags.find? (·.1 == 12)).map (·.2.2) == some ["UTF8String"] &&
   Gen.characters.length == 28 && isCharacter 'a' && isCharacter '&' && !isCharacter '$' && isCharacter (Char.ofNat 8209) &&
   String.ofList ((alphabet "NumericString").map Char.ofNat) == " 0123456789" &&
   printable == " '()+,-./0123456789:=?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz" &&

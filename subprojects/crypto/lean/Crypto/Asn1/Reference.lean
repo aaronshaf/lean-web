@@ -122,11 +122,11 @@ braces that the form in the text lacks (docs/spec-issues/asn1-slips.md). -/
 def characterModule (own : Repertoire) : List String :=
   let from_ (names : List String) : String := s!"(FROM ({" | ".intercalate (names.map characterReference)}))"
   let letters := (own.categories.map fun (abbreviation, _) => (abbreviation.take 1).toString).eraseDups
-  [Gen.characterModule] ++
+  [textOf Gen.characterModule] ++
     (own.characters.map fun (name, code) =>
       s!"{characterReference name} BMPString ::= \{{code / 16777216}, {code / 65536 % 256}, {code / 256 % 256}, {code % 256}}") ++
     (own.collections.map fun (name, names) => s!"{collectionReference name} ::= BMPString {from_ names}") ++
-    [Gen.characterLevels] ++
+    [textOf Gen.characterLevels] ++
     (own.categories.flatMap fun (abbreviation, description, names) =>
       [s!"{abbreviation} ::= UniversalString {from_ names}", s!"{categoryReference description} UniversalString ::= \{{abbreviation}}"]) ++
     (letters.flatMap fun letter =>
@@ -137,17 +137,16 @@ def characterModule (own : Repertoire) : List String :=
 
 /-! ## Values that the texts assign -/
 
-/-- The object identifiers and resource identifiers of X.680 itself (X.680, D.1), from its lines: pairs of the two. -/
+/-- The object identifiers and resource identifiers of X.680 itself (X.680, D.1): pairs of the two. -/
 def assignedValues : List (List Nat × List String) :=
-  let lines := Gen.assignedValues.splitOn "\n"
-  let arcs := lines.filterMap fun line => match scan line with
-    | .ok (own, _) => if own.head?.any (·.item == .sign "{") then arcsOf (fun _ _ => none) [] (oidParts (inside own)) else none
-    | .error _ => none
-  let iris := lines.filterMap fun line => match scan line with
-    | .ok ([token], _) => match token.item with
-      | .quoted text => some ((labels text).filterMap fun token => if token.item == .sign "/" then none else some token.text)
-      | _ => none
-    | _ => none
-  arcs.zip iris
+  go Gen.assignedValues.length Gen.assignedValues
+where
+  go : Nat → List Item → List (List Nat × List String)
+    | 0, _ => []
+    | fuel + 1, own =>
+      let parts := (own.drop 1).takeWhile (· != .sign "}")
+      match arcsOf (fun _ _ => none) [] (oidParts (tokensOf parts)), own.drop (parts.length + 2) with
+      | some arcs, .quoted text :: more => (arcs, (labels text).filterMap fun token => if token.item == .sign "/" then none else some token.text) :: go fuel more
+      | _, _ => []
 
 end Crypto.Asn1

@@ -558,9 +558,7 @@ def areSettings (own : List (String × String)) : Bool :=
   let names := own.map (·.1)
   names.eraseDups.length = names.length && own.all (fun (property, setting) => canHave property setting) &&
     match own.lookup "Basic" with
-    | some setting => match Gen.prohibitedProperties.lookup setting with
-      | some prohibited => names.all fun name => !prohibited.contains name
-      | none => false
+    | some setting => names.all fun name => !Gen.prohibitedProperties.contains (setting, name)
     | none => true
 
 /-- Whether a value is in the subtype: it has each property that is said with this setting, or not at all (X.680, 51.10.5). -/

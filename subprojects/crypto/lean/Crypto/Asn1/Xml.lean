@@ -152,7 +152,8 @@ def writtenOfNodes (own : List Node) : Option (List Char) :=
 /-- The type that a tag names when it is no reference: those of Table 4 that need nothing more to be a type, and the types with names of their
 own (X.680, 12.36.2 and 12.36.3). In a module the ones that would need more are not there (X.680, 14.3). -/
 def builtinTags : List (String × String) :=
-  Gen.xmlTypeNames.filter fun (_, name) => !["CHOICE", "ENUMERATED", "SEQUENCE", "SEQUENCE_OF", "SET", "SET_OF"].contains name
+  (Gen.xmlTypeNames.filterMap fun (production, name) => name.map (production, ·)).filter fun (_, name) =>
+    !["CHOICE", "ENUMERATED", "SEQUENCE", "SEQUENCE_OF", "SET", "SET_OF"].contains name
 
 /-- A name of a type as a tag: a low line before one that begins with `XML` (X.680, 14.2, sentence 4). -/
 def tagOfName (name : String) : String :=

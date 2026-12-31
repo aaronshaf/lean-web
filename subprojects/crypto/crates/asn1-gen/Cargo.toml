@@ -1,6 +1,6 @@
 [package]
 name = "asn1-gen"
-description = "ASN.1 as ITU-T X.680 to X.683 define it, from the texts: the productions of its grammar, its lexical items, tables and modules (spec 063 FR4)"
+description = "ASN.1 as ITU-T X.680 to X.683 define it, from the texts: the productions of its grammar, its lexical items, tables and modules (spec 063 FR8)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

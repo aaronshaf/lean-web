@@ -845,7 +845,7 @@ def wrongSyntaxIn (fields : List ClassField) : (fuel : Nat) → (around : GroupW
   | 0, _, _, _ => []
   | _, _, _, [] => []
   | fuel + 1, around, next, .literal text :: more =>
-    (if Gen.wordsThatBegin.contains text then [⟨"X.681, 10.6", s!"`{text}` is no word for a syntax"⟩] else []) ++ wrongSyntaxIn fields fuel around next more
+    (if Gen.wordsThatBegin.contains (.name text) then [⟨"X.681, 10.6", s!"`{text}` is no word for a syntax"⟩] else []) ++ wrongSyntaxIn fields fuel around next more
   | fuel + 1, around, next, .field name :: more =>
     (if (fields.any (·.name == name)) then [] else [⟨"X.681, 10.9", s!"`&{name}` is no field"⟩]) ++ wrongSyntaxIn fields fuel around next more
   | fuel + 1, around, next, .optional own :: more =>

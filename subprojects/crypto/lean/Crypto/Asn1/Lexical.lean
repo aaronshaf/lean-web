@@ -19,7 +19,7 @@ namespace Crypto.Asn1
 
 /-- Whether an item can have a character, outside of strings, comments and labels (X.680, 11.1 with Table 2, and 11.2 to 11.4). -/
 def isCharacter (c : Char) : Bool :=
-  Gen.characters.any fun (first, last, _) => first ≤ c.toNat && c.toNat ≤ last
+  Gen.characters.any fun (first, last) => first ≤ c.toNat && c.toNat ≤ last
 
 /-- White space (X.680, 12.1.6): tabulations, line feed, form feed, carriage return, space and the space that no line breaks at. -/
 def isWhite (c : Char) : Bool :=
@@ -196,6 +196,32 @@ structure Token where
   text : String
   item : Item
 deriving Repr, DecidableEq, Inhabited
+
+/-! ### Items that nobody has scanned: what the texts write in ASN.1 themselves is generated as these -/
+
+/-- How an item is written. -/
+def Item.written : Item → String
+  | .name text | .number text | .real text | .sign text | .xml text => text
+  | .field text => "&" ++ text
+  | .bits text => "'" ++ text ++ "'B"
+  | .hex text => "'" ++ text ++ "'H"
+  | .quoted text => "\"" ++ text ++ "\""
+
+/-- A property with its setting, and a string of such (X.680, 51.10.2). -/
+def setting (property value : String) : String := property ++ "=" ++ value
+def Item.settings (own : List String) : Item := .quoted (" ".intercalate own)
+
+/-- A label of a resource identifier behind its solidus, and one as a string (X.680, 34.3). -/
+def label (text : String) : String := "/" ++ text
+def Item.labels (own : List String) : Item := .quoted (own.foldl (· ++ ·) "")
+
+/-- Items as they stand in a text, with a space before each. -/
+def tokensOf (own : List Item) : List Token :=
+  own.map fun item => ⟨" ", item.written, item⟩
+
+/-- The text of items. -/
+def textOf (own : List Item) : String :=
+  " ".intercalate (own.map Item.written)
 
 /-- Whether nothing stands before an item, which `&` asks for (X.680, 5.4). -/
 def Token.isNear (own : Token) : Bool :=

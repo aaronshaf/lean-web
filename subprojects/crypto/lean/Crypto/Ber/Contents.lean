@@ -231,12 +231,13 @@ def readLabels (isRelative : Bool) (own : Octets) : Except Fault (List String) :
 
 /-- The object identifier of a set of rules, its resource identifier and its description (X.690, 12.2 to 12.4). -/
 def Rules.names (own : Rules) : Option (List Nat × List String × String) := do
-  let (arcs, iri, description) ← Gen.encodingRules[match own with
+  let items ← Gen.encodingRules[match own with
     | .basic => 0
     | .canonical => 1
     | .distinguished => 2]?
-  let .ok (tokens, _) := scan arcs | none
-  let arcs ← arcsOf (fun _ _ => none) [] (oidParts (inside tokens))
+  let parts := (items.drop 1).takeWhile (· != .sign "}")
+  let arcs ← arcsOf (fun _ _ => none) [] (oidParts (tokensOf parts))
+  let [.quoted iri, .quoted description] := items.drop (parts.length + 2) | none
   return (arcs, (iri.splitOn "/").drop 1, description)
 
 /-- The rules that an object identifier names: for a value of one type of ASN.1, whose encoding says itself where it ends (X.690, 12.1 and 12.5). Beside the

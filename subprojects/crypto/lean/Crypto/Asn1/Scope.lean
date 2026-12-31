@@ -157,7 +157,7 @@ def Module.gives (own : Module) (name : String) : Bool :=
 characters are data of ISO/IEC 10646, which `characterModule` takes), the one of time types (X.680, B.2) and the one of object identifiers (X.680, D.2). They are read
 when somebody asks for the first time. -/
 def textModules : Thunk (List Module) := .mk fun _ =>
-  [Gen.characterModule ++ "\nEND", Gen.definedTimeTypes, Gen.objectIdentifiers].filterMap fun text => (readModule text).toOption
+  [Gen.characterModule ++ [.name "END"], Gen.definedTimeTypes, Gen.objectIdentifiers].filterMap givenModule
 
 mutual
 /-- The arcs that identify a module in a list of imports, or that a value of this module stands for, before anything is known of types: numbers,

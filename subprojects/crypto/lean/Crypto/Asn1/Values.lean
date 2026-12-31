@@ -275,12 +275,10 @@ def alphabet (name : String) : List Nat :=
   (List.range 128).filter (hasCharacter name)
 
 /-- The settings that a useful time type has, by its definition (X.680, 38.4.1 to 38.4.4). -/
-def settingsOf (text : String) : List (String × String) :=
-  match scan text with
-  | .ok (tokens, _) => (tokens.findSome? fun token => match token.item with
-      | .quoted text => readSettings (String.ofList (simplestring text))
-      | _ => none).getD []
-  | .error _ => []
+def settingsOf (own : List Item) : List (String × String) :=
+  (own.findSome? fun
+    | .quoted text => readSettings (String.ofList (simplestring text))
+    | _ => none).getD []
 
 /-- Whether a time type has a value: each one is TIME with the settings of its definition (X.680, 38.4 and 38.4.5). -/
 def Kind.hasTime (own : Kind) (value : Time) : Bool :=
@@ -488,8 +486,8 @@ type's do, too (X.681, 14.11). -/
 def Kind.isDelimited? (own : Kind) : Option Bool :=
   match own with
   | .boolean | .enumerated .. => none
-  | .string _ | .characterString => some (Gen.xmlLists.lookup "CharacterStringType" == some "XMLDelimitedItemList")
-  | own => some (Gen.xmlLists.lookup own.production != some "XMLValueList")
+  | .string _ | .characterString => some (Gen.xmlLists.lookup "CharacterStringType" == some (some "XMLDelimitedItemList"))
+  | own => some (Gen.xmlLists.lookup own.production != some (some "XMLValueList"))
 
 /-- The type that a tag names (X.680, 14.2 and 16.2): a reference, with its module behind a point or not, or a built-in type. -/
 def typeOfTag (tag : String) : Option Ty :=
@@ -632,7 +630,7 @@ def tagNameOf (spec : Spec) (fuel : Nat) (scope : Scope) (own : Ty) : Result Str
       -- A field of one type has the tag of that type (X.681, 14.10), and one of any type has this one (X.681, 14.11).
       | .open_ => return "OPEN_TYPE"
       | .string name | .useful name => return name
-      | kind => return (Gen.xmlTypeNames.lookup kind.production).getD ""
+      | kind => return (Gen.xmlTypeNames.lookup kind.production).join.getD ""
 
 /-- A value of a type from what stands between its tags in XML (X.680, 16.4, 17.8, 17.10, and the clause of each type), with how its words are
 written. A name in it is never a reference. -/
@@ -1199,9 +1197,7 @@ def normal (spec : Spec) (fuel : Nat) (seen : List String) (scope : Scope) (own 
       | none => bad
     -- ObjectDescriptor is a reference to its definition in items (X.680, 45.1 and 48.3; C.3.2.3 f); those of the two times go on in words (X.680, 46.3 and 47.3), which
     -- no list of items has, so they keep their names.
-    | .useful name => match name, scan Gen.objectDescriptor with
-      | "ObjectDescriptor", .ok (tokens, _) => return { head := (tokens.drop 2).map (·.text) }
-      | _, _ => return { head := [name] }
+    | .useful name => return { head := if name == "ObjectDescriptor" then (Gen.objectDescriptor.drop 2).map Item.written else [name] }
     | .objectIdentifier => return { head := ["OBJECT", "IDENTIFIER"] }
     | .relativeOid => return { head := ["RELATIVE-OID"] }
     | .iri => return { head := ["OID-IRI"] }

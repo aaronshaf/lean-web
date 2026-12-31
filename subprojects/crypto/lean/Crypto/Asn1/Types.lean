@@ -248,19 +248,19 @@ def ClassField.production : ClassField → String
   | .object .. => "Object"
   | .objectSet .. => "ObjectSet"
 
-/-- What Table 1 calls a field (X.681, 15.5). -/
+/-- The production of a field, by which Table 1 has it (X.681, 15.5). -/
 def ClassField.said : ClassField → String
-  | .type .. => "type field"
-  | .value .. => "fixed-type value field"
-  | .variableValue .. => "variable-type value field"
-  | .valueSet .. => "fixed-type value set field"
-  | .variableValueSet .. => "variable-type value set field"
-  | .object .. => "object field"
-  | .objectSet .. => "object set field"
+  | .type .. => "TypeFieldSpec"
+  | .value .. => "FixedTypeValueFieldSpec"
+  | .variableValue .. => "VariableTypeValueFieldSpec"
+  | .valueSet .. => "FixedTypeValueSetFieldSpec"
+  | .variableValueSet .. => "VariableTypeValueSetFieldSpec"
+  | .object .. => "ObjectFieldSpec"
+  | .objectSet .. => "ObjectSetFieldSpec"
 
 /-- The notation that a field of one object or of a set of them is, by Table 1 (X.681, 15.5 and 15.11). -/
 def caseOfField? (isOne : Bool) (field : ClassField) : Option String :=
-  (Gen.fromObjects.find? fun (first, second, _) => first == (if isOne then "object" else "object set") && second == field.said).bind (·.2.2)
+  (Gen.fromObjects.find? fun (first, second, _) => first == isOne && second == field.said).bind (·.2.2)
 
 /-- Whether an object can be without a field. -/
 def ClassField.isMandatory : ClassField → Bool
@@ -372,11 +372,11 @@ def isLow (own : Written) : Bool :=
 
 /-- The two classes that are there without an import (X.681, 8.4, A.3 and B.3), as the texts write them. -/
 def usefulClasses : List (String × ClassDefinition) :=
-  [Gen.typeIdentifier, Gen.abstractSyntax].filterMap fun text =>
+  [Gen.typeIdentifier, Gen.abstractSyntax].filterMap fun items =>
     -- Their names are reserved words, so that no module can assign them (X.680, 12.38): what is read is what stands behind `::=`.
-    match scan text with
-    | .ok (name :: _ :: tokens, _) => match readClass (splitBrackets none tokens) with
-      | some (.definition own) => some (name.text, own)
+    match items with
+    | .name name :: _ :: items => match readClass (splitBrackets none (tokensOf items)) with
+      | some (.definition own) => some (name, own)
       | _ => none
     | _ => none
 
@@ -396,9 +396,8 @@ def isOpen : (fuel : Nat) → Scope → Written → Bool
     | _ => false
 
 /-- A type that a text writes, in a module with automatic tags. -/
-def associated (text : String) : Option Ty := do
-  let .ok (tokens, _) := scan text | none
-  readType tokens
+def associated (own : List Item) : Option Ty :=
+  readType (tokensOf own)
 
 mutual
 /-- A whole number: digits, with a sign or without, a name that its type gives it, before any value of the module of the same name (X.680, 19.9,
